@@ -1,61 +1,45 @@
-{% extends "base_public.html" %}
+{% extends "base_site.html" %}
+
+{% block title %}{{ organization.nom }}{% endblock %}
+
 {% block content %}
-<div class="max-w-4xl mx-auto px-4 py-16">
-    <div class="bg-white rounded-[3rem] shadow-xl border border-slate-100 overflow-hidden">
-        <div class="bg-slate-50 p-10 border-b border-slate-100 text-center">
-            <div class="avatar mb-6">
-                <div class="w-32 h-32 rounded-3xl ring ring-primary ring-offset-base-100 ring-offset-4">
-                    {% if organization.logo %}
-                        <img src="{{ organization.logo.url }}" />
-                    {% else %}
-                        <div class="bg-primary text-white flex items-center justify-center text-4xl font-black h-full uppercase">
-                            {{ organization.sigle|default:organization.nom|slice:":2" }}
-                        </div>
-                    {% endif %}
-                </div>
+<section class="section">
+    <div class="container container--narrow stack stack--lg">
+        <nav aria-label="Fil d'Ariane">
+            <ol class="crumbs" style="list-style: none;">
+                <li><a href="{% url 'about_association' %}">L'association</a></li>
+                <li><a href="{% url 'about_association' %}#partenaires">Partenaires</a></li>
+            </ol>
+        </nav>
+
+        <header class="row" style="gap: var(--space-5);">
+            {% if organization.logo %}
+            <img src="{{ organization.logo.url }}" alt="" width="96" height="96" style="width: 96px; height: 96px; object-fit: contain;">
+            {% else %}
+            <span class="avatar avatar--initials" style="width: 96px; height: 96px; font-size: 36px;" aria-hidden="true">{{ organization.sigle|default:organization.nom|slice:":2"|upper }}</span>
+            {% endif %}
+            <div>
+                <h1 class="display-lg">{{ organization.nom }}</h1>
+                {% if organization.sigle %}<p class="muted">{{ organization.sigle }}</p>{% endif %}
             </div>
-            <h1 class="text-3xl font-black text-slate-900 uppercase">{{ organization.nom }}</h1>
-            {% if organization.sigle %}<p class="text-primary font-bold mt-1">({{ organization.sigle }})</p>{% endif %}
+        </header>
+
+        <div class="grid grid--2">
+            <section class="card">
+                <h2 class="h3">Informations de contact</h2>
+                <p><span class="label">Siège</span><br>{{ organization.siege|default:"Non renseigné" }}</p>
+                {% if organization.telephone %}<p><span class="label">Téléphone</span><br>{{ organization.telephone }}</p>{% endif %}
+                {% if organization.site_web %}<p><span class="label">Site web</span><br><a href="{{ organization.site_web }}" target="_blank" rel="noopener">{{ organization.site_web }}</a></p>{% endif %}
+            </section>
+            <section class="card">
+                <h2 class="h3">Représentant officiel</h2>
+                <p class="label">{{ organization.representant_nom }}</p>
+                <p class="muted">{{ organization.representant_fonction }}</p>
+                {% if organization.representant_email %}<p><a href="mailto:{{ organization.representant_email }}">{{ organization.representant_email }}</a></p>{% endif %}
+            </section>
         </div>
 
-        <div class="p-10 grid md:grid-cols-2 gap-12 text-slate-600">
-            <div class="space-y-6">
-                <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
-                    <i class="fa-solid fa-address-book text-primary"></i> Informations de contact
-                </h3>
-                <ul class="space-y-4">
-                    <li class="flex items-start gap-3">
-                        <i class="fa-solid fa-location-dot mt-1 text-slate-400"></i>
-                        <span>{{ organization.siege|default:"Siège non spécifié" }}</span>
-                    </li>
-                    <li class="flex items-center gap-3">
-                        <i class="fa-solid fa-phone text-slate-400"></i>
-                        <span>{{ organization.telephone }}</span>
-                    </li>
-                    <li class="flex items-center gap-3">
-                        <i class="fa-solid fa-globe text-slate-400"></i>
-                        <a href="{{ organization.site_web }}" target="_blank" class="text-primary hover:underline">{{ organization.site_web|default:"Pas de site web" }}</a>
-                    </li>
-                </ul>
-            </div>
-
-            <div class="bg-slate-50 p-8 rounded-3xl border border-slate-100">
-                <h3 class="text-lg font-bold text-slate-800 mb-4">Représentant Officiel</h3>
-                <div class="space-y-2 text-sm">
-                    <p class="font-bold text-slate-900 text-lg">{{ organization.representant_nom }}</p>
-                    <p class="badge badge-secondary">{{ organization.representant_fonction }}</p>
-                    <p class="mt-4 flex items-center gap-2">
-                        <i class="fa-solid fa-envelope text-slate-400"></i> {{ organization.representant_email }}
-                    </p>
-                </div>
-            </div>
-        </div>
-        
-        <div class="p-10 pt-0">
-            <a href="{% url 'about_association' %}#partenaires" class="btn btn-ghost">
-                <i class="fa-solid fa-arrow-left"></i> Retour aux partenaires
-            </a>
-        </div>
+        <div><a href="{% url 'about_association' %}#partenaires" class="btn btn--secondary">Retour aux partenaires</a></div>
     </div>
-</div>
+</section>
 {% endblock %}

@@ -1,123 +1,115 @@
-{% extends "base_public.html" %}
+{% extends "base_site.html" %}
+{% load humanize %}
+
+{% block title %}Devenir membre{% endblock %}
+{% block meta_description %}Adhérez à l'AMEE et, après validation de votre dossier, rejoignez le Roster des consultants en évaluation environnementale au Mali.{% endblock %}
+
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 py-16">
-    <div class="text-center mb-20">
-        <h1 class="text-4xl md:text-5xl font-black  ">
-            Rejoindre le Roster AMEE
-        </h1>
-        <p class="text-secondary mt-6 font-medium max-w-3xl mx-auto text-lg leading-relaxed tracking-wide">
-            L'accès à notre base de données est <span class="text-primary font-bold">gratuit pour les employeurs</span>, favorisant une collaboration inclusive et transparente pour les experts environnementaux.
-        </p>
-    </div>
-
-    <div class="grid lg:grid-cols-3 gap-10 items-start">
-        
-        <div class="lg:col-span-2 space-y-10">
-            
-            <div class="bg-white p-10 rounded-[3rem] border border-slate-100 shadow-xl shadow-slate-200/50">
-                <h3 class="text-xs font-black text-primary uppercase tracking-[0.2em] mb-10 text-center sm:text-left">Critères d'éligibilité Professionnelle</h3>
-                
-                <div class="grid sm:grid-cols-2 gap-10">
-                    <div class="space-y-4">
-                        <div class="w-12 h-12 bg-primary/10 rounded-2xl flex items-center justify-center text-primary font-black text-xl">01</div>
-                        <p class="text-sm font-black text-deep uppercase tracking-tight">Option 1 : Profil Standard</p>
-                        <p class="text-[13px] text-secondary leading-relaxed">
-                            Diplôme de Licence (ou supérieur) en environnement, accompagné de <span class="text-primary font-bold italic text-sm">2 ans d'expérience EES</span>.
-                        </p>
-                    </div>
-
-                    <div class="space-y-4">
-                        <div class="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center text-slate-400 font-black text-xl">02</div>
-                        <p class="text-sm font-black text-deep uppercase tracking-tight">Option 2 : Profil Expert</p>
-                        <p class="text-[13px] text-secondary leading-relaxed">
-                            <span class="text-primary font-bold italic text-sm">5 ans d'expérience</span> pour les autres diplômes. Soumis à l'approbation du Conseil d'Administration.
-                        </p>
-                    </div>
-                </div>
-            </div>
-
-            <div class="bg-surface p-10 rounded-[3rem] border border-slate-200">
-                <div class="flex items-center gap-4 mb-8">
-                    <div class="p-3 bg-deep rounded-2xl">
-                        <i class="fa-solid fa-shield-halved text-white text-xl"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-sm font-black text-deep uppercase tracking-widest">Contrôle Qualité & Incidents</h3>
-                        <p class="text-[11px] text-secondary uppercase font-bold tracking-tighter">Processus de suivi des prestations</p>
-                    </div>
-                </div>
-
-                <div class="grid sm:grid-cols-3 gap-6">
-                    <div class="p-5 bg-white rounded-2xl border border-slate-100">
-                        <span class="text-[10px] font-black text-primary uppercase">1ᵉʳ Signalement</span>
-                        <p class="text-[12px] text-secondary mt-2 leading-snug">Médiation et discussion constructive pour identifier les axes d'amélioration.</p>
-                    </div>
-                    <div class="p-5 bg-white rounded-2xl border border-slate-100">
-                        <span class="text-[10px] font-black text-accent uppercase">2ᵉ Signalement</span>
-                        <p class="text-[12px] text-secondary mt-2 leading-snug">Avertissement formel et suspension des propositions (1 à 3 mois).</p>
-                    </div>
-                    <div class="p-5 bg-white rounded-2xl border border-slate-100 border-l-4 border-l-red-500">
-                        <span class="text-[10px] font-black text-red-600 uppercase">3ᵉ Signalement</span>
-                        <p class="text-[12px] text-secondary mt-2 leading-snug">Examen par le Conseil pouvant mener à un <span class="font-bold">bannissement définitif</span>.</p>
-                    </div>
-                </div>
-
-                <div class="mt-8 flex gap-4 p-5 bg-primary/5 rounded-2xl border border-primary/10">
-                    <i class="fa-solid fa-star text-primary text-sm mt-1"></i>
-                    <p class="text-[11px] text-deep leading-relaxed italic">
-                        <strong>Certification "Recommandé" :</strong> Les consultants performants ayant obtenu 5 évaluations positives sont mis en avant dans les suggestions prioritaires aux employeurs.
-                    </p>
-                </div>
-            </div>
-        </div>
-
-        <div class="bg-deep p-10 rounded-[3rem] text-white shadow-2xl shadow-deep/30 flex flex-col h-full sticky top-8">
-            <h3 class="text-xs font-black text-primary uppercase tracking-[0.2em] mb-8">Frais & Règlement</h3>
-            
-            <div class="space-y-4 mb-10">
-                <div class="flex justify-between items-center opacity-70">
-                    <span class="text-sm">Droit d'adhésion</span>
-                    <span class="font-bold">5 000 FCFA</span>
-                </div>
-                <div class="flex justify-between items-center opacity-70">
-                    <span class="text-sm">Cotisation Annuelle</span>
-                    <span class="font-bold">10 000 FCFA</span>
-                </div>
-                <div class="pt-4 border-t border-white/10 flex justify-between items-center text-primary">
-                    <span class="text-[10px] font-black uppercase tracking-widest">Total à régler</span>
-                    <span class="text-3xl font-black italic">15 000 FCFA</span>
-                </div>
-            </div>
-
-            <div class="bg-white/5 rounded-2xl p-5 border border-white/10 mb-8">
-                <p class="text-[9px] uppercase font-black tracking-widest opacity-80 mb-4 text-white text-center">Trésorerie ({{ mandat_nom|default:"Mandat Actif" }})</p>
-                
-                <p class="text-sm font-bold text-center mb-4">{{ tresorier_nom|default:"En attente" }}</p>
-                
-                <div class="space-y-2">
-                    {% if tresorier_phone %}
-                    <a href="tel:{{ tresorier_phone }}" class="flex items-center justify-center gap-3 bg-primary hover:bg-white hover:text-deep px-4 py-3 rounded-xl transition-all font-black text-xs uppercase tracking-widest">
-                        <i class="fa-solid fa-phone"></i> {{ tresorier_phone }}
-                    </a>
-                    {% endif %}
-                    
-                    {% if tresorier_phone_sec %}
-                    <a href="tel:{{ tresorier_phone_sec }}" class="flex items-center justify-center gap-3 bg-white/10 hover:bg-primary px-4 py-3 rounded-xl transition-all font-black text-xs uppercase tracking-widest">
-                        <i class="fa-solid fa-phone"></i> {{ tresorier_phone_sec }}
-                    </a>
-                    {% endif %}
-                </div>
-                <p class="text-[14px] text-center mt-4  font-medium italic">Cash, Virement ou Mobile Money acceptés</p>
-            </div>
-
-            <a href="{% url 'inscription' %}?type=member" 
-               class="btn btn-lg bg-primary hover:bg-white hover:text-deep border-none text-white rounded-2xl w-full font-black uppercase tracking-[0.2em] text-[11px] transition-all duration-300 shadow-xl shadow-primary/20">
-                Commencer l'inscription
-            </a>
-            <p class="text-center text-[9px] uppercase mt-4 opacity-40 tracking-tighter font-bold">
-                Étude du dossier sous 48h ouvrées
-            </p>
+<section class="hero hero--page">
+    <div class="hero__inner">
+        <p class="eyebrow">Adhésion</p>
+        <h1 class="display-xl">Devenir membre de l'AMEE</h1>
+        <p class="body-lg hero__lead">L'adhésion donne accès aux ressources et aux opportunités réservées. L'inscription au Roster des consultants est une étape distincte, soumise à validation. L'accès à la base est gratuit pour les employeurs.</p>
+        <div class="row">
+            <a href="{% url 'inscription' %}?type=member" class="btn btn--lg btn--on-deep">Commencer l'inscription</a>
         </div>
     </div>
-</div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="split">
+            <div class="stack stack--lg">
+                <div class="stack">
+                    <p class="eyebrow">Roster de consultants</p>
+                    <h2 class="display-lg">Critères d'éligibilité</h2>
+                    <div class="grid grid--2">
+                        <div class="card">
+                            <span class="badge badge--brand" style="align-self: flex-start;">Option 1</span>
+                            <h3 class="h3">Profil standard</h3>
+                            <p>Diplôme de licence (ou supérieur) en environnement ou domaine connexe, avec <strong>2 ans d'expérience</strong> en évaluation environnementale et sociale.</p>
+                        </div>
+                        <div class="card">
+                            <span class="badge badge--accent" style="align-self: flex-start;">Option 2</span>
+                            <h3 class="h3">Profil expert</h3>
+                            <p><strong>5 ans d'expérience</strong> avec un autre diplôme. Dossier soumis à l'approbation du Conseil.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="stack">
+                    <p class="eyebrow">Parcours</p>
+                    <h2 class="display-lg">De l'adhésion au Roster</h2>
+                    <ol class="stepper">
+                        <li class="step">
+                            <span class="step__dot">1</span>
+                            <span class="step__text"><span class="step__label">Inscription</span><span class="step__desc">Créez votre compte membre.</span></span>
+                        </li>
+                        <li class="step">
+                            <span class="step__dot">2</span>
+                            <span class="step__text"><span class="step__label">Règlement</span><span class="step__desc">Adhésion et cotisation auprès de la trésorerie.</span></span>
+                        </li>
+                        <li class="step">
+                            <span class="step__dot">3</span>
+                            <span class="step__text"><span class="step__label">Candidature</span><span class="step__desc">Déposez votre dossier d'expert.</span></span>
+                        </li>
+                        <li class="step">
+                            <span class="step__dot">4</span>
+                            <span class="step__text"><span class="step__label">Validation</span><span class="step__desc">Examen du dossier par le Bureau.</span></span>
+                        </li>
+                    </ol>
+                </div>
+
+                <div class="stack">
+                    <p class="eyebrow">Qualité</p>
+                    <h2 class="display-lg">Suivi des prestations</h2>
+                    <p class="muted">Les clients peuvent évaluer les missions réalisées via la plateforme. En cas d'incident déclaré, le Bureau mène une enquête avant toute décision.</p>
+                    <div class="grid grid--3">
+                        <div class="card">
+                            <span class="badge badge--neutral" style="align-self: flex-start;">1er signalement</span>
+                            <p class="body-sm">Médiation et discussion constructive pour identifier les axes d'amélioration.</p>
+                        </div>
+                        <div class="card">
+                            <span class="badge badge--warning" style="align-self: flex-start;">2e signalement</span>
+                            <p class="body-sm">Avertissement formel et suspension temporaire des propositions de missions (1 à 3 mois).</p>
+                        </div>
+                        <div class="card">
+                            <span class="badge badge--danger" style="align-self: flex-start;">3e signalement</span>
+                            <p class="body-sm">Examen par le Conseil, pouvant mener à un bannissement définitif du Roster.</p>
+                        </div>
+                    </div>
+                    <p class="body-sm muted">La mention « Recommandé par l'AMEE » est attribuée par le Bureau aux consultants dont les prestations sont remarquables.</p>
+                </div>
+            </div>
+
+            <aside class="card card--featured" aria-label="Frais et règlement">
+                <h2 class="h2">Frais et règlement</h2>
+                <dl style="margin: 0; display: flex; flex-direction: column; gap: var(--space-3);">
+                    <div class="row" style="justify-content: space-between;">
+                        <dt>Droit d'adhésion</dt>
+                        <dd style="margin: 0;" class="label">{{ frais_adhesion|intcomma }} FCFA</dd>
+                    </div>
+                    <div class="row" style="justify-content: space-between;">
+                        <dt>Cotisation annuelle</dt>
+                        <dd style="margin: 0;" class="label">{{ cotisation_annuelle|intcomma }} FCFA</dd>
+                    </div>
+                    <div class="row" style="justify-content: space-between; border-top: 1px solid var(--border); padding-top: var(--space-3);">
+                        <dt class="label">Total à régler</dt>
+                        <dd style="margin: 0;" class="h2">{{ total_a_regler|intcomma }} FCFA</dd>
+                    </div>
+                </dl>
+
+                <div class="stack" style="gap: var(--space-1); margin-top: var(--space-3);">
+                    <p class="eyebrow">Trésorerie · {{ mandat_nom }}</p>
+                    <p class="label">{{ tresorier_nom|default:"Contact en cours de désignation" }}</p>
+                    {% if tresorier_phone %}<a href="tel:{{ tresorier_phone }}">{{ tresorier_phone }}</a>{% endif %}
+                    {% if tresorier_phone_sec %}<a href="tel:{{ tresorier_phone_sec }}">{{ tresorier_phone_sec }}</a>{% endif %}
+                    <p class="body-sm muted">Espèces, virement ou Mobile Money.</p>
+                </div>
+
+                <a href="{% url 'inscription' %}?type=member" class="btn btn--primary btn--lg btn--full" style="margin-top: var(--space-3);">Commencer l'inscription</a>
+            </aside>
+        </div>
+    </div>
+</section>
 {% endblock %}

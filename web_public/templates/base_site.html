@@ -1,0 +1,101 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Accueil{% endblock %} | {{ site.name }}, {{ site.full_name }}</title>
+    <meta name="description" content="{% block meta_description %}{{ site.tagline }}{% endblock %}">
+    <meta name="theme-color" content="#174D3A">
+    <link rel="preload" href="{% static 'web_public/fonts/public-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{% static 'web_public/fonts/barlow-condensed-700.woff2' %}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="{% static 'web_public/css/amee.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <a href="#contenu" class="skip-link">Aller au contenu</a>
+
+    {% with current=request.resolver_match.url_name %}
+    <header class="site-header{% block header_class %}{% endblock %}" id="site-header">
+        <div class="site-header__bar">
+            <a href="{% url 'acceuil' %}" class="brand" aria-label="{{ site.name }}, retour à l'accueil">{{ site.name }}</a>
+
+            <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="site-menu" id="menu-toggle">Menu</button>
+
+            <nav class="site-nav" id="site-menu" aria-label="Navigation principale">
+                <a href="{% url 'acceuil' %}" class="nl{% if current == 'acceuil' %} nl--on{% endif %}"{% if current == 'acceuil' %} aria-current="page"{% endif %}>Accueil</a>
+                <a href="{% url 'about_association' %}" class="nl{% if current == 'about_association' or current == 'board_list' or current == 'board_member_detail' or current == 'organization_detail' %} nl--on{% endif %}">L'association</a>
+                <a href="{% url 'publications' %}" class="nl{% if current == 'publications' or current == 'pub_article_detail' or current == 'pub_opportunity_detail' %} nl--on{% endif %}">Publications</a>
+                <a href="{% url 'public_gallery_list' %}" class="nl{% if current == 'public_gallery_list' or current == 'public_gallery_detail' %} nl--on{% endif %}">Galerie</a>
+                <a href="{% url 'contact' %}" class="nl{% if current == 'contact' %} nl--on{% endif %}">Contact</a>
+            </nav>
+
+            <div class="site-header__actions">
+                <a href="{% url 'login' %}" class="nl">Connexion</a>
+                <a href="{% url 'adhesion_info' %}" class="btn btn--primary">Devenir membre</a>
+            </div>
+        </div>
+    </header>
+    {% endwith %}
+
+    <main id="contenu">
+        {% if messages %}
+        <div class="container" style="padding-top: var(--space-5);">
+            <div class="stack" role="status">
+                {% for message in messages %}
+                <div class="alert alert--{{ message.tags|default:'info' }}">{{ message }}</div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer__inner">
+            <div class="site-footer__cols">
+                <div class="site-footer__col site-footer__col--wide">
+                    <img src="{% static 'web_public/img/logo-amee.png' %}" alt="Logo de l'AMEE, {{ site.full_name }}" width="220" height="131" style="width: 220px;">
+                    <p class="site-footer__muted">{{ site.tagline }}</p>
+                </div>
+
+                <nav class="site-footer__col" aria-label="Navigation du pied de page">
+                    <p class="eyebrow">Navigation</p>
+                    <a href="{% url 'about_association' %}" class="body-sm">L'association</a>
+                    <a href="{% url 'board_list' %}" class="body-sm">Bureau exécutif</a>
+                    <a href="{% url 'publications' %}" class="body-sm">Publications</a>
+                    <a href="{% url 'public_gallery_list' %}" class="body-sm">Galerie</a>
+                    <a href="{% url 'adhesion_info' %}" class="body-sm">Devenir membre</a>
+                    <a href="{% url 'login' %}" class="body-sm">Espace membre</a>
+                </nav>
+
+                <div class="site-footer__col site-footer__col--contact">
+                    <p class="eyebrow">Contact</p>
+                    <p class="body-sm">{% for line in site.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</p>
+                    <p class="body-sm"><a href="tel:{{ site.phone_href }}">{{ site.phone }}</a></p>
+                    <p class="body-sm"><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
+                    <a href="{{ site.linkedin }}" class="body-sm" target="_blank" rel="noopener">LinkedIn</a>
+                </div>
+            </div>
+
+            <div class="site-footer__bottom">
+                <span>© {% now "Y" %} {{ site.name }} Mali</span>
+                <span class="mono-sm">{{ site.recepisse }}</span>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            var header = document.getElementById('site-header');
+            var toggle = document.getElementById('menu-toggle');
+            if (!header || !toggle) return;
+            toggle.addEventListener('click', function () {
+                var open = header.classList.toggle('is-open');
+                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

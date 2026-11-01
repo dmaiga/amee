@@ -1,102 +1,50 @@
-{% extends "base_public.html" %}
+{% extends "base_site.html" %}
+
+{% block title %}Bureau exécutif{% endblock %}
+{% block meta_description %}Composition du bureau exécutif de l'AMEE.{% endblock %}
+
 {% block content %}
-<div class="max-w-6xl mx-auto px-4 py-8">
-    
-    <div class="text-center mb-10">
-        <h1 class="text-3xl font-black text-slate-900 mb-2 tracking-tight">Le Bureau Exécutif</h1>
-        {% if mandat %}
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-50 text-slate-500 text-[10px] font-bold uppercase tracking-widest border border-slate-200">
-                 {{ mandat.nom }} 
-            </div>
-        {% endif %}
+<section class="hero hero--page">
+    <div class="hero__inner">
+        <p class="eyebrow">Gouvernance</p>
+        <h1 class="display-xl">Le bureau exécutif</h1>
+        {% if mandat %}<p class="body-lg hero__lead">{{ mandat.nom }}</p>{% endif %}
     </div>
+</section>
 
-    {% if president %}
-    <section class="mb-10">
-        <div class="bg-white border-2 border-slate-100 rounded-[2rem] p-6 md:p-8 shadow-sm hover:border-primary/20 transition-all relative overflow-hidden">
-            <div class="relative z-10 flex flex-col md:flex-row items-center gap-8">
-                <div class="flex-shrink-0">
-                    <div class="avatar">
-                        <div class="w-40 md:w-52 h-52 rounded-2xl shadow-lg ring-4 ring-slate-50">
-                            {% if president.membership.user.photo %}
-                                <img src="{{ president.membership.user.photo.url }}" class="object-cover" />
-                            {% else %}
-                                <img src="https://api.dicebear.com/7.x/initials/svg?seed={{ president.membership.user.get_full_name }}" />
-                            {% endif %}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="flex-grow space-y-4">
-                    <div>
-                        <span class="text-primary font-black text-xs uppercase tracking-widest">{{ president.role.titre }}</span>
-                        <h2 class="text-2xl font-black text-slate-900">{{ president.membership.user.get_full_name }}</h2>
-                    </div>
-                    
-                    {% if mandat.mot_president %}
-                    <div class="relative pl-6 border-l-4 border-primary/20">
-                        <p class="text-slate-600 italic leading-relaxed text-md">
-                            "{{ mandat.mot_president|linebreaksbr|truncatechars:500 }}"
-                        </p>
-                    </div>
-                    {% endif %}
-
-                    <div class="pt-2">
-                        <a href="{% url 'board_member_detail' president.pk %}" class="btn btn-sm btn-dark rounded-lg px-6 normal-case">
-                            Profil complet
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-    {% endif %}
-
-    <section>
-        <div class="flex items-center gap-4 mb-8">
-            <h3 class="text-lg font-bold text-slate-800 uppercase tracking-tight">Composition du Bureau</h3>
-            <div class="h-px flex-grow bg-slate-200"></div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {% for m in autres_membres %}
-            <div class="group bg-white border-2 border-slate-100 rounded-2xl p-6 text-center hover:border-primary hover:shadow-md transition-all duration-300">
-                <div class="avatar mb-4">
-                    <div class="w-28 h-28 rounded-xl ring-2 ring-slate-100 ring-offset-2">
-                        {% if m.membership.user.photo %}
-                            <img src="{{ m.membership.user.photo.url }}" class="object-cover" />
-                        {% else %}
-                            <img src="https://api.dicebear.com/7.x/initials/svg?seed={{ m.membership.user.get_full_name }}" />
-                        {% endif %}
-                    </div>
-                </div>
-                
-                <div class="space-y-1 mb-6">
-                    <h4 class="font-bold text-slate-900 group-hover:text-primary transition-colors leading-tight">
-                        {{ m.membership.user.get_full_name }}
-                    </h4>
-                    <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">
-                        {{ m.role.titre }}
-                    </p>
-                </div>
-
-                <a href="{% url 'board_member_detail' m.pk %}" class="btn btn-ghost btn-xs text-primary font-bold hover:bg-primary/5 rounded-lg">
-                    Voir le profil <i class="fa-solid fa-chevron-right ml-1"></i>
-                </a>
-            </div>
-            {% empty %}
-                {% if not president %}
-                <div class="col-span-full text-center py-12 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                    <p class="text-slate-400 text-sm font-medium italic">Aucun membre renseigné.</p>
-                </div>
+<section class="section">
+    <div class="container stack stack--lg">
+        {% if president %}
+        <article class="card card--featured" style="flex-direction: row; flex-wrap: wrap; gap: var(--space-6); align-items: center;">
+            {% include "web_public/components/avatar.html" with user=president.membership.user size=160 %}
+            <div class="stack" style="flex: 1 1 320px;">
+                <span class="badge badge--brand" style="align-self: flex-start;">{{ president.role.titre }}</span>
+                <h2 class="display-lg">{{ president.membership.user.get_full_name }}</h2>
+                {% if mandat.mot_president %}
+                <p class="body-lg muted">{{ mandat.mot_president|truncatechars:500 }}</p>
                 {% endif %}
-            {% endfor %}
-        </div>
-    </section>
-</div>
+                <div><a href="{% url 'board_member_detail' president.pk %}" class="btn btn--primary">Profil complet</a></div>
+            </div>
+        </article>
+        {% endif %}
 
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
-    body { font-family: 'Plus Jakarta Sans', sans-serif; }
-</style>
+        <div>
+            <h2 class="h1" style="margin-bottom: var(--space-5);">Composition du bureau</h2>
+            {% if autres_membres %}
+            <div class="grid grid--4">
+                {% for m in autres_membres %}
+                <a href="{% url 'board_member_detail' m.pk %}" class="card" style="align-items: center; text-align: center;">
+                    {% include "web_public/components/avatar.html" with user=m.membership.user size=96 %}
+                    <h3 class="h3">{{ m.membership.user.get_full_name }}</h3>
+                    <p class="body-sm muted">{{ m.role.titre }}</p>
+                    <span class="label">Voir le profil</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% elif not president %}
+            <div class="empty"><p class="empty__title">Aucun membre renseigné</p></div>
+            {% endif %}
+        </div>
+    </div>
+</section>
 {% endblock %}

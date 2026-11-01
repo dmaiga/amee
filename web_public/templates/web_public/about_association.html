@@ -1,255 +1,146 @@
-{% extends "base_public.html" %}
+{% extends "base_site.html" %}
+
+{% block title %}L'association{% endblock %}
+{% block meta_description %}Créée en 2016, l'AMEE est l'organisation de référence au Mali pour l'encadrement des évaluations environnementales et sociales.{% endblock %}
+
 {% block content %}
-<style>
-/* Animation fluide sans saccade */
-@keyframes scroll {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(calc(-280px * {{ clients.count }})); }
-}
+<section class="hero hero--page">
+    <div class="hero__inner">
+        <p class="eyebrow">Notre histoire</p>
+        <h1 class="display-xl">L'excellence au service de l'environnement</h1>
+        <p class="body-lg hero__lead">Créée le {{ date_creation }}, l'AMEE est l'organisation de référence au Mali pour l'encadrement des interventions en matière d'évaluation environnementale et sociale (EES).</p>
+    </div>
+</section>
 
-.animate-infinite-scroll {
-    display: flex;
-    width: max-content;
-    animation: scroll 40s linear infinite;
-}
-
-/* Au lieu de s'arrêter, on ralentit juste l'animation pour laisser lire */
-.group:hover .animate-infinite-scroll {
-    animation-play-state: running;
-    opacity: 0.9;
-}
-</style>
-
-<div class="max-w-7xl mx-auto px-4 py-12 space-y-20">
-
-    <section class="grid md:grid-cols-2 gap-16 items-center">
-        <div class="space-y-6">
-            <div class="inline-block bg-primary/10 text-primary font-black py-1 px-3 rounded text-[10px] uppercase tracking-[0.2em]">
-                Notre Histoire
+<section class="section">
+    <div class="container">
+        <div class="split">
+            <div class="stack">
+                <p class="eyebrow">Vision et missions</p>
+                <h2 class="display-lg">Cadre institutionnel</h2>
+                <p class="body-lg">Organiser et encadrer les interventions en matière d'évaluation environnementale et sociale (EES) au Mali.</p>
+                <ul class="stack" style="list-style: none; gap: var(--space-3);">
+                    <li class="card">Promouvoir les actions en matière de développement durable.</li>
+                    <li class="card">Regrouper les experts en EES du Mali au sein d'une organisation de référence.</li>
+                    <li class="card">Œuvrer stratégiquement à la création de l'<strong>Ordre des environnementalistes du Mali</strong>.</li>
+                    <li class="card">Collaborer avec les institutions nationales et internationales ayant un objet similaire ou connexe.</li>
+                    <li class="card">Tisser des liens de solidarité et de collaboration technique entre les membres.</li>
+                    <li class="card">Organiser des rencontres scientifiques, des formations et des manifestations environnementales.</li>
+                </ul>
             </div>
-            <h1 class="text-4xl md:text-5xl font-black leading-tight text-deep tracking-tighter">
-                AMEE : L'excellence au service de l'Environnement
-            </h1>
-            <p class="text-base text-secondary leading-relaxed font-medium">
-                Créée le 12 Octobre 2016, l'AMEE est l'organisation de référence au Mali pour l'encadrement des interventions en matière d'Évaluation Environnementale et Sociale (EES).
-            </p>
-            
-            <div class="stats shadow-sm bg-surface border border-slate-100 w-full rounded-2xl overflow-hidden">
-                <div class="stat px-8 py-6">
-                    <div class="stat-title text-[10px] uppercase font-black text-slate-400 tracking-widest">Membres Actifs</div>
-                    <div class="stat-value text-primary font-black tracking-tighter">{{ stats.membres_actifs }}</div>
-                </div>
-                <div class="stat px-8 py-6 border-l border-slate-100">
-                    <div class="stat-title text-[10px] uppercase font-black text-slate-400 tracking-widest">Bureaux d'études</div>
-                    <div class="stat-value text-deep font-black tracking-tighter">{{ stats.organisations_actifs }}</div>
-                </div>
-            </div>
-        </div>
-
-
-        <div class="bg-deep text-white p-10 rounded-[2.5rem] shadow-2xl shadow-deep/20 space-y-8 relative overflow-hidden h-full">
-            <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-[100px] -mr-32 -mt-32"></div>
-            
-            <div class="relative z-10">
-                <h3 class="text-xl font-black flex items-center gap-3 uppercase tracking-tight mb-2">
-                    <i class="fa-solid fa-bullseye text-primary"></i> Vision & Missions
-                </h3>
-                <p class="text-[10px] text-primary font-black uppercase tracking-[0.2em] mb-8 opacity-80">Cadre institutionnel de l'AMEE</p>
-            </div>
-
-            <ul class="grid gap-6 relative z-10">
-                <li class="flex gap-4 items-start group">
-                    <div class="h-8 w-8 rounded-xl bg-primary flex items-center justify-center shrink-0 shadow-lg shadow-primary/30 transition-transform group-hover:scale-110">
-                        <i class="fa-solid fa-microscope text-[10px]"></i>
-                    </div>
-                    <div class="space-y-1">
-                        <p class="text-[12px] font-black uppercase tracking-widest text-white">Objectif Central</p>
-                        <p class="text-slate-400 text-[13px] leading-relaxed">Organiser et encadrer les interventions en matière d'Évaluation Environnementale et Sociale (EES) au Mali.</p>
-                    </div>
-                </li>
-
-                <hr class="border-white/5">
-
-                <div class="grid gap-5">
-                    {% with objectifs=objectifs_list %}
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Promouvoir les actions en matière de Développement Durable.</p>
-                    </li>
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Regrouper les experts en EES du Mali au sein d'une organisation de référence.</p>
-                    </li>
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Œuvrer stratégiquement à la création de <strong>l’Ordre des Environnementalistes du Mali</strong>.</p>
-                    </li>
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Collaborer avec les institutions nationales et internationales ayant un objet similaire ou connexe.</p>
-                    </li>
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Tisser des liens de solidarité et de collaboration technique entre les membres.</p>
-                    </li>
-                    <li class="flex gap-4 items-start">
-                        <i class="fa-solid fa-chevron-right text-primary mt-1 text-[10px]"></i>
-                        <p class="text-slate-300 text-[13px] leading-snug">Organiser des rencontres scientifiques, des formations et des manifestations environnementales.</p>
-                    </li>
-                    {% endwith %}
-                </div>
-            </ul>
-        </div>
-        
-    </section>
-
-    {% if mandat and mandat.mot_president %}
-    <section class="relative py-12 px-8 md:px-16 bg-surface border border-slate-100 rounded-[3rem] shadow-sm">
-        <div class="grid md:grid-cols-3 gap-12 items-center">
-            <div class="md:col-span-1 text-center">
-                <div class="relative inline-block">
-                    <div class="w-48 h-56 rounded-2xl overflow-hidden shadow-2xl ring-4 ring-primary/10">
-                        {% if president.membership.user.photo %}
-                            <img src="{{ president.membership.user.photo.url }}" class="object-cover w-full h-full" />
-                        {% else %}
-                            <img src="https://api.dicebear.com/7.x/initials/svg?seed={{ president.membership.user.get_full_name }}" />
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="mt-4">
-                    <h4 class="text-xl font-black text-deep tracking-tight">{{ president.membership.user.get_full_name }}</h4> 
-                    <p class="text-primary font-black uppercase text-[9px] tracking-widest mt-1">Président AMEE</p> 
-                </div>
-            </div>
-            <div class="md:col-span-2 space-y-4">
-                <i class="fa-solid fa-quote-left text-5xl text-primary/10"></i>
-                <div class="text-lg italic text-secondary font-serif leading-relaxed">
-                    "{{ mandat.mot_president_fr|truncatechars:600 }}"
-                    
-                </div>
-                <div class="h-1 w-12 bg-primary/30 rounded-full"></div>
-                <div class="pt-2">
-                        <a href="{% url 'board_member_detail' president.pk %}" class="btn btn-sm btn-dark rounded-lg px-6 normal-case">
-                            Profil du Président
-                        </a>
-                    </div>
-            </div>
-        </div>
-    </section>
-    {% endif %}
-
-    <section class="space-y-10">
-        <div class="flex flex-col md:flex-row justify-between items-end gap-6 border-b border-slate-100 pb-6">
-            <div>
-                <h2 class="text-2xl font-black text-deep tracking-tight uppercase">Le Bureau Exécutif</h2>
-                <p class="text-secondary text-sm font-medium mt-1">Pilotage stratégique par nos experts dévoués.</p>
-            </div>
-             <a href="{% url 'board_list' %}" 
-               class="btn btn-sm bg-transparent border-2 border-primary text-primary hover:bg-accent hover:text-white rounded-xl font-black text-[10px] tracking-widest uppercase transition-all duration-300">
-                Annuaire Complet
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-            {% for membre in membres_bureau %}
-            <a href="{% url 'board_member_detail' membre.pk %}" class="group text-center">
-                <div class="w-full aspect-[4/5] rounded-2xl overflow-hidden mb-4 bg-surface border border-slate-100 group-hover:shadow-xl transition-all duration-500">
-                    {% if membre.membership.user.photo %}
-                        <img src="{{ membre.membership.user.photo.url }}" class="object-cover w-full h-full  transition-all duration-500" />
-                    {% else %}
-                        <img src="https://api.dicebear.com/7.x/initials/svg?seed={{ membre.membership.user.get_full_name }}" class="w-full h-full" />
-                    {% endif %}
-                </div>
-                <h4 class="font-black text-deep group-hover:text-primary transition-colors text-sm">{{ membre.membership.user.get_full_name }}</h4>
-                <p class="text-primary text-[9px] uppercase font-black tracking-widest mt-1 opacity-70">{{ membre.role.titre }}</p>
-            </a>
-            {% endfor %}
-        </div>
-    </section>
-
-    <section id="partenaires" class="space-y-10">
-        <div class="flex flex-col md:flex-row justify-between items-end gap-4">
-            <div>
-                <h2 class="text-3xl font-black text-slate-900">Nos Bureaux d'Études Partenaires</h2>
-                <p class="text-slate-500 mt-2">Les experts certifiés membres de l'AMEE qui nous font confiance.</p>
-            </div>
-            <div class="badge badge-primary badge-lg">{{ partenaires.count }} Partenaires Officiels</div>
-        </div>
-    
-        <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-6">
-            {% for p in partenaires %}
-            <a href="{% url 'organization_detail' p.pk %}" class="group bg-white border border-slate-100 p-6 rounded-3xl shadow-sm hover:shadow-xl hover:border-primary/20 transition-all duration-300 text-center">
-                <div class="h-24 w-full flex items-center justify-center mb-4 overflow-hidden  transition-all">
-                    {% if p.logo %}
-                        <img src="{{ p.logo.url }}" class="max-h-full object-contain transform group-hover:scale-110 transition-transform" alt="{{ p.nom }}">
-                    {% else %}
-                        <div class="w-16 h-16 bg-slate-50 rounded-2xl flex items-center justify-center font-black text-primary text-xl">
-                            {{ p.sigle|default:p.nom|slice:":2"|upper }}
-                        </div>
-                    {% endif %}
-                </div>
-                <h4 class="font-bold text-slate-800 group-hover:text-primary transition-colors line-clamp-1 uppercase text-sm">{{ p.nom|default:p.sigle }}</h4>
-                <div class="mt-3 text-[10px] text-slate-400 font-bold tracking-widest uppercase">Voir le profil <i class="fa-solid fa-arrow-right ml-1"></i></div>
-            </a>
-            {% endfor %}
-        </div>
-    </section>
-
-
-<section class="relative bg-surface py-24 border-t border-slate-100 overflow-hidden">
-    <div class="absolute inset-0 opacity-[0.03] pointer-events-none" style="background-image: radial-gradient(#1e293b 1px, transparent 1px); background-size: 32px 32px;"></div>
-
-    <div class="max-w-7xl mx-auto relative z-10">
-        <div class="text-center mb-16 px-4">
-            <h2 class="text-[10px] font-black text-primary uppercase tracking-[0.4em] mb-4">Recrutement & Expertise</h2>
-            <p class="text-deep font-black text-2xl md:text-3xl uppercase italic tracking-tighter">Ils recrutent via l'AMEE</p>
-            <div class="w-12 h-1.5 bg-primary/20 mx-auto mt-4 rounded-full"></div>
-        </div>
-
-        <div class="relative flex overflow-hidden group">
-            <div class="animate-infinite-scroll flex gap-8 px-4">
-                {% for client in clients %}
-                <div class="flex-none w-72">
-                    <div class="h-44 bg-white border border-slate-100 shadow-xl shadow-slate-200/50 p-8 rounded-[2.5rem] flex flex-col items-center justify-center gap-5 transition-all duration-500 hover:-translate-y-2 hover:border-primary/30 group/card">
-                        <div class="h-14 w-full flex items-center justify-center">
-                            {% if client.logo %}
-                                <img src="{{ client.logo.url }}" class="max-h-full max-w-full object-contain  transition-all duration-500" alt="{{ client.nom_entreprise }}">
-                            {% else %}
-                                <div class="w-12 h-12 rounded-xl bg-surface flex items-center justify-center">
-                                    <span class="text-primary font-black text-xl tracking-tighter">{{ client.nom_entreprise|slice:":2"|upper }}</span>
-                                </div>
-                            {% endif %}
-                        </div>
-                        <div class="text-center">
-                            <p class="text-deep font-black text-[11px] uppercase tracking-widest italic leading-tight">{{ client.nom_entreprise }}</p>
-                            <p class="text-slate-400 text-[9px] font-bold uppercase mt-1 tracking-tighter">{{ client.secteur_activite|default:"Secteur Environnement" }}</p>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-
-                {% for client in clients %}
-                <div class="flex-none w-72" aria-hidden="true">
-                    <div class="h-44 bg-white border border-slate-100 shadow-xl shadow-slate-200/50 p-8 rounded-[2.5rem] flex flex-col items-center justify-center gap-5">
-                        <div class="h-14 w-full flex items-center justify-center">
-                            {% if client.logo %}
-                                <img src="{{ client.logo.url }}" class="max-h-full max-w-full object-contain grayscale" alt="">
-                            {% else %}
-                                <div class="w-12 h-12 rounded-xl bg-surface flex items-center justify-center">
-                                    <span class="text-primary font-black text-xl tracking-tighter">{{ client.nom_entreprise|slice:":2"|upper }}</span>
-                                </div>
-                            {% endif %}
-                        </div>
-                        <div class="text-center">
-                            <p class="text-deep font-black text-[11px] uppercase tracking-widest italic leading-tight">{{ client.nom_entreprise }}</p>
-                            <p class="text-slate-400 text-[9px] font-bold uppercase mt-1 tracking-tighter">{{ client.secteur_activite|default:"Secteur Environnement" }}</p>
-                        </div>
-                    </div>
-                </div>
-                {% endfor %}
-            </div>
+            <aside class="stack stack--lg" aria-label="L'AMEE en chiffres">
+                <div class="stat"><span class="stat__value">{{ stats.membres_actifs }}</span><span class="stat__label">Membres actifs</span></div>
+                <div class="stat"><span class="stat__value">{{ stats.organisations_actifs }}</span><span class="stat__label">Bureaux d'études</span></div>
+            </aside>
         </div>
     </div>
 </section>
-</div>
+
+{% if mandat and mandat.mot_president and president %}
+<section class="section section--sunken">
+    <div class="container container--narrow">
+        <div class="stack stack--lg">
+            <div class="row" style="gap: var(--space-4);">
+                {% include "web_public/components/avatar.html" with user=president.membership.user size=88 %}
+                <div>
+                    <h2 class="h2">{{ president.membership.user.get_full_name }}</h2>
+                    <p class="muted">{{ president.role.titre }}</p>
+                </div>
+            </div>
+            <blockquote class="body-lg" style="margin: 0; padding-left: var(--space-5); border-left: 4px solid var(--brand);">
+                {{ mandat.mot_president|truncatechars:600 }}
+            </blockquote>
+            <div><a href="{% url 'board_member_detail' president.pk %}" class="btn btn--secondary">Profil du président</a></div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<section class="section">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Gouvernance</p>
+                <h2 class="display-lg">Le bureau exécutif</h2>
+                <p class="muted">Pilotage stratégique de l'association.</p>
+            </div>
+            <a href="{% url 'board_list' %}" class="label">Voir tout le bureau</a>
+        </div>
+        {% if membres_bureau %}
+        <div class="grid grid--4">
+            {% for membre in membres_bureau %}
+            <a href="{% url 'board_member_detail' membre.pk %}" class="card" style="align-items: center; text-align: center;">
+                {% include "web_public/components/avatar.html" with user=membre.membership.user size=96 %}
+                <h3 class="h3">{{ membre.membership.user.get_full_name }}</h3>
+                <p class="body-sm muted">{{ membre.role.titre }}</p>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty"><p class="empty__title">Composition du bureau à venir</p></div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section section--sunken" id="partenaires">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Réseau</p>
+                <h2 class="display-lg">Bureaux d'études partenaires</h2>
+                <p class="muted">Les bureaux d'études membres de l'AMEE.</p>
+            </div>
+            <span class="badge badge--brand">{{ partenaires|length }} partenaire{{ partenaires|length|pluralize }}</span>
+        </div>
+        {% if partenaires %}
+        <div class="grid grid--4">
+            {% for p in partenaires %}
+            <a href="{% url 'organization_detail' p.pk %}" class="card" style="align-items: center; text-align: center;">
+                {% if p.logo %}
+                <img src="{{ p.logo.url }}" alt="" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;" loading="lazy">
+                {% else %}
+                <span class="avatar avatar--initials" style="width: 64px; height: 64px; font-size: 24px;" aria-hidden="true">{{ p.sigle|default:p.nom|slice:":2"|upper }}</span>
+                {% endif %}
+                <h3 class="h3">{{ p.nom|default:p.sigle }}</h3>
+                <span class="label">Voir le profil</span>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty"><p class="empty__title">Aucun partenaire affilié pour le moment</p></div>
+        {% endif %}
+    </div>
+</section>
+
+{% if clients %}
+<section class="section" aria-labelledby="clients-titre">
+    <div class="container">
+        <div class="section__head">
+            <p class="eyebrow">Recrutement et expertise</p>
+            <h2 class="display-lg" id="clients-titre">Ils recrutent via l'AMEE</h2>
+        </div>
+    </div>
+    <div class="mq" role="region" aria-label="Organismes recruteurs">
+        <div class="mq-track">
+            {% for _ in "xx" %}
+            <div class="mq-set"{% if forloop.counter > 1 %} aria-hidden="true"{% endif %}>
+                {% for client in clients %}
+                <div class="card" style="flex-direction: row; align-items: center; min-width: 260px;">
+                    {% if client.logo %}
+                    <img src="{{ client.logo.url }}" alt="" width="40" height="40" style="width: 40px; height: 40px; object-fit: contain;">
+                    {% else %}
+                    <span class="avatar avatar--initials" style="width: 40px; height: 40px; font-size: 16px;" aria-hidden="true">{{ client.nom_entreprise|slice:":2"|upper }}</span>
+                    {% endif %}
+                    <span>
+                        <span class="label" style="display: block;">{{ client.nom_entreprise }}</span>
+                        {% if client.secteur_activite %}<span class="body-sm muted">{{ client.secteur_activite }}</span>{% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

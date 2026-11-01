@@ -1,59 +1,64 @@
-{% extends "base_public.html" %}
-{% load static %}
+{% extends "base_site.html" %}
 
 {% block title %}{{ gallery.title }}{% endblock %}
+{% block meta_description %}{{ gallery.description|truncatechars:160 }}{% endblock %}
 
 {% block content %}
-<div class="bg-white border-b border-slate-100 py-4">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-xs font-bold uppercase tracking-widest">
-        <a href="{% url 'public_gallery_list' %}" class="text-slate-400 hover:text-primary">Galeries</a>
-        <span class="mx-2 text-slate-300">/</span>
-        <span class="text-primary">{{ gallery.title }}</span>
-    </div>
-</div>
+<section class="section">
+    <div class="container stack stack--lg">
+        <nav aria-label="Fil d'Ariane">
+            <ol class="crumbs" style="list-style: none;">
+                <li><a href="{% url 'public_gallery_list' %}">Galerie</a></li>
+                <li aria-current="page">{{ gallery.title }}</li>
+            </ol>
+        </nav>
 
-<section class="py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="max-w-3xl mb-16">
-            <h1 class="text-3xl md:text-4xl font-black text-slate-900 mb-6 leading-tight">{{ gallery.title }}</h1>
-            <div class="w-20 h-1.5 bg-primary mb-6"></div>
-            <p class="text-lg text-slate-600 leading-relaxed">
-                {{ gallery.description }}
-            </p>
-        </div>
+        <header class="stack">
+            <h1 class="display-lg">{{ gallery.title }}</h1>
+            {% if gallery.description %}<p class="body-lg muted" style="max-width: 70ch;">{{ gallery.description }}</p>{% endif %}
+        </header>
 
-        <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-            {% for photo in gallery.photos.all %}
-            <div class="group relative aspect-square overflow-hidden rounded-2xl bg-slate-100 border border-slate-200 cursor-pointer" onclick="photo_modal_{{ photo.id }}.showModal()">
-                <img src="{{ photo.image.url }}" alt="{{ photo.title }}" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110">
-                
-                <div class="absolute inset-0 bg-gradient-to-t from-slate-900/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex flex-col justify-end p-6">
-                    <span class="text-white font-bold text-sm">{{ photo.title|default:gallery.title }}</span>
-                </div>
-            </div>
-
-            <dialog id="photo_modal_{{ photo.id }}" class="modal backdrop-blur-sm">
-                <div class="modal-box max-w-5xl p-0 bg-transparent shadow-none border-none">
-                    <form method="dialog">
-                        <button class="btn btn-sm btn-circle btn-ghost absolute right-4 top-4 text-white z-50 bg-black/20 hover:bg-black/50">✕</button>
-                    </form>
-                    <img src="{{ photo.image.url }}" class="w-full h-auto rounded-3xl">
-                    {% if photo.title %}
-                    <div class="bg-white p-6 rounded-b-3xl -mt-4 text-center">
-                        <h3 class="font-bold text-lg text-slate-900">{{ photo.title }}</h3>
-                    </div>
-                    {% endif %}
-                </div>
-                <form method="dialog" class="modal-backdrop">
-                    <button>close</button>
-                </form>
-            </dialog>
-            {% empty %}
-            <div class="col-span-full text-center py-10 bg-slate-50 rounded-3xl border border-dashed border-slate-200">
-                <p class="text-slate-400 italic">Cet album ne contient pas encore de photos.</p>
-            </div>
+        {% if photos %}
+        <div class="grid grid--3">
+            {% for photo in photos %}
+            <button type="button" class="card card--media" data-lightbox="{{ photo.image.url }}" data-caption="{{ photo.title }}" style="cursor: zoom-in; text-align: left; font: inherit;">
+                <img src="{{ photo.image.url }}" alt="{{ photo.title|default:gallery.title }}" class="card__media" loading="lazy">
+                {% if photo.title %}<span class="card__content"><span class="label">{{ photo.title }}</span></span>{% endif %}
+            </button>
             {% endfor %}
         </div>
+        {% else %}
+        <div class="empty"><p class="empty__title">Cet album ne contient pas encore de photos</p></div>
+        {% endif %}
     </div>
 </section>
+
+<dialog id="lightbox" aria-label="Photo agrandie" style="border: 0; padding: 0; background: transparent; max-width: min(96vw, 1100px);">
+    <form method="dialog" class="stack" style="gap: var(--space-2);">
+        <img id="lightbox-img" src="" alt="" style="max-height: 80vh; width: auto; margin: 0 auto; border-radius: var(--radius-md);">
+        <p id="lightbox-caption" class="label" style="color: var(--on-deep); text-align: center;"></p>
+        <button class="btn btn--on-deep" style="align-self: center;">Fermer</button>
+    </form>
+</dialog>
+{% endblock %}
+
+{% block extra_css %}
+<style>#lightbox::backdrop { background: var(--overlay); }</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var box = document.getElementById('lightbox');
+        if (!box || !box.showModal) return;
+        document.querySelectorAll('[data-lightbox]').forEach(function (el) {
+            el.addEventListener('click', function () {
+                document.getElementById('lightbox-img').src = el.dataset.lightbox;
+                document.getElementById('lightbox-caption').textContent = el.dataset.caption || '';
+                box.showModal();
+            });
+        });
+        box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+    })();
+</script>
 {% endblock %}

@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.humanize',
     
 
     'accounts',
@@ -99,6 +100,7 @@ TEMPLATES = [
                 "portals.context_processors.consultant_notifications",
                 'portals.context_processors.notifications',
                 'portals.context_processors.backoffice_counts',
+                'web_public.context_processors.site_info',
 
                  
             ],

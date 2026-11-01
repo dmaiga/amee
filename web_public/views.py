@@ -64,6 +64,7 @@ def about_association(request):
     
     president = None
     membres_bureau = []
+    total_bureau = 0
 
     if mandat_actif:
         # 1. queryset complet
@@ -77,7 +78,7 @@ def about_association(request):
         ).first()
 
         # 3. ensuite seulement slice
-        membres_bureau = membres_qs.order_by('?')[:8]
+        membres_bureau = membres_qs.order_by('role__ordre')[:8]
         total_bureau = membres_qs.count()
 
     stats = {
@@ -201,6 +202,7 @@ def adhesion_info_view(request):
     
     tresorier_nom = None
     tresorier_phone = None
+    tresorier_phone_sec = None
 
     if mandat_actif:
         # 2. On cherche le membre du bureau avec le rôle Trésorier
@@ -216,12 +218,13 @@ def adhesion_info_view(request):
             
             # 3. Récupération du téléphone sur ton modèle User
             # On vérifie d'abord 'phone', sinon 'secondary_phone'
-            tresorier_phone = user_obj.phone  or "Numéro non renseigné"
-            tresorier_phone_sec = user_obj.secondary_phone  or "Numéro non renseigné"
+            tresorier_phone = user_obj.phone or None
+            tresorier_phone_sec = user_obj.secondary_phone or None
 
     context = {
         'frais_adhesion': 5000,
         'cotisation_annuelle': 10000,
+        'total_a_regler': 15000,
         'tresorier_nom': tresorier_nom,
         'tresorier_phone': tresorier_phone,
         'tresorier_phone_sec': tresorier_phone_sec,
@@ -280,7 +283,7 @@ def contact_view(request):
         },
         {
             "q": "Être membre donne-t-il accès au Roster des consultants ?",
-            "a": "L'adhésion donne accès aux ressources internes et opportunités réservées. Cependant, l'inscription au Roster des consultants est un processus distinct soumis à la validation rigoureuse du Secrétaire après examen du Bureau."
+            "a": "L'adhésion donne accès aux ressources internes et opportunités réservées. Cependant, l'inscription au Roster des consultants est un processus distinct soumis à la validation du Bureau, une fois l'adhésion et la cotisation enregistrées par la trésorerie."
         }
     ]
 

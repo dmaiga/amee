@@ -1,169 +1,160 @@
-{% extends "base_public.html" %}
+{% extends "base_site.html" %}
 {% load static %}
 
+{% block title %}Accueil{% endblock %}
+{% block header_class %} site-header--overlay{% endblock %}
+
 {% block content %}
-
-<section class="relative bg-deep py-8 md:py-8 overflow-hidden border-b-4 border-primary">
-    <div class="absolute inset-0 z-0">
-        <img src="{% static 'images/home_hero.jpg' %}" class="w-full h-full object-cover opacity-80">
-        <div class="absolute inset-0 bg-gradient-to-b from-deep/90 via-deep/60 to-deep"></div>
-    </div>
-
-    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-4">
-        <div class="max-w-4xl mx-auto text-center mb-12">
-            <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/20 text-primary text-[10px] font-black mb-10 border border-primary/30 uppercase tracking-[0.3em]">
-                Récépissé N° 0134/G-DB
-            </div>
-
-            <h1 class="text-5xl md:text-7xl font-black text-white leading-[1.1] mb-8 tracking-tighter">
-                Organiser et encadrer <br>
-                <span class="text-primary italic font-serif">l'expertise EES au Mali</span>
-            </h1>
-
-            <p class="text-lg md:text-xl text-slate-300 mb-8 leading-relaxed max-w-2xl mx-auto font-medium opacity-90">
-                L'AMEE fédère les acteurs de l'évaluation environnementale pour promouvoir l'excellence et un développement normé.
-            </p>
-
-            <div class="flex flex-col sm:flex-row gap-6 justify-center items-center">
-                <a href="{% url 'client_experts' %}"
-                   class="btn btn-lg bg-primary hover:bg-white hover:text-primary border-none text-white rounded-2xl px-10 shadow-xl shadow-primary/20 font-black uppercase tracking-[0.2em] text-[11px] transition-all duration-300 hover:-translate-y-1 active:scale-95">
-                    Consulter le Roster
-                </a>
-            
-                <a href="{% url 'portal_dashboard' %}"
-                   class="btn btn-lg bg-transparent border-2 border-white/30 text-white hover:bg-white hover:text-deep rounded-2xl px-10 font-black uppercase tracking-[0.2em] text-[11px] transition-all duration-300">
-                    Devenir Membre
-                </a>
-            </div>
-        </div>
-
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6">
-            {% with stat_class="bg-white/5 backdrop-blur-xl border border-white/10 p-8 rounded-[2rem] text-center group hover:bg-white/10 transition-all duration-500" %}
-            
-            <div class="{{ stat_class }}">
-                <div class="text-4xl md:text-5xl font-black text-primary mb-2 tracking-tighter">{{ stats.membres_actifs|default:"72" }}</div>
-                <div class="text-[10px] uppercase font-black text-slate-400 tracking-[0.2em] leading-tight">Membres<br>Actifs</div>
-            </div>
-
-            <div class="{{ stat_class }}">
-                <div class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tighter">{{ stats.consultants_actifs|default:"72" }}</div>
-                <div class="text-[10px] uppercase font-black text-slate-400 tracking-[0.2em] leading-tight">Experts<br>Individuels</div>
-            </div>
-
-            <div class="{{ stat_class }}">
-                <div class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tighter">{{ stats.organisations_actifs|default:"13" }}</div>
-                <div class="text-[10px] uppercase font-black text-slate-400 tracking-[0.2em] leading-tight">Bureaux<br>d'Études</div>
-            </div>
-
-            <div class="{{ stat_class }}">
-                <div class="text-4xl md:text-5xl font-black text-white mb-2 tracking-tighter">2016</div>
-                <div class="text-[10px] uppercase font-black text-slate-400 tracking-[0.2em] leading-tight">Année de<br>Fondation</div>
-            </div>
-            {% endwith %}
+<section class="hero">
+    <img src="{% static 'images/home_hero.jpg' %}" alt="" class="hero__image">
+    <div class="hero__inner">
+        <p class="seal" style="align-self: flex-start;">{{ site.recepisse }}</p>
+        <h1 class="display-xl">Organiser et encadrer l'expertise EES au Mali</h1>
+        <p class="body-lg hero__lead">L'AMEE fédère les acteurs de l'évaluation environnementale pour promouvoir l'excellence et un développement normé.</p>
+        <div class="row">
+            <a href="{% url 'adhesion_info' %}" class="btn btn--lg btn--on-deep">Devenir membre</a>
+            <a href="{% url 'login' %}" class="btn btn--lg btn--ghost" style="color: var(--on-deep);">Espace membre</a>
         </div>
     </div>
 </section>
 
-<section class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-            <div>
-                <span class="text-primary font-black text-[10px] uppercase tracking-[0.3em]">Mises à jour</span>
-                <h2 class="text-4xl font-black text-deep mt-2 tracking-tight">Actualités & Communiqués</h2>
+<section class="section" aria-label="L'AMEE en chiffres">
+    <div class="container">
+        <div class="grid grid--4">
+            <div class="stat">
+                <span class="stat__value">{{ stats.membres_actifs }}</span>
+                <span class="stat__label">Membres actifs</span>
             </div>
-            <a href="{% url 'publications' %}" class="text-primary font-black text-sm uppercase tracking-widest border-b-2 border-primary/20 hover:border-primary transition-all pb-1">Voir tout l'historique →</a>
+            <div class="stat">
+                <span class="stat__value">{{ stats.consultants_actifs }}</span>
+                <span class="stat__label">Experts individuels</span>
+            </div>
+            <div class="stat">
+                <span class="stat__value">{{ stats.organisations_actifs }}</span>
+                <span class="stat__label">Bureaux d'études</span>
+            </div>
+            <div class="stat">
+                <span class="stat__value">2016</span>
+                <span class="stat__label">Année de fondation</span>
+            </div>
         </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+    </div>
+</section>
+
+<section class="section section--sunken">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Le fil de l'expertise</p>
+                <h2 class="display-lg">Actualités</h2>
+            </div>
+            <a href="{% url 'publications' %}" class="label">Toutes les publications</a>
+        </div>
+
+        {% if latest_articles %}
+        <div class="grid grid--3">
             {% for article in latest_articles %}
-            <div class="group cursor-pointer">
-                <div class="aspect-[16/10] rounded-[2rem] overflow-hidden bg-surface mb-6 border border-slate-100 shadow-sm group-hover:shadow-xl transition-all duration-500">
-                    {% if article.image %}
-                        <img src="{{ article.image.url }}" class="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700">
-                    {% endif %}
+            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media">
+                {% if article.image %}
+                <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
+                {% else %}
+                <div class="card__media" aria-hidden="true"></div>
+                {% endif %}
+                <div class="card__content">
+                    <div class="row">
+                        <span class="badge badge--brand">{{ article.get_type_display }}</span>
+                        <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                    </div>
+                    <h3 class="h3">{{ article.titre }}</h3>
+                    <p class="body-sm muted">{{ article.contenu|striptags|truncatewords:20 }}</p>
                 </div>
-                <div class="flex items-center gap-3 mb-3">
-                    <span class="text-primary font-black text-[10px] uppercase tracking-widest">{{ article.get_type_display }}</span>
-                    <span class="w-1 h-1 bg-slate-300 rounded-full"></span>
-                    <span class="text-slate-400 text-[10px] font-bold">{{ article.date_publication|date:"d M Y" }}</span>
-                </div>
-                <h3 class="text-xl font-black text-deep group-hover:text-primary transition-colors leading-tight">{{ article.titre }}</h3>
-                <p class="text-secondary text-sm mt-4 line-clamp-2 leading-relaxed font-medium">{{ article.contenu|truncatewords:20 }}</p>
-            </div>
+            </a>
             {% endfor %}
         </div>
+        {% else %}
+        <div class="empty">
+            <p class="empty__title">Aucune actualité pour le moment</p>
+            <p class="empty__text">Les prochains communiqués de l'association apparaîtront ici.</p>
+        </div>
+        {% endif %}
     </div>
 </section>
 
-<section class="py-24 bg-surface border-y border-slate-100">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-16">
-            <h2 class="text-4xl font-black text-deep tracking-tight">Appels d'Offres & Opportunités</h2>
-            <p class="text-secondary mt-4 font-medium">Consultez les dernières missions publiées pour nos experts.</p>
+<section class="section">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Pour les experts</p>
+                <h2 class="display-lg">Appels d'offres et opportunités</h2>
+                <p class="muted">Les dernières missions publiées par les organismes.</p>
+            </div>
+            <a href="{% url 'publications' %}" class="label">Toutes les offres</a>
         </div>
-        
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+        {% if active_opps %}
+        <div class="grid grid--3">
             {% for opp in active_opps %}
-            <div class="bg-white border border-slate-100 p-10 rounded-[2.5rem] hover:shadow-2xl hover:shadow-slate-200/50 transition-all group relative overflow-hidden">
-                <div class="flex justify-between items-start mb-8">
-                    <span class="px-4 py-2 bg-primary/5 text-primary text-[10px] font-black rounded-lg uppercase tracking-widest border border-primary/10">{{ opp.get_type_display }}</span>
-                    <div class="text-right">
-                        <p class="text-[9px] font-black text-slate-400 uppercase">Clôture</p>
-                        <p class="text-xs font-black text-accent">{{ opp.date_limite|date:"d M Y" }}</p>
-                    </div>
+            <article class="card">
+                <div class="row">
+                    <span class="badge badge--accent">{{ opp.get_type_display }}</span>
                 </div>
-                <h3 class="text-lg font-black text-deep group-hover:text-primary mb-6 leading-tight h-14 overflow-hidden">{{ opp.titre }}</h3>
-                <p class="text-secondary text-sm mt-4 line-clamp-3 leading-relaxed font-medium">{{ opp.description|truncatewords:35 }}</p>
-                <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="btn btn-ghost btn-block bg-surface hover:bg-primary hover:text-white rounded-xl font-black text-[11px] uppercase tracking-widest transition-all">Détails de l'offre</a>
-            
+                <h3 class="h3">{{ opp.titre }}</h3>
+                <p class="body-sm muted">{{ opp.description|striptags|truncatewords:30 }}</p>
+                <div class="card__footer">
+                    <span class="body-sm">Date limite : {{ opp.date_limite|date:"j F Y" }}</span>
+                    <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="btn btn--secondary btn--sm">Voir l'offre</a>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty">
+            <p class="empty__title">Aucune opportunité publique actuellement</p>
+            <p class="empty__text">Les nouvelles offres seront publiées ici dès qu'elles sont validées.</p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+{% if featured_galleries %}
+<section class="section section--sunken">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Médiathèque</p>
+                <h2 class="display-lg">L'association en images</h2>
             </div>
-            {% empty %}
-            <div class="col-span-full py-12 text-center border-2 border-dashed border-slate-200 rounded-[2rem]">
-                <p class="text-slate-400 font-bold italic tracking-wide">Aucune opportunité publique disponible actuellement.</p>
-            </div>
+            <a href="{% url 'public_gallery_list' %}" class="label">Toutes les galeries</a>
+        </div>
+        <div class="grid grid--3">
+            {% for gallery in featured_galleries %}
+            <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media">
+                {% if gallery.cover_image %}
+                <img src="{{ gallery.cover_image.url }}" alt="" class="card__media" loading="lazy">
+                {% else %}
+                <div class="card__media" aria-hidden="true"></div>
+                {% endif %}
+                <div class="card__content">
+                    <h3 class="h3">{{ gallery.title }}</h3>
+                    {% if gallery.description %}<p class="body-sm muted">{{ gallery.description|truncatewords:14 }}</p>{% endif %}
+                </div>
+            </a>
             {% endfor %}
         </div>
     </div>
 </section>
+{% endif %}
 
-<section class="py-24 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center max-w-2xl mx-auto mb-20">
-            <span class="text-primary font-black text-[10px] uppercase tracking-[0.3em]">Médiathèque</span>
-            <h2 class="text-4xl font-black text-deep mt-2 tracking-tight">L'Association en Images</h2>
-            <div class="w-12 h-1 bg-primary mx-auto mt-6 rounded-full"></div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
-            {% for gallery in featured_galleries %}
-            <div class="group">
-                <div class="relative overflow-hidden rounded-[2rem] aspect-video mb-6 shadow-sm border border-slate-100">
-                    {% if gallery.cover_image %}
-                        <img src="{{ gallery.cover_image.url }}" class="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-110 grayscale-[0.2] group-hover:grayscale-0">
-                    {% else %}
-                        <div class="w-full h-full bg-surface flex items-center justify-center text-slate-300 font-black uppercase tracking-widest text-[10px]">
-                            Pas de couverture
-                        </div>
-                    {% endif %}
-                    
-                    <div class="absolute inset-0 bg-deep/60 opacity-0 group-hover:opacity-100 transition-all duration-500 flex items-center justify-center backdrop-blur-sm">
-                       <a href="{% url 'public_gallery_detail' gallery.slug_fr %}" 
-                           class="btn btn-sm bg-transparent border-2 border-primary text-primary hover:bg-primary hover:text-white rounded-xl px-8 font-black uppercase text-[10px] tracking-[0.2em] transition-all duration-300">
-                           Ouvrir l'album
-                        </a>
-                    </div>
-                </div>
-            
-                <div class="px-2">
-                    <h3 class="text-xl font-black text-deep group-hover:text-primary transition-colors leading-tight">
-                        {{ gallery.title }}
-                    </h3>
-                    <p class="text-secondary text-sm mt-3 leading-relaxed font-medium opacity-80">
-                        {{ gallery.description|truncatewords:12 }}
-                    </p>
-                </div>
+<section class="section section--deep">
+    <div class="container">
+        <div class="section__head" style="margin-bottom: 0;">
+            <p class="eyebrow">Rejoindre le réseau</p>
+            <h2 class="display-lg">Devenez acteur de l'évaluation environnementale au Mali</h2>
+            <p class="body-lg" style="color: var(--border);">Adhérez à l'AMEE pour accéder aux ressources, aux opportunités réservées aux membres et, après validation du dossier, au Roster des consultants.</p>
+            <div class="row" style="margin-top: var(--space-4);">
+                <a href="{% url 'adhesion_info' %}" class="btn btn--lg btn--on-deep">Devenir membre</a>
+                <a href="{% url 'contact' %}" class="btn btn--lg btn--ghost" style="color: var(--on-deep);">Nous contacter</a>
             </div>
-            {% endfor %}
         </div>
     </div>
 </section>

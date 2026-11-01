@@ -93,8 +93,8 @@ class Article(models.Model):
 
         # ---------- GÉNÉRATION DES SLUGS ----------
         # On génère les slugs pour chaque langue définie dans modeltranslation
-        generate_unique_slug('titre_fr', 'slug_fr')
-        generate_unique_slug('titre_en', 'slug_en')
+        generate_unique_slug(self, 'titre_fr', 'slug_fr')
+        generate_unique_slug(self, 'titre_en', 'slug_en')
 
         # ---------- LOGIQUE PUBLICATION ----------
         now = timezone.now()
