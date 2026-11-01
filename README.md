@@ -19,10 +19,8 @@ sans intervenir dans la gestion contractuelle des missions.
 ## Stack Technique
 
 - Django
-- Django REST Framework
-- JWT Authentication
-- PostgreSQL / SQLite (dev)
-- drf-spectacular (API Docs)
+- Authentification par session
+- PostgreSQL
 - pytest (tests)
 
 ---
@@ -51,7 +49,7 @@ Voir : `docs/workflow.md`
 
 ## Backoffice (Interface Web)
 
-Le projet expose une interface backoffice serveur (templates Django) en plus des APIs REST:
+Le projet expose une interface backoffice serveur (templates Django):
 
 - URL racine: `/backoffice/`
 - Connexion: `/backoffice/login/`
@@ -66,19 +64,16 @@ Documentation detaillee:
 ## Installation
 
 ```bash
-uv sync
-uv run python manage.py migrate
-uv run python manage.py runserver
+python -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # puis adapter SECRET_KEY et les accès PostgreSQL
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
 ```
 
 Tests :
 
 ```bash
-uv run pytest
+pytest
 ```
-
-## Documentation API
-
-Swagger : `/api/docs/`
-
-Schema OpenAPI : `/api/schema/`

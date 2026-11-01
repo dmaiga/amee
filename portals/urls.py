@@ -11,7 +11,6 @@ urlpatterns = [
     # ==========================================
     # 2. ESPACE CLIENT (Institutions/Recruteurs)
     # ==========================================
-    path("client/register/", ClientRegistrationAPIView.as_view(), name="client-register"),
     path("client/dashboard/", client_dashboard, name="client-dashboard"),
     
     # Roster & Experts (Vue Client)

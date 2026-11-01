@@ -3,6 +3,7 @@ import pytest
 from datetime import date
 from django.contrib.auth import get_user_model
 from tresorerie.models import Transaction
+from tresorerie.services import appliquer_transaction
 
 User = get_user_model()
 
@@ -22,6 +23,7 @@ def test_adhesion_creates_member():
     # validation comptable réelle
     t.statut = "VALIDEE"
     t.save()
+    appliquer_transaction(t)
 
     user = t.membre
     user.refresh_from_db() 
@@ -49,6 +51,7 @@ def test_cotisation_before_adhesion():
 
     cotisation.statut = "VALIDEE"
     cotisation.save()
+    appliquer_transaction(cotisation)
 
     # ADHESION ensuite
     adhesion = Transaction.objects.create(
@@ -62,7 +65,8 @@ def test_cotisation_before_adhesion():
 
     adhesion.statut = "VALIDEE"
     adhesion.save()
+    appliquer_transaction(adhesion)
 
     user.refresh_from_db()
 
-    assert user.adhesion.est_actif is True
+    assert user.membership.est_actif is True

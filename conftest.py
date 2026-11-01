@@ -2,36 +2,10 @@
 import pytest
 from datetime import date
 from django.contrib.auth import get_user_model
-from rest_framework.test import APIClient
 from tresorerie.models import Transaction
-from missions.models import Mission
-from interactions.models import ContactRequest
+from tresorerie.services import appliquer_transaction
 
 User = get_user_model()
-
-
-# -----------------------------
-# API CLIENT
-# -----------------------------
-@pytest.fixture
-def api_client():
-    return APIClient()
-
-
-# -----------------------------
-# CLIENT AUTHENTIFIÉ
-# -----------------------------
-@pytest.fixture
-def auth_client(api_client):
-
-    user = User.objects.create_user(
-        email="client@test.com",
-        password="pass123",
-        role="CLIENT"
-    )
-
-    api_client.force_authenticate(user=user)
-    return api_client
 
 
 # -----------------------------
@@ -54,6 +28,7 @@ def membre_actif(db):
 
     adhesion.statut = "VALIDEE"
     adhesion.save()
+    appliquer_transaction(adhesion)
 
     user = adhesion.membre
 
@@ -69,37 +44,7 @@ def membre_actif(db):
 
     cotisation.statut = "VALIDEE"
     cotisation.save()
+    appliquer_transaction(cotisation)
 
     user.refresh_from_db()
     return user
-
-# -----------------------------
-# COLLABORATION (piloté interactions)
-# -----------------------------
-
-@pytest.fixture
-def collaboration(api_client, membre_actif):
-
-    client = User.objects.create_user(
-        email="client2@test.com",
-        password="x",
-        role="CLIENT"
-    )
-
-    api_client.force_authenticate(user=client)
-
-    mission = Mission.objects.create(
-        titre="Mission",
-        description="desc",
-        domaine="env",
-        client=client
-    )
-
-    contact = ContactRequest.objects.create(
-        client=client,
-        consultant=membre_actif,
-        mission=mission,
-        statut="MISSION_TERMINEE"
-    )
-
-    return contact, api_client

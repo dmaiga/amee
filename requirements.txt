@@ -1,9 +1,7 @@
-Django>=6.0.2
-django-cors-headers>=4.9.0
-djangorestframework>=3.16.1
-djangorestframework-simplejwt>=5.5.1
-drf-spectacular>=0.29.0
+Django>=5.2,<5.3
+django-environ>=0.13.0
+django-modeltranslation>=0.20.2
 Pillow>=12.1.1
+psycopg[binary]>=3.2
 pytest>=9.0.2
 pytest-django>=4.11.1
-django-modeltranslation>=0.20.2

@@ -9,9 +9,6 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 - La majorite des vues sont protegees par `@login_required`.
 - Regle metier specifique roster:
   - la decision de validation/refus est reservee aux roles `SECRETARIAT`, `BUREAU`, `SUPERADMIN` (voir `backoffice/permissions/roster.py`).
-- API tresorerie backoffice:
-  - endpoint: `/backoffice/tresorerie/enregistrer-paiement/`
-  - permissions: utilisateur authentifie + role `COMPTA` (voir `backoffice/permissions/roles.py`).
 
 ## 2. Tableau de bord
 
@@ -118,7 +115,6 @@ Note: ces deux routes contiennent un double segment `backoffice/` car elles sont
 
 - Routes web: `backoffice/urls.py`
 - Vues web: `backoffice/web_views.py`
-- API tresorerie backoffice: `backoffice/api/tresorerie/views.py`
+- Service tresorerie backoffice: `backoffice/services/tresorerie.py`
 - Permissions:
   - `backoffice/permissions/roster.py`
-  - `backoffice/permissions/roles.py`

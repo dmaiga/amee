@@ -1,35 +1,43 @@
-# Python-generated files
-__pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
-
-# Virtual environments
-.venv
-
-cat > .gitignore << EOF
 # Environnement
+.env
+.env.*
+!.env.example
 .venv/
 venv/
 env/
-__pycache__/
-*.pyc
 
-# Base de données
+# Python
+__pycache__/
+*.py[oc]
+*.egg-info/
+build/
+dist/
+wheels/
+
+# Tests / couverture
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Base de données et sauvegardes
 *.sqlite3
 *.db
+*.sql
+*.dump
+*.tar.gz
+*.zip
 
-# IDE
+# Documents sources (cahier des charges, dumps, médias de prod)
+docs/input/
+
+# Logs
+*.log
+
+# IDE / système
 .vscode/
 .idea/
+.DS_Store
 
 # Django
 media/
 staticfiles/
-migrations/
-
-# uv
-
-EOF

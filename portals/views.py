@@ -30,9 +30,6 @@ from datetime import timedelta
 
     
 # --- DJANGO REST FRAMEWORK ---
-from rest_framework.generics import CreateAPIView
-from rest_framework.permissions import AllowAny
-from portals.serializers import ClientRegistrationSerializer
 
 
 
@@ -80,10 +77,6 @@ from portals.models import ClientProfile
 import secrets
 
 User = get_user_model()
-class ClientRegistrationAPIView(CreateAPIView):
-    serializer_class = ClientRegistrationSerializer
-    permission_classes = [AllowAny]
-
 from django.contrib import messages
 
 def register_view(request):

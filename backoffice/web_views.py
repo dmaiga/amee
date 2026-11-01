@@ -20,7 +20,7 @@ from django.contrib import messages
 
 
 
-from backoffice.api.tresorerie.services import TresorerieService
+from backoffice.services.tresorerie import TresorerieService
 from backoffice.permissions.roster import can_manage_roster
 
 from accounts.models import User
