@@ -41,3 +41,6 @@ docs/input/
 # Django
 media/
 staticfiles/
+
+# Documents sources, audits et maquettes (dossier local non versionné)
+input/
