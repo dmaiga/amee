@@ -1462,6 +1462,18 @@ def roster_dashboard(request):
         context
     )
 
+@require_POST
+@login_required
+@portal_access_required("member")
+def roster_confirmer_a_jour(request):
+    """« Mon profil est à jour »: confirme le profil sans le modifier (donc sans revalidation)."""
+    profil = getattr(request.user, "profil_roster", None)
+    if profil and profil.statut == "VALIDE":
+        profil.confirmer_a_jour()
+        messages.success(request, "Merci. Votre profil est confirmé à jour.")
+    return redirect("roster_dashboard")
+
+
 @login_required
 @portal_access_required("member")
 def roster_evaluations(request):

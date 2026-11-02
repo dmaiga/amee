@@ -107,6 +107,12 @@ se change librement ci-dessous.
 Modifier mon profil consultant
 </a>
 
+<form method="post" action="{% url 'roster_confirmer_a_jour' %}" class="flex items-center gap-3 flex-wrap">
+{% csrf_token %}
+<button class="btn btn-outline btn-sm">Mon profil est à jour</button>
+<span class="text-xs opacity-60">Dernière vérification : {{ profil.derniere_verification|date:"d/m/Y"|default:"—" }}. Confirmer ne modifie rien et ne demande pas de revalidation.</span>
+</form>
+
 <a href="{% url 'roster_evaluations' %}" class="btn btn-outline btn-sm">Mes évaluations (résumé anonymisé)</a>
 
 {% if profil.id_consultant %}

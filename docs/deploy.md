@@ -146,6 +146,19 @@ Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à 
 - Sans cette tâche, un consultant suspendu le reste après sa date de fin, sauf levée manuelle depuis « Sanctions » dans le backoffice.
 - Mêmes précautions que la purge: chemins absolus, `cd` avant la commande, dossier de logs.
 
+### Rappels de mise à jour des profils: **hebdomadaire**
+
+Rappelle aux consultants dont le profil n'a pas été vérifié depuis plus de 6 mois de le confirmer ou de le mettre à jour (notification et email). Renouvelé tous les 30 jours, 3 fois au plus.
+
+```cron
+# Tous les lundis à 08h00
+0 8 * * 1 cd /chemin/vers/amee && .venv/bin/python manage.py rappeler_mises_a_jour >> /var/log/amee/rappels.log 2>&1
+```
+
+**Attentions**
+- Premier passage en `--dry-run` : sur une base importée, tous les profils anciens seraient rappelés d'un coup. Les seuils se règlent avec `RAPPEL_MISE_A_JOUR_MOIS`, `RAPPEL_INTERVALLE_JOURS` et `RAPPEL_MAX` dans l'environnement.
+- Envoie de vrais emails : ne pas la lancer sur une base de démonstration reliée à un vrai SMTP.
+
 Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessus avec le chemin absolu de `python` de l'environnement virtuel.
 
 ## 7. Commandes de maintenance
@@ -156,6 +169,7 @@ Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessu
 | `fichiers_prives [--dry-run]` | Voir section 5 | Recompression irréversible. |
 | `purger_inscriptions [--dry-run]` | Voir section 6 | À planifier. |
 | `lever_suspensions` | Voir section 6 | À planifier. |
+| `rappeler_mises_a_jour [--dry-run]` | Voir section 6 | À planifier; envoie de vrais emails. |
 
 ## 8. Après chaque déploiement: vérifications
 

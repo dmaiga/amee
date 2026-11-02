@@ -410,3 +410,82 @@ def test_changer_autre_chose_conserve_la_decision(membre_actif):
     profil = form.save(membre_actif)
     assert profil.statut == "SOUMIS"  # le titre est un champ roster
     assert profil.eligibilite_decision == "ELIGIBLE_OPTION1"  # mais les diplômes n'ont pas changé
+
+
+# ---------- Rappels de mise à jour ----------
+
+from datetime import timedelta  # noqa: E402
+
+from django.core.management import call_command  # noqa: E402
+
+
+def _ancien_profil(membre, mois=8, **extra):
+    profil = _profil(membre, **extra)
+    ancien = timezone.now() - timedelta(days=30 * mois)
+    ConsultantProfile.objects.filter(pk=profil.pk).update(date_validation=ancien, profil_verifie_le=ancien)
+    profil.refresh_from_db()
+    return profil
+
+
+def test_rappel_d_un_profil_pas_verifie_depuis_plus_de_6_mois(membre_actif, mailoutbox):
+    profil = _ancien_profil(membre_actif)
+    call_command("rappeler_mises_a_jour")
+    profil.refresh_from_db()
+    assert profil.nb_rappels == 1 and profil.dernier_rappel_le
+    assert len([m for m in mailoutbox if "à jour" in m.subject]) == 1
+
+
+def test_pas_de_rappel_pour_un_profil_recent(membre_actif, mailoutbox):
+    profil = _profil(membre_actif, profil_verifie_le=timezone.now() - timedelta(days=30))
+    call_command("rappeler_mises_a_jour")
+    profil.refresh_from_db()
+    assert profil.nb_rappels == 0 and not [m for m in mailoutbox if "à jour" in m.subject]
+
+
+def test_pas_de_rappel_repete_avant_l_intervalle_ni_apres_le_maximum(membre_actif, mailoutbox, settings):
+    profil = _ancien_profil(membre_actif)
+    call_command("rappeler_mises_a_jour")
+    call_command("rappeler_mises_a_jour")  # trop tôt: 30 jours entre deux rappels
+    profil.refresh_from_db()
+    assert profil.nb_rappels == 1
+
+    for _ in range(5):
+        ConsultantProfile.objects.filter(pk=profil.pk).update(dernier_rappel_le=timezone.now() - timedelta(days=31))
+        call_command("rappeler_mises_a_jour")
+    profil.refresh_from_db()
+    assert profil.nb_rappels == settings.RAPPEL_MAX  # plafonné
+
+
+def test_dry_run_n_envoie_rien(membre_actif, mailoutbox):
+    profil = _ancien_profil(membre_actif)
+    call_command("rappeler_mises_a_jour", "--dry-run")
+    profil.refresh_from_db()
+    assert profil.nb_rappels == 0 and not [m for m in mailoutbox if "à jour" in m.subject]
+
+
+def test_les_profils_non_publiables_ne_sont_pas_rappeles(membre_actif, mailoutbox):
+    profil = _ancien_profil(membre_actif, est_disponible=False)
+    call_command("rappeler_mises_a_jour")
+    profil.refresh_from_db()
+    assert profil.nb_rappels == 0
+
+
+def test_confirmer_que_le_profil_est_a_jour(client, membre_actif):
+    profil = _ancien_profil(membre_actif)
+    ConsultantProfile.objects.filter(pk=profil.pk).update(nb_rappels=2, dernier_rappel_le=timezone.now())
+    client.force_login(membre_actif)
+    client.post(reverse("roster_confirmer_a_jour"))
+    profil.refresh_from_db()
+    assert profil.statut == "VALIDE"  # aucune revalidation
+    assert profil.nb_rappels == 0 and profil.dernier_rappel_le is None
+    assert profil.profil_verifie_le > timezone.now() - timedelta(minutes=1)
+
+
+def test_enregistrer_le_dossier_remet_les_rappels_a_zero(membre_actif):
+    profil = _ancien_profil(membre_actif)
+    ConsultantProfile.objects.filter(pk=profil.pk).update(nb_rappels=3)
+    profil.refresh_from_db()
+    form = ConsultantApplicationForm(_donnees(profil), instance=profil)
+    assert form.is_valid(), form.errors
+    profil = form.save(membre_actif)
+    assert profil.nb_rappels == 0 and profil.profil_verifie_le > timezone.now() - timedelta(minutes=1)

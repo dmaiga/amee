@@ -166,6 +166,11 @@ class ConsultantProfile(models.Model):
     publication_publique = models.BooleanField(default=False)
     publication_acceptee_le = models.DateTimeField(null=True, blank=True)
 
+    # Rappels périodiques: le consultant confirme que son profil est à jour (ou le modifie).
+    profil_verifie_le = models.DateTimeField(null=True, blank=True)
+    dernier_rappel_le = models.DateTimeField(null=True, blank=True)
+    nb_rappels = models.PositiveSmallIntegerField(default=0)
+
     # « Recommandé par l'AMEE »: désigné à la main par le Bureau (aucun calcul automatique).
     recommande_amee = models.BooleanField(default=False)
     recommande_le = models.DateTimeField(null=True, blank=True)
@@ -320,6 +325,8 @@ class ConsultantProfile(models.Model):
         self.statut = "VALIDE"
         self.valide_par = validateur
         self.date_validation = timezone.now()
+        self.profil_verifie_le = self.date_validation
+        self.nb_rappels = 0
         if not self.id_consultant:
             self.id_consultant = generer_id_consultant()
         self.save()
@@ -343,6 +350,17 @@ class ConsultantProfile(models.Model):
             nouveau_statut="VALIDE",
             decision_par=validateur
         )
+
+    def confirmer_a_jour(self):
+        """Le consultant a vérifié (ou modifié) son profil: le compte à rebours des rappels repart."""
+        self.profil_verifie_le = timezone.now()
+        self.nb_rappels = 0
+        self.dernier_rappel_le = None
+        self.save(update_fields=["profil_verifie_le", "nb_rappels", "dernier_rappel_le"])
+
+    @property
+    def derniere_verification(self):
+        return self.profil_verifie_le or self.date_validation
 
     def definir_publication(self, publie, enregistrer=True):
         """Choix du consultant: nom, prénom et photo visibles (ou non) sur le site public."""

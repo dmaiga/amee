@@ -62,6 +62,7 @@ urlpatterns = [
     path("espace/mises-en-contact/", mises_en_contact, name="mises_en_contact"),
     path("espace/mises-en-contact/<int:pk>/repondre/", mise_en_contact_repondre, name="mise_en_contact_repondre"),
 
+    path("espace/roster/a-jour/", roster_confirmer_a_jour, name="roster_confirmer_a_jour"),
     path("espace/roster/evaluations/", roster_evaluations, name="roster_evaluations"),
     path("espace/roster/disponibilite/", roster_disponibilite, name="roster_disponibilite"),
     path("espace/roster/reexamen/", roster_reexamen, name="roster_reexamen"),

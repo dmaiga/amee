@@ -202,6 +202,11 @@ class ConsultantApplicationForm(ModelForm):
 
         self.revalidation_declenchee = etait_valide and revalidation
 
+        # Enregistrer le dossier vaut vérification: les rappels repartent de zéro.
+        profil.profil_verifie_le = timezone.now()
+        profil.nb_rappels = 0
+        profil.dernier_rappel_le = None
+
         # Diplômes ou expérience modifiés: le Bureau doit décider à nouveau de l'éligibilité.
         if set(self.changed_data) & set(self.CHAMPS_ELIGIBILITE) and profil.eligibilite_decision != "NON_EVALUEE":
             profil.reinitialiser_eligibilite()

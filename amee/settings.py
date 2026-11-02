@@ -235,3 +235,8 @@ ANTIABUS_MAX_PAR_EMAIL_JOUR = env.int("ANTIABUS_MAX_PAR_EMAIL_JOUR", default=3)
 ANTIABUS_MAX_ECHECS_CONNEXION = env.int("ANTIABUS_MAX_ECHECS_CONNEXION", default=8)
 # À activer seulement derrière un proxy qui écrase X-Forwarded-For.
 ANTIABUS_PROXY_DE_CONFIANCE = env.bool("ANTIABUS_PROXY_DE_CONFIANCE", default=False)
+
+# --- Rappels de mise à jour du profil des consultants (voir `rappeler_mises_a_jour`) ---
+RAPPEL_MISE_A_JOUR_MOIS = env.int("RAPPEL_MISE_A_JOUR_MOIS", default=6)
+RAPPEL_INTERVALLE_JOURS = env.int("RAPPEL_INTERVALLE_JOURS", default=30)
+RAPPEL_MAX = env.int("RAPPEL_MAX", default=3)
