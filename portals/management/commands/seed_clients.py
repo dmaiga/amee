@@ -1,6 +1,7 @@
 """DONNÉES DE DÉMONSTRATION. Ne pas utiliser en production.
 
-Crée de faux clients (Ecobank, Orange Mali...) pour tester les écrans. Ce ne sont pas
+Crée de faux clients (Ecobank, Orange Mali...) pour tester les écrans, tous en
+`@demo.amee.test`. Ce ne sont pas
 de vrais clients de l'AMEE et ils ne doivent jamais être confondus avec eux.
 """
 from django.core.management.base import BaseCommand
@@ -22,36 +23,42 @@ class Command(BaseCommand):
 
     def handle(self, *args, password=None, **kwargs):
 
-        providers_publics = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com"]
-
+        # Tous les emails sont en @demo.amee.test: le domaine .test est réservé (RFC 2606),
+        # il ne peut exister sur Internet. Aucun faux client ne peut donc ressembler à un vrai,
+        # ni recevoir un vrai email. Le statut (validé / en attente) est donné explicitement.
         clients_data = [
             # AUTO VALIDES
             {
-                "email": "contact@ecobank.com",
+                "email": "ecobank@demo.amee.test",
+                "auto_valide": True,
                 "nom_entreprise": "Ecobank Mali",
                 "secteur": "Banque",
                 "contact": "Moussa Traore"
             },
             {
-                "email": "info@orange.ml",
+                "email": "orange@demo.amee.test",
+                "auto_valide": True,
                 "nom_entreprise": "Orange Mali",
                 "secteur": "Télécommunication",
                 "contact": "Fatoumata Diallo"
             },
             {
-                "email": "admin@africaconsulting.ml",
+                "email": "africa-consulting@demo.amee.test",
+                "auto_valide": True,
                 "nom_entreprise": "Africa Consulting",
                 "secteur": "Consulting",
                 "contact": "Oumar Keita"
             },
             {
-                "email": "contact@mines.gov.ml",
+                "email": "mines@demo.amee.test",
+                "auto_valide": True,
                 "nom_entreprise": "Ministère des Mines",
                 "secteur": "Institution publique",
                 "contact": "Ibrahim Maiga"
             },
             {
-                "email": "rh@sonatel.ml",
+                "email": "sonatel@demo.amee.test",
+                "auto_valide": True,
                 "nom_entreprise": "Sonatel Mali",
                 "secteur": "Télécom",
                 "contact": "Awa Konate"
@@ -59,19 +66,22 @@ class Command(BaseCommand):
 
             # EN ATTENTE
             {
-                "email": "entreprise123@gmail.com",
+                "email": "startup-vision@demo.amee.test",
+                "auto_valide": False,
                 "nom_entreprise": "Startup Vision",
                 "secteur": "Startup",
                 "contact": "Amadou Coulibaly"
             },
             {
-                "email": "business@yahoo.com",
+                "email": "global-trade@demo.amee.test",
+                "auto_valide": False,
                 "nom_entreprise": "Global Trade",
                 "secteur": "Commerce",
                 "contact": "Salimata Cisse"
             },
             {
-                "email": "recrutement@outlook.com",
+                "email": "talent-recruit@demo.amee.test",
+                "auto_valide": False,
                 "nom_entreprise": "Talent Recruit",
                 "secteur": "RH",
                 "contact": "Boubacar Diarra"
@@ -86,8 +96,7 @@ class Command(BaseCommand):
                 self.stdout.write(f"{email} déjà existant.")
                 continue
 
-            domain = email.split("@")[1]
-            auto_valide = domain not in providers_publics
+            auto_valide = data["auto_valide"]
 
             # Sans --password: mot de passe aléatoire inconnu (accès par « Mot de passe oublié »).
             mot_de_passe = password or secrets.token_urlsafe(32)

@@ -579,4 +579,10 @@ def test_seed_clients_avec_mot_de_passe(db, mailoutbox):
 
     call_command("seed_clients", "--password", "Defaut-123")
     assert mailoutbox == []
-    assert User.objects.get(email="contact@ecobank.com").check_password("Defaut-123")
+    assert User.objects.get(email="ecobank@demo.amee.test").check_password("Defaut-123")
+
+    clients = User.objects.filter(role="CLIENT")
+    assert clients.count() == 8
+    assert all(c.email.endswith("@demo.amee.test") for c in clients)
+    assert clients.filter(is_active=True).count() == 5  # validés
+    assert clients.filter(is_active=False).count() == 3  # en attente
