@@ -91,7 +91,7 @@ def about_association(request):
         'partenaires': Organization.objects.filter(est_affilie=True, est_actif=True),
         'clients': ClientProfile.objects.filter(statut_onboarding="VALIDE"),
         'date_creation': "12 Octobre 2016",
-        'siege': "Hamdallaye ACI, Rue 390, Porte 388",
+        'siege': "Hamdallaye ACI 2000, Bamako, Mali",
     }
 
     return render(request, 'web_public/about_association.html', context)

@@ -87,7 +87,7 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 6. Configuration et donnees d'organisation
 
-- **Coordonnees (P2)**: adresse, telephone, email et LinkedIn sont dans `web_public/context_processors.py`. Les deplacer vers la configuration ou un modele modifiable depuis le backoffice. **Adresse a confirmer**: Yirimadio (maquette) ou Hamdallaye ACI 2000 (ancien code).
+- **Coordonnees (P2)**: adresse, telephone, email et LinkedIn sont dans `web_public/context_processors.py`. Les deplacer vers la configuration ou un modele modifiable depuis le backoffice. **Adresse confirmee (2026-11-02)**: Hamdallaye ACI 2000 (appliquee dans `SITE_INFO`; la maquette disait Yirimadio, a ne pas reprendre).
 - **Frais d'adhesion (P2)**: 5 000 et 10 000 FCFA sont en dur dans `adhesion_info_view`, sans lien avec la tresorerie. Les lire depuis la configuration ou un modele, pour qu'un changement de tarif ne demande pas de modifier le code.
 - **Annee de creation (P3)**: `2016` est ecrit dans les gabarits, alors que la date complete est dans la vue `about_association`.
 

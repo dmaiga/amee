@@ -5,7 +5,7 @@ SITE_INFO = {
     "name": "AMEE",
     "full_name": "Association Malienne des Évaluations Environnementales",
     "tagline": "Association de référence pour l'encadrement des évaluations environnementales au Mali.",
-    "address_lines": ["Yirimadio, Bamako, Mali", "Immeuble AMEE"],
+    "address_lines": ["Hamdallaye ACI 2000, Bamako, Mali"],
     "phone": "76 56 03 06",
     "phone_href": "+22376560306",
     "email": "contact@amee-ml.com",

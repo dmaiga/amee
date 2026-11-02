@@ -82,3 +82,10 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 | R06 | `ConsultantProfile.valider` refuse sans adhésion enregistrée (identifiant membre) et sans cotisation à jour. Le backoffice et l'admin affichent le motif; le bouton « Approuver » est désactivé avec l'explication. | - |
 | R10 | Filtre de localisation des experts: pays de résidence ou expérience géographique (plus de `FieldError`). Page « Mon adhésion »: lit `membership`. | - |
 | Admin | Le formulaire d'ajout d'une transaction était inutilisable (`cree_par` obligatoire): il est maintenant renseigné automatiquement. | - |
+
+## Decisions du 2026-11-02 (fin de phase 2)
+
+- **Base de donnees**: PostgreSQL en production (le code y est deja). Verifier que la version du serveur est au moins 14, minimum supporte par Django 5.2.
+- **R03 et R13 (dump de production)**: sans objet. Le dump sera supprime et la base recreee a neuf; les commandes `seed_members_be --password` et `corriger_ids_membres` servent a repartir proprement. Aucune colonne de production a reintegrer.
+- **Identifiant consultant**: `CON-AAAA-NNN`, sur le modele de `MEM-AAAA-NNN`, genere a la validation roster.
+- **Adresse de l'association**: Hamdallaye ACI 2000.
