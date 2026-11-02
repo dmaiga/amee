@@ -426,3 +426,83 @@ def test_fiche_bureau_n_affiche_pas_une_date_d_import_comme_anciennete(client):
     o = Organization.objects.create(nom="Bureau Daté", email_contact="d@d.ml", est_affilie=True,
                                     est_actif=True, date_affiliation=date(2026, 4, 12))
     assert "Membre depuis" not in client.get(reverse("organization_detail", args=[o.pk])).content.decode()
+
+
+# ---------- Formulaire de contact ----------
+
+CONTACT = {"name": "Awa Traoré", "email": "awa@exemple.ml", "subject": "Question sur l'adhésion",
+           "message": "Bonjour, comment devenir membre de l'association ?"}
+
+
+@pytest.mark.django_db
+def test_contact_envoie_depuis_l_adresse_de_l_association(client, mailoutbox, antiabus, settings):
+    settings.DEFAULT_FROM_EMAIL = "AMEE <noreply@amee-ml.com>"
+    reponse = client.post(reverse("contact"), {**CONTACT, **antiabus}, follow=True)
+    assert "transmis avec succès" in reponse.content.decode()
+    assert len(mailoutbox) == 1
+    mail = mailoutbox[0]
+    assert mail.from_email == "AMEE <noreply@amee-ml.com>"  # jamais l'adresse du visiteur
+    assert mail.reply_to == ["awa@exemple.ml"]
+    assert mail.to == ["contact@amee-ml.com"]
+    assert "comment devenir membre" in mail.body
+
+
+@pytest.mark.django_db
+def test_contact_destinataire_configurable(client, mailoutbox, antiabus, settings):
+    settings.CONTACT_EMAIL = "bureau@amee-ml.com"
+    client.post(reverse("contact"), {**CONTACT, **antiabus})
+    assert mailoutbox[0].to == ["bureau@amee-ml.com"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("champ,valeur", [
+    ("name", ""), ("email", "pas-un-email"), ("subject", ""), ("message", "court"), ("message", "x" * 5001),
+])
+def test_contact_valide_cote_serveur(client, mailoutbox, antiabus, champ, valeur):
+    reponse = client.post(reverse("contact"), {**CONTACT, **antiabus, champ: valeur})
+    assert reponse.status_code == 200 and mailoutbox == []
+    assert "Certains champs sont à corriger" in reponse.content.decode()
+
+
+@pytest.mark.django_db
+def test_contact_conserve_la_saisie_en_cas_d_erreur(client, antiabus):
+    html = client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "faux"}).content.decode()
+    assert 'value="Awa Traoré"' in html
+
+
+@pytest.mark.django_db
+def test_contact_neutralise_les_sauts_de_ligne_de_l_objet(client, mailoutbox, antiabus):
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "subject": "Bonjour\r\nBcc: victime@exemple.ml"})
+    assert len(mailoutbox) == 1
+    assert "\n" not in mailoutbox[0].subject and mailoutbox[0].bcc == []
+
+
+@pytest.mark.django_db
+def test_contact_ecarte_les_robots_sans_email(client, mailoutbox, antiabus):
+    for extra in ({"site_web_url": "http://spam.example"}, {"antiabus_jeton": "faux"}):
+        reponse = client.post(reverse("contact"), {**CONTACT, **antiabus, **extra}, follow=True)
+        assert "transmis avec succès" in reponse.content.decode()  # même réponse
+    assert mailoutbox == []
+
+
+@pytest.mark.django_db
+def test_contact_limite_par_adresse_ip(client, mailoutbox, settings):
+    from amee import antiabus as module
+
+    settings.ANTIABUS_MAX_PAR_IP_HEURE = 2
+    for i in range(4):
+        client.post(reverse("contact"), {**CONTACT, "email": f"v{i}@exemple.ml", "antiabus_jeton": module.jeton_formulaire()})
+    assert len(mailoutbox) == 2
+
+
+@pytest.mark.django_db
+def test_contact_signale_une_panne_d_envoi(client, antiabus, monkeypatch):
+    from django.core.mail import EmailMessage
+
+    def panne(self, fail_silently=False):
+        raise OSError("SMTP indisponible")
+
+    monkeypatch.setattr(EmailMessage, "send", panne)
+    html = client.post(reverse("contact"), {**CONTACT, **antiabus}).content.decode()
+    assert "n&#x27;a pas pu être envoyé" in html or "n'a pas pu être envoyé" in html
+    assert 'value="Awa Traoré"' in html  # la saisie n'est pas perdue

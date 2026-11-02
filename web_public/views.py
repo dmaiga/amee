@@ -1,4 +1,9 @@
+import logging
+
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
+from django.core.mail import EmailMessage
 from django.db.models import Count, Q
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
@@ -13,6 +18,11 @@ from organizations.models import Organization
 from portals.models import ClientProfile
 from roster.models import ConsultantProfile
 from interactions.services import pourvoyeur_a_acces
+from amee import antiabus
+from web_public.context_processors import site_info
+from web_public.forms import ContactForm
+
+logger = logging.getLogger(__name__)
 from accounts.models import User
 
 def acceuil(request):
@@ -258,28 +268,47 @@ from django.contrib import messages
 from organizations.models import Organization
 
 def contact_view(request):
-    if request.method == "POST":
-        nom = request.POST.get('name')
-        email = request.POST.get('email')
-        sujet = request.POST.get('subject')
-        message_content = request.POST.get('message')
-        
-        corps_email = f"De: {nom} <{email}>\nObjet: {sujet}\n\nMessage:\n{message_content}"
-        
-        try:
-            send_mail(
-                f"[Contact Site AMEE] {sujet}",
-                corps_email,
-                email,
-                ['contact@amee-ml.com'],
-                fail_silently=False,
-            )
-            messages.success(request, "Votre message a été transmis avec succès.")
-        except Exception:
-            messages.error(request, "Échec de l'envoi. Vérifiez votre connexion ou réessayez.")
-        
-        return redirect('contact')
+    """Formulaire de contact: validé côté serveur, protégé contre les robots, envoyé depuis
+    l'adresse de l'association (le visiteur est en `reply_to`, jamais expéditeur)."""
 
+    form = ContactForm()
+
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+
+        if form.is_valid():
+            data = form.cleaned_data
+
+            raison = antiabus.controler_formulaire(request, "contact", data["email"])
+            if raison:
+                # Réponse identique à un envoi normal, sans email.
+                antiabus.journaliser_blocage(request, "contact", raison)
+                messages.success(request, "Votre message a été transmis avec succès.")
+                return redirect("contact")
+
+            antiabus.enregistrer_soumission(request, "contact", data["email"])
+
+            message = EmailMessage(
+                subject=f"[Contact Site AMEE] {data['subject']}",
+                body=f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
+                from_email=None,  # DEFAULT_FROM_EMAIL: l'adresse de l'association
+                to=[settings.CONTACT_EMAIL or site_info(request)["site"]["email"]],
+                reply_to=[data["email"]],
+            )
+            try:
+                message.send(fail_silently=False)
+            except Exception:
+                logger.exception("Échec d'envoi du message de contact de %s", data["email"])
+                messages.error(request, "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.")
+                return render_contact(request, form)
+
+            messages.success(request, "Votre message a été transmis avec succès.")
+            return redirect("contact")
+
+    return render_contact(request, form)
+
+
+def render_contact(request, form):
     partenaires = Organization.objects.filter(est_actif=True)
     
     # Données statiques pour la FAQ
@@ -303,6 +332,9 @@ def contact_view(request):
     ]
 
     return render(request, 'web_public/contact.html', {
+        'form': form,
+        'antiabus_jeton': antiabus.jeton_formulaire(),
+        'antiabus_piege': antiabus.PIEGE,
         'partenaires': partenaires,
         'faq_items': faq_items
     })

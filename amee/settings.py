@@ -41,6 +41,9 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="AMEE <noreply@localhost>")
 
+# Destinataire du formulaire de contact (vide: l'email de l'association affiché sur le site).
+CONTACT_EMAIL = env("CONTACT_EMAIL", default="")
+
 # Adresse publique du site, pour les liens dans les emails.
 SITE_URL = env("SITE_URL", default="http://localhost:8000")
 
