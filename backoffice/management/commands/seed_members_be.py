@@ -3,6 +3,8 @@ from django.contrib.auth import get_user_model
 from tresorerie.services import TresorerieService
 from memberships.models import Membership
 from roster.models import ConsultantProfile
+from datetime import timedelta
+
 from django.utils import timezone
 
 User = get_user_model()
@@ -32,9 +34,19 @@ MEMBRES = [
 
 
 class Command(BaseCommand):
-    help = "Seed membres BE + validation consultant"
+    help = (
+        "Seed membres BE + validation consultant. Aucun email n'est envoyé. "
+        "Avec --password, tous les comptes reçoivent ce mot de passe; sinon ils reçoivent "
+        "un mot de passe inconnu (accès par « Mot de passe oublié »)."
+    )
 
-    def handle(self, *args, **kwargs):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--password",
+            help="Mot de passe par défaut des comptes créés ou mis à jour.",
+        )
+
+    def handle(self, *args, password=None, **kwargs):
 
         admin = User.objects.filter(is_superuser=True).first()
 
@@ -50,16 +62,20 @@ class Command(BaseCommand):
             # -------------------------
             # ADHESION
             # -------------------------
-            TresorerieService.enregistrer_paiement(
-                user=admin,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "ADHESION",
-                    "montant": 5000,
-                    "email_payeur": email,
-                    "description": "Seed BE",
-                }
-            )
+            deja = User.objects.filter(email=email, id_membre_association__isnull=False).exists()
+
+            if not deja:
+                TresorerieService.enregistrer_paiement(
+                    user=admin,
+                    data={
+                        "type_transaction": "ENTREE",
+                        "categorie": "ADHESION",
+                        "montant": 5000,
+                        "email_payeur": email,
+                        "description": "Seed BE",
+                    },
+                    envoyer_email=False,
+                )
 
             user = User.objects.get(email=email)
 
@@ -70,16 +86,18 @@ class Command(BaseCommand):
             # -------------------------
             # COTISATION
             # -------------------------
-            TresorerieService.enregistrer_paiement(
-                user=admin,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "COTISATION",
-                    "montant": 10000,
-                    "membre": user,
-                    "description": "Cotisation BE",
-                }
-            )
+            if not deja:
+                TresorerieService.enregistrer_paiement(
+                    user=admin,
+                    data={
+                        "type_transaction": "ENTREE",
+                        "categorie": "COTISATION",
+                        "montant": 10000,
+                        "membre": user,
+                        "description": "Cotisation BE",
+                    },
+                    envoyer_email=False,
+                )
 
             # -------------------------
             # OVERRIDE MEMBERSHIP
@@ -88,7 +106,7 @@ class Command(BaseCommand):
 
             membership.statut = "VALIDE"
             membership.date_activation = timezone.now().date()
-            membership.date_expiration = timezone.now().date().replace(year=timezone.now().year + 1)
+            membership.date_expiration = timezone.now().date() + timedelta(days=365)
             membership.save()
 
             # -------------------------
@@ -116,6 +134,8 @@ class Command(BaseCommand):
             # ROLE FINAL
             # -------------------------
             user.role = "CONSULTANT"
+            if password:
+                user.set_password(password)
             user.save()
 
             self.stdout.write(self.style.SUCCESS(f" {nom_complet} OK"))

@@ -25,8 +25,8 @@ def envoyer_email_enrolement(user):
 # =====================================================
 # MEMBER ID
 # =====================================================
-def generate_member_id():
-    year = timezone.now().year
+def generate_member_id(year=None):
+    year = year or timezone.now().year
 
     last = User.objects.filter(
         id_membre_association__startswith=f"MEM-{year}-"
@@ -43,7 +43,7 @@ def generate_member_id():
 # =====================================================
 # REGLES METIER DECLENCHEES PAR TRANSACTION
 # =====================================================
-def appliquer_transaction(transaction):
+def appliquer_transaction(transaction, envoyer_email=True):
     """Seul point d'entrée des effets métier d'une transaction validée.
 
     Appelé par le backoffice, les services et l'admin Django. Idempotent: une
@@ -59,14 +59,14 @@ def appliquer_transaction(transaction):
             transaction.appliquee_le = verrouillee.appliquee_le
             return False
 
-        _appliquer_effets(transaction)
+        _appliquer_effets(transaction, envoyer_email=envoyer_email)
 
         transaction.appliquee_le = timezone.now()
         Transaction.objects.filter(pk=transaction.pk).update(appliquee_le=transaction.appliquee_le)
     return True
 
 
-def valider_transaction(transaction, par=None):
+def valider_transaction(transaction, par=None, envoyer_email=True):
     """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
     with db_transaction.atomic():
         if transaction.statut == "ANNULEE":
@@ -76,10 +76,10 @@ def valider_transaction(transaction, par=None):
             if par is not None and not transaction.cree_par_id:
                 transaction.cree_par = par
             transaction.save()
-        return appliquer_transaction(transaction)
+        return appliquer_transaction(transaction, envoyer_email=envoyer_email)
 
 
-def _appliquer_effets(transaction):
+def _appliquer_effets(transaction, envoyer_email=True):
 
     if transaction.type_transaction != "ENTREE":
         return
@@ -114,7 +114,7 @@ def _appliquer_effets(transaction):
         user.role = "MEMBER"
         user.save()
 
-        if is_new:
+        if is_new and envoyer_email:
             envoyer_email_enrolement(user)
 
         return
@@ -203,7 +203,7 @@ def _appliquer_effets(transaction):
 class TresorerieService:
 
     @staticmethod
-    def enregistrer_paiement(user, data):
+    def enregistrer_paiement(user, data, envoyer_email=True):
 
         data.setdefault(
             "date_transaction",
@@ -216,7 +216,7 @@ class TresorerieService:
             statut="BROUILLON",
         )
 
-        valider_transaction(transaction)
+        valider_transaction(transaction, envoyer_email=envoyer_email)
 
         return transaction
 

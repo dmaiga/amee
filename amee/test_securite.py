@@ -455,3 +455,83 @@ def test_page_mon_adhesion_affiche_actif_pour_un_membre_a_jour(client, membre_ac
     reponse = client.get(reverse("membership_detail"))
     assert reponse.status_code == 200
     assert reponse.context["statut"] == "ACTIF"
+
+
+# ---------- Commandes: identifiants membres et seeds ----------
+
+def test_corriger_ids_membres(db, mailoutbox):
+    from datetime import date
+
+    from django.core.management import call_command
+
+    from tresorerie.models import Transaction
+
+    def membre_paye(email, annee):
+        user = _user(email, "MEMBER")
+        Transaction.objects.create(
+            type_transaction="ENTREE", categorie="ADHESION", montant=5000, membre=user,
+            email_payeur=email, date_transaction=date(annee, 3, 1), statut="VALIDEE")
+        return user
+
+    ancien = membre_paye("ancien@test.ml", 2025)
+    recent_a = membre_paye("recent-a@test.ml", 2026)
+    recent_b = membre_paye("recent-b@test.ml", 2026)
+    deja = membre_paye("deja@test.ml", 2026)
+    deja.id_membre_association = "MEM-2026-007"
+    deja.save()
+    candidat = _user("candidat@test.ml", "VISITEUR")
+    Membership.objects.create(user=candidat, statut="EN_ATTENTE")
+
+    call_command("corriger_ids_membres", "--dry-run")
+    ancien.refresh_from_db()
+    assert ancien.id_membre_association is None
+
+    call_command("corriger_ids_membres")
+    for u in (ancien, recent_a, recent_b, deja, candidat):
+        u.refresh_from_db()
+    assert ancien.id_membre_association == "MEM-2025-001"
+    assert recent_a.id_membre_association == "MEM-2026-008"  # après le 007 existant
+    assert recent_b.id_membre_association == "MEM-2026-009"
+    assert deja.id_membre_association == "MEM-2026-007"
+    assert candidat.id_membre_association is None
+    assert mailoutbox == []
+
+    call_command("corriger_ids_membres")  # idempotent
+    ancien.refresh_from_db()
+    assert ancien.id_membre_association == "MEM-2025-001"
+
+
+def test_seed_membres_avec_mot_de_passe_sans_email(db, mailoutbox):
+    from django.core.management import call_command
+
+    from backoffice.management.commands.seed_members_be import MEMBRES
+
+    call_command("seed_members_be", "--password", "Defaut-123")
+
+    assert mailoutbox == []
+    assert User.objects.filter(role="CONSULTANT").count() == len(MEMBRES)
+    user = User.objects.get(email="sm.diakite@amee.com")
+    assert user.check_password("Defaut-123")
+    assert user.id_membre_association and user.membership.est_membre_actif
+    assert user.profil_roster.statut == "VALIDE"
+
+    call_command("seed_members_be", "--password", "Defaut-123")  # relançable sans doublon
+    assert User.objects.filter(role="CONSULTANT").count() == len(MEMBRES)
+    assert user.transactions.filter(categorie="ADHESION").count() == 1
+
+
+def test_seed_membres_sans_mot_de_passe_reste_inconnu(db, mailoutbox):
+    from django.core.management import call_command
+
+    call_command("seed_members_be")
+    assert mailoutbox == []
+    user = User.objects.get(email="sm.diakite@amee.com")
+    assert not user.check_password("") and not user.check_password("changeMe")
+
+
+def test_seed_clients_avec_mot_de_passe(db, mailoutbox):
+    from django.core.management import call_command
+
+    call_command("seed_clients", "--password", "Defaut-123")
+    assert mailoutbox == []
+    assert User.objects.get(email="contact@ecobank.com").check_password("Defaut-123")

@@ -9,7 +9,13 @@ User = get_user_model()
 class Command(BaseCommand):
     help = "Seed test clients (auto-validés + en attente)"
 
-    def handle(self, *args, **kwargs):
+    def add_arguments(self, parser):
+        parser.add_argument(
+            "--password",
+            help="Mot de passe par défaut des clients créés (sinon mot de passe inconnu). Aucun email n'est envoyé.",
+        )
+
+    def handle(self, *args, password=None, **kwargs):
 
         providers_publics = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com"]
 
@@ -78,12 +84,12 @@ class Command(BaseCommand):
             domain = email.split("@")[1]
             auto_valide = domain not in providers_publics
 
-            # Mot de passe aléatoire inconnu: l'accès passe par « Mot de passe oublié ».
-            password = secrets.token_urlsafe(32)
+            # Sans --password: mot de passe aléatoire inconnu (accès par « Mot de passe oublié »).
+            mot_de_passe = password or secrets.token_urlsafe(32)
 
             user = User.objects.create_user(
                 email=email,
-                password=password,
+                password=mot_de_passe,
                 role="CLIENT",
                 is_active=auto_valide,
             )
