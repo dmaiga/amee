@@ -65,14 +65,15 @@
   </div>
 
   <div class="stat">
-    <div class="stat-title">Publication roster</div>
+    <div class="stat-title">Règlement accepté</div>
     <div class="stat-value text-sm">
-        {% if profil.consentement_publication %}
-            ✅ Autorisée
+        {% if profil.reglement_accepte_le %}
+            ✅ {{ profil.reglement_accepte_le|date:"d/m/Y" }}
         {% else %}
-            ❌ Non autorisée
+            ❌ Non accepté
         {% endif %}
     </div>
+    {% if profil.id_consultant %}<div class="stat-desc">{{ profil.id_consultant }}</div>{% endif %}
   </div>
 
 </div>
@@ -322,6 +323,18 @@ Refuser
 <div class="alert bg-base-100/20 border-none text-xs">
 Statut actuel : <strong>{{ profil.get_statut_display }}</strong>
 </div>
+{% endif %}
+
+{% if profil.statut == "VALIDE" %}
+<form method="post" action="{% url 'bo_roster_recommander' profil.id %}" class="mt-3">
+{% csrf_token %}
+{% if profil.recommande_amee %}
+<p class="text-xs mb-2">⭐ Recommandé par l'AMEE depuis le {{ profil.recommande_le|date:"d/m/Y" }}</p>
+<button name="recommande" value="0" class="btn btn-outline btn-sm w-full">Retirer la recommandation</button>
+{% else %}
+<button name="recommande" value="1" class="btn btn-warning btn-sm w-full">⭐ Marquer « Recommandé par l'AMEE »</button>
+{% endif %}
+</form>
 {% endif %}
 
 </div>

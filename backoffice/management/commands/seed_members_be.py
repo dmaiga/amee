@@ -2,7 +2,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 from tresorerie.services import TresorerieService
 from memberships.models import Membership
-from roster.models import ConsultantProfile
+from roster.models import ConsultantProfile, generer_id_consultant
 from datetime import timedelta
 
 from django.utils import timezone
@@ -138,6 +138,8 @@ class Command(BaseCommand):
             profil.statut = "VALIDE"
             profil.eligibilite_validee = True
             profil.date_validation = timezone.now()
+            if not profil.id_consultant:
+                profil.id_consultant = generer_id_consultant()
             profil.save()
 
             # -------------------------

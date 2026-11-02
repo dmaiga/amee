@@ -36,6 +36,7 @@ urlpatterns = [
     path("roster/", roster_list, name="bo_roster"),
     path("roster/<int:profil_id>/", roster_detail, name="bo_roster_detail"),
     path("roster/<int:profil_id>/decision/", roster_decision, name="bo_roster_decision"),
+    path("roster/<int:profil_id>/recommander/", roster_recommander, name="bo_roster_recommander"),
 
     # --- MISSIONS & COLLABORATIONS ---
     path("missions/", missions_list, name="bo_missions"),

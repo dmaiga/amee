@@ -47,7 +47,7 @@ from quality_control.models import Feedback
 
 from cms.models import Opportunity,Resource,Article
 
-from roster.forms import ConsultantApplicationForm
+from roster.forms import ConsultantApplicationForm, ConsultantDisponibiliteForm
 
 from missions.forms import MissionCreateForm,MissionApplicationForm
 
@@ -681,6 +681,9 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         elif filtre == "nouveaux":
             queryset = queryset.filter(deja_collabore=False)
 
+        elif filtre == "recommandes":
+            queryset = queryset.filter(recommande_amee=True)
+
         localisation = self.request.GET.get("localisation")
 
         if localisation:
@@ -1261,6 +1264,7 @@ def roster_dashboard(request):
 
     context = {
         "profil": profil,
+        "statuts_professionnels": ConsultantProfile.STATUT_EMPLOI,
     }
 
     return render(
@@ -1268,6 +1272,27 @@ def roster_dashboard(request):
         "membres/roster/dashboard.html",
         context
     )
+
+@login_required
+@portal_access_required("member")
+def roster_disponibilite(request):
+    """Disponibilité du consultant: changement libre, sans revalidation."""
+
+    profil = getattr(request.user, "profil_roster", None)
+
+    if not profil or profil.statut != "VALIDE" or request.method != "POST":
+        return redirect("roster_dashboard")
+
+    form = ConsultantDisponibiliteForm(request.POST, instance=profil)
+
+    if form.is_valid():
+        form.save()
+        messages.success(request, "Votre disponibilité a été mise à jour.")
+    else:
+        messages.error(request, "Disponibilité non enregistrée: valeur invalide.")
+
+    return redirect("roster_dashboard")
+
 
 @login_required
 @portal_access_required("member")
@@ -1318,10 +1343,17 @@ def roster_profile(request):
     if request.method == "POST" and form.is_valid():
         form.save(request.user)
 
-        messages.success(
-            request,
-            "Votre dossier a été enregistré."
-        )
+        if form.revalidation_declenchee:
+            messages.warning(
+                request,
+                "Votre profil a été modifié: il repasse en validation par le Bureau "
+                "et n'est plus visible dans le roster jusqu'à la décision."
+            )
+        else:
+            messages.success(
+                request,
+                "Votre dossier a été enregistré."
+            )
         return redirect("member_profile")
 
     return render(

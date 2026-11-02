@@ -13,6 +13,9 @@ urlpatterns = [
     path('publications/articles/<slug:slug>/', views.article_detail, name='pub_article_detail'),
     path('publications/opportunite/<int:pk>/', views.opportunity_detail, name='pub_opportunity_detail'),
     
+    path('roster/', views.roster_list, name='public_roster'),
+    path('roster/<int:pk>/', views.roster_detail, name='public_roster_detail'),
+
     path('adhesion-info/', views.adhesion_info_view, name='adhesion_info'),
     path('contact/', views.contact_view, name='contact'),
 ]

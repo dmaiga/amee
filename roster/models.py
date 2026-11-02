@@ -15,6 +15,18 @@ from django.urls import reverse
 # DOSSIER CONSULTANT AMEE (VALIDATION INTERNE)
 # =====================================================
 
+def generer_id_consultant(year=None):
+    """CON-AAAA-NNN: un compteur par année, jamais réutilisé."""
+    year = year or timezone.now().year
+    dernier = (
+        ConsultantProfile.objects.filter(id_consultant__startswith=f"CON-{year}-")
+        .order_by("-id_consultant")
+        .first()
+    )
+    numero = int(dernier.id_consultant.split("-")[-1]) + 1 if dernier else 1
+    return f"CON-{year}-{numero:03d}"
+
+
 class ConsultantProfile(models.Model):
 
     STATUT_CHOICES = (
@@ -107,7 +119,15 @@ class ConsultantProfile(models.Model):
         blank=True
     )
 
-    consentement_publication = models.BooleanField(default=True)
+    # Acceptation du règlement du roster (case à cocher horodatée, pas de signature).
+    reglement_accepte_le = models.DateTimeField(null=True, blank=True)
+
+    # Identifiant lisible CON-AAAA-NNN, attribué à la première validation et jamais réutilisé.
+    id_consultant = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
+
+    # « Recommandé par l'AMEE »: désigné à la main par le Bureau (aucun calcul automatique).
+    recommande_amee = models.BooleanField(default=False)
+    recommande_le = models.DateTimeField(null=True, blank=True)
 
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -168,6 +188,16 @@ class ConsultantProfile(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.statut}"
+
+    @classmethod
+    def publies(cls):
+        """Profils affichables dans le roster: validés, disponibles, adhésion active, sans sanction."""
+        return cls.objects.filter(
+            statut="VALIDE",
+            est_disponible=True,
+            user__membership__date_expiration__gte=timezone.now().date(),
+            user__membership__statut="VALIDE",
+        ).exclude(user__statut_qualite__in=["BANNI", "SUSPENDU"])
     
 
 
@@ -192,6 +222,8 @@ class ConsultantProfile(models.Model):
         self.statut = "VALIDE"
         self.valide_par = validateur
         self.date_validation = timezone.now()
+        if not self.id_consultant:
+            self.id_consultant = generer_id_consultant()
         self.save()
         Notification.objects.create(
             user=self.user,
@@ -213,6 +245,12 @@ class ConsultantProfile(models.Model):
             nouveau_statut="VALIDE",
             decision_par=validateur
         )
+
+    def definir_recommandation(self, recommande):
+        """Marque ou retire « Recommandé par l'AMEE » (décision du Bureau)."""
+        self.recommande_amee = bool(recommande)
+        self.recommande_le = timezone.now() if recommande else None
+        self.save(update_fields=["recommande_amee", "recommande_le"])
 
     def refuser(self, validateur, motif=None):
 

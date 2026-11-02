@@ -164,13 +164,13 @@ Roster non activé
 </span>
 {% endif %}
 
-{% if roster_profile.consentement_publication %}
+{% if roster_profile.reglement_accepte_le %}
 <span class="badge badge-info">
-Consentement publication : Oui
+Règlement accepté le {{ roster_profile.reglement_accepte_le|date:"d/m/Y" }}
 </span>
 {% else %}
 <span class="badge badge-ghost">
-Consentement publication : Non
+Règlement non accepté
 </span>
 {% endif %}
 

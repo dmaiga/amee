@@ -1,0 +1,67 @@
+{% extends "base_site.html" %}
+
+{% block title %}Roster des consultants{% endblock %}
+{% block meta_description %}Le Roster de l'AMEE : des consultants en évaluation environnementale et sociale, validés par le Bureau et membres à jour de leur cotisation.{% endblock %}
+
+{% block content %}
+<section class="hero hero--page hero--compact">
+    <div class="hero__inner">
+        <p class="eyebrow">Roster des consultants</p>
+        <h1 class="display-xl">Des experts validés par l'AMEE</h1>
+        <p class="body-lg hero__lead">Chaque consultant du Roster est membre à jour de sa cotisation et a été validé par le Bureau. Pour protéger les personnes, les profils sont présentés sans nom ni coordonnées : les pourvoyeurs d'emploi inscrits les contactent depuis la plateforme.</p>
+        {% if not connecte %}
+        <div class="row">
+            <a href="{% url 'login' %}" class="btn btn--on-deep">Se connecter pour voir le détail</a>
+            <a href="{% url 'inscription' %}?type=client" class="btn btn--outline-on-deep">Créer un espace pourvoyeur d'emploi</a>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section" aria-labelledby="roster-titre">
+    <div class="container">
+        <div class="section__head">
+            <h2 class="display-lg" id="roster-titre">{{ total }} consultant{{ total|pluralize }}</h2>
+        </div>
+
+        <form method="get" class="row" role="search" aria-label="Rechercher dans le Roster">
+            <label class="visually-hidden" for="q">Domaine, secteur, pays ou langue</label>
+            <input type="search" id="q" name="q" value="{{ q }}" class="input" placeholder="Domaine, secteur, pays ou langue">
+            <label class="row body-sm"><input type="checkbox" name="recommandes" value="1"{% if recommandes %} checked{% endif %}> Recommandés par l'AMEE</label>
+            <button type="submit" class="btn btn--primary">Rechercher</button>
+        </form>
+
+        {% if profils %}
+        <div class="grid grid--3">
+            {% for profil in profils %}
+            <a href="{% url 'public_roster_detail' profil.pk %}" class="card">
+                <div class="card__content">
+                    <div class="row">
+                        {% if profil.recommande_amee %}<span class="badge badge--brand">Recommandé par l'AMEE</span>{% endif %}
+                        {% if profil.niveau_seniorite %}<span class="badge badge--neutral">{{ profil.get_niveau_seniorite_display }}</span>{% endif %}
+                    </div>
+                    <h3 class="h3">{{ profil.titre_professionnel }}</h3>
+                    {% if profil.annees_experience_ees %}<p class="body-sm muted">{{ profil.annees_experience_ees }} an{{ profil.annees_experience_ees|pluralize }} d'expérience en évaluation environnementale</p>{% endif %}
+                    <p class="body-sm">{{ profil.domaines_expertise|truncatechars:110 }}</p>
+                    {% if profil.langues %}<p class="body-sm muted">{{ profil.langues|truncatechars:80 }}</p>{% endif %}
+                    <span class="text-link">{% if connecte %}Voir le profil{% else %}Se connecter pour voir le profil{% endif %} <span aria-hidden="true">→</span></span>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if profils.has_other_pages %}
+        <nav class="pager" aria-label="Pagination">
+            {% if profils.has_previous %}<a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if recommandes %}recommandes=1&{% endif %}page={{ profils.previous_page_number }}" class="btn btn--secondary btn--sm" rel="prev">Précédent</a>{% endif %}
+            {% for num in profils.paginator.page_range %}
+            <a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if recommandes %}recommandes=1&{% endif %}page={{ num }}" class="btn btn--sm {% if num == profils.number %}btn--primary{% else %}btn--secondary{% endif %}"{% if num == profils.number %} aria-current="page"{% endif %}>{{ num }}</a>
+            {% endfor %}
+            {% if profils.has_next %}<a href="?{% if q %}q={{ q|urlencode }}&{% endif %}{% if recommandes %}recommandes=1&{% endif %}page={{ profils.next_page_number }}" class="btn btn--secondary btn--sm" rel="next">Suivant</a>{% endif %}
+        </nav>
+        {% endif %}
+        {% else %}
+        <div class="empty"><p class="empty__title">Aucun consultant ne correspond</p><p class="empty__text">Essayez une autre recherche.</p></div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

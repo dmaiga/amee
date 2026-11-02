@@ -89,3 +89,14 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 - **R03 et R13 (dump de production)**: sans objet. Le dump sera supprime et la base recreee a neuf; les commandes `seed_members_be --password` et `corriger_ids_membres` servent a repartir proprement. Aucune colonne de production a reintegrer.
 - **Identifiant consultant**: `CON-AAAA-NNN`, sur le modele de `MEM-AAAA-NNN`, genere a la validation roster.
 - **Adresse de l'association**: Hamdallaye ACI 2000.
+
+## Suivi - phase 3 (2026-11-02)
+
+| Risque / point | Ce qui a ete fait | Reste |
+|---|---|---|
+| R17 | `consentement_publication` supprime. Case « J'ai lu et j'accepte le reglement du roster » obligatoire, horodatee (`reglement_accepte_le`), a l'enrolement et a chaque nouvelle soumission. | Texte du reglement a rediger et a lier. |
+| R18 | Seuls les champs du formulaire d'integration au roster declenchent une revalidation. Un profil valide enregistre sans changement reste valide; s'il change, il repasse en `SOUMIS`, le consultant est prevenu avant (encart) et apres (message). La disponibilite (`statut_professionnel`, `est_disponible`) se change a part, sans revalidation. | Profil personnel (photo, telephone...): deja libre via `edit_profile`. |
+| Identifiant | `CON-AAAA-NNN` attribue a la premiere validation, jamais change ni reutilise; migration de rattrapage pour les profils deja valides; affiche au consultant et au Bureau, jamais en public. | - |
+| Recommande | `User.est_recommande_amee` (calcul sur 5 feedbacks) supprime. `ConsultantProfile.recommande_amee` pose a la main par le Bureau (bouton dans la fiche roster, profils valides seulement); filtre « Recommandes » cote pourvoyeurs d'emploi. | Liste « actifs et sollicites » du Bureau (contenu a definir plus tard). |
+| Roster public | `/web/roster/`: profils valides, disponibles, adhesion active, sans sanction; ni nom, ni identifiant, ni photo, ni contact; recherche et filtre « recommandes ». `/web/roster/<id>/`: reserve aux comptes connectes et actifs, sans coordonnees ni LinkedIn; le contact passe par la demande de la plateforme (pourvoyeurs d'emploi). Lien dans le menu et le pied de page. | `?next=` de la connexion est ignore (phase 4). |
+| Divers | Le tableau de bord roster du membre renvoyait vers des routes inexistantes (`roster_postuler`, `roster_edit_profile`): corrige. `roster/tests.py` recree (19 tests). | - |

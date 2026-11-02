@@ -1,4 +1,5 @@
-from django.db.models import Count
+from django.contrib.auth.views import redirect_to_login
+from django.db.models import Count, Q
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 from django.core.paginator import Paginator
@@ -303,4 +304,58 @@ def contact_view(request):
     return render(request, 'web_public/contact.html', {
         'partenaires': partenaires,
         'faq_items': faq_items
+    })
+
+# ---------------------------------------------------------------------------
+# Roster public
+# ---------------------------------------------------------------------------
+
+def _compte_actif(user):
+    return user.is_authenticated and user.is_active and getattr(user, "is_active_account", True)
+
+
+def roster_list(request):
+    """Roster des consultants validés, sans nom, identifiant, photo ni moyen de contact.
+
+    Le détail est réservé aux comptes connectés et actifs (voir `roster_detail`).
+    """
+    profils = ConsultantProfile.publies().select_related("user").order_by("-recommande_amee", "-date_validation")
+
+    q = request.GET.get("q", "").strip()
+    if q:
+        profils = profils.filter(
+            Q(titre_professionnel__icontains=q)
+            | Q(domaines_expertise__icontains=q)
+            | Q(secteurs_experience__icontains=q)
+            | Q(experience_geographique__icontains=q)
+            | Q(langues__icontains=q)
+        )
+
+    recommandes = request.GET.get("recommandes") == "1"
+    if recommandes:
+        profils = profils.filter(recommande_amee=True)
+
+    page_obj = Paginator(profils, 12).get_page(request.GET.get("page"))
+
+    return render(request, "web_public/roster/list.html", {
+        "profils": page_obj,
+        "q": q,
+        "recommandes": recommandes,
+        "total": ConsultantProfile.publies().count(),
+        "connecte": _compte_actif(request.user),
+    })
+
+
+def roster_detail(request, pk):
+    """Détail d'un consultant: expérience et compétences, jamais d'identité ni de contact."""
+    if not _compte_actif(request.user):
+        return redirect_to_login(request.get_full_path())
+
+    profil = get_object_or_404(ConsultantProfile.publies(), pk=pk)
+
+    return render(request, "web_public/roster/detail.html", {
+        "profil": profil,
+        "est_pourvoyeur": request.user.role == "CLIENT",
+        "domaines": [d.strip() for d in profil.domaines_expertise.split(",") if d.strip()],
+        "langues": [l.strip() for l in profil.langues.split(",") if l.strip()],
     })

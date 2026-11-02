@@ -1,0 +1,59 @@
+{% extends "base_site.html" %}
+
+{% block title %}{{ profil.titre_professionnel }}{% endblock %}
+{% block meta_description %}Profil d'un consultant du Roster de l'AMEE.{% endblock %}
+
+{% block content %}
+<section class="section">
+    <div class="container">
+        <p class="body-sm"><a href="{% url 'public_roster' %}" class="text-link"><span aria-hidden="true">←</span> Retour au Roster</a></p>
+
+        <header class="article-head">
+            <div class="row">
+                {% if profil.recommande_amee %}<span class="badge badge--brand">Recommandé par l'AMEE</span>{% endif %}
+                {% if profil.niveau_seniorite %}<span class="badge badge--neutral">{{ profil.get_niveau_seniorite_display }}</span>{% endif %}
+                {% if profil.get_statut_professionnel_display %}<span class="badge badge--neutral">{{ profil.get_statut_professionnel_display }}</span>{% endif %}
+            </div>
+            <h1 class="display-lg article-title">{{ profil.titre_professionnel }}</h1>
+            {% if profil.annees_experience_ees %}<p class="body-lg muted">{{ profil.annees_experience_ees }} an{{ profil.annees_experience_ees|pluralize }} d'expérience en évaluation environnementale</p>{% endif %}
+        </header>
+
+        <div class="article-layout">
+            <div class="stack stack--lg" style="min-width: 0;">
+                {% if profil.resume_public %}
+                <div>
+                    <h2 class="h2">Présentation</h2>
+                    <div class="prose">{{ profil.resume_public|linebreaks }}</div>
+                </div>
+                {% endif %}
+
+                {% if domaines %}
+                <div>
+                    <h2 class="h2">Domaines d'expertise</h2>
+                    <div class="row">{% for d in domaines %}<span class="badge badge--neutral">{{ d }}</span>{% endfor %}</div>
+                </div>
+                {% endif %}
+
+                {% if profil.secteurs_experience %}<div><h2 class="h2">Secteurs d'expérience</h2><div class="prose">{{ profil.secteurs_experience|linebreaks }}</div></div>{% endif %}
+                {% if profil.experience_geographique %}<div><h2 class="h2">Expérience géographique</h2><div class="prose">{{ profil.experience_geographique|linebreaks }}</div></div>{% endif %}
+                {% if profil.certifications %}<div><h2 class="h2">Certifications</h2><div class="prose">{{ profil.certifications|linebreaks }}</div></div>{% endif %}
+                {% if langues %}<div><h2 class="h2">Langues de travail</h2><div class="row">{% for l in langues %}<span class="badge badge--neutral">{{ l }}</span>{% endfor %}</div></div>{% endif %}
+            </div>
+
+            <aside class="stack">
+                <div class="card">
+                    <div class="card__content">
+                        <h2 class="h3">Contacter ce consultant</h2>
+                        <p class="body-sm muted">Les coordonnées ne sont pas publiées. Le contact se fait depuis la plateforme : le consultant accepte ou refuse la demande.</p>
+                        {% if est_pourvoyeur %}
+                        <a href="{% url 'client_expert_detail' profil.pk %}" class="btn btn--primary">Faire une demande depuis mon espace</a>
+                        {% else %}
+                        <p class="body-sm">Cette fonction est réservée aux pourvoyeurs d'emploi inscrits.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </div>
+</section>
+{% endblock %}

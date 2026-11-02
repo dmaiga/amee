@@ -185,19 +185,6 @@ class User(AbstractUser):
         return f"{self.email} - {self.get_role_display()}"
 
     @property
-    def est_recommande_amee(self):
-    
-        if self.role != "CONSULTANT":
-            return False
-    
-        feedbacks = Feedback.objects.filter(
-            contact_request__consultant=self,
-            note__gte=4
-        )
-    
-        return feedbacks.count() >= 5
-
-    @property
     def est_membre_bureau_actif(self):
         from cms.models import Mandat, BoardMembership
     

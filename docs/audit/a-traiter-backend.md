@@ -70,7 +70,7 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 4. Visibilite des donnees personnelles
 
-- **Profil roster public (P1)**: `consentement_publication` vaut `True` par defaut et rien ne verifie le statut du profil. La decision est: pas de page publique individuelle pour le bureau (page retiree), roster visible en detail uniquement pour les comptes connectes eligibles. A implementer avec la page Roster.
+- **Profil roster public (P1)**: fait en phase 3 (consentement supprime, statut et adhesion verifies, detail reserve aux comptes connectes).
 - **Dates d'affiliation des bureaux d'etudes (P2)**: les 12 bureaux ont la meme `date_affiliation` (2026-04-12), qui est la date de l'import et pas leur vraie date d'adhesion. La fiche publique n'affiche donc pas « Membre depuis ». Renseigner les vraies dates, puis reafficher le badge.
 - **Email de contact des bureaux d'etudes (P3)**: `Organization.email_contact` est obligatoire mais n'est affiche nulle part. Decider si on le publie sur la fiche. Aucun bureau n'a de representant officiel renseigne: ce bloc n'apparait que s'il est rempli.
 - **Email du representant d'un bureau d'etudes (P2)**: `organization_detail` affiche publiquement l'email du representant. Confirmer que c'est voulu.
@@ -91,9 +91,9 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - **Frais d'adhesion (P2)**: 5 000 et 10 000 FCFA sont en dur dans `adhesion_info_view`, sans lien avec la tresorerie. Les lire depuis la configuration ou un modele, pour qu'un changement de tarif ne demande pas de modifier le code.
 - **Annee de creation (P3)**: `2016` est ecrit dans les gabarits, alors que la date complete est dans la vue `about_association`.
 
-## 7. Page Roster publique (decision a mettre en oeuvre)
+## 7. Page Roster publique (fait en phase 3)
 
-La maquette contient une page Roster. Decision prise: profils publies sans identifiant ni contact, detail reserve aux comptes actifs et eligibles, contact initie dans la plateforme. Necessite: vue publique, vue detaillee protegee, regle d'eligibilite, retrait du consentement obligatoire.
+Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reglement, l'enrichissement des cartes (photos exclues par decision) et la liste du Bureau.
 
 ## 8. Fichiers televerses
 

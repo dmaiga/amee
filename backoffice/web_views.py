@@ -972,6 +972,26 @@ def roster_detail(request, profil_id):
 
 @require_POST
 @area_required("bureau")
+def roster_recommander(request, profil_id):
+    """Le Bureau marque (ou retire) « Recommandé par l'AMEE »: décision manuelle, jamais calculée."""
+
+    profil = get_object_or_404(ConsultantProfile, pk=profil_id)
+
+    if profil.statut != "VALIDE":
+        messages.error(request, "Seul un consultant validé peut être recommandé.")
+    else:
+        recommande = request.POST.get("recommande") == "1"
+        profil.definir_recommandation(recommande)
+        messages.success(
+            request,
+            "Consultant marqué « Recommandé par l'AMEE »." if recommande else "Recommandation retirée.",
+        )
+
+    return redirect("bo_roster_detail", profil_id=profil.id)
+
+
+@require_POST
+@area_required("bureau")
 def roster_decision(request, profil_id):
 
     if not can_manage_roster(request.user):

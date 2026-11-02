@@ -178,12 +178,21 @@
                     {{ form.lien_linkedin }}
                 </label>
 
+                {% if profil.statut == "VALIDE" %}
+                <div class="alert alert-warning text-sm mt-4">
+                    Votre profil est validé. Modifier ces informations le remet en validation par le Bureau:
+                    il ne sera plus visible dans le roster jusqu'à la décision. Votre disponibilité se change à part,
+                    depuis votre espace consultant, sans revalidation.
+                </div>
+                {% endif %}
+
                 <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
                     <div class="pr-4">
-                        <span class="font-bold text-sm">Visibilité Roster Public</span>
-                        <p class="text-xs opacity-60">Autoriser l'AMEE à afficher votre profil résumé aux partenaires.</p>
+                        <span class="font-bold text-sm">Règlement du roster</span>
+                        <p class="text-xs opacity-60">J'ai lu et j'accepte le règlement du roster AMEE.</p>
+                        {% if form.accepte_reglement.errors %}<p class="text-xs text-error mt-1">{{ form.accepte_reglement.errors.0 }}</p>{% endif %}
                     </div>
-                    {{ form.consentement_publication }}
+                    {{ form.accepte_reglement }}
                 </div>
             </div>
         </div>
