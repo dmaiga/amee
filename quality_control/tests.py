@@ -288,3 +288,54 @@ def test_le_consultant_voit_sa_situation(client, consultant, pourvoyeur):
     client.force_login(consultant)
     page = client.get(reverse("roster_dashboard")).content.decode()
     assert "Votre profil est suspendu jusqu&#x27;au" in page or "Votre profil est suspendu jusqu'au" in page
+
+
+# ---------- Résumé anonymisé des évaluations ----------
+
+from quality_control.resume import SEUIL_EVALUATIONS, resume_evaluations  # noqa: E402
+
+
+def _evaluations(consultant, pourvoyeur, notes, commentaire="Très bon travail"):
+    for note in notes:
+        mission = Mission.objects.create(client=pourvoyeur, titre=f"R{Mission.objects.count()}", description="d",
+                                         domaine="Eau", duree_estimee_jours=5, budget_estime=100)
+        contact = ContactRequest.objects.create(initie_par="CLIENT", client=pourvoyeur, consultant=consultant,
+                                                mission=mission, statut="MISSION_TERMINEE")
+        Feedback.objects.create(contact_request=contact, client=pourvoyeur, note=note, commentaire=commentaire)
+
+
+def test_resume_indisponible_sous_le_seuil_et_sans_aucun_detail(consultant, pourvoyeur):
+    _evaluations(consultant, pourvoyeur, [5] * (SEUIL_EVALUATIONS - 1), commentaire="SECRET-IDENTIFIANT")
+    resume = resume_evaluations(consultant)
+    assert resume == {"disponible": False, "total": SEUIL_EVALUATIONS - 1, "seuil": SEUIL_EVALUATIONS, "manque": 1}
+
+
+def test_resume_a_partir_de_10_evaluations(consultant, pourvoyeur):
+    _evaluations(consultant, pourvoyeur, [5, 5, 4, 4, 4, 3, 3, 2, 5, 5])
+    resume = resume_evaluations(consultant)
+    assert resume["disponible"] and resume["total"] == 10
+    assert resume["moyenne"] == 4.0
+    assert {r["note"]: r["nombre"] for r in resume["repartition"]} == {5: 4, 4: 3, 3: 2, 2: 1, 1: 0}
+    assert resume["taux_sans_incident"] == 100
+    assert all(set(c) == {"note", "texte"} for c in resume["commentaires"])  # ni auteur, ni mission, ni date
+
+
+def test_les_evaluations_d_un_autre_consultant_ne_comptent_pas(consultant, pourvoyeur):
+    autre = User.objects.create_user(email="autre@test.ml", password="x", role="CONSULTANT")
+    _evaluations(autre, pourvoyeur, [5] * 12)
+    assert resume_evaluations(consultant)["disponible"] is False
+
+
+def test_page_des_evaluations_du_consultant(client, consultant, pourvoyeur):
+    _evaluations(consultant, pourvoyeur, [4] * 10, commentaire="Ponctuel et rigoureux")
+    client.force_login(consultant)
+    page = client.get(reverse("roster_evaluations")).content.decode()
+    assert "Note moyenne" in page and "Ponctuel et rigoureux" in page
+    assert pourvoyeur.email not in page and "R0" not in page  # ni pourvoyeur, ni titre de mission
+
+
+def test_page_des_evaluations_sous_le_seuil(client, consultant, pourvoyeur):
+    _evaluations(consultant, pourvoyeur, [1, 2, 3], commentaire="CONFIDENTIEL")
+    client.force_login(consultant)
+    page = client.get(reverse("roster_evaluations")).content.decode()
+    assert "Pas encore disponible" in page and "CONFIDENTIEL" not in page and "il en manque 7" in page.lower()

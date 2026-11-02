@@ -1,0 +1,58 @@
+{% extends "base_espace.html" %}
+{% block title %}Mes évaluations{% endblock %}
+{% block content %}
+
+<div class="max-w-3xl space-y-6 pb-20">
+
+<div>
+<a href="{% url 'roster_dashboard' %}" class="text-xs font-bold uppercase tracking-widest opacity-60 hover:opacity-100">← Espace consultant</a>
+<h1 class="text-2xl font-bold mt-2">Mes évaluations</h1>
+<p class="text-sm opacity-70">Un résumé de ce que disent de vous les pourvoyeurs d'emploi, pour vous aider à progresser. Il est <strong>anonymisé</strong> : aucun nom, aucune mission, aucune date.</p>
+</div>
+
+{% if not resume.disponible %}
+<div class="card bg-base-100 border border-base-300">
+<div class="card-body space-y-2">
+<h2 class="card-title">Pas encore disponible</h2>
+<p class="text-sm">Le résumé est communiqué à partir de <strong>{{ resume.seuil }} évaluations</strong>. En dessous, une moyenne ou un commentaire permettrait de reconnaître la personne qui l'a donné.</p>
+<p class="text-sm opacity-70">Vous en avez reçu {{ resume.total }} ; il en manque {{ resume.manque }}.</p>
+</div>
+</div>
+{% else %}
+
+<div class="grid md:grid-cols-3 gap-4">
+<div class="card bg-base-100 border"><div class="card-body items-center text-center">
+<p class="text-4xl font-bold">{{ resume.moyenne }}<span class="text-lg opacity-60"> / 5</span></p>
+<p class="text-xs opacity-60">Note moyenne</p></div></div>
+<div class="card bg-base-100 border"><div class="card-body items-center text-center">
+<p class="text-4xl font-bold">{{ resume.total }}</p>
+<p class="text-xs opacity-60">Évaluations reçues</p></div></div>
+<div class="card bg-base-100 border"><div class="card-body items-center text-center">
+<p class="text-4xl font-bold">{{ resume.taux_sans_incident }}%</p>
+<p class="text-xs opacity-60">Missions sans incident signalé</p></div></div>
+</div>
+
+<div class="card bg-base-100 border"><div class="card-body space-y-2">
+<h2 class="font-bold">Répartition des notes</h2>
+{% for ligne in resume.repartition %}
+<div class="flex items-center gap-3 text-sm">
+<span class="w-10">{{ ligne.note }} ★</span>
+<progress class="progress progress-primary flex-1" value="{{ ligne.pourcentage }}" max="100"></progress>
+<span class="w-16 text-right">{{ ligne.nombre }} ({{ ligne.pourcentage }}%)</span>
+</div>
+{% endfor %}
+</div></div>
+
+{% if resume.commentaires %}
+<div class="card bg-base-100 border"><div class="card-body space-y-3">
+<h2 class="font-bold">Commentaires</h2>
+<p class="text-xs opacity-60">Une sélection de commentaires, dans le désordre et sans date.</p>
+{% for c in resume.commentaires %}
+<blockquote class="text-sm border-l-4 border-base-300 pl-3"><span class="opacity-60">{{ c.note }} ★</span> · {{ c.texte|linebreaksbr }}</blockquote>
+{% endfor %}
+</div></div>
+{% endif %}
+
+{% endif %}
+</div>
+{% endblock %}

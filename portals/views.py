@@ -1464,6 +1464,19 @@ def roster_dashboard(request):
 
 @login_required
 @portal_access_required("member")
+def roster_evaluations(request):
+    """Résumé anonymisé des évaluations reçues (à partir de 10 évaluations)."""
+    from quality_control.resume import resume_evaluations
+
+    profil = getattr(request.user, "profil_roster", None)
+    if not profil or profil.statut != "VALIDE":
+        return redirect("roster_dashboard")
+
+    return render(request, "membres/roster/evaluations.html", {"resume": resume_evaluations(request.user)})
+
+
+@login_required
+@portal_access_required("member")
 def roster_disponibilite(request):
     """Disponibilité du consultant: changement libre, sans revalidation."""
 

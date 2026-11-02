@@ -107,6 +107,8 @@ se change librement ci-dessous.
 Modifier mon profil consultant
 </a>
 
+<a href="{% url 'roster_evaluations' %}" class="btn btn-outline btn-sm">Mes évaluations (résumé anonymisé)</a>
+
 {% if profil.id_consultant %}
 <p class="text-sm opacity-70">Votre identifiant consultant : <strong>{{ profil.id_consultant }}</strong></p>
 {% endif %}
