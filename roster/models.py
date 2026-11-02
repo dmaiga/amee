@@ -171,7 +171,21 @@ class ConsultantProfile(models.Model):
     
 
 
+    def blocages_paiement(self):
+        """Ce que la trésorerie n'a pas encore enregistré pour ce candidat (liste vide = en règle)."""
+        manques = []
+        if not self.user.id_membre_association:
+            manques.append("Les frais d'adhésion ne sont pas enregistrés par la trésorerie.")
+        membership = getattr(self.user, "membership", None)
+        if not membership or not membership.est_membre_actif:
+            manques.append("La cotisation n'est pas à jour (aucune adhésion active enregistrée).")
+        return manques
+
     def valider(self, validateur):
+
+        manques = self.blocages_paiement()
+        if manques:
+            raise ValidationError(manques)
 
         ancien = self.statut
 

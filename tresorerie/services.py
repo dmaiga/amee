@@ -44,6 +44,42 @@ def generate_member_id():
 # REGLES METIER DECLENCHEES PAR TRANSACTION
 # =====================================================
 def appliquer_transaction(transaction):
+    """Seul point d'entrée des effets métier d'une transaction validée.
+
+    Appelé par le backoffice, les services et l'admin Django. Idempotent: une
+    transaction déjà appliquée ne produit aucun nouvel effet. Renvoie True si les
+    effets viennent d'être appliqués.
+    """
+    if transaction.statut != "VALIDEE":
+        raise ValueError("Seule une transaction validée peut produire des effets.")
+
+    with db_transaction.atomic():
+        verrouillee = Transaction.objects.select_for_update().get(pk=transaction.pk)
+        if verrouillee.appliquee_le:
+            transaction.appliquee_le = verrouillee.appliquee_le
+            return False
+
+        _appliquer_effets(transaction)
+
+        transaction.appliquee_le = timezone.now()
+        Transaction.objects.filter(pk=transaction.pk).update(appliquee_le=transaction.appliquee_le)
+    return True
+
+
+def valider_transaction(transaction, par=None):
+    """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
+    with db_transaction.atomic():
+        if transaction.statut == "ANNULEE":
+            raise ValueError("Une transaction annulée ne peut pas être validée.")
+        if transaction.statut != "VALIDEE":
+            transaction.statut = "VALIDEE"
+            if par is not None and not transaction.cree_par_id:
+                transaction.cree_par = par
+            transaction.save()
+        return appliquer_transaction(transaction)
+
+
+def _appliquer_effets(transaction):
 
     if transaction.type_transaction != "ENTREE":
         return
@@ -177,10 +213,10 @@ class TresorerieService:
         transaction = Transaction.objects.create(
             **data,
             cree_par=user,
-            statut="VALIDEE",
+            statut="BROUILLON",
         )
 
-        appliquer_transaction(transaction)
+        valider_transaction(transaction)
 
         return transaction
 

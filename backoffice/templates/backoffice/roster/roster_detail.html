@@ -290,11 +290,21 @@ Aucun dossier d’éligibilité enregistré.
 <h2 class="card-title text-sm uppercase">Validation AMEE</h2>
 
 {% if profil.statut == "SOUMIS" %}
+{% if blocages_paiement %}
+<div class="alert alert-warning text-sm">
+    <div>
+        <p class="font-bold">Validation impossible pour le moment</p>
+        <ul class="list-disc ml-4">
+            {% for manque in blocages_paiement %}<li>{{ manque }}</li>{% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
 <form method="post" action="{% url 'bo_roster_decision' profil.id %}" class="space-y-3">
 {% csrf_token %}
 
 <button name="action" value="valider"
-        class="btn btn-success w-full font-bold">
+        class="btn btn-success w-full font-bold"{% if blocages_paiement %} disabled{% endif %}>
 Approuver l'expert
 </button>
 

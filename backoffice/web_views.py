@@ -965,6 +965,7 @@ def roster_detail(request, profil_id):
         "backoffice/roster/roster_detail.html",
         {
             "profil": profil,
+            "blocages_paiement": profil.blocages_paiement(),
         }
     )
 
@@ -981,7 +982,12 @@ def roster_decision(request, profil_id):
     action = request.POST.get("action")
 
     if action == "valider":
-        profil.valider(validateur=request.user)
+        try:
+            profil.valider(validateur=request.user)
+        except ValidationError as erreur:
+            for message in erreur.messages:
+                messages.error(request, message)
+            return redirect("bo_roster_detail", profil_id=profil.id)
 
     elif action == "refuser":
 

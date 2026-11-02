@@ -685,7 +685,8 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
 
         if localisation:
             queryset = queryset.filter(
-                public_profile__localisation__icontains=localisation
+                Q(user__pays_residence__icontains=localisation)
+                | Q(experience_geographique__icontains=localisation)
             )
 
         return queryset
@@ -1340,7 +1341,7 @@ def roster_profile(request):
 @portal_access_required("member")
 def membership_detail(request):
 
-    adhesion = getattr(request.user, "adhesion", None)
+    adhesion = getattr(request.user, "membership", None)
 
     paiements = Transaction.objects.filter(
         membre=request.user,

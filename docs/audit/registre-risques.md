@@ -73,3 +73,12 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 | Fichiers | Validation par signature, taille unique, compression Pillow (1600 px, 800 px pour les photos et logos, EXIF/GPS retirés), noms opaques. Fichiers à données personnelles dans `PRIVATE_MEDIA_ROOT`, servis par `/fichiers/...` après contrôle des droits. | Miniatures, antivirus, expiration des brouillons. |
 
 À faire au déploiement: `python manage.py migrate`, puis `python manage.py fichiers_prives` (déplace les fichiers privés de `media/`, recompresse les images). Le serveur web ne doit jamais exposer `PRIVATE_MEDIA_ROOT`.
+
+## Suivi - phase 2 (2026-11-02)
+
+| Risque | Ce qui a été fait | Reste |
+|---|---|---|
+| R05 | `appliquer_transaction` est le seul point d'entrée des effets métier. Elle refuse un brouillon, est idempotente (champ `Transaction.appliquee_le`, les transactions existantes sont marquées appliquées par la migration) et verrouille la ligne. `valider_transaction` passe de brouillon à validée et applique. L'admin Django l'utilise (action « Valider », enregistrement direct en « validée »); l'annulation ne touche plus que les brouillons. Le second `TresorerieService` (backoffice) est supprimé au profit de celui de `tresorerie/services.py`. | Réécrire la section adhésion de `docs/workflow.md`. |
+| R06 | `ConsultantProfile.valider` refuse sans adhésion enregistrée (identifiant membre) et sans cotisation à jour. Le backoffice et l'admin affichent le motif; le bouton « Approuver » est désactivé avec l'explication. | - |
+| R10 | Filtre de localisation des experts: pays de résidence ou expérience géographique (plus de `FieldError`). Page « Mon adhésion »: lit `membership`. | - |
+| Admin | Le formulaire d'ajout d'une transaction était inutilisable (`cree_par` obligatoire): il est maintenant renseigné automatiquement. | - |

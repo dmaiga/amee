@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.html import format_html
 from .models import Transaction
+from .services import appliquer_transaction, valider_transaction
 
 
 @admin.register(Transaction)
@@ -68,14 +69,13 @@ class TransactionAdmin(admin.ModelAdmin):
     # ===============================
     @admin.action(description="✅ Valider les transactions")
     def valider_transactions(self, request, queryset):
-        for transaction in queryset:
-            if transaction.statut == "BROUILLON":
-                transaction.statut = "VALIDEE"
-                transaction.save()
+        for transaction in queryset.filter(statut="BROUILLON"):
+            valider_transaction(transaction, par=request.user)
 
-    @admin.action(description="❌ Annuler les transactions")
+    @admin.action(description="❌ Annuler les transactions (brouillons seulement)")
     def annuler_transactions(self, request, queryset):
-        queryset.update(statut="ANNULEE")
+        # Une transaction validée a déjà eu ses effets: elle se corrige par un ajustement.
+        queryset.filter(statut="BROUILLON").update(statut="ANNULEE")
 
     actions = [
         "valider_transactions",
@@ -100,7 +100,8 @@ class TransactionAdmin(admin.ModelAdmin):
                 "cree_par",
             )
 
-        return ()
+        # « cree_par » est renseigné automatiquement à l'enregistrement.
+        return ("cree_par",)
 
     # ===============================
     # AUTO CREATEUR
@@ -109,3 +110,6 @@ class TransactionAdmin(admin.ModelAdmin):
         if not obj.cree_par:
             obj.cree_par = request.user
         super().save_model(request, obj, form, change)
+        # Une transaction enregistrée directement comme « validée » doit avoir ses effets.
+        if obj.statut == "VALIDEE":
+            appliquer_transaction(obj)

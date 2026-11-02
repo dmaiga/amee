@@ -83,6 +83,11 @@ class Transaction(models.Model):
     )
     
     est_ajustement = models.BooleanField(default=False)
+
+    # Renseigné une seule fois par `appliquer_transaction`: protège contre un double effet
+    # (cotisation prolongée deux fois, par exemple).
+    appliquee_le = models.DateTimeField(null=True, blank=True, editable=False)
+
     def __str__(self):
         return f"{self.categorie} - {self.montant}"
     # =====================================================

@@ -305,3 +305,153 @@ def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutb
     assert reponse.status_code == 302
     assert len(mailoutbox) == 1
     assert "/reset/" in mailoutbox[0].body and "Mot de passe :" not in mailoutbox[0].body
+
+
+# ---------- Phase 2: transactions, validation roster, bugs ----------
+
+def _transaction(categorie, **extra):
+    from datetime import date
+
+    from tresorerie.models import Transaction
+
+    return Transaction.objects.create(
+        type_transaction="ENTREE", categorie=categorie, montant=5000,
+        date_transaction=date.today(), statut="BROUILLON", **extra)
+
+
+def test_valider_transaction_est_idempotent(db):
+    from tresorerie.services import appliquer_transaction, valider_transaction
+
+    adhesion = _transaction("ADHESION", email_payeur="nouveau@test.ml")
+    assert valider_transaction(adhesion) is True
+    membre = adhesion.membre
+    assert membre.role == "MEMBER" and membre.id_membre_association
+
+    cotisation = _transaction("COTISATION", membre=membre)
+    valider_transaction(cotisation)
+    membre.membership.refresh_from_db()
+    expiration = membre.membership.date_expiration
+
+    # rejouer ne prolonge pas une seconde fois
+    assert appliquer_transaction(cotisation) is False
+    membre.membership.refresh_from_db()
+    assert membre.membership.date_expiration == expiration
+
+
+def test_appliquer_refuse_un_brouillon(db):
+    from tresorerie.services import appliquer_transaction
+
+    with pytest.raises(ValueError):
+        appliquer_transaction(_transaction("ADHESION", email_payeur="x@test.ml"))
+
+
+@pytest.fixture
+def admin_django(db):
+    return User.objects.create_superuser(email="root@test.ml", password="mdp-de-test-123")
+
+
+def test_valider_depuis_l_admin_applique_les_effets(client, admin_django, db):
+    adhesion = _transaction("ADHESION", email_payeur="admin-flow@test.ml")
+    client.force_login(admin_django)
+    reponse = client.post(
+        reverse("admin:tresorerie_transaction_changelist"),
+        {"action": "valider_transactions", "_selected_action": [adhesion.pk]},
+    )
+    assert reponse.status_code == 302
+    adhesion.refresh_from_db()
+    assert adhesion.statut == "VALIDEE" and adhesion.appliquee_le
+    assert User.objects.get(email="admin-flow@test.ml").id_membre_association
+
+
+def test_enregistrement_direct_dans_l_admin_applique_les_effets(client, admin_django, db):
+    from tresorerie.models import Transaction
+
+    client.force_login(admin_django)
+    reponse = client.post(reverse("admin:tresorerie_transaction_add"), {
+        "statut": "VALIDEE", "type_transaction": "ENTREE", "categorie": "ADHESION", "montant": "5000",
+        "description": "", "date_transaction": "2026-11-02", "email_payeur": "direct@test.ml",
+    })
+    assert reponse.status_code == 302, reponse.context["adminform"].form.errors.as_json()
+    assert Transaction.objects.get(email_payeur="direct@test.ml").appliquee_le
+    assert User.objects.get(email="direct@test.ml").role == "MEMBER"
+
+
+def test_annuler_dans_l_admin_ne_touche_pas_une_transaction_validee(client, admin_django, db):
+    from tresorerie.services import valider_transaction
+
+    validee = _transaction("ADHESION", email_payeur="gardee@test.ml")
+    valider_transaction(validee)
+    client.force_login(admin_django)
+    client.post(reverse("admin:tresorerie_transaction_changelist"),
+                {"action": "annuler_transactions", "_selected_action": [validee.pk]})
+    validee.refresh_from_db()
+    assert validee.statut == "VALIDEE"
+
+
+def _candidat(email="candidat@test.ml"):
+    from roster.models import ConsultantProfile
+
+    user = _user(email, "VISITEUR")
+    Membership.objects.create(user=user)
+    return ConsultantProfile.objects.create(user=user, statut="SOUMIS")
+
+
+def test_validation_roster_refusee_sans_paiement(db, roles):
+    profil = _candidat()
+    with pytest.raises(ValidationError) as erreur:
+        profil.valider(validateur=roles["BUREAU"])
+    assert len(erreur.value.messages) == 2
+    profil.refresh_from_db()
+    assert profil.statut == "SOUMIS"
+
+
+def test_validation_roster_refusee_si_cotisation_manquante(db, roles):
+    from tresorerie.services import valider_transaction
+
+    profil = _candidat("adhesion-seule@test.ml")
+    valider_transaction(_transaction("ADHESION", membre=profil.user, email_payeur=profil.user.email))
+    with pytest.raises(ValidationError, match="cotisation"):
+        profil.valider(validateur=roles["BUREAU"])
+
+
+def test_validation_roster_acceptee_apres_paiement(db, roles):
+    from tresorerie.services import valider_transaction
+
+    profil = _candidat("paye@test.ml")
+    valider_transaction(_transaction("ADHESION", membre=profil.user, email_payeur=profil.user.email))
+    valider_transaction(_transaction("COTISATION", membre=profil.user))
+    profil.user.refresh_from_db()
+    profil.valider(validateur=roles["BUREAU"])
+    profil.refresh_from_db()
+    assert profil.statut == "VALIDE"
+
+
+def test_decision_roster_affiche_le_blocage(client, db, roles):
+    profil = _candidat("bloque@test.ml")
+    client.force_login(roles["BUREAU"])
+    reponse = client.post(reverse("bo_roster_decision", args=[profil.pk]), {"action": "valider"}, follow=True)
+    profil.refresh_from_db()
+    assert profil.statut == "SOUMIS"
+    assert any("trésorerie" in str(m) or "cotisation" in str(m) for m in reponse.context["messages"])
+    assert "Validation impossible" in reponse.content.decode()
+
+
+def test_filtre_localisation_des_experts_ne_plante_plus(client, db, roles, membre_actif):
+    from roster.models import ConsultantProfile
+
+    ConsultantProfile.objects.create(user=membre_actif, statut="VALIDE", experience_geographique="Kayes, Sikasso")
+    client.force_login(roles["CLIENT"])
+
+    trouve = client.get(reverse("client_experts"), {"localisation": "kayes"})
+    assert trouve.status_code == 200
+    assert membre_actif.profil_roster in list(trouve.context["object_list"])
+
+    absent = client.get(reverse("client_experts"), {"localisation": "Tombouctou"})
+    assert absent.status_code == 200 and not list(absent.context["object_list"])
+
+
+def test_page_mon_adhesion_affiche_actif_pour_un_membre_a_jour(client, membre_actif):
+    client.force_login(membre_actif)
+    reponse = client.get(reverse("membership_detail"))
+    assert reponse.status_code == 200
+    assert reponse.context["statut"] == "ACTIF"
