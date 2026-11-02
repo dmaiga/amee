@@ -1,3 +1,9 @@
+"""DONNÉES DE DÉMONSTRATION. Ne pas utiliser en production.
+
+Crée de fausses missions pour les clients validés (dont les faux clients de `seed_clients`),
+afin de tester les écrans. Ce ne sont pas de vraies missions et elles ne doivent jamais être
+confondues avec celles de l'AMEE.
+"""
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 from datetime import timedelta
@@ -10,11 +16,11 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Seed missions for validated clients only"
+    help = "[DÉMO] Fausses missions de démonstration pour les clients validés. Pas pour la production."
 
     def handle(self, *args, **kwargs):
 
-        self.stdout.write(self.style.WARNING("Seeding missions..."))
+        self.stdout.write(self.style.WARNING("[DÉMO] Seeding missions de démonstration..."))
 
         # Clients validés uniquement
         validated_clients = ClientProfile.objects.filter(

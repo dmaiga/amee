@@ -1,3 +1,8 @@
+"""DONNÉES DE DÉMONSTRATION. Ne pas utiliser en production.
+
+Crée de faux clients (Ecobank, Orange Mali...) pour tester les écrans. Ce ne sont pas
+de vrais clients de l'AMEE et ils ne doivent jamais être confondus avec eux.
+"""
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from portals.models import ClientProfile
@@ -7,7 +12,7 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "Seed test clients (auto-validés + en attente)"
+    help = "[DÉMO] Faux clients de démonstration (auto-validés + en attente). Pas pour la production."
 
     def add_arguments(self, parser):
         parser.add_argument(
