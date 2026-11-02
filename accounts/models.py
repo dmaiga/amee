@@ -65,7 +65,7 @@ class User(AbstractUser):
        
         ('MEMBER', 'Membre Adhérent'),
         ('CONSULTANT', 'Expert Roster'),
-        ('CLIENT', 'Institution / Recruteur'),
+        ('CLIENT', "Pourvoyeur d'emploi"),
         ('VISITEUR', 'Visiteur'),
     )
 

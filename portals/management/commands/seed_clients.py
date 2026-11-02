@@ -1,6 +1,6 @@
 """DONNÉES DE DÉMONSTRATION. Ne pas utiliser en production.
 
-Crée de faux clients (Ecobank, Orange Mali...) pour tester les écrans, tous en
+Crée de faux pourvoyeurs d'emploi (Ecobank, Orange Mali...) pour tester les écrans, tous en
 `@demo.amee.test`. Ce ne sont pas
 de vrais clients de l'AMEE et ils ne doivent jamais être confondus avec eux.
 """
@@ -13,12 +13,12 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "[DÉMO] Faux clients de démonstration (auto-validés + en attente). Pas pour la production."
+    help = "[DÉMO] Faux pourvoyeurs d'emploi de démonstration (auto-validés + en attente). Pas pour la production."
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--password",
-            help="Mot de passe par défaut des clients créés (sinon mot de passe inconnu). Aucun email n'est envoyé.",
+            help="Mot de passe par défaut des pourvoyeurs d'emploi créés (sinon mot de passe inconnu). Aucun email n'est envoyé.",
         )
 
     def handle(self, *args, password=None, **kwargs):

@@ -96,9 +96,9 @@
                 <p class="font-bold mb-1">Statut : {{ application.get_statut_display }}</p>
                 <p class="opacity-80">
                 {% if application.statut == "EN_ATTENTE" %}
-                   En attente de décision du Client.
+                   En attente de décision du pourvoyeur d'emploi.
                 {% elif application.statut == "RETENU" %}
-                    Profil validé ! Le client a reçu vos coordonnées.
+                    Profil validé ! Le pourvoyeur d'emploi a reçu vos coordonnées.
                 {% endif %}
                 </p>
             </div>
@@ -193,7 +193,7 @@
 
             <p class="text-xs text-slate-600 leading-relaxed">
                 Pour soumettre une proposition et recevoir des invitations
-                directes des employeurs, vous devez activer votre profil expert.
+                directes des pourvoyeurs d'emploi, vous devez activer votre profil expert.
             </p>
 
             <ul class="text-xs text-slate-600 space-y-1">

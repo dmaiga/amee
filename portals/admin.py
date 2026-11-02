@@ -94,7 +94,7 @@ class ClientProfileAdmin(admin.ModelAdmin):
             )
         return "-"
 
-    @admin.action(description="Valider les clients sélectionnés")
+    @admin.action(description="Valider les pourvoyeurs d'emploi sélectionnés")
     def valider_clients(self, request, queryset):
         for client in queryset:
             client.est_verifie = True

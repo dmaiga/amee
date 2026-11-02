@@ -16,7 +16,7 @@ User = get_user_model()
 
 
 class Command(BaseCommand):
-    help = "[DÉMO] Fausses missions de démonstration pour les clients validés. Pas pour la production."
+    help = "[DÉMO] Fausses missions de démonstration pour les pourvoyeurs d'emploi validés. Pas pour la production."
 
     def handle(self, *args, **kwargs):
 
@@ -29,7 +29,7 @@ class Command(BaseCommand):
         )
 
         if not validated_clients.exists():
-            self.stdout.write(self.style.ERROR("Aucun client validé trouvé."))
+            self.stdout.write(self.style.ERROR("Aucun pourvoyeur d'emploi validé trouvé."))
             return
 
         missions_data = [

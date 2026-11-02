@@ -846,7 +846,7 @@ def valider_client(request, pk):
     client = get_object_or_404(ClientProfile, pk=pk)
 
     if client.est_verifie:
-        messages.info(request, "Client déjà validé.")
+        messages.info(request, "Pourvoyeur d'emploi déjà validé.")
         return redirect("client_detail", pk=pk)
 
     # -----------------------------
@@ -870,7 +870,7 @@ def valider_client(request, pk):
     # -----------------------------
     envoye = send_password_setup_email(
         user,
-        subject="Activation de votre espace client AMEE",
+        subject="Activation de votre espace pourvoyeur d'emploi AMEE",
         intro=(
             f"Bonjour {client.nom_contact},\n\n"
             f"Votre entreprise a été validée par notre équipe."
@@ -878,12 +878,12 @@ def valider_client(request, pk):
     )
 
     if envoye:
-        messages.success(request, "Client validé et lien d'accès envoyé.")
+        messages.success(request, "Pourvoyeur d'emploi validé et lien d'accès envoyé.")
     else:
         messages.warning(
             request,
-            "Client validé, mais l'email d'accès n'a pas pu être envoyé. "
-            "Le client peut utiliser « Mot de passe oublié » sur la page de connexion.",
+            "Pourvoyeur d'emploi validé, mais l'email d'accès n'a pas pu être envoyé. "
+            "Il peut utiliser « Mot de passe oublié » sur la page de connexion.",
         )
 
     return redirect("client_detail", pk=pk)
@@ -896,7 +896,7 @@ def refuser_client(request, pk):
     client.user.is_active = False
     client.user.save()
 
-    messages.warning(request, "Client refusé.")
+    messages.warning(request, "Pourvoyeur d'emploi refusé.")
 
     return redirect("clients_list")
 

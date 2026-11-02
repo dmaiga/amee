@@ -18,8 +18,8 @@
                 <span class="body-sm muted">Je suis un professionnel de l'environnement et je souhaite devenir membre de l'AMEE.</span>
             </a>
             <a href="?type=client" class="choice-card{% if user_type == 'client' %} choice-card--on{% endif %}"{% if user_type == 'client' %} aria-current="true"{% endif %}>
-                <span class="h3">Employeur / ONG</span>
-                <span class="body-sm muted">Je représente un organisme qui recherche des experts en évaluation environnementale.</span>
+                <span class="h3">Pourvoyeur d'emploi</span>
+                <span class="body-sm muted">Je représente une entreprise, une ONG ou une institution qui recherche des experts en évaluation environnementale.</span>
             </a>
         </nav>
 
@@ -30,7 +30,7 @@
                 <form method="post" class="stack" novalidate data-draft="client-registration">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="client">
-                    <h2 class="h2">Créer l'espace employeur</h2>
+                    <h2 class="h2">Créer l'espace pourvoyeur d'emploi</h2>
                     {% if client_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
                     <div class="grid grid--2">
                         {% include "web_public/components/form_field.html" with field=client_form.nom_entreprise %}
@@ -40,7 +40,7 @@
                         {% include "web_public/components/form_field.html" with field=client_form.email_pro hint="Utilisez une adresse professionnelle: elle accélère la validation." %}
                         {% include "web_public/components/form_field.html" with field=client_form.telephone_pro %}
                     </div>
-                    <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace employeur</button></div>
+                    <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace pourvoyeur d'emploi</button></div>
                 </form>
                 {% else %}
                 <form method="post" enctype="multipart/form-data" class="stack" id="member-form" novalidate data-draft="member-registration">
@@ -108,7 +108,7 @@
                 {% else %}
                 <div class="card card--featured">
                     <h2 class="h3">Un accès gratuit</h2>
-                    <p class="body-sm">La consultation du Roster est gratuite pour les organismes employeurs.</p>
+                    <p class="body-sm">La consultation du Roster est gratuite pour les pourvoyeurs d'emploi.</p>
                     <p class="body-sm muted">Avec une adresse email professionnelle, votre espace est ouvert aussitôt. Avec une adresse grand public (gmail, yahoo…), le Bureau valide d'abord votre demande.</p>
                 </div>
                 {% endif %}

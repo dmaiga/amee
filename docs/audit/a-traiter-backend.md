@@ -31,16 +31,16 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 2 bis. Inscriptions: confirmation par email, fin du filtre par domaine (phase 4)
 
-**Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent le Bureau (liste en dur `providers_publics`, `portals/views.py`). L'inscription expert n'a aucune verification d'email.
+**Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent le Bureau (liste en dur `providers_publics`, `portals/views.py`). L'inscription des candidats a l'adhesion (formulaire avec diplome et CV) n'a aucune verification d'email: le compte est cree et actif aussitot.
 
 **Origine de la regle**: seuls les pourvoyeurs d'emploi devaient s'inscrire comme clients, et le nom de domaine propre servait a les distinguer des particuliers. Les regles ont change: le filtre est juge discriminant (une petite structure peut utiliser une adresse gmail) et il cree des allers-retours avec le Bureau.
 
-**Decision (2026-11-02)**: une seule regle pour toutes les inscriptions (expert et pourvoyeur d'emploi).
+**Decision (2026-11-02)**: une seule regle pour les deux formulaires d'inscription: celui du **candidat a l'adhesion** (qui souhaite devenir membre) et celui du **pourvoyeur d'emploi**.
 
 1. **Controle anti-abus d'abord.** Avant tout email: limitation de debit, champ piege (honeypot), delai minimal de remplissage, anti-robot si necessaire. Une inscription detectee comme robot ou menace ne recoit **aucun** email de confirmation. La reponse affichee reste la meme que pour une inscription normale, pour ne rien reveler du controle.
 2. **Email de confirmation pour demarrer.** Envoye seulement aux inscriptions qui passent le controle: lien a usage unique et a duree limitee. Tant que l'email n'est pas confirme, le compte n'est pas active.
 3. **Pourvoyeur d'emploi: validation automatique.** Il ne paie rien a l'association. Quand il a passe le controle et confirme son email, il est valide et obtient l'acces a la plateforme, quel que soit son fournisseur d'email (gmail compris), comme aujourd'hui ceux qui ont un domaine propre. Plus de validation manuelle a l'entree, donc moins d'allers-retours et de suivi pour le Bureau.
-4. **Expert: la confirmation n'est que le depart.** Apres confirmation de l'email, le parcours existant continue (examen du dossier, paiement de l'adhesion et de la cotisation enregistre par la tresorerie, validation roster).
+4. **Candidat a l'adhesion: la confirmation n'est que le depart.** Il remplit son formulaire (eligibilite, diplome, CV), puis confirme son email. Ensuite le parcours existant continue (examen du dossier, paiement de l'adhesion et de la cotisation enregistre par la tresorerie, validation roster). A decider: ne conserver ses pieces (CV, diplome) qu'une fois l'email confirme, pour ne pas stocker des donnees personnelles de comptes jamais confirmes; sinon purger les comptes non confirmes apres un delai.
 5. **Garde-fou apres coup.** Le Bureau peut suspendre ou refuser un pourvoyeur a posteriori (abus signale); la suspension coupe l'acces.
 
 **A implementer**
@@ -50,7 +50,7 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - Retirer `providers_publics`, adapter les tests, les textes du site et la FAQ qui evoquent la regle.
 - Action « suspendre » pour le Bureau sur un pourvoyeur.
 
-**Nom « client »**: le terme est juge inadapte; ce sont des **pourvoyeurs d'emploi** (ils ne paient pas l'association). Le nom definitif est a valider avant de toucher au code. Portee: libelles de l'interface et des emails d'abord (faible risque); identifiants techniques ensuite (role `CLIENT`, `ClientProfile`, URLs `client/...`, templates `clients/`), ce qui demande des migrations de donnees et la mise a jour des tests.
+**Vocabulaire (fait le 2026-11-02)**: le code garde « client » (role `CLIENT`, `ClientProfile`, URLs, templates). Seule l'interface change, avec un terme unique: **pourvoyeur d'emploi** (pluriel: pourvoyeurs d'emploi). Remplace « client », « employeur », « recruteur », « institution / recruteur » et « entreprises partenaires » dans les ecrans, emails, messages, libelles du backoffice et l'admin. Le libelle du role `CLIENT` est « Pourvoyeur d'emploi ». A garder pour les nouveaux textes. Le mot « candidat a l'adhesion » designe celui qui souhaite devenir membre (et non « expert », reserve aux membres du roster).
 
 **Lien**: les pourvoyeurs de demonstration (`seed_clients`) utilisent le domaine reserve `@demo.amee.test`; ils sont reperables pour une purge.
 

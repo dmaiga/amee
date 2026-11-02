@@ -1,7 +1,7 @@
 {% extends "backoffice/base.html" %}
 
 {% block title %}Clients{% endblock %}
-{% block page_context %}Gouvernance Clients{% endblock %}
+{% block page_context %}Gouvernance des pourvoyeurs d'emploi{% endblock %}
 
 {% block content %}
 
@@ -10,9 +10,9 @@
     <!-- Header -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-            <h1 class="text-2xl font-bold">Clients Entreprises</h1>
+            <h1 class="text-2xl font-bold">Pourvoyeurs d'emploi</h1>
             <p class="text-sm opacity-70">
-                Gestion et validation des organisations clientes
+                Gestion et validation des pourvoyeurs d'emploi
             </p>
         </div>
     </div>
@@ -94,7 +94,7 @@
                     {% empty %}
                     <tr>
                         <td colspan="6" class="text-center py-10 opacity-60">
-                            Aucun client enregistré
+                            Aucun pourvoyeur d'emploi enregistré
                         </td>
                     </tr>
                     {% endfor %}

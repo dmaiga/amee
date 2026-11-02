@@ -1,7 +1,7 @@
 {% extends "backoffice/base.html" %}
 
-{% block title %}Fiche Client{% endblock %}
-{% block page_context %}Analyse Client{% endblock %}
+{% block title %}Fiche pourvoyeur d'emploi{% endblock %}
+{% block page_context %}Analyse du pourvoyeur d'emploi{% endblock %}
 
 {% block content %}
 
@@ -153,7 +153,7 @@
 
 {% if feedback_stats.incidents %}
 <div class="alert alert-warning mt-3">
-⚠️ Ce client a signalé des incidents durant certaines missions.
+⚠️ Ce pourvoyeur d'emploi a signalé des incidents durant certaines missions.
 </div>
 {% endif %}
 
@@ -176,7 +176,7 @@ Actions de gouvernance
 
 <div class="flex gap-3">
 <a href="{% url 'valider_client' client.id %}" class="btn btn-success">
- Valider le client
+ Valider le pourvoyeur d'emploi
 </a>
 
 <a href="{% url 'refuser_client' client.id %}"
