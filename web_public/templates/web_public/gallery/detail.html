@@ -4,7 +4,7 @@
 {% block meta_description %}{{ gallery.description|truncatechars:160 }}{% endblock %}
 
 {% block content %}
-<section class="section">
+<section class="section" style="padding-top: var(--space-6);">
     <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">
             <ol class="crumbs" style="list-style: none;">
@@ -13,19 +13,36 @@
             </ol>
         </nav>
 
-        <header class="stack">
+        <header class="article-head">
+            <div class="row">
+                <span class="badge badge--brand">{{ photos|length }} photo{{ photos|length|pluralize }}</span>
+                <span class="body-sm muted">{{ gallery.created_at|date:"j F Y" }}</span>
+            </div>
             <h1 class="display-lg">{{ gallery.title }}</h1>
-            {% if gallery.description %}<p class="body-lg muted" style="max-width: 70ch;">{{ gallery.description }}</p>{% endif %}
+            {% if gallery.description %}<p class="body-lg muted" style="max-width: 70ch;">{{ gallery.description|linebreaksbr }}</p>{% endif %}
         </header>
 
         {% if photos %}
-        <div class="grid grid--3">
-            {% for photo in photos %}
-            <button type="button" class="card card--media" data-lightbox="{{ photo.image.url }}" data-caption="{{ photo.title }}" style="cursor: zoom-in; text-align: left; font: inherit;">
-                <img src="{{ photo.image.url }}" alt="{{ photo.title|default:gallery.title }}" class="card__media" loading="lazy">
-                {% if photo.title %}<span class="card__content"><span class="label">{{ photo.title }}</span></span>{% endif %}
-            </button>
-            {% endfor %}
+        <div class="viewer" id="viewer" aria-roledescription="carrousel" aria-label="Photos de l'album {{ gallery.title }}">
+            <div class="viewer__stage" id="viewer-stage" tabindex="0">
+                <img id="viewer-img" src="{{ photos.0.image.url }}" alt="{{ gallery.title }}, photo 1">
+                {% if photos|length > 1 %}
+                <button type="button" class="viewer__nav viewer__nav--prev" id="viewer-prev" aria-label="Photo précédente">&#8592;</button>
+                <button type="button" class="viewer__nav viewer__nav--next" id="viewer-next" aria-label="Photo suivante">&#8594;</button>
+                {% endif %}
+                <span class="viewer__count" id="viewer-count" aria-live="polite">1 / {{ photos|length }}</span>
+            </div>
+            {% if photos|length > 1 %}
+            <ul class="viewer__thumbs" id="viewer-thumbs" aria-label="Miniatures">
+                {% for photo in photos %}
+                <li>
+                    <button type="button" class="viewer__thumb{% if forloop.first %} is-current{% endif %}" data-index="{{ forloop.counter0 }}" data-src="{{ photo.image.url }}"{% if forloop.first %} aria-current="true"{% endif %} aria-label="Afficher la photo {{ forloop.counter }} sur {{ photos|length }}">
+                        <img src="{{ photo.image.url }}" alt="" loading="lazy">
+                    </button>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
         </div>
         {% else %}
         <div class="empty"><p class="empty__title">Cet album ne contient pas encore de photos</p></div>
@@ -33,32 +50,81 @@
     </div>
 </section>
 
-<dialog id="lightbox" aria-label="Photo agrandie" style="border: 0; padding: 0; background: transparent; max-width: min(96vw, 1100px);">
-    <form method="dialog" class="stack" style="gap: var(--space-2);">
-        <img id="lightbox-img" src="" alt="" style="max-height: 80vh; width: auto; margin: 0 auto; border-radius: var(--radius-md);">
-        <p id="lightbox-caption" class="label" style="color: var(--on-deep); text-align: center;"></p>
-        <button class="btn btn--on-deep" style="align-self: center;">Fermer</button>
-    </form>
-</dialog>
-{% endblock %}
+{% if autres_galeries %}
+<section class="section section--sunken" aria-labelledby="autres-titre">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Médiathèque</p>
+                <h2 class="display-lg" id="autres-titre">Autres albums</h2>
+            </div>
+            <a href="{% url 'public_gallery_list' %}" class="label">Toutes les galeries</a>
+        </div>
+        <div class="grid grid--3">
+            {% for g in autres_galeries %}
+            <a href="{% url 'public_gallery_detail' g.slug %}" class="card card--media">
+                {% if g.cover_image %}
+                <img src="{{ g.cover_image.url }}" alt="" class="card__media" loading="lazy">
+                {% else %}
+                <div class="card__media" aria-hidden="true"></div>
+                {% endif %}
+                <div class="card__content">
+                    <span class="badge badge--neutral" style="align-self: flex-start;">{{ g.photos.all|length }} photo{{ g.photos.all|length|pluralize }}</span>
+                    <h3 class="h3">{{ g.title }}</h3>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 
-{% block extra_css %}
-<style>#lightbox::backdrop { background: var(--overlay); }</style>
 {% endblock %}
 
 {% block extra_js %}
+{% if photos|length > 1 %}
 <script>
     (function () {
-        var box = document.getElementById('lightbox');
-        if (!box || !box.showModal) return;
-        document.querySelectorAll('[data-lightbox]').forEach(function (el) {
-            el.addEventListener('click', function () {
-                document.getElementById('lightbox-img').src = el.dataset.lightbox;
-                document.getElementById('lightbox-caption').textContent = el.dataset.caption || '';
-                box.showModal();
+        var thumbs = Array.prototype.slice.call(document.querySelectorAll('.viewer__thumb'));
+        if (thumbs.length < 2) return;
+        var stage = document.getElementById('viewer-stage');
+        var img = document.getElementById('viewer-img');
+        var count = document.getElementById('viewer-count');
+        var title = '{{ gallery.title|escapejs }}';
+        var current = 0;
+        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        function show(i, focusThumb) {
+            current = (i + thumbs.length) % thumbs.length;
+            img.src = thumbs[current].dataset.src;
+            img.alt = title + ', photo ' + (current + 1);
+            count.textContent = (current + 1) + ' / ' + thumbs.length;
+            thumbs.forEach(function (t, k) {
+                var on = k === current;
+                t.classList.toggle('is-current', on);
+                if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
             });
+            thumbs[current].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+            if (focusThumb) thumbs[current].focus({ preventScroll: true });
+            new Image().src = thumbs[(current + 1) % thumbs.length].dataset.src;
+            new Image().src = thumbs[(current - 1 + thumbs.length) % thumbs.length].dataset.src;
+        }
+        thumbs.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
+        document.getElementById('viewer-prev').addEventListener('click', function () { show(current - 1); });
+        document.getElementById('viewer-next').addEventListener('click', function () { show(current + 1); });
+        document.getElementById('viewer').addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1, document.activeElement.classList.contains('viewer__thumb')); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1, document.activeElement.classList.contains('viewer__thumb')); }
         });
-        box.addEventListener('click', function (e) { if (e.target === box) box.close(); });
+        var startX = null;
+        stage.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
+        stage.addEventListener('touchend', function (e) {
+            if (startX === null) return;
+            var dx = e.changedTouches[0].clientX - startX;
+            if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
+            startX = null;
+        });
     })();
 </script>
+{% endif %}
 {% endblock %}

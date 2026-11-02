@@ -7,7 +7,6 @@ urlpatterns = [
     path('galeries/<slug:slug>/', views.gallery_detail, name='public_gallery_detail'),
     path('association/presentation/', views.about_association, name='about_association'),
     path('association/bureau/', views.board_list, name='board_list'),
-    path('association/bureau/membre/<int:pk>/', views.board_member_detail, name='board_member_detail'),
     path('bureau/<int:pk>', views.organization_detail, name='organization_detail'),
 
     path('publications/', views.publications, name='publications'),

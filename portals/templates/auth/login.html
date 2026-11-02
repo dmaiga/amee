@@ -1,59 +1,40 @@
-{% extends "auth/base_auth.html" %}
+{% extends "base_site.html" %}
+
+{% block title %}Connexion{% endblock %}
+{% block meta_description %}Connectez-vous à votre espace membre, expert ou employeur de l'AMEE.{% endblock %}
+
 {% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <header class="stack" style="gap: var(--space-2); text-align: center;">
+                <p class="eyebrow">Espace membre</p>
+                <h1 class="display-lg">Connexion</h1>
+                <p class="muted">Accédez à vos missions, à votre adhésion ou au répertoire des experts.</p>
+            </header>
 
-<div class="text-center lg:text-left mb-10">
-    <h2 class="text-3xl font-extrabold text-slate-900">Espace Membre</h2>
-    <p class="text-slate-500 mt-3">Connectez-vous pour gérer vos missions ou accéder au répertoire des experts.</p>
-</div>
-{% if messages %}
-    {% for message in messages %}
-        <div class="alert shadow-lg border-l-4 mb-8 {% if message.tags == 'success' %}alert-success border-green-600 bg-green-50 text-green-800{% else %}alert-error{% endif %}">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-            <div class="flex flex-col">
-                <span class="font-bold">Information importante</span>
-                <span class="text-sm">{{ message }}</span>
+            <div class="card">
+                <form method="post" class="stack" novalidate>
+                    {% csrf_token %}
+                    {% if error %}<div class="alert alert--danger" role="alert">{{ error }}. Vérifiez votre email et votre mot de passe.</div>{% endif %}
+
+                    <div class="field">
+                        <label for="login-email" class="field__label">Adresse email</label>
+                        <input id="login-email" type="email" name="email" class="input" value="{{ email|default:'' }}" autocomplete="email" autofocus required>
+                    </div>
+                    <div class="field">
+                        <div class="row" style="justify-content: space-between;">
+                            <label for="login-password" class="field__label">Mot de passe</label>
+                            <a href="{% url 'password_reset' %}" class="body-sm">Mot de passe oublié ?</a>
+                        </div>
+                        <input id="login-password" type="password" name="password" class="input" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--lg btn--full">Se connecter</button>
+                </form>
             </div>
+
+            <p class="muted" style="text-align: center;">Pas encore de compte ? <a href="{% url 'inscription' %}">Rejoindre l'AMEE</a></p>
         </div>
-    {% endfor %}
-{% endif %}
-<form method="post" class="space-y-6">
-    {% csrf_token %}
-
-    <div class="form-control">
-        <label class="label py-1">
-            <span class="label-text font-bold text-slate-700">Adresse Email</span>
-        </label>
-        <input type="email" name="email" placeholder="votre@email.com" 
-               class="input input-bordered w-full focus:ring-2 focus:ring-green-600 focus:border-green-600 transition-all" required>
     </div>
-
-    <div class="form-control">
-        <div class="flex justify-between items-center mb-1">
-            <label class="label py-0">
-                <span class="label-text font-bold text-slate-700">Mot de passe</span>
-            </label>
-            <a href="{% url 'password_reset' %}" class="text-xs font-semibold text-green-700 hover:text-green-800">
-                Oublié ?
-            </a>
-        </div>
-        <input type="password" name="password" placeholder="••••••••" 
-               class="input input-bordered w-full focus:ring-2 focus:ring-green-600 focus:border-green-600 transition-all" required>
-    </div>
-
-    <button type="submit" class="btn btn-block bg-green-700 hover:bg-green-800 text-white border-none shadow-lg h-12">
-        Accéder à mon espace
-    </button>
-</form>
-
-<div class="mt-12 pt-8 border-t border-slate-100 text-center">
-    <p class="text-slate-600 text-sm">
-        Pas encore inscrit sur le roster ? 
-        <a href="{% url 'inscription' %}" class="font-bold text-green-700 hover:underline underline-offset-4">
-            Rejoindre l'AMEE
-        </a>
-    </p>
-</div>
-
+</section>
 {% endblock %}

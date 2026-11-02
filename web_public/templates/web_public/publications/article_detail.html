@@ -4,38 +4,102 @@
 {% block meta_description %}{{ article.contenu|striptags|truncatechars:160 }}{% endblock %}
 
 {% block content %}
-<article class="section">
-    <div class="container container--narrow stack stack--lg">
+<article class="section" style="padding-top: var(--space-6);">
+    <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">
             <ol class="crumbs" style="list-style: none;">
                 <li><a href="{% url 'publications' %}">Publications</a></li>
-                <li aria-current="page">{{ article.get_type_display }}</li>
+                <li><a href="{% url 'publications' %}?type={{ article.type }}#actualites">{{ article.get_type_display }}</a></li>
             </ol>
         </nav>
 
-        <header class="stack">
+        <header class="article-head">
             <div class="row">
                 <span class="badge badge--brand">{{ article.get_type_display }}</span>
                 <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                <span class="body-sm muted" aria-hidden="true">·</span>
+                <span class="body-sm muted">{{ reading_minutes }} min de lecture</span>
             </div>
             <h1 class="display-lg">{{ article.titre }}</h1>
         </header>
 
-        {% if article.image %}
-        <figure style="margin: 0;"><img src="{{ article.image.url }}" alt="" style="border-radius: var(--radius-md); width: 100%;"></figure>
-        {% endif %}
+        <div class="article-layout">
+            <div class="stack stack--lg" style="min-width: 0;">
+                {% if article.image %}
+                <figure class="article-figure">
+                    <a href="{{ article.image.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'image en grand">
+                        <img src="{{ article.image.url }}" alt="" class="article-figure__img">
+                    </a>
+                </figure>
+                {% endif %}
 
-        <div class="prose">{{ article.contenu|linebreaks }}</div>
+                <div class="prose prose--article">{{ article.contenu|linebreaks }}</div>
 
-        {% if article.lien_externe %}
-        <div class="card card--featured">
-            <h2 class="h3">Ressource complémentaire</h2>
-            <p class="muted">Consultez le document officiel ou le lien d'inscription lié à cette publication.</p>
-            <div><a href="{{ article.lien_externe }}" class="btn btn--primary" target="_blank" rel="noopener">Accéder au lien</a></div>
+                <div class="card card--featured">
+                    {% include "web_public/components/newsletter.html" with compact=True %}
+                </div>
+            </div>
+
+            <aside class="article-aside" aria-label="Informations et actions">
+                {% if article.lien_externe %}
+                <div class="card card--featured">
+                    <h2 class="h3">Ressource complémentaire</h2>
+                    <p class="body-sm muted">Document officiel ou lien d'inscription lié à cette publication.</p>
+                    <a href="{{ article.lien_externe }}" class="btn btn--primary btn--full" target="_blank" rel="noopener">Accéder au lien</a>
+                </div>
+                {% endif %}
+
+                <div class="card">
+                    <h2 class="h3">Partager</h2>
+                    <div class="row" style="gap: var(--space-2);">
+                        <button type="button" class="btn btn--secondary btn--sm" id="copy-link" data-url="{{ page_url }}">Copier le lien</button>
+                        <a class="btn btn--secondary btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ article.titre|urlencode }}%20{{ page_url|urlencode }}">WhatsApp</a>
+                        <a class="btn btn--secondary btn--sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={{ page_url|urlencode }}">LinkedIn</a>
+                        <a class="btn btn--secondary btn--sm" href="mailto:?subject={{ article.titre|urlencode }}&body={{ page_url|urlencode }}">Email</a>
+                    </div>
+                    <p class="body-sm muted" id="copy-status" role="status" aria-live="polite"></p>
+                </div>
+
+                {% if related %}
+                <div class="card">
+                    <h2 class="h3">À lire aussi</h2>
+                    <ul class="news__list">
+                        {% for r in related %}
+                        <li>
+                            <a href="{% url 'pub_article_detail' r.slug %}" class="news__item">
+                                <span class="body-sm muted">{{ r.get_type_display }} · {{ r.date_publication|date:"j F Y" }}</span>
+                                <span class="label">{{ r.titre }}</span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endif %}
+
+                <a href="{% url 'publications' %}" class="btn btn--secondary btn--full">Toutes les publications</a>
+            </aside>
         </div>
-        {% endif %}
-
-        <div><a href="{% url 'publications' %}" class="btn btn--secondary">Retour aux publications</a></div>
     </div>
 </article>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var btn = document.getElementById('copy-link');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var status = document.getElementById('copy-status');
+            function done(msg) { status.textContent = msg; setTimeout(function () { status.textContent = ''; }, 2500); }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.dataset.url).then(function () { done('Lien copié.'); }, function () { done('Copie impossible.'); });
+            } else {
+                var t = document.createElement('textarea');
+                t.value = btn.dataset.url; document.body.appendChild(t); t.select();
+                try { document.execCommand('copy'); done('Lien copié.'); } catch (e) { done('Copie impossible.'); }
+                document.body.removeChild(t);
+            }
+        });
+    })();
+</script>
 {% endblock %}

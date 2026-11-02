@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.conf import settings
 from django.conf.urls.static import static
+from django.templatetags.static import static as static_url
 from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
@@ -24,7 +25,13 @@ from django.views.generic import RedirectView
 from portals.forms import CustomSetPasswordForm
 from portals.views import register_view, plateforme_login
 
+handler400 = 'web_public.error_views.bad_request'
+handler403 = 'web_public.error_views.permission_denied'
+handler404 = 'web_public.error_views.page_not_found'
+handler500 = 'web_public.error_views.server_error'
+
 urlpatterns = [
+    path('favicon.ico', RedirectView.as_view(url=static_url('web_public/img/favicon.ico'), permanent=True)),
     path('admin/', admin.site.urls),
     path('', RedirectView.as_view(url='/login/', permanent=False)),
     path('login/', plateforme_login, name='login'),
@@ -46,3 +53,15 @@ if settings.DEBUG:
         settings.MEDIA_URL,
         document_root=settings.MEDIA_ROOT
     )
+
+if settings.DEBUG:
+    # Aperçu des pages d'erreur en développement (en DEBUG, Django affiche sa page technique).
+    from web_public import error_views
+
+    urlpatterns += [
+        path('_erreurs/400/', lambda r: error_views.bad_request(r)),
+        path('_erreurs/403/', lambda r: error_views.permission_denied(r)),
+        path('_erreurs/403-csrf/', lambda r: error_views.csrf_failure(r)),
+        path('_erreurs/404/', lambda r: error_views.page_not_found(r)),
+        path('_erreurs/500/', lambda r: error_views.server_error(r)),
+    ]

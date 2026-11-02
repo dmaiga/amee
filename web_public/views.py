@@ -1,6 +1,8 @@
+from django.db.models import Count
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 from django.core.paginator import Paginator
+from django.utils.html import strip_tags
 import random
 
 
@@ -12,32 +14,23 @@ from roster.models import ConsultantProfile
 from accounts.models import User
 
 def acceuil(request):
-    # Stats pour le dashboard
-    stats = {
-            "membres_actifs": Membership.objects.filter(
-                statut="VALIDE"
-            ).count(),
-            "consultants_actifs": ConsultantProfile.objects.filter(
-                statut="VALIDE",
-            ).count(),
-            "organisations_actifs": Organization.objects.filter(
-                est_actif=True,
-            ).count(),
-    }
-
     featured_galleries = Gallery.objects.filter(is_featured=True)[:3]
-    latest_articles = Article.objects.filter(publie=True).order_by('-date_publication')[:3]
+    latest_articles = list(
+        Article.objects.filter(publie=True).order_by('-date_publication')[:5]
+    )
     active_opps = Opportunity.objects.filter(
-        publie=True, 
-        reserve_aux_membres=False, 
+        publie=True,
+        reserve_aux_membres=False,
         date_limite__gte=timezone.now().date()
     ).order_by('date_limite')[:3]
+    partenaires = Organization.objects.filter(est_affilie=True, est_actif=True)
 
     return render(request, 'web_public/home.html', {
-        'stats': stats,
+        'featured_article': latest_articles[0] if latest_articles else None,
+        'other_articles': latest_articles[1:],
         'featured_galleries': featured_galleries,
-        'latest_articles': latest_articles,
         'active_opps': active_opps,
+        'partenaires': partenaires,
     })
 
 
@@ -47,15 +40,17 @@ def gallery_list(request):
 
 def gallery_detail(request, slug):
     gallery = get_object_or_404(Gallery, slug=slug)
-    # On utilise le related_name 'photos' défini dans ton modèle
-    photos = gallery.photos.all() 
+    photos = list(gallery.photos.all().order_by('pk'))
+    autres = (
+        Gallery.objects.exclude(pk=gallery.pk)
+        .order_by('-created_at')
+        .prefetch_related('photos')[:3]
+    )
     return render(request, 'web_public/gallery/detail.html', {
         'gallery': gallery,
-        'photos': photos
+        'photos': photos,
+        'autres_galeries': autres,
     })
-
-
-
 
 
 def about_association(request):
@@ -105,7 +100,15 @@ def about_association(request):
 
 def organization_detail(request, pk):
     organization = get_object_or_404(Organization, pk=pk, est_affilie=True)
-    return render(request, 'web_public/organization_detail.html', {'organization': organization})
+    autres = (
+        Organization.objects.filter(est_affilie=True, est_actif=True)
+        .exclude(pk=organization.pk)
+        .order_by('nom')[:4]
+    )
+    return render(request, 'web_public/organization_detail.html', {
+        'organization': organization,
+        'autres_bureaux': autres,
+    })
 
 
 def board_list(request):
@@ -135,57 +138,67 @@ def board_list(request):
         'autres_membres': autres_membres
     })
 
-def board_member_detail(request, pk):
-    """Détail d'un membre du bureau avec son mot s'il est président."""
-    member_link = get_object_or_404(
-        BoardMembership.objects.select_related(
-            'membership__user', 
-            'membership__user__profil_roster',
-            'role', 
-            'mandat'
-        ), 
-        pk=pk
-    )
-    
-    consultant_profile = getattr(member_link.membership.user, 'profil_roster', None)
-    
-    # Vérification si c'est le président pour afficher le mot du mandat
-    is_president = "Président" in member_link.role.titre
-
-    return render(request, 'web_public/bureau/board_member_detail.html', {
-        'member': member_link,
-        'profile': consultant_profile,
-        'is_president': is_president,
-    })
-
 def publications(request):
-    """Liste avec pagination pour les articles."""
-    articles_list = Article.objects.filter(publie=True).order_by('-date_publication')
-    
-    # Pagination : 9 articles par page
-    paginator = Paginator(articles_list, 9)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
+    """Publications: opportunités ouvertes puis fil d'actualités filtrable."""
+    tous = Article.objects.filter(publie=True).order_by('-date_publication')
 
-    # Opportunités (généralement moins nombreuses, pas de pagination ici sauf besoin)
+    # Filtres: uniquement les types réellement publiés
+    libelles = dict(Article.TYPE_CHOICES)
+    comptes = tous.values('type').annotate(n=Count('id')).order_by('-n')
+    types = [
+        {
+            'value': c['type'],
+            'label': str(libelles.get(c['type'], c['type'].replace('_', ' ').capitalize())),
+            'count': c['n'],
+        }
+        for c in comptes
+    ]
+    type_actif = request.GET.get('type', '')
+    if type_actif not in {t['value'] for t in types}:
+        type_actif = ''
+
+    articles = tous.filter(type=type_actif) if type_actif else tous
+
+    # Article à la une: le plus récent, affiché en page 1 uniquement
+    a_la_une = articles.first()
+    reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
+    page_obj = Paginator(reste, 9).get_page(request.GET.get('page'))
+
     opportunities = Opportunity.objects.filter(
-        publie=True, 
+        publie=True,
         reserve_aux_membres=False,
         date_limite__gte=timezone.now().date()
     ).order_by('date_limite')
 
     return render(request, 'web_public/publications/publications.html', {
-        'articles': page_obj, 
+        'a_la_une': a_la_une if page_obj.number == 1 else None,
+        'articles': page_obj,
+        'types': types,
+        'type_actif': type_actif,
+        'total_articles': tous.count(),
         'opportunities': opportunities,
     })
+
 
 def article_detail(request, slug):
     article = get_object_or_404(Article, slug=slug, publie=True)
     # Incrémenter le compteur de lecture
     article.lectures += 1
     article.save(update_fields=['lectures'])
-    
-    return render(request, 'web_public/publications/article_detail.html', {'article': article})
+
+    mots = len(strip_tags(article.contenu).split())
+    related = (
+        Article.objects.filter(publie=True)
+        .exclude(pk=article.pk)
+        .order_by('-date_publication')[:3]
+    )
+
+    return render(request, 'web_public/publications/article_detail.html', {
+        'article': article,
+        'reading_minutes': max(1, round(mots / 200)),
+        'related': related,
+        'page_url': request.build_absolute_uri(),
+    })
 
 def opportunity_detail(request, pk):
     # On vérifie que l'opportunité est bien publique

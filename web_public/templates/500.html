@@ -1,0 +1,32 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Une erreur est survenue | AMEE</title>
+    <link rel="icon" href="{% static 'web_public/img/favicon.ico' %}" sizes="48x48">
+    <link rel="stylesheet" href="{% static 'web_public/css/amee.css' %}">
+</head>
+<body>
+    <header class="site-header">
+        <div class="site-header__bar" style="display: flex;">
+            <a href="/" class="brand" aria-label="AMEE, retour à l'accueil"><img src="{% static 'web_public/img/logo-amee.png' %}" alt="Logo AMEE" width="94" height="56"></a>
+        </div>
+    </header>
+    <main>
+        <section class="section" style="padding-top: var(--space-8); padding-bottom: var(--space-8);">
+            <div class="container container--narrow">
+                <div class="stack" style="align-items: center; text-align: center; gap: var(--space-5);">
+                    <p class="error-code" aria-hidden="true">500</p>
+                    <h1 class="display-lg">Une erreur est survenue</h1>
+                    <p class="body-lg">Le serveur a rencontré un problème. Ce n'est pas de votre faute.</p>
+                    <p class="muted">Réessayez dans un instant. Si le problème persiste, contactez-nous en indiquant cette référence : <strong class="mono-sm">{{ reference }}</strong></p>
+                    <div class="row" style="justify-content: center;">
+                        <a href="/" class="btn btn--primary btn--lg">Retour à l'accueil</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

@@ -21,9 +21,8 @@
                 <span class="badge badge--brand" style="align-self: flex-start;">{{ president.role.titre }}</span>
                 <h2 class="display-lg">{{ president.membership.user.get_full_name }}</h2>
                 {% if mandat.mot_president %}
-                <p class="body-lg muted">{{ mandat.mot_president|truncatechars:500 }}</p>
+                <p class="body-lg muted">{{ mandat.mot_president|linebreaksbr }}</p>
                 {% endif %}
-                <div><a href="{% url 'board_member_detail' president.pk %}" class="btn btn--primary">Profil complet</a></div>
             </div>
         </article>
         {% endif %}
@@ -33,12 +32,11 @@
             {% if autres_membres %}
             <div class="grid grid--4">
                 {% for m in autres_membres %}
-                <a href="{% url 'board_member_detail' m.pk %}" class="card" style="align-items: center; text-align: center;">
+                <div class="card" style="align-items: center; text-align: center;">
                     {% include "web_public/components/avatar.html" with user=m.membership.user size=96 %}
                     <h3 class="h3">{{ m.membership.user.get_full_name }}</h3>
                     <p class="body-sm muted">{{ m.role.titre }}</p>
-                    <span class="label">Voir le profil</span>
-                </a>
+                </div>
                 {% endfor %}
             </div>
             {% elif not president %}

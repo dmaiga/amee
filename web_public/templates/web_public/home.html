@@ -2,74 +2,99 @@
 {% load static %}
 
 {% block title %}Accueil{% endblock %}
-{% block header_class %} site-header--overlay{% endblock %}
 
 {% block content %}
-<section class="hero">
+<section class="hero hero--home">
     <img src="{% static 'images/home_hero.jpg' %}" alt="" class="hero__image">
     <div class="hero__inner">
-        <p class="seal" style="align-self: flex-start;">{{ site.recepisse }}</p>
-        <h1 class="display-xl">Organiser et encadrer l'expertise EES au Mali</h1>
-        <p class="body-lg hero__lead">L'AMEE fédère les acteurs de l'évaluation environnementale pour promouvoir l'excellence et un développement normé.</p>
+        <h1 class="display-xl">Organiser et encadrer l'expertise en évaluation environnementale et sociale au Mali</h1>
+        <p class="body-lg hero__lead">L'AMEE fédère les acteurs de l'évaluation environnementale et sociale (EES) pour promouvoir l'excellence et un développement normé.</p>
         <div class="row">
             <a href="{% url 'adhesion_info' %}" class="btn btn--lg btn--on-deep">Devenir membre</a>
-            <a href="{% url 'login' %}" class="btn btn--lg btn--ghost" style="color: var(--on-deep);">Espace membre</a>
+            <a href="{% url 'contact' %}" class="btn btn--lg btn--outline-on-deep">Nous contacter</a>
         </div>
     </div>
 </section>
 
-<section class="section" aria-label="L'AMEE en chiffres">
+{% if partenaires %}
+<section class="section" aria-labelledby="partenaires-titre" style="padding-bottom: var(--space-7);">
     <div class="container">
-        <div class="grid grid--4">
-            <div class="stat">
-                <span class="stat__value">{{ stats.membres_actifs }}</span>
-                <span class="stat__label">Membres actifs</span>
-            </div>
-            <div class="stat">
-                <span class="stat__value">{{ stats.consultants_actifs }}</span>
-                <span class="stat__label">Experts individuels</span>
-            </div>
-            <div class="stat">
-                <span class="stat__value">{{ stats.organisations_actifs }}</span>
-                <span class="stat__label">Bureaux d'études</span>
-            </div>
-            <div class="stat">
-                <span class="stat__value">2016</span>
-                <span class="stat__label">Année de fondation</span>
-            </div>
+        <div class="section__head section__head--center">
+            <p class="eyebrow">Ils nous font confiance</p>
+            <h2 class="display-lg" id="partenaires-titre">Bureaux d'études partenaires</h2>
         </div>
     </div>
+    <div class="mq" role="region" aria-label="Bureaux d'études partenaires de l'AMEE">
+        <div class="mq-track">
+            {% for _ in "xx" %}
+            <div class="mq-set"{% if forloop.counter > 1 %} aria-hidden="true"{% endif %}>
+                {% for p in partenaires %}
+                <a href="{% url 'organization_detail' p.pk %}" class="partner"{% if forloop.parentloop.counter > 1 %} tabindex="-1"{% endif %}>
+                    {% if p.logo %}
+                    <img src="{{ p.logo.url }}" alt="" width="48" height="48" loading="lazy">
+                    {% else %}
+                    <span class="avatar avatar--initials" style="width: 48px; height: 48px; font-size: 18px;" aria-hidden="true">{{ p.sigle|default:p.nom|slice:":2"|upper }}</span>
+                    {% endif %}
+                    <span class="label">{{ p.sigle|default:p.nom }}</span>
+                </a>
+                {% endfor %}
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="container" style="margin-top: var(--space-5); text-align: center;">
+        <a href="{% url 'about_association' %}#partenaires" class="label">Tous les partenaires</a>
+    </div>
 </section>
+{% endif %}
 
 <section class="section section--sunken">
     <div class="container">
-        <div class="section__head section__head--row">
-            <div class="stack" style="gap: var(--space-1);">
-                <p class="eyebrow">Le fil de l'expertise</p>
-                <h2 class="display-lg">Actualités</h2>
-            </div>
-            <a href="{% url 'publications' %}" class="label">Toutes les publications</a>
+        <div class="section__head section__head--center">
+            <p class="eyebrow">Le fil de l'expertise</p>
+            <h2 class="display-lg">Actualités</h2>
         </div>
 
-        {% if latest_articles %}
-        <div class="grid grid--3">
-            {% for article in latest_articles %}
-            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media">
-                {% if article.image %}
-                <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
+        {% if featured_article %}
+        <div class="news">
+            <a href="{% url 'pub_article_detail' featured_article.slug %}" class="news__featured">
+                {% if featured_article.image %}
+                <img src="{{ featured_article.image.url }}" alt="" class="news__image">
                 {% else %}
-                <div class="card__media" aria-hidden="true"></div>
+                <div class="news__image" aria-hidden="true"></div>
                 {% endif %}
-                <div class="card__content">
-                    <div class="row">
-                        <span class="badge badge--brand">{{ article.get_type_display }}</span>
-                        <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
-                    </div>
-                    <h3 class="h3">{{ article.titre }}</h3>
-                    <p class="body-sm muted">{{ article.contenu|striptags|truncatewords:20 }}</p>
+                <div class="row">
+                    <span class="badge badge--brand">{{ featured_article.get_type_display }}</span>
+                    <span class="body-sm muted">{{ featured_article.date_publication|date:"j F Y" }}</span>
                 </div>
+                <h3 class="news__title">{{ featured_article.titre }}</h3>
+                <p class="body-lg muted">{{ featured_article.contenu|striptags|truncatewords:40 }}</p>
+                <span class="label">Lire l'article</span>
             </a>
-            {% endfor %}
+
+            <div>
+                <p class="eyebrow" style="margin-bottom: var(--space-4);">Les dernières publications</p>
+                {% if other_articles %}
+                <ul class="news__list">
+                    {% for article in other_articles %}
+                    <li>
+                        <a href="{% url 'pub_article_detail' article.slug %}" class="news__item">
+                            <span class="row" style="gap: var(--space-2);">
+                                <span class="badge badge--neutral">{{ article.get_type_display }}</span>
+                                <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                            </span>
+                            <span class="h3">{{ article.titre }}</span>
+                        </a>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p class="muted">Pas d'autre publication pour le moment.</p>
+                {% endif %}
+            </div>
+        </div>
+        <div class="news__more">
+            <a href="{% url 'publications' %}" class="btn btn--primary btn--cta">Toutes les publications</a>
         </div>
         {% else %}
         <div class="empty">
@@ -80,18 +105,14 @@
     </div>
 </section>
 
+{% if active_opps %}
 <section class="section">
     <div class="container">
-        <div class="section__head section__head--row">
-            <div class="stack" style="gap: var(--space-1);">
-                <p class="eyebrow">Pour les experts</p>
-                <h2 class="display-lg">Appels d'offres et opportunités</h2>
-                <p class="muted">Les dernières missions publiées par les organismes.</p>
-            </div>
-            <a href="{% url 'publications' %}" class="label">Toutes les offres</a>
+        <div class="section__head section__head--center">
+            <p class="eyebrow">Pour les experts</p>
+            <h2 class="display-lg">Appels d'offres et opportunités</h2>
+            <p class="muted">Les dernières missions publiées par les organismes.</p>
         </div>
-
-        {% if active_opps %}
         <div class="grid grid--3">
             {% for opp in active_opps %}
             <article class="card">
@@ -107,24 +128,19 @@
             </article>
             {% endfor %}
         </div>
-        {% else %}
-        <div class="empty">
-            <p class="empty__title">Aucune opportunité publique actuellement</p>
-            <p class="empty__text">Les nouvelles offres seront publiées ici dès qu'elles sont validées.</p>
+        <div class="news__more">
+            <a href="{% url 'publications' %}?tab=opps" class="btn btn--secondary btn--lg">Toutes les offres</a>
         </div>
-        {% endif %}
     </div>
 </section>
+{% endif %}
 
 {% if featured_galleries %}
 <section class="section section--sunken">
     <div class="container">
-        <div class="section__head section__head--row">
-            <div class="stack" style="gap: var(--space-1);">
-                <p class="eyebrow">Médiathèque</p>
-                <h2 class="display-lg">L'association en images</h2>
-            </div>
-            <a href="{% url 'public_gallery_list' %}" class="label">Toutes les galeries</a>
+        <div class="section__head section__head--center">
+            <p class="eyebrow">Médiathèque</p>
+            <h2 class="display-lg">L'association en images</h2>
         </div>
         <div class="grid grid--3">
             {% for gallery in featured_galleries %}
@@ -141,19 +157,22 @@
             </a>
             {% endfor %}
         </div>
+        <div class="news__more">
+            <a href="{% url 'public_gallery_list' %}" class="btn btn--secondary btn--lg">Toutes les galeries</a>
+        </div>
     </div>
 </section>
 {% endif %}
 
-<section class="section section--deep">
-    <div class="container">
-        <div class="section__head" style="margin-bottom: 0;">
+<section class="section section--tint">
+    <div class="container container--narrow">
+        <div class="section__head section__head--center" style="margin-bottom: 0; max-width: none;">
             <p class="eyebrow">Rejoindre le réseau</p>
             <h2 class="display-lg">Devenez acteur de l'évaluation environnementale au Mali</h2>
-            <p class="body-lg" style="color: var(--border);">Adhérez à l'AMEE pour accéder aux ressources, aux opportunités réservées aux membres et, après validation du dossier, au Roster des consultants.</p>
-            <div class="row" style="margin-top: var(--space-4);">
-                <a href="{% url 'adhesion_info' %}" class="btn btn--lg btn--on-deep">Devenir membre</a>
-                <a href="{% url 'contact' %}" class="btn btn--lg btn--ghost" style="color: var(--on-deep);">Nous contacter</a>
+            <p class="body-lg muted">Adhérez à l'AMEE pour accéder aux ressources, aux opportunités réservées aux membres et, après validation du dossier, au Roster des consultants.</p>
+            <div class="row" style="justify-content: center; margin-top: var(--space-4);">
+                <a href="{% url 'adhesion_info' %}" class="btn btn--primary btn--lg">Devenir membre</a>
+                <a href="{% url 'contact' %}" class="btn btn--secondary btn--lg">Nous contacter</a>
             </div>
         </div>
     </div>

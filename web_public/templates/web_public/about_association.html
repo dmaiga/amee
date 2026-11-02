@@ -12,27 +12,33 @@
     </div>
 </section>
 
-<section class="section">
-    <div class="container">
-        <div class="split">
-            <div class="stack">
-                <p class="eyebrow">Vision et missions</p>
-                <h2 class="display-lg">Cadre institutionnel</h2>
-                <p class="body-lg">Organiser et encadrer les interventions en matière d'évaluation environnementale et sociale (EES) au Mali.</p>
-                <ul class="stack" style="list-style: none; gap: var(--space-3);">
-                    <li class="card">Promouvoir les actions en matière de développement durable.</li>
-                    <li class="card">Regrouper les experts en EES du Mali au sein d'une organisation de référence.</li>
-                    <li class="card">Œuvrer stratégiquement à la création de l'<strong>Ordre des environnementalistes du Mali</strong>.</li>
-                    <li class="card">Collaborer avec les institutions nationales et internationales ayant un objet similaire ou connexe.</li>
-                    <li class="card">Tisser des liens de solidarité et de collaboration technique entre les membres.</li>
-                    <li class="card">Organiser des rencontres scientifiques, des formations et des manifestations environnementales.</li>
-                </ul>
-            </div>
-            <aside class="stack stack--lg" aria-label="L'AMEE en chiffres">
-                <div class="stat"><span class="stat__value">{{ stats.membres_actifs }}</span><span class="stat__label">Membres actifs</span></div>
-                <div class="stat"><span class="stat__value">{{ stats.organisations_actifs }}</span><span class="stat__label">Bureaux d'études</span></div>
-            </aside>
+<section class="section" aria-labelledby="vision-titre">
+    <div class="container stack stack--lg">
+        <div class="section__head section__head--center" style="margin-bottom: 0;">
+            <p class="eyebrow">Vision et missions</p>
+            <h2 class="display-lg" id="vision-titre">Cadre institutionnel</h2>
         </div>
+
+        <div class="objective">
+            <div class="objective__text">
+                <p class="eyebrow">Objectif central</p>
+                <p class="objective__statement">Organiser et encadrer les interventions en matière d'évaluation environnementale et sociale (EES) au Mali.</p>
+            </div>
+            <dl class="objective__stats">
+                <div class="stat"><dt class="stat__label">Membres actifs</dt><dd class="stat__value">{{ stats.membres_actifs }}</dd></div>
+                <div class="stat"><dt class="stat__label">Bureaux d'études</dt><dd class="stat__value">{{ stats.organisations_actifs }}</dd></div>
+                <div class="stat"><dt class="stat__label">Année de création</dt><dd class="stat__value">2016</dd></div>
+            </dl>
+        </div>
+
+        <ol class="missions">
+            <li class="mission"><span class="mission__num" aria-hidden="true">01</span><p>Promouvoir les actions en matière de développement durable.</p></li>
+            <li class="mission"><span class="mission__num" aria-hidden="true">02</span><p>Regrouper les experts en EES du Mali au sein d'une organisation de référence.</p></li>
+            <li class="mission"><span class="mission__num" aria-hidden="true">03</span><p>Œuvrer stratégiquement à la création de l'<strong>Ordre des environnementalistes du Mali</strong>.</p></li>
+            <li class="mission"><span class="mission__num" aria-hidden="true">04</span><p>Collaborer avec les institutions nationales et internationales ayant un objet similaire ou connexe.</p></li>
+            <li class="mission"><span class="mission__num" aria-hidden="true">05</span><p>Tisser des liens de solidarité et de collaboration technique entre les membres.</p></li>
+            <li class="mission"><span class="mission__num" aria-hidden="true">06</span><p>Organiser des rencontres scientifiques, des formations et des manifestations environnementales.</p></li>
+        </ol>
     </div>
 </section>
 
@@ -50,7 +56,6 @@
             <blockquote class="body-lg" style="margin: 0; padding-left: var(--space-5); border-left: 4px solid var(--brand);">
                 {{ mandat.mot_president|truncatechars:600 }}
             </blockquote>
-            <div><a href="{% url 'board_member_detail' president.pk %}" class="btn btn--secondary">Profil du président</a></div>
         </div>
     </div>
 </section>
@@ -69,11 +74,11 @@
         {% if membres_bureau %}
         <div class="grid grid--4">
             {% for membre in membres_bureau %}
-            <a href="{% url 'board_member_detail' membre.pk %}" class="card" style="align-items: center; text-align: center;">
+            <div class="card" style="align-items: center; text-align: center;">
                 {% include "web_public/components/avatar.html" with user=membre.membership.user size=96 %}
                 <h3 class="h3">{{ membre.membership.user.get_full_name }}</h3>
                 <p class="body-sm muted">{{ membre.role.titre }}</p>
-            </a>
+            </div>
             {% endfor %}
         </div>
         {% else %}

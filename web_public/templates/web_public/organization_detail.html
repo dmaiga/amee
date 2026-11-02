@@ -1,45 +1,85 @@
 {% extends "base_site.html" %}
 
 {% block title %}{{ organization.nom }}{% endblock %}
+{% block meta_description %}{{ organization.nom }}, bureau d'études membre de l'Association Malienne des Évaluations Environnementales.{% endblock %}
 
 {% block content %}
-<section class="section">
-    <div class="container container--narrow stack stack--lg">
+<section class="section" style="padding-top: var(--space-6);">
+    <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">
             <ol class="crumbs" style="list-style: none;">
                 <li><a href="{% url 'about_association' %}">L'association</a></li>
                 <li><a href="{% url 'about_association' %}#partenaires">Partenaires</a></li>
+                <li aria-current="page">{{ organization.sigle|default:organization.nom }}</li>
             </ol>
         </nav>
 
-        <header class="row" style="gap: var(--space-5);">
+        <header class="row" style="gap: var(--space-5); align-items: center;">
             {% if organization.logo %}
-            <img src="{{ organization.logo.url }}" alt="" width="96" height="96" style="width: 96px; height: 96px; object-fit: contain;">
+            <img src="{{ organization.logo.url }}" alt="Logo {{ organization.nom }}" width="112" height="112" style="width: 112px; height: 112px; object-fit: contain; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: var(--space-2);">
             {% else %}
-            <span class="avatar avatar--initials" style="width: 96px; height: 96px; font-size: 36px;" aria-hidden="true">{{ organization.sigle|default:organization.nom|slice:":2"|upper }}</span>
+            <span class="avatar avatar--initials" style="width: 112px; height: 112px; font-size: 40px; border-radius: var(--radius-md);" aria-hidden="true">{{ organization.sigle|default:organization.nom|slice:":2"|upper }}</span>
             {% endif %}
-            <div>
+            <div class="stack" style="gap: var(--space-2);">
+                <div class="row" style="gap: var(--space-2);">
+                    <span class="badge badge--brand">Bureau d'études partenaire</span>
+                </div>
                 <h1 class="display-lg">{{ organization.nom }}</h1>
-                {% if organization.sigle %}<p class="muted">{{ organization.sigle }}</p>{% endif %}
+                {% if organization.sigle and organization.sigle != organization.nom %}<p class="muted">{{ organization.sigle }}</p>{% endif %}
             </div>
         </header>
 
-        <div class="grid grid--2">
-            <section class="card">
-                <h2 class="h3">Informations de contact</h2>
-                <p><span class="label">Siège</span><br>{{ organization.siege|default:"Non renseigné" }}</p>
-                {% if organization.telephone %}<p><span class="label">Téléphone</span><br>{{ organization.telephone }}</p>{% endif %}
-                {% if organization.site_web %}<p><span class="label">Site web</span><br><a href="{{ organization.site_web }}" target="_blank" rel="noopener">{{ organization.site_web }}</a></p>{% endif %}
+        {% if organization.siege or organization.telephone or organization.site_web or organization.representant_nom or organization.representant_fonction or organization.representant_email %}
+        <div class="grid {% if organization.representant_nom or organization.representant_fonction or organization.representant_email %}{% if organization.siege or organization.telephone or organization.site_web %}grid--2{% endif %}{% endif %}">
+            {% if organization.siege or organization.telephone or organization.site_web %}
+            <section class="card" aria-labelledby="coordonnees-titre">
+                <h2 class="h3" id="coordonnees-titre">Coordonnées</h2>
+                {% if organization.siege %}<p><span class="label">Siège</span><br>{{ organization.siege }}</p>{% endif %}
+                {% if organization.telephone %}<p><span class="label">Téléphone</span><br><a href="tel:{{ organization.telephone|cut:' ' }}">{{ organization.telephone }}</a></p>{% endif %}
+                {% if organization.site_web %}<p><span class="label">Site web</span><br><a href="{{ organization.site_web }}" target="_blank" rel="noopener noreferrer">{{ organization.site_web|cut:"https://"|cut:"http://"|cut:"www."|cut:"/" }}</a></p>{% endif %}
             </section>
-            <section class="card">
-                <h2 class="h3">Représentant officiel</h2>
-                <p class="label">{{ organization.representant_nom }}</p>
-                <p class="muted">{{ organization.representant_fonction }}</p>
+            {% endif %}
+
+            {% if organization.representant_nom or organization.representant_fonction or organization.representant_email %}
+            <section class="card" aria-labelledby="representant-titre">
+                <h2 class="h3" id="representant-titre">Représentant officiel</h2>
+                {% if organization.representant_nom %}<p class="label">{{ organization.representant_nom }}</p>{% endif %}
+                {% if organization.representant_fonction %}<p class="muted">{{ organization.representant_fonction }}</p>{% endif %}
                 {% if organization.representant_email %}<p><a href="mailto:{{ organization.representant_email }}">{{ organization.representant_email }}</a></p>{% endif %}
             </section>
+            {% endif %}
         </div>
+        {% else %}
+        <div class="empty"><p class="empty__title">Les informations de ce bureau d'études seront bientôt complétées</p></div>
+        {% endif %}
 
         <div><a href="{% url 'about_association' %}#partenaires" class="btn btn--secondary">Retour aux partenaires</a></div>
     </div>
 </section>
+
+{% if autres_bureaux %}
+<section class="section section--sunken" aria-labelledby="autres-titre">
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Réseau</p>
+                <h2 class="display-lg" id="autres-titre">Autres bureaux d'études</h2>
+            </div>
+            <a href="{% url 'about_association' %}#partenaires" class="label">Tous les partenaires</a>
+        </div>
+        <div class="grid grid--4">
+            {% for p in autres_bureaux %}
+            <a href="{% url 'organization_detail' p.pk %}" class="card" style="align-items: center; text-align: center;">
+                {% if p.logo %}
+                <img src="{{ p.logo.url }}" alt="" width="64" height="64" style="width: 64px; height: 64px; object-fit: contain;" loading="lazy">
+                {% else %}
+                <span class="avatar avatar--initials" style="width: 64px; height: 64px; font-size: 24px;" aria-hidden="true">{{ p.sigle|default:p.nom|slice:":2"|upper }}</span>
+                {% endif %}
+                <h3 class="h3">{{ p.nom|default:p.sigle }}</h3>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

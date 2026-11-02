@@ -160,7 +160,8 @@ def register_view(request):
 
                     messages.success(
                         request,
-                        "Inscription réussie. Consultez votre email pour la suite."
+                        "Inscription réussie. Consultez votre email pour la suite.",
+                        extra_tags="client-registration",
                     )
 
                     return redirect("login")
@@ -206,7 +207,8 @@ def register_view(request):
 
                     messages.success(
                         request,
-                        "Votre demande a été enregistrée. Consultez votre email pour la suite."
+                        "Votre demande a été enregistrée. Consultez votre email pour la suite.",
+                        extra_tags="member-registration",
                     )
 
                     return redirect("login")
@@ -237,7 +239,7 @@ def plateforme_login(request):
         return render(
             request, 
             "auth/login.html", 
-            {"error": "Identifiants invalides"}
+            {"error": "Identifiants invalides", "email": email}
         )
 
     return render(request, "auth/login.html")

@@ -72,6 +72,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'web_public.middleware.ErrorPagesMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.locale.LocaleMiddleware',
@@ -112,6 +113,9 @@ WSGI_APPLICATION = 'amee.wsgi.application'
 
 
 AUTH_USER_MODEL = 'accounts.User'
+
+# Page affichée quand le jeton CSRF est absent ou périmé
+CSRF_FAILURE_VIEW = 'web_public.error_views.csrf_failure'
 
 # --- AUTHENTIFICATION REDIRECTIONS ---
 

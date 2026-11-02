@@ -9,82 +9,129 @@
         <p class="eyebrow">Espace publication</p>
         <h1 class="display-xl">Actualités et opportunités</h1>
         <p class="body-lg hero__lead">Suivez les temps forts de l'association et ne manquez aucune opportunité de mission pour les experts en environnement.</p>
+        {% if opportunities %}
+        <div class="row">
+            <a href="#opportunites" class="btn btn--on-deep">{{ opportunities|length }} opportunité{{ opportunities|length|pluralize }} ouverte{{ opportunities|length|pluralize }}</a>
+            <a href="#actualites" class="btn btn--outline-on-deep">Voir les actualités</a>
+        </div>
+        {% endif %}
     </div>
 </section>
 
-<section class="section">
+{% if opportunities %}
+<section class="section section--sunken" id="opportunites" aria-labelledby="opportunites-titre">
     <div class="container">
-        {% with tab=request.GET.tab %}
-        <div style="display: flex; gap: var(--space-1); border-bottom: 1px solid var(--border-strong); margin-bottom: var(--space-6);" role="tablist" aria-label="Type de publication">
-            <a href="?tab=news" role="tab" class="nl{% if tab != 'opps' %} nl--on{% endif %}" aria-selected="{% if tab != 'opps' %}true{% else %}false{% endif %}">Actualités</a>
-            <a href="?tab=opps" role="tab" class="nl{% if tab == 'opps' %} nl--on{% endif %}" aria-selected="{% if tab == 'opps' %}true{% else %}false{% endif %}">Opportunités <span class="badge badge--neutral">{{ opportunities|length }}</span></a>
+        <div class="section__head">
+            <p class="eyebrow">Pour les experts</p>
+            <h2 class="display-lg" id="opportunites-titre">Opportunités ouvertes</h2>
+            <p class="muted">Classées par date limite : les plus proches en premier.</p>
         </div>
-
-        {% if tab != 'opps' %}
-        <div role="tabpanel">
-            {% if articles %}
-            <div class="grid grid--3">
-                {% for article in articles %}
-                <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media">
-                    {% if article.image %}
-                    <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
-                    {% else %}
-                    <div class="card__media" aria-hidden="true"></div>
-                    {% endif %}
-                    <div class="card__content">
-                        <div class="row">
-                            <span class="badge badge--brand">{{ article.get_type_display }}</span>
-                            <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
-                        </div>
-                        <h2 class="h3">{{ article.titre|truncatechars:90 }}</h2>
-                        <p class="body-sm muted">{{ article.contenu|striptags|truncatechars:140 }}</p>
-                    </div>
+        <ul class="opps">
+            {% for opp in opportunities %}
+            <li>
+                <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="opp">
+                    <span class="date-tile{% if opp.jours_restants <= 7 %} date-tile--urgent{% endif %}" aria-hidden="true">
+                        <span class="date-tile__day">{{ opp.date_limite|date:"d" }}</span>
+                        <span class="date-tile__month">{{ opp.date_limite|date:"M" }}</span>
+                    </span>
+                    <span class="opp__body">
+                        <span class="row" style="gap: var(--space-2);">
+                            <span class="badge badge--accent">{{ opp.get_type_display }}</span>
+                            {% if opp.jours_restants <= 7 %}<span class="badge badge--danger">Urgent</span>{% endif %}
+                        </span>
+                        <span class="h3">{{ opp.titre }}</span>
+                        <span class="body-sm muted">{{ opp.description|striptags|truncatechars:140 }}</span>
+                    </span>
+                    <span class="opp__meta">
+                        <span class="body-sm">Date limite<br><strong>{{ opp.date_limite|date:"j F Y" }}</strong></span>
+                        <span class="label">{% if opp.jours_restants == 0 %}Dernier jour{% else %}{{ opp.jours_restants }} jour{{ opp.jours_restants|pluralize }} restant{{ opp.jours_restants|pluralize }}{% endif %}</span>
+                    </span>
                 </a>
-                {% endfor %}
-            </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
 
-            {% if articles.has_other_pages %}
-            <nav class="pager" aria-label="Pagination">
-                {% if articles.has_previous %}
-                <a href="?tab=news&page={{ articles.previous_page_number }}" class="btn btn--secondary btn--sm" rel="prev">Précédent</a>
-                {% endif %}
-                {% for num in articles.paginator.page_range %}
-                <a href="?tab=news&page={{ num }}" class="btn btn--sm {% if num == articles.number %}btn--primary{% else %}btn--secondary{% endif %}"{% if num == articles.number %} aria-current="page"{% endif %}>{{ num }}</a>
-                {% endfor %}
-                {% if articles.has_next %}
-                <a href="?tab=news&page={{ articles.next_page_number }}" class="btn btn--secondary btn--sm" rel="next">Suivant</a>
-                {% endif %}
-            </nav>
-            {% endif %}
-            {% else %}
-            <div class="empty"><p class="empty__title">Aucun article disponible</p></div>
-            {% endif %}
+<section class="section" id="actualites" aria-labelledby="actualites-titre">
+    <div class="container stack stack--lg">
+        <div class="section__head" style="margin-bottom: 0;">
+            <p class="eyebrow">Le fil de l'expertise</p>
+            <h2 class="display-lg" id="actualites-titre">Actualités</h2>
         </div>
-        {% else %}
-        <div role="tabpanel">
-            {% if opportunities %}
-            <div class="grid grid--3">
-                {% for opp in opportunities %}
-                <article class="card">
-                    <div class="row">
-                        <span class="badge badge--accent">{{ opp.get_type_display }}</span>
-                        {% if opp.jours_restants <= 7 %}<span class="badge badge--danger">Urgent</span>{% endif %}
-                    </div>
-                    <h2 class="h3">{{ opp.titre }}</h2>
-                    <p class="body-sm muted">{{ opp.description|striptags|truncatechars:180 }}</p>
-                    <div class="card__footer">
-                        <span class="body-sm">Date limite : {{ opp.date_limite|date:"j F Y" }}</span>
-                        <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="btn btn--secondary btn--sm">Consulter l'offre</a>
-                    </div>
-                </article>
-                {% endfor %}
-            </div>
-            {% else %}
-            <div class="empty"><p class="empty__title">Aucune opportunité disponible actuellement</p></div>
-            {% endif %}
-        </div>
+
+        {% if types|length > 1 %}
+        <nav class="chips" aria-label="Filtrer les actualités par type">
+            <a href="?type=#actualites" class="chip{% if not type_actif %} chip--on{% endif %}"{% if not type_actif %} aria-current="true"{% endif %}>Tout <span>{{ total_articles }}</span></a>
+            {% for t in types %}
+            <a href="?type={{ t.value }}#actualites" class="chip{% if type_actif == t.value %} chip--on{% endif %}"{% if type_actif == t.value %} aria-current="true"{% endif %}>{{ t.label }} <span>{{ t.count }}</span></a>
+            {% endfor %}
+        </nav>
         {% endif %}
-        {% endwith %}
+
+        {% if a_la_une %}
+        <a href="{% url 'pub_article_detail' a_la_une.slug %}" class="lead-post">
+            {% if a_la_une.image %}
+            <img src="{{ a_la_une.image.url }}" alt="" class="lead-post__image">
+            {% else %}
+            <div class="lead-post__image" aria-hidden="true"></div>
+            {% endif %}
+            <div class="lead-post__body">
+                <div class="row">
+                    <span class="badge badge--brand">{{ a_la_une.get_type_display }}</span>
+                    <span class="body-sm muted">{{ a_la_une.date_publication|date:"j F Y" }}</span>
+                </div>
+                <h3 class="lead-post__title">{{ a_la_une.titre }}</h3>
+                <p class="body-lg muted">{{ a_la_une.contenu|striptags|truncatewords:45 }}</p>
+                <span class="btn btn--primary" style="align-self: flex-start;">Lire l'article</span>
+            </div>
+        </a>
+        {% endif %}
+
+        {% if articles %}
+        <div class="grid grid--3">
+            {% for article in articles %}
+            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media">
+                {% if article.image %}
+                <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
+                {% else %}
+                <div class="card__media" aria-hidden="true"></div>
+                {% endif %}
+                <div class="card__content">
+                    <div class="row">
+                        <span class="badge badge--neutral">{{ article.get_type_display }}</span>
+                        <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                    </div>
+                    <h3 class="h3">{{ article.titre|truncatechars:90 }}</h3>
+                    <p class="body-sm muted">{{ article.contenu|striptags|truncatechars:120 }}</p>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+
+        {% if articles.has_other_pages %}
+        <nav class="pager" aria-label="Pagination">
+            {% if articles.has_previous %}
+            <a href="?{% if type_actif %}type={{ type_actif }}&{% endif %}page={{ articles.previous_page_number }}#actualites" class="btn btn--secondary btn--sm" rel="prev">Précédent</a>
+            {% endif %}
+            {% for num in articles.paginator.page_range %}
+            <a href="?{% if type_actif %}type={{ type_actif }}&{% endif %}page={{ num }}#actualites" class="btn btn--sm {% if num == articles.number %}btn--primary{% else %}btn--secondary{% endif %}"{% if num == articles.number %} aria-current="page"{% endif %}>{{ num }}</a>
+            {% endfor %}
+            {% if articles.has_next %}
+            <a href="?{% if type_actif %}type={{ type_actif }}&{% endif %}page={{ articles.next_page_number }}#actualites" class="btn btn--secondary btn--sm" rel="next">Suivant</a>
+            {% endif %}
+        </nav>
+        {% endif %}
+        {% elif not a_la_une %}
+        <div class="empty"><p class="empty__title">Aucun article disponible</p><p class="empty__text">Essayez un autre type de publication.</p></div>
+        {% endif %}
+    </div>
+</section>
+
+<section class="section section--tint" aria-label="Newsletter">
+    <div class="container container--narrow">
+        {% include "web_public/components/newsletter.html" %}
     </div>
 </section>
 {% endblock %}
