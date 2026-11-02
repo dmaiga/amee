@@ -106,6 +106,34 @@ Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reg
 - Rattacher le texte a la FAQ et a la page « Devenir membre » (`adhesion_info`), qui evoquent deja les regles de sanction.
 - Les consultants valides avant la redaction du reglement n'ont pas de date d'acceptation: leur demander de l'accepter a leur prochaine connexion, ou a la mise en production.
 
+## 7 ter. Visibilite du consultant et mise en contact (phase 3 bis, decision du 2026-11-02)
+
+**Principe**: le cloisonnement entre pourvoyeur d'emploi et consultant est retire **petit a petit**. On n'attend plus une collaboration pour debloquer les informations: une **demande de mise en contact** acceptee par le consultant suffit.
+
+**1. Publication facultative sur le site public (opt-in)**
+- On demande au consultant s'il souhaite que certaines informations soient publiees sur le site public. Reponse **facultative**, non cochee par defaut, modifiable librement a tout moment (sans revalidation). Ce n'est pas le consentement obligatoire supprime en phase 3: ici le refus n'empeche rien.
+- Si oui: **nom, prenom et photo** sont affiches dans le Roster public, avec les elements de presentation utiles (titre, domaines, etc.) pour interesser les pourvoyeurs d'emploi et donner envie a d'autres de s'enroler. Le consultant est informe, avant de cocher, de ce qui sera visible.
+- Si non: le profil reste anonyme comme aujourd'hui (ni nom, ni photo).
+- Dans les deux cas, il faut **se connecter** pour voir le reste du profil.
+
+**2. Informations de prise de contact = une demande de connexion**
+- Les informations de contact ne sont plus gerees champ par champ: elles sont simplifiees en une **demande de connexion**. Le pourvoyeur demande la mise en contact; **si le consultant l'accepte, le pourvoyeur a acces** aux informations de contact et au CV du consultant. Sinon rien ne change.
+- Le consultant voit, dans la fenetre d'acceptation, un texte qui explique ce que l'acceptation signifie (liste exacte de ce que le pourvoyeur pourra voir ou telecharger, et pour quelle duree).
+- L'acces ne depend plus de `deja_collabore` (collaboration confirmee): il depend de la demande acceptee.
+
+**3. Consequences techniques (a faire)**
+- Champ d'opt-in sur `ConsultantProfile` (par exemple `publication_publique` + date), case dans le formulaire de disponibilite et a l'enrolement, texte d'information.
+- Roster public: afficher nom, prenom et photo seulement si l'opt-in est actif (regle de livraison de la photo dans `amee/private_files.py`, comme pour le Bureau).
+- Nouveau modele de demande de mise en contact pourvoyeur -> consultant (statuts en attente / acceptee / refusee, message, date, retrait possible par le consultant), notifications, ecrans cote consultant (avec fenetre d'acceptation) et cote pourvoyeur. Aujourd'hui `ContactRequest` est lie a une mission (unique par mission et consultant): a faire evoluer ou a completer.
+- Remplacer, dans la fiche expert du pourvoyeur, les tests `deja_collabore` par « demande acceptee » pour le nom, la photo, l'email, le telephone, LinkedIn et le CV public.
+- Corriger l'affichage de la nationalite et du pays de residence (lus par erreur sur le profil roster, donc toujours vides).
+- Mettre a jour les tests de `roster/tests.py` qui verifient l'anonymat (`test_roster_public_ne_montre_ni_identite_ni_contact`, `test_detail_roster_pour_un_pourvoyeur_sans_contact`).
+
+**Points a confirmer avant de construire**
+- La demande de connexion doit-elle etre liee a une mission, ou directe entre un pourvoyeur et un consultant (proposition: directe, mission en option)?
+- Liste exacte de ce que l'acceptation debloque (proposition: nom, prenom, photo, email, telephone, LinkedIn, CV public; jamais le CV d'evaluation, les diplomes ni les attestations).
+- Duree et retrait de l'acces (proposition: permanent, retirable par le consultant a tout moment).
+
 ## 8. Fichiers televerses
 
 **Etat actuel**: la validation se limite a l'extension et a la taille, et existe en trois exemplaires qui ne disent pas la meme chose: `portals/forms.py` (pdf, doc, docx), `roster/forms.py` (pdf, doc, docx, jpg, jpeg, png) et `missions/forms.py` (`validate_file`). Un fichier renomme `.pdf` passe.

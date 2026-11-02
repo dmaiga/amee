@@ -86,3 +86,10 @@ Signalement par le client: laisse hors systeme pour cette phase. Un client qui v
 - Cadrage du signalement: hors systeme pour cette phase.
 - Impression des profils: pas de blocage, l'acces authentifie suffit.
 - Sanctions (duree de suspension, compteur sur 12 mois, effet du niveau 3, mediation): restent des ecarts a implementer, la partie contenu et interface etant faite plus tard.
+
+## 6. Revision du 2026-11-02: le cloisonnement est retire petit a petit
+
+Cette revision precise les principes 1 et la ligne « Visibilite des profils » ci-dessus:
+- Plus d'attente d'une collaboration: une **demande de mise en contact acceptee** par le consultant donne au pourvoyeur d'emploi l'acces a ses informations de contact et a son CV.
+- Le consultant peut **choisir (opt-in, facultatif)** de publier nom, prenom et photo sur le site public. Il faut se connecter pour voir le reste.
+- Details et travaux a faire: `a-traiter-backend.md`, point 7 ter.
