@@ -29,21 +29,30 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - **Doublon d'email detecte trop tard (P2)**: l'utilisateur ne l'apprend qu'a l'envoi final, apres avoir televerse ses documents. Le frontend conserve maintenant sa saisie (section 9), mais l'erreur doit etre detectee a l'etape 1: ajouter un point d'acces `GET /inscription/verifier-email/?email=...` (reponse disponible / deja utilise, sans reveler plus, avec limitation de debit) appele a la sortie du champ.
 - **Doublons d'email (P3)**: l'unicite est verifiee par le formulaire pour les employeurs et par la vue pour les experts. Harmoniser.
 
-## 2 bis. Validation des clients: retirer le filtre par nom de domaine (phase 4)
+## 2 bis. Inscriptions: confirmation par email, fin du filtre par domaine (phase 4)
 
-**Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent la validation du Bureau. La liste est en dur (`providers_publics`, dans `portals/views.py`).
+**Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent le Bureau (liste en dur `providers_publics`, `portals/views.py`). L'inscription expert n'a aucune verification d'email.
 
-**Pourquoi ce filtre existait**: seuls les pourvoyeurs d'emploi (entreprises, institutions) devaient pouvoir s'inscrire comme clients. Les entreprises ayant leur propre nom de domaine, il servait a les distinguer des particuliers.
+**Origine de la regle**: seuls les pourvoyeurs d'emploi devaient s'inscrire comme clients, et le nom de domaine propre servait a les distinguer des particuliers. Les regles ont change: le filtre est juge discriminant (une petite structure peut utiliser une adresse gmail) et il cree des allers-retours avec le Bureau.
 
-**Decision**: le filtre est juge discriminant (une petite structure peut legitimement utiliser une adresse gmail) et les regles ont change depuis. Il doit etre retire et remplace par des garde-fous contre les abus. A faire:
-- Accepter les emails de tous les fournisseurs; le statut `AUTO` ne depend plus du domaine.
-- Decider du parcours de validation: soit validation manuelle par le Bureau pour tous, soit validation automatique apres verification de l'email (lien de confirmation) avec un acces limite jusqu'a validation.
-- Verification de la propriete de l'email (lien de confirmation) avant toute activation.
-- Limitation de debit sur l'inscription, champ piege (honeypot), anti-robot si necessaire (en lien avec le point 3 et le point `verifier-email` de la section 2).
-- Pieces ou informations demandees pour prouver l'activite (nom de l'entreprise, secteur, site web), examinees par le Bureau.
-- Retirer la meme logique ailleurs: `seed_clients` (le statut y est deja explicite), tests, FAQ et textes du site qui l'evoquent.
+**Decision (2026-11-02)**: une seule regle pour toutes les inscriptions (expert et pourvoyeur d'emploi).
 
-**Lien**: les clients de demonstration (`seed_clients`) utilisent le domaine reserve `@demo.amee.test`; ils sont repérables pour une purge.
+1. **Controle anti-abus d'abord.** Avant tout email: limitation de debit, champ piege (honeypot), delai minimal de remplissage, anti-robot si necessaire. Une inscription detectee comme robot ou menace ne recoit **aucun** email de confirmation. La reponse affichee reste la meme que pour une inscription normale, pour ne rien reveler du controle.
+2. **Email de confirmation pour demarrer.** Envoye seulement aux inscriptions qui passent le controle: lien a usage unique et a duree limitee. Tant que l'email n'est pas confirme, le compte n'est pas active.
+3. **Pourvoyeur d'emploi: validation automatique.** Il ne paie rien a l'association. Quand il a passe le controle et confirme son email, il est valide et obtient l'acces a la plateforme, quel que soit son fournisseur d'email (gmail compris), comme aujourd'hui ceux qui ont un domaine propre. Plus de validation manuelle a l'entree, donc moins d'allers-retours et de suivi pour le Bureau.
+4. **Expert: la confirmation n'est que le depart.** Apres confirmation de l'email, le parcours existant continue (examen du dossier, paiement de l'adhesion et de la cotisation enregistre par la tresorerie, validation roster).
+5. **Garde-fou apres coup.** Le Bureau peut suspendre ou refuser un pourvoyeur a posteriori (abus signale); la suspension coupe l'acces.
+
+**A implementer**
+- Statut intermediaire « email a confirmer » avant « valide » (a la place de `AUTO` / `EN_ATTENTE` deduits du domaine), et page de confirmation.
+- Module de controle anti-abus reutilisable par toutes les inscriptions (et par le formulaire de contact, point 3, et le point `verifier-email` de la section 2).
+- Renvoi du lien de confirmation, avec limitation de debit.
+- Retirer `providers_publics`, adapter les tests, les textes du site et la FAQ qui evoquent la regle.
+- Action « suspendre » pour le Bureau sur un pourvoyeur.
+
+**Nom « client »**: le terme est juge inadapte; ce sont des **pourvoyeurs d'emploi** (ils ne paient pas l'association). Le nom definitif est a valider avant de toucher au code. Portee: libelles de l'interface et des emails d'abord (faible risque); identifiants techniques ensuite (role `CLIENT`, `ClientProfile`, URLs `client/...`, templates `clients/`), ce qui demande des migrations de donnees et la mise a jour des tests.
+
+**Lien**: les pourvoyeurs de demonstration (`seed_clients`) utilisent le domaine reserve `@demo.amee.test`; ils sont reperables pour une purge.
 
 ## 3. Formulaire de contact (P2)
 
