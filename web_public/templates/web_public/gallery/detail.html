@@ -23,27 +23,27 @@
         </header>
 
         {% if photos %}
-        <div class="viewer" id="viewer" aria-roledescription="carrousel" aria-label="Photos de l'album {{ gallery.title }}">
-            <div class="viewer__stage" id="viewer-stage" tabindex="0">
-                <img id="viewer-img" src="{{ photos.0.image.url }}" alt="{{ gallery.title }}, photo 1">
-                {% if photos|length > 1 %}
-                <button type="button" class="viewer__nav viewer__nav--prev" id="viewer-prev" aria-label="Photo précédente">&#8592;</button>
-                <button type="button" class="viewer__nav viewer__nav--next" id="viewer-next" aria-label="Photo suivante">&#8594;</button>
-                {% endif %}
-                <span class="viewer__count" id="viewer-count" aria-live="polite">1 / {{ photos|length }}</span>
-            </div>
-            {% if photos|length > 1 %}
-            <ul class="viewer__thumbs" id="viewer-thumbs" aria-label="Miniatures">
-                {% for photo in photos %}
-                <li>
-                    <button type="button" class="viewer__thumb{% if forloop.first %} is-current{% endif %}" data-index="{{ forloop.counter0 }}" data-src="{{ photo.image.url }}"{% if forloop.first %} aria-current="true"{% endif %} aria-label="Afficher la photo {{ forloop.counter }} sur {{ photos|length }}">
-                        <img src="{{ photo.image.url }}" alt="" loading="lazy">
-                    </button>
-                </li>
-                {% endfor %}
-            </ul>
-            {% endif %}
+        <div class="photo-grid" role="group" aria-label="Photos de l'album {{ gallery.title }}">
+            {% for photo in photos %}
+            <figure class="photo-grid__item">
+                <button type="button" class="photo-grid__button" data-index="{{ forloop.counter0 }}" data-src="{{ photo.image.url }}" aria-label="Agrandir la photo {{ forloop.counter }} sur {{ photos|length }}">
+                    <img src="{{ photo.image.url }}" alt="{{ gallery.title }}, photo {{ forloop.counter }}" loading="lazy">
+                </button>
+                <figcaption class="body-sm muted">Photo {{ forloop.counter }} / {{ photos|length }}</figcaption>
+            </figure>
+            {% endfor %}
         </div>
+        <dialog class="photo-dialog" id="photo-dialog" aria-label="Photo agrandie">
+            <div class="photo-dialog__bar">
+                <span id="photo-count" aria-live="polite">1 / {{ photos|length }}</span>
+                <button type="button" class="photo-dialog__close" id="photo-close" aria-label="Fermer la photo">Fermer <span aria-hidden="true">×</span></button>
+            </div>
+            <div class="photo-dialog__stage">
+                {% if photos|length > 1 %}<button type="button" class="photo-dialog__nav" id="photo-prev" aria-label="Photo précédente">←</button>{% endif %}
+                <img id="photo-full" src="{{ photos.0.image.url }}" alt="{{ gallery.title }}, photo 1">
+                {% if photos|length > 1 %}<button type="button" class="photo-dialog__nav" id="photo-next" aria-label="Photo suivante">→</button>{% endif %}
+            </div>
+        </dialog>
         {% else %}
         <div class="empty"><p class="empty__title">Cet album ne contient pas encore de photos</p></div>
         {% endif %}
@@ -60,17 +60,17 @@
             </div>
             <a href="{% url 'public_gallery_list' %}" class="label">Toutes les galeries</a>
         </div>
-        <div class="grid grid--3">
+        <div class="gallery-grid">
             {% for g in autres_galeries %}
-            <a href="{% url 'public_gallery_detail' g.slug %}" class="card card--media">
+            <a href="{% url 'public_gallery_detail' g.slug %}" class="gallery-tile">
                 {% if g.cover_image %}
-                <img src="{{ g.cover_image.url }}" alt="" class="card__media" loading="lazy">
+                <img src="{{ g.cover_image.url }}" alt="" class="gallery-tile__image" loading="lazy">
                 {% else %}
-                <div class="card__media" aria-hidden="true"></div>
+                <div class="gallery-tile__image" aria-hidden="true"></div>
                 {% endif %}
-                <div class="card__content">
-                    <span class="badge badge--neutral" style="align-self: flex-start;">{{ g.photos.all|length }} photo{{ g.photos.all|length|pluralize }}</span>
+                <div class="gallery-tile__content">
                     <h3 class="h3">{{ g.title }}</h3>
+                    <span class="body-sm muted">{{ g.photos.all|length }} photo{{ g.photos.all|length|pluralize }}</span>
                 </div>
             </a>
             {% endfor %}
@@ -82,48 +82,34 @@
 {% endblock %}
 
 {% block extra_js %}
-{% if photos|length > 1 %}
+{% if photos %}
 <script>
     (function () {
-        var thumbs = Array.prototype.slice.call(document.querySelectorAll('.viewer__thumb'));
-        if (thumbs.length < 2) return;
-        var stage = document.getElementById('viewer-stage');
-        var img = document.getElementById('viewer-img');
-        var count = document.getElementById('viewer-count');
+        var buttons = Array.prototype.slice.call(document.querySelectorAll('.photo-grid__button'));
+        var dialog = document.getElementById('photo-dialog');
+        var img = document.getElementById('photo-full');
+        var count = document.getElementById('photo-count');
         var title = '{{ gallery.title|escapejs }}';
         var current = 0;
-        var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        function show(i, focusThumb) {
-            current = (i + thumbs.length) % thumbs.length;
-            img.src = thumbs[current].dataset.src;
+        function show(i) {
+            current = (i + buttons.length) % buttons.length;
+            img.src = buttons[current].dataset.src;
             img.alt = title + ', photo ' + (current + 1);
-            count.textContent = (current + 1) + ' / ' + thumbs.length;
-            thumbs.forEach(function (t, k) {
-                var on = k === current;
-                t.classList.toggle('is-current', on);
-                if (on) t.setAttribute('aria-current', 'true'); else t.removeAttribute('aria-current');
-            });
-            thumbs[current].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
-            if (focusThumb) thumbs[current].focus({ preventScroll: true });
-            new Image().src = thumbs[(current + 1) % thumbs.length].dataset.src;
-            new Image().src = thumbs[(current - 1 + thumbs.length) % thumbs.length].dataset.src;
+            count.textContent = (current + 1) + ' / ' + buttons.length;
         }
-        thumbs.forEach(function (t, i) { t.addEventListener('click', function () { show(i); }); });
-        document.getElementById('viewer-prev').addEventListener('click', function () { show(current - 1); });
-        document.getElementById('viewer-next').addEventListener('click', function () { show(current + 1); });
-        document.getElementById('viewer').addEventListener('keydown', function (e) {
-            if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1, document.activeElement.classList.contains('viewer__thumb')); }
-            if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1, document.activeElement.classList.contains('viewer__thumb')); }
+        buttons.forEach(function (button, i) {
+            button.addEventListener('click', function () { show(i); dialog.showModal(); });
         });
-        var startX = null;
-        stage.addEventListener('touchstart', function (e) { startX = e.touches[0].clientX; }, { passive: true });
-        stage.addEventListener('touchend', function (e) {
-            if (startX === null) return;
-            var dx = e.changedTouches[0].clientX - startX;
-            if (Math.abs(dx) > 50) show(current + (dx < 0 ? 1 : -1));
-            startX = null;
+        document.getElementById('photo-close').addEventListener('click', function () { dialog.close(); });
+        var prev = document.getElementById('photo-prev');
+        var next = document.getElementById('photo-next');
+        if (prev) prev.addEventListener('click', function () { show(current - 1); });
+        if (next) next.addEventListener('click', function () { show(current + 1); });
+        dialog.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowLeft') { e.preventDefault(); show(current - 1); }
+            if (e.key === 'ArrowRight') { e.preventDefault(); show(current + 1); }
         });
+        dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
     })();
 </script>
 {% endif %}

@@ -168,12 +168,12 @@ def test_detail_galerie_sans_nom_de_photo_et_avec_autres_albums(client, settings
     html = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert "NOM-SECRET-DE-PHOTO" not in html
     assert "Album A, photo 1" in html
-    assert 'id="viewer"' in html and "lightbox" not in html
+    assert 'class="photo-grid"' in html and 'id="photo-dialog"' in html
     assert "Autres albums" in html and "Album B" in html
 
 
 @pytest.mark.django_db
-def test_carrousel_miniatures_seulement_si_plusieurs_photos(client, settings, tmp_path):
+def test_grille_de_photos_et_navigation_seulement_si_plusieurs_photos(client, settings, tmp_path):
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     from cms.models import Gallery, Photo
@@ -184,11 +184,12 @@ def test_carrousel_miniatures_seulement_si_plusieurs_photos(client, settings, tm
     g = Gallery.objects.create(title="Une seule")
     Photo.objects.create(gallery=g, image=SimpleUploadedFile("a.gif", gif, "image/gif"))
     seule = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
-    assert "viewer__thumbs" not in seule and "viewer-prev" not in seule
+    assert seule.count('class="photo-grid__button"') == 1
+    assert 'id="photo-prev"' not in seule
     Photo.objects.create(gallery=g, image=SimpleUploadedFile("b.gif", gif, "image/gif"))
     deux = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
-    assert deux.count("viewer__thumb ") + deux.count('viewer__thumb"') >= 2
-    assert "viewer-prev" in deux and "1 / 2" in deux
+    assert deux.count('class="photo-grid__button"') == 2
+    assert 'id="photo-prev"' in deux and "1 / 2" in deux
 
 
 # ---------- Inscription ----------

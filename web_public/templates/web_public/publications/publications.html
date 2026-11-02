@@ -4,7 +4,7 @@
 {% block meta_description %}Actualités de l'association et opportunités de mission pour les experts en environnement.{% endblock %}
 
 {% block content %}
-<section class="hero hero--page">
+<section class="hero hero--page hero--compact">
     <div class="hero__inner">
         <p class="eyebrow">Espace publication</p>
         <h1 class="display-xl">Actualités et opportunités</h1>
@@ -43,8 +43,8 @@
                         <span class="body-sm muted">{{ opp.description|striptags|truncatechars:140 }}</span>
                     </span>
                     <span class="opp__meta">
-                        <span class="body-sm">Date limite<br><strong>{{ opp.date_limite|date:"j F Y" }}</strong></span>
-                        <span class="label">{% if opp.jours_restants == 0 %}Dernier jour{% else %}{{ opp.jours_restants }} jour{{ opp.jours_restants|pluralize }} restant{{ opp.jours_restants|pluralize }}{% endif %}</span>
+                        <span class="body-sm">Date limite : {{ opp.date_limite|date:"j F Y" }}</span>
+                        <span class="body-sm muted">{% if opp.jours_restants == 0 %}Dernier jour{% else %}{{ opp.jours_restants }} jour{{ opp.jours_restants|pluralize }} restant{{ opp.jours_restants|pluralize }}{% endif %}</span>
                     </span>
                 </a>
             </li>
@@ -84,7 +84,7 @@
                 </div>
                 <h3 class="lead-post__title">{{ a_la_une.titre }}</h3>
                 <p class="body-lg muted">{{ a_la_une.contenu|striptags|truncatewords:45 }}</p>
-                <span class="btn btn--primary" style="align-self: flex-start;">Lire l'article</span>
+                <span class="text-link">Lire l'article <span aria-hidden="true">→</span></span>
             </div>
         </a>
         {% endif %}
@@ -92,7 +92,7 @@
         {% if articles %}
         <div class="grid grid--3">
             {% for article in articles %}
-            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media">
+            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media publication-card">
                 {% if article.image %}
                 <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
                 {% else %}
@@ -104,7 +104,6 @@
                         <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
                     </div>
                     <h3 class="h3">{{ article.titre|truncatechars:90 }}</h3>
-                    <p class="body-sm muted">{{ article.contenu|striptags|truncatechars:120 }}</p>
                 </div>
             </a>
             {% endfor %}

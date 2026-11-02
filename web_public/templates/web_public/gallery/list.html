@@ -4,7 +4,7 @@
 {% block meta_description %}Les moments forts de l'AMEE en images : séminaires, ateliers de formation et assemblées générales.{% endblock %}
 
 {% block content %}
-<section class="hero hero--page">
+<section class="hero hero--page hero--compact">
     <div class="hero__inner">
         <p class="eyebrow">Médiathèque officielle</p>
         <h1 class="display-xl">Galerie</h1>
@@ -15,18 +15,17 @@
 <section class="section">
     <div class="container">
         {% if galleries %}
-        <div class="grid grid--3">
+        <div class="gallery-grid">
             {% for gallery in galleries %}
-            <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media">
+            <a href="{% url 'public_gallery_detail' gallery.slug %}" class="gallery-tile">
                 {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image.url }}" alt="" class="card__media" loading="lazy">
+                <img src="{{ gallery.cover_image.url }}" alt="" class="gallery-tile__image" loading="lazy">
                 {% else %}
-                <div class="card__media" aria-hidden="true"></div>
+                <div class="gallery-tile__image" aria-hidden="true"></div>
                 {% endif %}
-                <div class="card__content">
-                    <span class="badge badge--neutral" style="align-self: flex-start;">{{ gallery.photos.count }} photo{{ gallery.photos.count|pluralize }}</span>
+                <div class="gallery-tile__content">
                     <h2 class="h3">{{ gallery.title }}</h2>
-                    {% if gallery.description %}<p class="body-sm muted">{{ gallery.description|truncatewords:20 }}</p>{% endif %}
+                    <span class="body-sm muted">{{ gallery.photos.count }} photo{{ gallery.photos.count|pluralize }}</span>
                 </div>
             </a>
             {% endfor %}
