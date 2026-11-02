@@ -102,10 +102,20 @@
             </div>
 
             <div class="grid gap-5">
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1">Domaines d’expertise principaux</span>
-                    {{ form.domaines_expertise }}
-                </label>
+                <fieldset class="form-control w-full">
+                    <legend class="label-text font-semibold mb-1">Domaines d’expertise principaux <span class="text-error">*</span></legend>
+                    <p class="text-xs opacity-60 mb-2">{{ form.mots_cles.help_text }}</p>
+                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-1">
+                        {% for choix in form.mots_cles %}
+                        <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                    {% for e in form.mots_cles.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                    <label class="form-control mt-3">
+                        <span class="label-text mb-1 italic text-xs">Autres domaines hors liste (facultatif)</span>
+                        {{ form.domaines_autres }}
+                    </label>
+                </fieldset>
                 <label class="form-control w-full">
                     <span class="label-text font-semibold mb-1 italic text-xs">Secteurs d'expérience</span>
                     {{ form.secteurs_experience }}
@@ -114,11 +124,24 @@
                     <span class="label-text font-semibold mb-1 italic text-xs">Couverture géographique</span>
                     {{ form.experience_geographique }}
                 </label>
+                <fieldset class="p-4 border rounded-xl space-y-3">
+                    <legend class="label-text font-semibold px-1">Langues de travail et niveau (CECRL) <span class="text-error">*</span></legend>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        {% for champ in form.champs_langues %}
+                        <label class="form-control">
+                            <span class="label-text mb-1 italic text-xs">{{ champ.label }}</span>
+                            {{ champ }}
+                            {% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                        </label>
+                        {% endfor %}
+                        <label class="form-control">
+                            <span class="label-text mb-1 italic text-xs">Nom de l'autre langue</span>
+                            {{ form.langue_autre_nom }}
+                            {% for e in form.langue_autre_nom.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                        </label>
+                    </div>
+                </fieldset>
                 <div class="grid md:grid-cols-2 gap-4">
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Langues</span>
-                        {{ form.langues }}
-                    </label>
                     <label class="form-control">
                         <span class="label-text mb-1 italic text-xs">Certifications</span>
                         {{ form.certifications }}
@@ -219,6 +242,25 @@
                     <span class="label-text font-bold mb-2">Lien LinkedIn</span>
                     {{ form.lien_linkedin }}
                 </label>
+
+                <div class="p-4 border rounded-xl space-y-3">
+                    <div>
+                        <span class="label-text font-bold block">Contacts professionnels (facultatif)</span>
+                        <p class="text-xs opacity-60">Partagés uniquement avec les pourvoyeurs d'emploi dont vous acceptez la demande de mise en contact. Si vous les laissez vides, votre email et votre téléphone de compte sont utilisés.</p>
+                    </div>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <label class="form-control">
+                            <span class="label-text mb-1 italic text-xs">Email professionnel</span>
+                            {{ form.email_professionnel }}
+                            {% for e in form.email_professionnel.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                        </label>
+                        <label class="form-control">
+                            <span class="label-text mb-1 italic text-xs">Téléphone professionnel (avec indicatif)</span>
+                            {{ form.telephone_professionnel }}
+                            {% for e in form.telephone_professionnel.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                        </label>
+                    </div>
+                </div>
 
                 {% if profil.statut == "VALIDE" %}
                 <div class="alert alert-warning text-sm mt-4">

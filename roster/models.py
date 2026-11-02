@@ -147,6 +147,22 @@ class ConsultantProfile(models.Model):
         related_name="eligibilites_decidees",
     )
 
+    # ================= STRUCTURE D'INSCRIPTION (cahier des charges) =================
+    # Langues avec niveau CECRL: {"fr": "MATERNELLE", "en": "B2", "autre": "B1"}.
+    # `langues` (texte) en est la version lisible, régénérée à l'enregistrement.
+    langues_niveaux = models.JSONField(default=dict, blank=True)
+    langue_autre_nom = models.CharField(max_length=60, blank=True)
+
+    # Mots-clés d'expertise standardisés (codes de `roster/referentiel.py`) et domaines hors liste.
+    # `domaines_expertise` (texte) en est la version lisible.
+    mots_cles = models.JSONField(default=list, blank=True)
+    domaines_autres = models.CharField(max_length=255, blank=True)
+
+    # Contacts professionnels (indicatif pays obligatoire pour le téléphone). Partagés seulement
+    # si le consultant accepte une demande de mise en contact.
+    email_professionnel = models.EmailField(blank=True)
+    telephone_professionnel = models.CharField(max_length=20, blank=True)
+
     # ================= DISPONIBILITE =================
 
     statut_professionnel = models.CharField(

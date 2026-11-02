@@ -1,5 +1,6 @@
 from django import forms
 from django.forms import ModelForm
+from roster import referentiel
 from roster.models import ConsultantProfile
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -12,6 +13,14 @@ class ConsultantApplicationForm(ModelForm):
     Tous ses champs relèvent du profil roster: les modifier remet un profil validé en
     validation. La disponibilité se change à part (`ConsultantDisponibiliteForm`).
     """
+
+    mots_cles = forms.MultipleChoiceField(
+        label="Domaines d'expertise principaux",
+        choices=referentiel.MOTS_CLES,
+        widget=forms.CheckboxSelectMultiple,
+        help_text=f"Choisissez jusqu'à {referentiel.MAX_MOTS_CLES} domaines dans la liste.",
+        error_messages={"required": "Choisissez au moins un domaine d'expertise."},
+    )
 
     publier_profil = forms.BooleanField(
         required=False,
@@ -46,15 +55,17 @@ class ConsultantApplicationForm(ModelForm):
             "annees_experience_ees",
             "niveau_seniorite",
             "statut_professionnel",
-            "domaines_expertise",
+            "domaines_autres",
             "secteurs_experience",
             "experience_geographique",
-            "langues",
+            "langue_autre_nom",
             "certifications",
 
             "cv_public",
              
             "lien_linkedin",
+            "email_professionnel",
+            "telephone_professionnel",
         ]
 
         widgets = {
@@ -75,21 +86,17 @@ class ConsultantApplicationForm(ModelForm):
         self.fields["cv_document"].required = True
         for nom in ("annees_experience_ees", "diplome_principal_niveau", "diplome_principal_intitule", "annee_diplome_principal"):
             self.fields[nom].required = True
+        self._preparer_langues()
+        self.fields["mots_cles"].initial = self.instance.mots_cles
         self._preremplir_depuis_l_adhesion()
         if self.instance.pk and self.instance.reglement_accepte_le:
             self.fields["accepte_reglement"].initial = True
         if self.instance.pk:
             self.fields["publier_profil"].initial = self.instance.publication_publique
         
-        self.fields["langues"].widget.attrs["placeholder"] = \
-            "Ex : Français (maternelle), Anglais (intermédiaire)"
-        
         self.fields["resume_public"].widget.attrs["placeholder"] = \
                     "Décrivez brièvement votre parcours et vos points forts en quelques lignes..."
         
-        self.fields["domaines_expertise"].widget.attrs["placeholder"] = \
-            "Ex : Évaluation de projets, Politiques publiques, Environnement"
-
         self.fields["secteurs_experience"].widget.attrs["placeholder"] = \
             "Ex : Industrie agroalimentaire, Secteur public, Bâtiments tertiaires"  
       
@@ -131,6 +138,9 @@ class ConsultantApplicationForm(ModelForm):
     # ==================================================
     # ELIGIBILITE
     # ==================================================
+    # Les contacts professionnels ne sont pas évalués par le Bureau: les changer ne remet pas en validation.
+    SANS_REVALIDATION = {"email_professionnel", "telephone_professionnel"}
+
     CHAMPS_ELIGIBILITE = (
         "diplome_principal_niveau", "diplome_principal_intitule", "diplome_principal_environnement",
         "annee_diplome_principal", "autre_diplome_pertinent", "annee_autre_diplome", "annees_experience_ees",
@@ -150,6 +160,45 @@ class ConsultantApplicationForm(ModelForm):
         if str(adhesion.annee_diplome or "").isdigit():
             self.initial["annee_diplome_principal"] = int(adhesion.annee_diplome)
 
+    # --- Langues avec niveau CECRL ---
+    def _preparer_langues(self):
+        niveaux = self.instance.langues_niveaux or {}
+        choix = [("", "Je ne parle pas cette langue")] + referentiel.NIVEAUX_CECRL
+        for code, libelle in referentiel.LANGUES + [("autre", "Autre langue")]:
+            champ = forms.ChoiceField(choices=choix, required=False, label=libelle)
+            champ.widget.attrs["class"] = "select select-bordered w-full"
+            champ.initial = niveaux.get(code, "")
+            self.fields[f"langue_{code}"] = champ
+
+    @property
+    def champs_langues(self):
+        return [self[f"langue_{code}"] for code, _ in referentiel.LANGUES + [("autre", "")]]
+
+    def clean_mots_cles(self):
+        codes = self.cleaned_data["mots_cles"]
+        if len(codes) > referentiel.MAX_MOTS_CLES:
+            raise ValidationError(f"Choisissez {referentiel.MAX_MOTS_CLES} domaines au maximum.")
+        return codes
+
+    def clean_telephone_professionnel(self):
+        return referentiel.normaliser_telephone(self.cleaned_data.get("telephone_professionnel", ""))
+
+    def clean(self):
+        cleaned = super().clean()
+        niveaux = {}
+        for code, _ in referentiel.LANGUES + [("autre", "")]:
+            niveau = cleaned.get(f"langue_{code}")
+            if niveau:
+                niveaux[code] = niveau
+        if not niveaux:
+            self.add_error("langue_fr", "Indiquez au moins une langue de travail avec votre niveau.")
+        if niveaux.get("autre") and not cleaned.get("langue_autre_nom"):
+            self.add_error("langue_autre_nom", "Indiquez le nom de cette autre langue.")
+        self._niveaux_langues = niveaux
+        if cleaned.get("autre_diplome_pertinent") and not cleaned.get("annee_autre_diplome"):
+            self.add_error("annee_autre_diplome", "Indiquez l'année d'obtention de cet autre diplôme.")
+        return cleaned
+
     def _clean_annee(self, nom):
         annee = self.cleaned_data.get(nom)
         if annee is not None and not 1950 <= annee <= timezone.now().year:
@@ -168,19 +217,14 @@ class ConsultantApplicationForm(ModelForm):
             raise ValidationError("Indiquez un nombre d'années plausible.")
         return annees
 
-    def clean(self):
-        cleaned = super().clean()
-        if cleaned.get("autre_diplome_pertinent") and not cleaned.get("annee_autre_diplome"):
-            self.add_error("annee_autre_diplome", "Indiquez l'année d'obtention de cet autre diplôme.")
-        return cleaned
-
     # ==================================================
     # REVALIDATION
     # ==================================================
     @property
     def modifie_le_profil_valide(self):
         """Vrai si le profil est validé et que la soumission change au moins un champ roster."""
-        champs = set(self._meta.fields)
+        champs = set(self._meta.fields) | {"mots_cles"} | {n for n in self.fields if n.startswith("langue_")}
+        champs -= self.SANS_REVALIDATION
         return self.instance.statut == "VALIDE" and bool(set(self.changed_data) & champs)
 
     # ==================================================
@@ -193,6 +237,14 @@ class ConsultantApplicationForm(ModelForm):
 
         profil = super().save(commit=False)
         profil.user = user
+
+        # Les listes structurées sont la source; les textes lisibles servent à l'affichage et à la recherche.
+        profil.mots_cles = self.cleaned_data["mots_cles"]
+        profil.langues_niveaux = self._niveaux_langues
+        profil.langues = referentiel.texte_langues(profil.langues_niveaux, profil.langue_autre_nom)
+        profil.domaines_expertise = ", ".join(
+            referentiel.libelles_mots_cles(profil.mots_cles) + ([profil.domaines_autres] if profil.domaines_autres else [])
+        )[:500]
 
         # Un profil validé que l'on enregistre sans rien changer reste validé.
         if not etait_valide or revalidation:

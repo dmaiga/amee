@@ -19,6 +19,7 @@ def _profil(membre, statut="VALIDE", **extra):
         niveau_seniorite="SENIOR", experience_geographique="Mali, Sénégal",
         diplome_principal_niveau="MASTER", diplome_principal_intitule="Gestion de l'environnement",
         diplome_principal_environnement=True, annee_diplome_principal=2015,
+        mots_cles=["eau", "mines"], langues_niveaux={"fr": "MATERNELLE", "en": "B2"},
         cv_document=SimpleUploadedFile("cv.pdf", PDF, "application/pdf"),
         date_validation=timezone.now(),
     )
@@ -72,7 +73,7 @@ def test_identifiants_consultants_se_suivent(membre_actif, bureau):
 def _donnees(profil, **extra):
     donnees = dict(
         titre_professionnel=profil.titre_professionnel, resume_public=profil.resume_public,
-        domaines_expertise=profil.domaines_expertise, langues=profil.langues,
+        mots_cles=["eau", "mines"], langue_fr="MATERNELLE", langue_en="B2",
         annees_experience_ees=profil.annees_experience_ees, niveau_seniorite=profil.niveau_seniorite,
         diplome_principal_niveau=profil.diplome_principal_niveau, diplome_principal_intitule=profil.diplome_principal_intitule,
         diplome_principal_environnement="on", annee_diplome_principal=profil.annee_diplome_principal,
@@ -489,3 +490,121 @@ def test_enregistrer_le_dossier_remet_les_rappels_a_zero(membre_actif):
     assert form.is_valid(), form.errors
     profil = form.save(membre_actif)
     assert profil.nb_rappels == 0 and profil.profil_verifie_le > timezone.now() - timedelta(minutes=1)
+
+
+# ---------- Structure d'inscription: CECRL, mots-clés, contacts professionnels ----------
+
+from roster import referentiel  # noqa: E402
+
+
+def test_texte_des_langues_avec_niveau():
+    assert referentiel.texte_langues({"fr": "MATERNELLE", "en": "B2"}) == "Français (langue maternelle), Anglais (B2)"
+    assert referentiel.texte_langues({"autre": "A2"}, "Soninké") == "Soninké (A2)"
+    assert referentiel.texte_langues({}) == ""
+
+
+@pytest.mark.parametrize("saisi,attendu", [
+    ("+223 70 00 00 00", "+22370000000"),
+    ("00223 70-00-00-00", "+22370000000"),
+    ("+1 (514) 555-0100", "+15145550100"),
+    ("", ""),
+])
+def test_telephone_international_normalise(saisi, attendu):
+    assert referentiel.normaliser_telephone(saisi) == attendu
+
+
+@pytest.mark.parametrize("saisi", ["70 00 00 00", "+223", "+0123456789", "abc", "+223 70 00 00 00 00 00 00 00 00"])
+def test_telephone_sans_indicatif_refuse(saisi):
+    with pytest.raises(ValidationError, match="indicatif"):
+        referentiel.normaliser_telephone(saisi)
+
+
+def test_les_libelles_de_mots_cles_n_ont_pas_de_virgule():
+    assert all("," not in libelle for _, libelle in referentiel.MOTS_CLES)
+    assert len({code for code, _ in referentiel.MOTS_CLES}) == len(referentiel.MOTS_CLES)
+
+
+def test_formulaire_genere_les_textes_lisibles(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    form = ConsultantApplicationForm(
+        _donnees_formulaire(profil, mots_cles=["eies", "eau"], langue_fr="MATERNELLE", langue_en="C1", domaines_autres="Hydrogéologie"),
+        instance=profil)
+    assert form.is_valid(), form.errors
+    profil = form.save(membre_actif)
+    assert profil.mots_cles == ["eies", "eau"]
+    assert profil.langues_niveaux == {"fr": "MATERNELLE", "en": "C1"}
+    assert profil.langues == "Français (langue maternelle), Anglais (C1)"
+    assert profil.domaines_expertise == "Étude d'impact environnemental et social (EIES), Eau et assainissement, Hydrogéologie"
+
+
+def test_formulaire_exige_un_domaine_et_une_langue(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    sans_domaine = _donnees_formulaire(profil)
+    sans_domaine.pop("mots_cles")
+    assert "mots_cles" in ConsultantApplicationForm(sans_domaine, instance=profil).errors
+
+    sans_langue = {k: v for k, v in _donnees_formulaire(profil).items() if not k.startswith("langue_")}
+    assert "langue_fr" in ConsultantApplicationForm(sans_langue, instance=profil).errors
+
+
+def test_formulaire_refuse_trop_de_domaines_et_une_valeur_hors_liste(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    tous = [code for code, _ in referentiel.MOTS_CLES]
+    assert "mots_cles" in ConsultantApplicationForm(_donnees_formulaire(profil, mots_cles=tous), instance=profil).errors
+    assert "mots_cles" in ConsultantApplicationForm(_donnees_formulaire(profil, mots_cles=["inconnu"]), instance=profil).errors
+
+
+def test_autre_langue_exige_son_nom(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1"), instance=profil)
+    assert not form.is_valid() and "langue_autre_nom" in form.errors
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1", langue_autre_nom="Soninké"), instance=profil)
+    assert form.is_valid(), form.errors
+    assert "Soninké (B1)" in form.save(membre_actif).langues
+
+
+def test_telephone_professionnel_exige_l_indicatif(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, telephone_professionnel="70 00 00 00"), instance=profil)
+    assert not form.is_valid() and "telephone_professionnel" in form.errors
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, telephone_professionnel="+223 70 00 00 00"), instance=profil)
+    assert form.is_valid() and form.save(membre_actif).telephone_professionnel == "+22370000000"
+
+
+def test_contacts_professionnels_ne_declenchent_pas_de_revalidation_mais_les_langues_oui(membre_actif):
+    profil = _profil(membre_actif)
+    profil.mots_cles, profil.langues_niveaux = ["eau", "mines"], {"fr": "MATERNELLE", "en": "B2"}
+    profil.save()
+    donnees = _donnees_formulaire(profil, annees_experience_ees="10", email_professionnel="pro@cabinet.ml",
+                                  telephone_professionnel="+22370000000")
+    form = ConsultantApplicationForm(donnees, instance=profil)
+    assert form.is_valid(), form.errors
+    assert form.save(membre_actif).statut == "VALIDE"
+
+    profil.refresh_from_db()
+    changement = _donnees_formulaire(profil, annees_experience_ees="10", langue_en="C2",
+                                     email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370000000")
+    form = ConsultantApplicationForm(changement, instance=profil)
+    assert form.is_valid(), form.errors
+    assert form.save(membre_actif).statut == "SOUMIS"
+
+
+def test_les_contacts_professionnels_sont_montres_apres_acceptation(client, membre_actif, pourvoyeur):
+    from interactions.services import accorder_acces
+
+    membre_actif.email = membre_actif.email
+    profil = _profil(membre_actif, email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370009999")
+    client.force_login(pourvoyeur)
+    page = client.get(reverse("client_expert_detail", args=[profil.pk])).content.decode()
+    assert "pro@cabinet.ml" not in page and "+22370009999" not in page
+
+    accorder_acces(pourvoyeur, membre_actif)
+    page = client.get(reverse("client_expert_detail", args=[profil.pk])).content.decode()
+    assert "pro@cabinet.ml" in page and "+22370009999" in page
+
+
+def test_page_du_formulaire_roster_affiche_les_nouveaux_champs(client, membre_actif):
+    client.force_login(membre_actif)
+    page = client.get(reverse("roster_profile")).content.decode()
+    assert "CECRL" in page and "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
+    assert "Contacts professionnels" in page and 'name="mots_cles"' in page and 'name="langue_fr"' in page
