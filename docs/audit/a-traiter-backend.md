@@ -1,0 +1,85 @@
+# A traiter cote backend
+
+Date: 2026-11-02
+Liste des points a traiter quand on passera au backend. Ils ont ete reperes pendant la refonte du frontend (site public, inscription, connexion). Les risques plus generaux restent dans `registre-risques.md`.
+
+Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confort.
+
+## 1. Newsletter (P2)
+
+**Etat**: le bloc est affiche sur la page Publications (`web_public/templates/web_public/publications/publications.html`) et en fin d'article (`article_detail.html`), via `components/newsletter.html`. Il n'envoie rien: ce n'est pas un `<form>`, le bouton affiche seulement « L'inscription sera bientot disponible » et l'adresse n'est pas enregistree. Un test verifie qu'aucune donnee ne part (`test_newsletter_n_envoie_rien`).
+
+**A faire**
+- Modele d'abonne: email unique (insensible a la casse), date, langue, statut (en attente / confirme / desabonne), jeton de desinscription.
+- Vue d'inscription (POST, CSRF) et remplacement du bouton `type="button"` par un vrai formulaire.
+- Double confirmation par email (lien de confirmation), pour eviter les inscriptions a l'insu des personnes.
+- Lien de desinscription dans chaque envoi, et page de desinscription.
+- Envoi: decider du mecanisme (commande planifiee, service d'emailing externe) et du declencheur (nouvelle publication, resume periodique).
+- Protection contre les abus: limitation de debit, champ piege (honeypot).
+- Conformite: mention d'information sur le traitement de l'adresse, conservation, export et suppression des donnees.
+- Backoffice: liste des abonnes, export, desabonnement manuel.
+- Retirer le script provisoire dans `base_site.html` (« Newsletter: affichage seulement »).
+
+## 2. Inscription et comptes
+
+- **Expert sans email ni mot de passe (P1)**: `register_view` cree le compte membre sans mot de passe et n'envoie aucun email, alors que la page promet « Consultez votre email pour la suite ». Envoyer un email de confirmation et un lien pour definir le mot de passe, ou le faire a la validation par le Bureau.
+- **Emails d'acces en echec silencieux (P1)**: `fail_silently=True` dans `register_view` (employeurs) et `backoffice/web_views.py`. Journaliser les erreurs et permettre un renvoi.
+- **Mot de passe envoye en clair par email (P2)**: pour les employeurs, un mot de passe temporaire est envoye par email. Preferer un lien de definition du mot de passe.
+- **Connexion (P2)**: le parametre `?next=` est ignore et il n'y a aucune limitation des tentatives de connexion ni de demandes de reinitialisation.
+- **Doublon d'email detecte trop tard (P2)**: l'utilisateur ne l'apprend qu'a l'envoi final, apres avoir televerse ses documents. Le frontend conserve maintenant sa saisie (section 9), mais l'erreur doit etre detectee a l'etape 1: ajouter un point d'acces `GET /inscription/verifier-email/?email=...` (reponse disponible / deja utilise, sans reveler plus, avec limitation de debit) appele a la sortie du champ.
+- **Doublons d'email (P3)**: l'unicite est verifiee par le formulaire pour les employeurs et par la vue pour les experts. Harmoniser.
+
+## 3. Formulaire de contact (P2)
+
+- `contact_view` utilise l'adresse saisie par le visiteur comme expediteur. Beaucoup de serveurs de messagerie rejettent ce cas (SPF/DKIM). Envoyer depuis l'adresse de l'association avec `reply_to` vers le visiteur.
+- Adresse destinataire en dur (`contact@amee-ml.com`): la lire depuis la configuration.
+- Aucune validation cote serveur, aucune protection anti-robot, `except Exception` qui masque la cause.
+- Utiliser un vrai `Form` Django (le formulaire HTML est maintenant en place).
+
+## 4. Visibilite des donnees personnelles
+
+- **Profil roster public (P1)**: `consentement_publication` vaut `True` par defaut et rien ne verifie le statut du profil. La decision est: pas de page publique individuelle pour le bureau (page retiree), roster visible en detail uniquement pour les comptes connectes eligibles. A implementer avec la page Roster.
+- **Dates d'affiliation des bureaux d'etudes (P2)**: les 12 bureaux ont la meme `date_affiliation` (2026-04-12), qui est la date de l'import et pas leur vraie date d'adhesion. La fiche publique n'affiche donc pas « Membre depuis ». Renseigner les vraies dates, puis reafficher le badge.
+- **Email de contact des bureaux d'etudes (P3)**: `Organization.email_contact` est obligatoire mais n'est affiche nulle part. Decider si on le publie sur la fiche. Aucun bureau n'a de representant officiel renseigne: ce bloc n'apparait que s'il est rempli.
+- **Email du representant d'un bureau d'etudes (P2)**: `organization_detail` affiche publiquement l'email du representant. Confirmer que c'est voulu.
+- **Mot du president**: s'affiche tel quel sur le site. Prevoir une validation avant publication.
+
+## 5. Publications et contenus
+
+- **Types d'articles non declares (P2)**: la base contient `WEBINAIRE` et `CAMPAGNE`, absents de `Article.TYPE_CHOICES`. Ils s'affichent via un libelle de secours. Les ajouter aux choix (et aux traductions) ou les corriger dans les donnees.
+- **Offres sans date limite (P2)**: `Opportunity.date_limite` peut etre vide, et ces offres ne s'affichent jamais (filtre `date_limite__gte`). Decider: afficher a la fin, ou rendre la date obligatoire.
+- **Compteur de lectures (P3)**: `lectures += 1` a chaque affichage, robots compris et sans protection contre les acces simultanes. Utiliser une expression `F()` et ignorer les robots.
+- **Texte brut (P3)**: le contenu des articles est un texte simple decoupe en paragraphes. Si des intertitres, listes ou liens sont voulus, ajouter un editeur de texte riche (en nettoyant le HTML a l'enregistrement).
+- **Titres de photos (P3)**: les titres sont des noms de fichier (`1791541811543.jpg`). Le site ne les affiche plus; nettoyer ou supprimer le champ.
+- **Galeries (P3)**: `gallery_list` affiche toutes les galeries (pas d'etat « publie ») et compte les photos une requete par galerie. Ajouter un etat de publication et un `annotate(Count)`.
+
+## 6. Configuration et donnees d'organisation
+
+- **Coordonnees (P2)**: adresse, telephone, email et LinkedIn sont dans `web_public/context_processors.py`. Les deplacer vers la configuration ou un modele modifiable depuis le backoffice. **Adresse a confirmer**: Yirimadio (maquette) ou Hamdallaye ACI 2000 (ancien code).
+- **Frais d'adhesion (P2)**: 5 000 et 10 000 FCFA sont en dur dans `adhesion_info_view`, sans lien avec la tresorerie. Les lire depuis la configuration ou un modele, pour qu'un changement de tarif ne demande pas de modifier le code.
+- **Annee de creation (P3)**: `2016` est ecrit dans les gabarits, alors que la date complete est dans la vue `about_association`.
+
+## 7. Page Roster publique (decision a mettre en oeuvre)
+
+La maquette contient une page Roster. Decision prise: profils publies sans identifiant ni contact, detail reserve aux comptes actifs et eligibles, contact initie dans la plateforme. Necessite: vue publique, vue detaillee protegee, regle d'eligibilite, retrait du consentement obligatoire.
+
+## 8. Fichiers televerses
+
+**Etat actuel**: la validation se limite a l'extension et a la taille, et existe en trois exemplaires qui ne disent pas la meme chose: `portals/forms.py` (pdf, doc, docx), `roster/forms.py` (pdf, doc, docx, jpg, jpeg, png) et `missions/forms.py` (`validate_file`). Un fichier renomme `.pdf` passe.
+
+1. **Verification du vrai type (P1)**: ne plus se fier a l'extension ni au `Content-Type` envoye par le navigateur. Controler la signature du contenu (PDF: `%PDF-`; Word `.docx`: archive ZIP contenant `word/`; `.doc`: signature OLE; JPEG/PNG: signature, puis ouverture avec Pillow pour les images). Refuser sinon, avec un message clair.
+2. **Standardiser (P1)**: un seul module (par exemple `amee/uploads.py`) avec des profils nommes (`DOCUMENT` = pdf/doc/docx, `IMAGE` = jpg/png/webp, `PIECE_JUSTIFICATIVE` = documents + images), la taille maximale en un seul endroit, et un validateur Django reutilisable. Remplacer les trois copies. Les formulaires doivent declarer le profil, et le gabarit en deduit `data-accept` et `data-max-mb` (c'est deja le cas pour l'inscription).
+3. **Noms et stockage (P2)**: ne pas conserver le nom d'origine tel quel (caracteres, doublons, noms trop longs); generer un nom unique en gardant l'extension verifiee. Les CV et diplomes sont des donnees personnelles: ne pas les exposer par une adresse publique devinable (aujourd'hui sous `media/adhesion/...`), et prevoir une livraison controlee pour le Bureau.
+4. **Analyse antivirus (P3)**: a evaluer selon l'hebergeur (ClamAV).
+5. **Miniatures avec Pillow (P2)**: Pillow est deja dans `requirements.txt`, mais n'est utilise nulle part pour generer des miniatures. Generer a l'enregistrement, pour les photos de galerie, les images d'articles et les avatars: une miniature carree (par exemple 96 px pour les avatars et la bande du carrousel), une taille moyenne pour les cartes (par exemple 640 px de large) et la version originale reduite (par exemple 1600 px maximum), au format WebP avec repli JPEG, en corrigeant l'orientation EXIF et en retirant les metadonnees (position GPS). Stocker les miniatures a cote de l'original et les servir via un attribut du modele (`photo.thumb.url`). Aujourd'hui les cartes et le carrousel chargent l'image originale en pleine taille: gain direct de poids de page. Prevoir une commande pour regenerer les miniatures des images existantes (les ~100 fichiers importes de la production).
+6. **Photos des galeries (P3)**: les titres sont des noms de fichier; les remplacer par un nom lisible ou supprimer le champ.
+
+## 9. Brouillon de formulaire (fait cote frontend, a connaitre)
+
+**Fait**: `web_public/static/web_public/js/amee-forms.js`. Un formulaire marque `data-draft="nom"` garde sa saisie sur l'appareil: le texte dans `localStorage`, les fichiers dans `IndexedDB`. Elle est restauree apres une erreur de validation ou un rechargement, avec un avertissement et un bouton « Effacer le brouillon ». Le brouillon expire au bout de 24 h et il est efface a la reussite (le message Django porte `extra_tags="<nom>"`, rendu en `data-clear-draft`). Les champs mot de passe et caches ne sont jamais conserves. Le meme module controle l'extension et la taille des fichiers des le choix (`data-accept`, `data-max-mb`). Applique pour l'instant a l'inscription expert et employeur.
+
+**A faire**
+- **Standardiser (P2)**: appliquer `data-draft` aux autres formulaires longs ou avec fichiers (candidature roster, creation de mission, documents de mission, edition de profil) quand ils seront migres vers le design system.
+- **Donnees personnelles (P2)**: le brouillon d'un CV ou d'un diplome reste dans le navigateur jusqu'a 24 h. Sur un ordinateur partage, c'est une exposition. Le bouton d'effacement est la mitigation actuelle; envisager de ne pas conserver les fichiers pour les formulaires sensibles, ou de les purger a la deconnexion.
+- **Le controle cote client ne protege pas (rappel)**: il ne remplace pas les verifications du point 8, qui font foi.
+- **Test automatique (P3)**: le comportement a ete verifie avec un navigateur simule (jsdom), mais ce test n'est pas dans le depot. Ajouter une petite suite JS ou un test de bout en bout (Playwright) si le projet en veut une.
