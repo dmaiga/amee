@@ -29,6 +29,22 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - **Doublon d'email detecte trop tard (P2)**: l'utilisateur ne l'apprend qu'a l'envoi final, apres avoir televerse ses documents. Le frontend conserve maintenant sa saisie (section 9), mais l'erreur doit etre detectee a l'etape 1: ajouter un point d'acces `GET /inscription/verifier-email/?email=...` (reponse disponible / deja utilise, sans reveler plus, avec limitation de debit) appele a la sortie du champ.
 - **Doublons d'email (P3)**: l'unicite est verifiee par le formulaire pour les employeurs et par la vue pour les experts. Harmoniser.
 
+## 2 bis. Validation des clients: retirer le filtre par nom de domaine (phase 4)
+
+**Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent la validation du Bureau. La liste est en dur (`providers_publics`, dans `portals/views.py`).
+
+**Pourquoi ce filtre existait**: seuls les pourvoyeurs d'emploi (entreprises, institutions) devaient pouvoir s'inscrire comme clients. Les entreprises ayant leur propre nom de domaine, il servait a les distinguer des particuliers.
+
+**Decision**: le filtre est juge discriminant (une petite structure peut legitimement utiliser une adresse gmail) et les regles ont change depuis. Il doit etre retire et remplace par des garde-fous contre les abus. A faire:
+- Accepter les emails de tous les fournisseurs; le statut `AUTO` ne depend plus du domaine.
+- Decider du parcours de validation: soit validation manuelle par le Bureau pour tous, soit validation automatique apres verification de l'email (lien de confirmation) avec un acces limite jusqu'a validation.
+- Verification de la propriete de l'email (lien de confirmation) avant toute activation.
+- Limitation de debit sur l'inscription, champ piege (honeypot), anti-robot si necessaire (en lien avec le point 3 et le point `verifier-email` de la section 2).
+- Pieces ou informations demandees pour prouver l'activite (nom de l'entreprise, secteur, site web), examinees par le Bureau.
+- Retirer la meme logique ailleurs: `seed_clients` (le statut y est deja explicite), tests, FAQ et textes du site qui l'evoquent.
+
+**Lien**: les clients de demonstration (`seed_clients`) utilisent le domaine reserve `@demo.amee.test`; ils sont repérables pour une purge.
+
 ## 3. Formulaire de contact (P2)
 
 - `contact_view` utilise l'adresse saisie par le visiteur comme expediteur. Beaucoup de serveurs de messagerie rejettent ce cas (SPF/DKIM). Envoyer depuis l'adresse de l'association avec `reply_to` vers le visiteur.
