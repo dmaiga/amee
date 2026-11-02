@@ -989,9 +989,34 @@ def roster_detail(request, profil_id):
         "backoffice/roster/roster_detail.html",
         {
             "profil": profil,
-            "blocages_paiement": profil.blocages_paiement(),
+            "blocages_paiement": profil.blocages(),
+            "evaluation": profil.evaluation_eligibilite,
+            "decisions_eligibilite": profil.decisions_eligibilite.select_related("decide_par"),
+            "choix_decision": [c for c in ConsultantProfile.ELIGIBILITE_DECISION if c[0] != "NON_EVALUEE"],
         }
     )
+
+
+@require_POST
+@area_required("bureau")
+def roster_eligibilite(request, profil_id):
+    """Décision d'éligibilité du Bureau: option 1, option 2, soumis au Conseil ou non éligible."""
+
+    profil = get_object_or_404(ConsultantProfile, pk=profil_id)
+
+    try:
+        profil.decider_eligibilite(
+            request.POST.get("decision", ""),
+            par=request.user,
+            commentaire=request.POST.get("commentaire", ""),
+        )
+    except ValidationError as erreur:
+        for message in erreur.messages:
+            messages.error(request, message)
+    else:
+        messages.success(request, "Décision d'éligibilité enregistrée.")
+
+    return redirect("bo_roster_detail", profil_id=profil.id)
 
 
 @require_POST

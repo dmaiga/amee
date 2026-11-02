@@ -137,6 +137,8 @@ class Command(BaseCommand):
             profil, _ = ConsultantProfile.objects.get_or_create(user=user)
             profil.statut = "VALIDE"
             profil.eligibilite_validee = True
+            profil.eligibilite_decision = "ELIGIBLE_OPTION1"
+            profil.eligibilite_decidee_le = timezone.now()
             profil.date_validation = timezone.now()
             if not profil.id_consultant:
                 profil.id_consultant = generer_id_consultant()

@@ -9,6 +9,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from portals.models import Notification
+from roster import eligibilite
 from django.urls import reverse
 
 # =====================================================
@@ -111,6 +112,41 @@ class ConsultantProfile(models.Model):
     lien_cv = models.CharField(blank=True)
     lien_linkedin = models.CharField(blank=True)
 
+    # ================= ELIGIBILITE =================
+    # Données du formulaire d'intégration (cahier des charges): diplômes et années d'expérience.
+    # Ce sont des champs roster: les modifier remet un profil validé en validation.
+    DIPLOME_NIVEAU = (
+        ("LICENCE", "Licence"),
+        ("MASTER", "Master"),
+        ("DOCTORAT", "Doctorat"),
+        ("AUTRE", "Autre"),
+    )
+
+    ELIGIBILITE_DECISION = (
+        ("NON_EVALUEE", "Non évaluée"),
+        ("ELIGIBLE_OPTION1", "Éligible, option 1"),
+        ("ELIGIBLE_OPTION2", "Éligible, option 2 (après le Conseil)"),
+        ("SOUMIS_CONSEIL", "Soumis au Conseil"),
+        ("NON_ELIGIBLE", "Non éligible"),
+    )
+
+    diplome_principal_niveau = models.CharField(max_length=20, choices=DIPLOME_NIVEAU, blank=True)
+    diplome_principal_intitule = models.CharField(
+        "Domaine du diplôme principal", max_length=255, blank=True)
+    diplome_principal_environnement = models.BooleanField(
+        "Ce diplôme est en environnement, social ou domaine connexe", default=False)
+    annee_diplome_principal = models.PositiveSmallIntegerField(null=True, blank=True)
+    autre_diplome_pertinent = models.CharField(max_length=255, blank=True)
+    annee_autre_diplome = models.PositiveSmallIntegerField(null=True, blank=True)
+
+    eligibilite_decision = models.CharField(
+        max_length=20, choices=ELIGIBILITE_DECISION, default="NON_EVALUEE")
+    eligibilite_decidee_le = models.DateTimeField(null=True, blank=True)
+    eligibilite_decidee_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="eligibilites_decidees",
+    )
+
     # ================= DISPONIBILITE =================
 
     statut_professionnel = models.CharField(
@@ -206,6 +242,63 @@ class ConsultantProfile(models.Model):
     
 
 
+    @property
+    def evaluation_eligibilite(self):
+        """Aide à la décision du Bureau: ce que donnent les règles du cahier des charges."""
+        return eligibilite.evaluer(
+            self.diplome_principal_niveau,
+            self.diplome_principal_environnement,
+            self.annees_experience_ees,
+        )
+
+    def decider_eligibilite(self, decision, par, commentaire=""):
+        """Décision du Bureau sur l'éligibilité, tracée. « Non éligible » refuse la candidature.
+
+        La discussion du Conseil se fait hors du système; seule sa trace (date, décision,
+        commentaire) est conservée ici.
+        """
+        decisions = dict(self.ELIGIBILITE_DECISION)
+        if decision not in decisions or decision == "NON_EVALUEE":
+            raise ValidationError("Décision d'éligibilité inconnue.")
+        if decision in ("NON_ELIGIBLE", "SOUMIS_CONSEIL") and not commentaire.strip():
+            raise ValidationError("Un commentaire est obligatoire pour cette décision.")
+
+        self.eligibilite_decision = decision
+        self.eligibilite_decidee_le = timezone.now()
+        self.eligibilite_decidee_par = par
+        self.eligibilite_validee = decision in ("ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2")
+        self.save(update_fields=[
+            "eligibilite_decision", "eligibilite_decidee_le", "eligibilite_decidee_par", "eligibilite_validee",
+        ])
+
+        DecisionEligibilite.objects.create(
+            profil=self, decision=decision, commentaire=commentaire.strip(), decide_par=par,
+            evaluation=self.evaluation_eligibilite.resultat,
+        )
+
+        if decision == "NON_ELIGIBLE" and self.statut in ("SOUMIS", "BROUILLON"):
+            self.refuser(validateur=par, motif=commentaire.strip())
+
+    def reinitialiser_eligibilite(self):
+        """Les données d'éligibilité ont changé: le Bureau doit décider à nouveau."""
+        self.eligibilite_decision = "NON_EVALUEE"
+        self.eligibilite_decidee_le = None
+        self.eligibilite_decidee_par = None
+        self.eligibilite_validee = False
+
+    def blocages_eligibilite(self):
+        if self.eligibilite_decision in ("ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2"):
+            return []
+        if self.eligibilite_decision == "SOUMIS_CONSEIL":
+            return ["Le dossier est soumis au Conseil: enregistrez sa décision d'éligibilité."]
+        if self.eligibilite_decision == "NON_ELIGIBLE":
+            return ["Le dossier a été jugé non éligible."]
+        return ["L'éligibilité n'a pas encore été décidée (option 1, option 2 ou non éligible)."]
+
+    def blocages(self):
+        """Tout ce qui empêche la validation: éligibilité puis paiement."""
+        return self.blocages_eligibilite() + self.blocages_paiement()
+
     def blocages_paiement(self):
         """Ce que la trésorerie n'a pas encore enregistré pour ce candidat (liste vide = en règle)."""
         manques = []
@@ -218,7 +311,7 @@ class ConsultantProfile(models.Model):
 
     def valider(self, validateur):
 
-        manques = self.blocages_paiement()
+        manques = self.blocages()
         if manques:
             raise ValidationError(manques)
 
@@ -335,3 +428,23 @@ class RosterDecisionHistory(models.Model):
     )
 
     cree_le = models.DateTimeField(auto_now_add=True)
+
+class DecisionEligibilite(models.Model):
+    """Historique des décisions d'éligibilité (la dernière fait foi, les autres restent consultables)."""
+
+    profil = models.ForeignKey(
+        "ConsultantProfile", on_delete=models.CASCADE, related_name="decisions_eligibilite"
+    )
+    decision = models.CharField(max_length=20, choices=ConsultantProfile.ELIGIBILITE_DECISION)
+    commentaire = models.TextField(blank=True)
+    evaluation = models.CharField(
+        max_length=20, blank=True,
+        help_text="Résultat du calcul automatique au moment de la décision.",
+    )
+    decide_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    decide_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-decide_le", "-pk"]

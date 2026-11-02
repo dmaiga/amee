@@ -85,6 +85,71 @@
 <!-- ================= DOSSIER ================= -->
 <div class="lg:col-span-2 space-y-6">
 
+<!-- ELIGIBILITE ROSTER (diplômes, décision) -->
+<div class="card bg-base-100 shadow border">
+<div class="card-body">
+<h2 class="card-title text-primary">Éligibilité au Roster</h2>
+
+<div class="grid md:grid-cols-3 gap-6 mt-2">
+<div>
+<label class="text-xs opacity-60">Diplôme principal</label>
+<p class="font-semibold">{{ profil.get_diplome_principal_niveau_display|default:"—" }}</p>
+<p class="text-sm opacity-70">{{ profil.diplome_principal_intitule|default:"" }}
+{% if profil.annee_diplome_principal %}({{ profil.annee_diplome_principal }}){% endif %}</p>
+<p class="text-xs">{% if profil.diplome_principal_environnement %}✅ En environnement, social ou connexe{% else %}Hors environnement{% endif %}</p>
+</div>
+<div>
+<label class="text-xs opacity-60">Autre diplôme pertinent</label>
+<p class="font-semibold">{{ profil.autre_diplome_pertinent|default:"—" }}</p>
+{% if profil.annee_autre_diplome %}<p class="text-sm opacity-70">{{ profil.annee_autre_diplome }}</p>{% endif %}
+</div>
+<div>
+<label class="text-xs opacity-60">Expérience en évaluation environnementale</label>
+<p class="font-semibold">{% if profil.annees_experience_ees is not None %}{{ profil.annees_experience_ees }} an{{ profil.annees_experience_ees|pluralize }}{% else %}—{% endif %}</p>
+</div>
+</div>
+
+<div class="alert {% if evaluation.resultat == 'NON_ELIGIBLE' %}alert-warning{% elif evaluation.resultat == 'INCOMPLET' %}alert-ghost{% else %}alert-info{% endif %} text-sm mt-4">
+<div>
+<p class="font-bold">Calcul automatique (aide à la décision)</p>
+<p>{{ evaluation.explication }}</p>
+</div>
+</div>
+
+<div class="mt-4">
+<p class="text-sm">Décision actuelle : <strong>{{ profil.get_eligibilite_decision_display }}</strong>
+{% if profil.eligibilite_decidee_le %}<span class="opacity-60">({{ profil.eligibilite_decidee_le|date:"d/m/Y" }}{% if profil.eligibilite_decidee_par %} par {{ profil.eligibilite_decidee_par.get_full_name|default:profil.eligibilite_decidee_par.email }}{% endif %})</span>{% endif %}</p>
+</div>
+
+{% if profil.statut == "SOUMIS" or profil.statut == "VALIDE" %}
+<form method="post" action="{% url 'bo_roster_eligibilite' profil.id %}" class="space-y-3 mt-3">
+{% csrf_token %}
+<select name="decision" class="select select-bordered select-sm w-full" required>
+<option value="">Choisir la décision…</option>
+{% for valeur, libelle in choix_decision %}<option value="{{ valeur }}"{% if valeur == profil.eligibilite_decision %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+</select>
+<textarea name="commentaire" rows="2" class="textarea textarea-bordered w-full text-sm"
+placeholder="Commentaire (obligatoire pour « Soumis au Conseil » et « Non éligible »; garde la trace de la décision du Conseil)"></textarea>
+<p class="text-xs opacity-60">L'option 2 et le passage devant le Conseil se discutent hors de la plateforme; ici, on garde la décision, sa date et son commentaire. « Non éligible » refuse la candidature avec ce commentaire comme motif.</p>
+<button class="btn btn-primary btn-sm">Enregistrer la décision</button>
+</form>
+{% endif %}
+
+{% if decisions_eligibilite %}
+<div class="mt-4">
+<p class="text-xs font-bold opacity-60 mb-1">Historique des décisions d'éligibilité</p>
+<ul class="text-sm space-y-1">
+{% for d in decisions_eligibilite %}
+<li>{{ d.decide_le|date:"d/m/Y" }} · {{ d.get_decision_display }}{% if d.commentaire %} : {{ d.commentaire }}{% endif %}
+<span class="opacity-60">({{ d.decide_par.get_full_name|default:d.decide_par.email }})</span></li>
+{% endfor %}
+</ul>
+</div>
+{% endif %}
+
+</div>
+</div>
+
 <!-- ELIGIBILITE -->
 <div class="card bg-base-100 shadow border">
 <div class="card-body">

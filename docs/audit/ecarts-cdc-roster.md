@@ -97,6 +97,8 @@ Ajouts du code absents du CDC: `titre_professionnel`, `niveau_seniorite`, `certi
 - **Tests du roster obsoletes**: l'ancien `roster/tests.py` importait `ConsultantPublicProfile`, qui n'existe plus (ces tests ont ete supprimes avec les tests d'API). Le roster n'a plus aucun test.
 - **Site public**: la FAQ affiche des regles de sanction et de "Recommande" qui ne correspondent que partiellement au code (voir sections 3).
 
+> Mise a jour 2026-11-02: les lignes « Option 1 », « Option 2 », « Diplome principal / autre diplome » et « Decision a 4 issues » sont traitees (voir `registre-risques.md`, suivi phase 4 eligibilite).
+
 ## 9. Synthese
 
 | Etat | Nombre de lignes |

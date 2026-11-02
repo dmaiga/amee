@@ -1,5 +1,6 @@
 """Roster: identifiant consultant, revalidation, disponibilité, recommandation, page publique."""
 import pytest
+from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from django.utils import timezone
@@ -16,6 +17,8 @@ def _profil(membre, statut="VALIDE", **extra):
         titre_professionnel="Spécialiste EIES", resume_public="Dix ans d'évaluations.",
         domaines_expertise="Eau, Mines", langues="Français, Anglais", annees_experience_ees=10,
         niveau_seniorite="SENIOR", experience_geographique="Mali, Sénégal",
+        diplome_principal_niveau="MASTER", diplome_principal_intitule="Gestion de l'environnement",
+        diplome_principal_environnement=True, annee_diplome_principal=2015,
         cv_document=SimpleUploadedFile("cv.pdf", PDF, "application/pdf"),
         date_validation=timezone.now(),
     )
@@ -48,7 +51,7 @@ def pourvoyeur(db):
 # ---------- Identifiant consultant ----------
 
 def test_identifiant_consultant_attribue_a_la_premiere_validation(membre_actif, bureau):
-    profil = _profil(membre_actif, statut="SOUMIS")
+    profil = _profil(membre_actif, statut="SOUMIS", eligibilite_decision="ELIGIBLE_OPTION1")
     profil.valider(validateur=bureau)
     annee = timezone.now().year
     assert profil.id_consultant == f"CON-{annee}-001"
@@ -71,6 +74,8 @@ def _donnees(profil, **extra):
         titre_professionnel=profil.titre_professionnel, resume_public=profil.resume_public,
         domaines_expertise=profil.domaines_expertise, langues=profil.langues,
         annees_experience_ees=profil.annees_experience_ees, niveau_seniorite=profil.niveau_seniorite,
+        diplome_principal_niveau=profil.diplome_principal_niveau, diplome_principal_intitule=profil.diplome_principal_intitule,
+        diplome_principal_environnement="on", annee_diplome_principal=profil.annee_diplome_principal,
         statut_professionnel="", secteurs_experience="", experience_geographique=profil.experience_geographique,
         certifications="", attestations="", lien_linkedin="", accepte_reglement="on",
     )
@@ -248,3 +253,160 @@ def test_compte_desactive_n_a_pas_acces_au_detail(client, membre_actif, pourvoye
     client.force_login(pourvoyeur)
     reponse = client.get(reverse("public_roster_detail", args=[profil.pk]))
     assert reponse.status_code == 302
+
+
+# ---------- Éligibilité et diplômes ----------
+
+from roster import eligibilite  # noqa: E402
+
+
+@pytest.mark.parametrize("niveau,env,annees,attendu", [
+    ("LICENCE", True, 2, "OPTION1"),
+    ("MASTER", True, 10, "OPTION1"),
+    ("DOCTORAT", True, 2, "OPTION1"),
+    ("LICENCE", True, 1, "NON_ELIGIBLE"),     # diplôme conforme mais expérience insuffisante
+    ("LICENCE", False, 5, "OPTION2"),         # autre domaine: 5 ans, soumis au Conseil
+    ("AUTRE", True, 5, "OPTION2"),            # diplôme inférieur à la licence: option 2
+    ("LICENCE", False, 4, "NON_ELIGIBLE"),
+    ("AUTRE", False, 0, "NON_ELIGIBLE"),
+    ("MASTER", True, None, "INCOMPLET"),
+    ("", True, 3, "INCOMPLET"),
+])
+def test_regles_d_eligibilite(niveau, env, annees, attendu):
+    assert eligibilite.evaluer(niveau, env, annees).resultat == attendu
+
+
+def test_l_explication_dit_ce_qui_manque():
+    assert "il manque 1 an d'expérience" in eligibilite.evaluer("LICENCE", True, 1).explication
+    assert "il en manque 3 ans" in eligibilite.evaluer("LICENCE", False, 2).explication
+    assert "Conseil" in eligibilite.evaluer("LICENCE", False, 6).explication
+
+
+def test_validation_impossible_sans_decision_d_eligibilite(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    with pytest.raises(ValidationError) as erreur:
+        profil.valider(validateur=bureau)
+    assert any("éligibilité" in m for m in erreur.value.messages)
+    assert profil.statut == "SOUMIS"
+
+
+def test_decision_option_1_ou_2_permet_la_validation(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    profil.decider_eligibilite("ELIGIBLE_OPTION2", par=bureau, commentaire="Avis favorable du Conseil du 3/11")
+    profil.refresh_from_db()
+    assert profil.eligibilite_validee and profil.eligibilite_decidee_par == bureau
+    profil.valider(validateur=bureau)
+    assert profil.statut == "VALIDE"
+
+
+def test_soumis_au_conseil_bloque_et_exige_un_commentaire(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    with pytest.raises(ValidationError, match="commentaire"):
+        profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="  ")
+    profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Présenté au Conseil du 10/11")
+    assert profil.statut == "SOUMIS" and not profil.eligibilite_validee
+    with pytest.raises(ValidationError, match="Conseil"):
+        profil.valider(validateur=bureau)
+
+
+def test_non_eligible_refuse_la_candidature_avec_le_commentaire(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    profil.decider_eligibilite("NON_ELIGIBLE", par=bureau, commentaire="Moins de 2 ans d'expérience")
+    profil.refresh_from_db()
+    assert profil.statut == "REFUSE" and profil.motif_refus == "Moins de 2 ans d'expérience"
+
+
+def test_les_decisions_sont_tracees(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Au Conseil")
+    profil.decider_eligibilite("ELIGIBLE_OPTION2", par=bureau, commentaire="Accord du Conseil")
+    historique = list(profil.decisions_eligibilite.values_list("decision", flat=True))
+    assert historique == ["ELIGIBLE_OPTION2", "SOUMIS_CONSEIL"]  # la plus récente d'abord
+
+
+def test_decision_inconnue_refusee(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    with pytest.raises(ValidationError):
+        profil.decider_eligibilite("PEUT_ETRE", par=bureau)
+    with pytest.raises(ValidationError):
+        profil.decider_eligibilite("NON_EVALUEE", par=bureau)
+
+
+def test_decision_depuis_le_backoffice(client, membre_actif, bureau, pourvoyeur):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    client.force_login(pourvoyeur)
+    assert client.post(reverse("bo_roster_eligibilite", args=[profil.pk]), {"decision": "ELIGIBLE_OPTION1"}).status_code == 403
+
+    client.force_login(bureau)
+    client.post(reverse("bo_roster_eligibilite", args=[profil.pk]), {"decision": "ELIGIBLE_OPTION1"})
+    profil.refresh_from_db()
+    assert profil.eligibilite_decision == "ELIGIBLE_OPTION1"
+
+    page = client.get(reverse("bo_roster_detail", args=[profil.pk])).content.decode()
+    assert "Éligibilité au Roster" in page and "Calcul automatique" in page
+
+
+# ---------- Formulaire: diplômes ----------
+
+def _donnees_formulaire(profil, **extra):
+    donnees = _donnees(profil)
+    donnees.update(
+        diplome_principal_niveau="MASTER", diplome_principal_intitule="Gestion de l'environnement",
+        diplome_principal_environnement="on", annee_diplome_principal="2015", annees_experience_ees="6",
+    )
+    donnees.update(extra)
+    return donnees
+
+
+def test_formulaire_exige_diplome_et_experience(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    donnees = _donnees_formulaire(profil)
+    for champ in ("diplome_principal_niveau", "annee_diplome_principal", "annees_experience_ees"):
+        sans = {k: v for k, v in donnees.items() if k != champ}
+        form = ConsultantApplicationForm(sans, instance=profil)
+        assert not form.is_valid() and champ in form.errors, champ
+
+
+def test_formulaire_refuse_une_annee_impossible(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    for annee in ("1800", str(timezone.now().year + 1)):
+        form = ConsultantApplicationForm(_donnees_formulaire(profil, annee_diplome_principal=annee), instance=profil)
+        assert not form.is_valid() and "annee_diplome_principal" in form.errors
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, autre_diplome_pertinent="BTS"), instance=profil)
+    assert not form.is_valid() and "annee_autre_diplome" in form.errors
+
+
+def test_formulaire_prerempli_depuis_l_adhesion(membre_actif):
+    membership = membre_actif.membership
+    membership.diplome_niveau, membership.diplome_intitule, membership.annee_diplome = "MASTER", "Hydrologie", "2012"
+    membership.eligibilite_option = "OPTION1"
+    membership.save()
+    profil = ConsultantProfile(user=membre_actif)
+    form = ConsultantApplicationForm(instance=profil)
+    assert form.initial["diplome_principal_niveau"] == "MASTER"
+    assert form.initial["diplome_principal_intitule"] == "Hydrologie"
+    assert form.initial["annee_diplome_principal"] == 2012
+    assert form.initial["diplome_principal_environnement"] is True
+
+
+def test_modifier_les_diplomes_reinitialise_la_decision_et_revalide(membre_actif, bureau):
+    profil = _profil(membre_actif, eligibilite_decision="ELIGIBLE_OPTION1", eligibilite_validee=True)
+    donnees = _donnees_formulaire(profil, annees_experience_ees="1")
+    form = ConsultantApplicationForm(donnees, instance=profil)
+    assert form.is_valid(), form.errors
+    profil = form.save(membre_actif)
+    assert profil.statut == "SOUMIS"
+    assert profil.eligibilite_decision == "NON_EVALUEE" and not profil.eligibilite_validee
+
+
+def test_changer_autre_chose_conserve_la_decision(membre_actif):
+    profil = _profil(
+        membre_actif, eligibilite_decision="ELIGIBLE_OPTION1", eligibilite_validee=True,
+        diplome_principal_niveau="MASTER", diplome_principal_intitule="Gestion de l'environnement",
+        diplome_principal_environnement=True, annee_diplome_principal=2015, annees_experience_ees=6,
+    )
+    form = ConsultantApplicationForm(_donnees_formulaire(profil, titre_professionnel="Nouveau titre"), instance=profil)
+    assert form.is_valid(), form.errors
+    profil = form.save(membre_actif)
+    assert profil.statut == "SOUMIS"  # le titre est un champ roster
+    assert profil.eligibilite_decision == "ELIGIBLE_OPTION1"  # mais les diplômes n'ont pas changé

@@ -32,6 +32,14 @@ class ConsultantApplicationForm(ModelForm):
             "cv_document",
             "attestations",
 
+            # ===== FORMATION ET ELIGIBILITE =====
+            "diplome_principal_niveau",
+            "diplome_principal_intitule",
+            "diplome_principal_environnement",
+            "annee_diplome_principal",
+            "autre_diplome_pertinent",
+            "annee_autre_diplome",
+
             # ===== PROFIL CONSULTANT =====
             "titre_professionnel",
             "resume_public",
@@ -65,6 +73,9 @@ class ConsultantApplicationForm(ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["cv_document"].required = True
+        for nom in ("annees_experience_ees", "diplome_principal_niveau", "diplome_principal_intitule", "annee_diplome_principal"):
+            self.fields[nom].required = True
+        self._preremplir_depuis_l_adhesion()
         if self.instance.pk and self.instance.reglement_accepte_le:
             self.fields["accepte_reglement"].initial = True
         if self.instance.pk:
@@ -118,6 +129,52 @@ class ConsultantApplicationForm(ModelForm):
     # ==================================================
  
     # ==================================================
+    # ELIGIBILITE
+    # ==================================================
+    CHAMPS_ELIGIBILITE = (
+        "diplome_principal_niveau", "diplome_principal_intitule", "diplome_principal_environnement",
+        "annee_diplome_principal", "autre_diplome_pertinent", "annee_autre_diplome", "annees_experience_ees",
+    )
+
+    def _preremplir_depuis_l_adhesion(self):
+        """Évite de redemander ce que le candidat a déjà déclaré à l'adhésion."""
+        if self.instance.diplome_principal_niveau:
+            return
+        adhesion = getattr(self.instance.user, "membership", None) if self.instance.user_id else None
+        if adhesion is None:
+            return
+        # `initial` contient déjà les champs vides du profil: on les remplace explicitement.
+        self.initial["diplome_principal_niveau"] = adhesion.diplome_niveau
+        self.initial["diplome_principal_intitule"] = adhesion.diplome_intitule
+        self.initial["diplome_principal_environnement"] = adhesion.eligibilite_option == "OPTION1"
+        if str(adhesion.annee_diplome or "").isdigit():
+            self.initial["annee_diplome_principal"] = int(adhesion.annee_diplome)
+
+    def _clean_annee(self, nom):
+        annee = self.cleaned_data.get(nom)
+        if annee is not None and not 1950 <= annee <= timezone.now().year:
+            raise ValidationError(f"Indiquez une année entre 1950 et {timezone.now().year}.")
+        return annee
+
+    def clean_annee_diplome_principal(self):
+        return self._clean_annee("annee_diplome_principal")
+
+    def clean_annee_autre_diplome(self):
+        return self._clean_annee("annee_autre_diplome")
+
+    def clean_annees_experience_ees(self):
+        annees = self.cleaned_data.get("annees_experience_ees")
+        if annees is not None and annees > 60:
+            raise ValidationError("Indiquez un nombre d'années plausible.")
+        return annees
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("autre_diplome_pertinent") and not cleaned.get("annee_autre_diplome"):
+            self.add_error("annee_autre_diplome", "Indiquez l'année d'obtention de cet autre diplôme.")
+        return cleaned
+
+    # ==================================================
     # REVALIDATION
     # ==================================================
     @property
@@ -144,6 +201,10 @@ class ConsultantApplicationForm(ModelForm):
             profil.reglement_accepte_le = timezone.now()
 
         self.revalidation_declenchee = etait_valide and revalidation
+
+        # Diplômes ou expérience modifiés: le Bureau doit décider à nouveau de l'éligibilité.
+        if set(self.changed_data) & set(self.CHAMPS_ELIGIBILITE) and profil.eligibilite_decision != "NON_EVALUEE":
+            profil.reinitialiser_eligibilite()
 
         # Choix de publication: facultatif, sans effet sur la validation.
         profil.definir_publication(self.cleaned_data.get("publier_profil", False), enregistrer=False)

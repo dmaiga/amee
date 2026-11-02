@@ -120,3 +120,19 @@ Regle unique pour les deux formulaires (pourvoyeur d'emploi et candidat a l'adhe
 | Purge | `python manage.py purger_inscriptions [--dry-run]`: comptes jamais confirmes (7 jours), candidats sans dossier (60 jours), journal anti-abus (7 jours). A planifier chaque jour. |
 
 **Reste dans la phase 4**: eligibilite et diplomes (options 1 et 2), sanctions, resume des feedbacks, formulaire de contact (expediteur, validation, anti-robot: reutiliser `antiabus` et `Tentative` kind `contact`), newsletter, coordonnees et frais d'adhesion hors du code, types d'articles, offres sans date limite, rappels de mise a jour du profil, limitation des demandes de reinitialisation du mot de passe, enumeration des comptes par le message « un compte existe deja » (P3), cache partage inutile (le journal est en base).
+
+## Suivi - phase 4, lot eligibilite et diplomes (2026-11-02)
+
+| Point du cahier des charges | Ce qui a ete fait |
+|---|---|
+| Diplomes, options 1 et 2 | Le formulaire d'integration au roster collecte maintenant: niveau, domaine et annee du diplome principal, case « en environnement, social ou connexe », autre diplome pertinent et son annee, annees d'experience (obligatoire). Annees controlees (1950 a l'annee en cours). Pre-rempli depuis ce que le candidat a declare a l'adhesion. |
+| Calcul d'eligibilite (`roster/eligibilite.py`) | **Option 1**: licence ou plus en environnement + 2 ans. **Option 2**: 5 ans d'experience avec un autre diplome (soumis au Conseil). Sinon non eligible, avec l'explication de ce qui manque. C'est une aide a la decision, affichee au Bureau; elle ne decide rien. |
+| Decision a 4 issues | `eligibilite_decision`: eligible option 1, eligible option 2, soumis au Conseil, non eligible (+ non evaluee). Le Bureau decide depuis la fiche roster; commentaire obligatoire pour « soumis au Conseil » et « non eligible ». Historique complet (`DecisionEligibilite`: date, decision, commentaire, auteur, resultat du calcul). |
+| Conseil | Reste **hors systeme** (decision de principe): seule sa trace (date, decision, commentaire) est gardee. |
+| Effet sur la validation | `valider()` exige une decision « eligible » (option 1 ou 2) **et** le paiement enregistre. « Non eligible » refuse la candidature avec le commentaire comme motif. |
+| Modification des diplomes | Changer un diplome ou l'experience remet la decision a « non evaluee » et le profil en validation; changer autre chose (titre, etc.) conserve la decision. |
+| Consultant | Voit sur son tableau de bord que son dossier est « soumis au Conseil » ou que son eligibilite est confirmee. |
+
+**Reste de l'ecart « structure d'inscription »** (decision du 2026-11-01): niveau CECRL des langues, mots-cles d'expertise standardises, email et telephone professionnels avec indicatif pays. Les pieces (diplome, attestations d'experience) restent celles du dossier d'adhesion (diplome) et du CV; pas de fichier d'attestation d'experience supplementaire.
+
+Les profils deja valides avant ce lot n'ont pas de decision d'eligibilite: elle ne sera demandee que s'ils repassent en validation.

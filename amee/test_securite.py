@@ -398,7 +398,7 @@ def _candidat(email="candidat@test.ml"):
 
     user = _user(email, "VISITEUR")
     Membership.objects.create(user=user)
-    return ConsultantProfile.objects.create(user=user, statut="SOUMIS")
+    return ConsultantProfile.objects.create(user=user, statut="SOUMIS", eligibilite_decision="ELIGIBLE_OPTION1")
 
 
 def test_validation_roster_refusee_sans_paiement(db, roles):
