@@ -334,3 +334,27 @@ def test_suspension_reservee_au_bureau(client):
     autre = User.objects.create_user(email="c@test.ml", password="x", role="CLIENT")
     client.force_login(autre)
     assert client.post(reverse("suspendre_client", args=[1]), {"action": "suspendre"}).status_code == 403
+
+
+# ---------- Réinitialisation du mot de passe: limites ----------
+
+def test_reinitialisation_normale_envoie_un_email(client, mailoutbox):
+    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    reponse = client.post("/password-reset/", {"email": "u@test.ml"})
+    assert reponse.status_code == 302 and len(mailoutbox) == 1
+
+
+def test_reinitialisation_limitee_par_email_avec_la_meme_reponse(client, mailoutbox, settings):
+    settings.ANTIABUS_MAX_PAR_EMAIL_JOUR = 2
+    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    reponses = [client.post("/password-reset/", {"email": "u@test.ml"}) for _ in range(5)]
+    assert len(mailoutbox) == 2  # les suivantes n'envoient rien...
+    assert {r.status_code for r in reponses} == {302} and {r.url for r in reponses} == {"/password-reset/done/"}  # ...sans le dire
+
+
+def test_reinitialisation_limitee_par_adresse_ip(client, mailoutbox, settings):
+    settings.ANTIABUS_MAX_PAR_IP_HEURE = 1  # soit 2 demandes par heure et par adresse
+    for i in range(4):
+        User.objects.create_user(email=f"u{i}@test.ml", password=MDP, role="CLIENT")
+        client.post("/password-reset/", {"email": f"u{i}@test.ml"})
+    assert len(mailoutbox) == 2

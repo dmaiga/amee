@@ -24,7 +24,7 @@ from django.views.generic import RedirectView
 
 from amee.private_files import private_file
 from portals.forms import CustomSetPasswordForm
-from portals.views import adhesion_dossier, confirmer_inscription, plateforme_login, register_view, renvoyer_confirmation
+from portals.views import ReinitialisationLimitee, adhesion_dossier, confirmer_inscription, plateforme_login, register_view, renvoyer_confirmation
 
 handler400 = 'web_public.error_views.bad_request'
 handler403 = 'web_public.error_views.permission_denied'
@@ -43,7 +43,7 @@ urlpatterns = [
     path('candidature/', adhesion_dossier, name='adhesion_dossier'),
 
     # Password reset
-    path("password-reset/", auth_views.PasswordResetView.as_view(template_name="auth/password_reset_form.html"), name="password_reset"),
+    path("password-reset/", ReinitialisationLimitee.as_view(template_name="auth/password_reset_form.html"), name="password_reset"),
     path("password-reset/done/", auth_views.PasswordResetDoneView.as_view(template_name="auth/password_reset_done.html"), name="password_reset_done"),
     path("reset/<uidb64>/<token>/", auth_views.PasswordResetConfirmView.as_view(form_class=CustomSetPasswordForm, template_name="auth/password_reset_confirm.html"), name="password_reset_confirm"),
     path("reset/done/", auth_views.PasswordResetCompleteView.as_view(template_name="auth/password_reset_complete.html"), name="password_reset_complete"),

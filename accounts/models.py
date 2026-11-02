@@ -230,6 +230,7 @@ class Tentative(models.Model):
         ("renvoi", "Renvoi de confirmation"),
         ("contact", "Formulaire de contact"),
         ("newsletter", "Abonnement à la newsletter"),
+        ("reinitialisation", "Demande de réinitialisation du mot de passe"),
     )
 
     kind = models.CharField(max_length=20, choices=KIND_CHOICES)

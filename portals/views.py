@@ -16,6 +16,8 @@ from django.contrib import messages
 
 from django.db import IntegrityError
 from django.contrib.auth import logout
+from django.contrib.auth import views as auth_views
+from django.conf import settings
 from django.contrib.auth import authenticate, login
 
 from amee.access import has_area_access
@@ -1943,3 +1945,25 @@ def notification_redirect(request, notif_id):
         return redirect(notif.url)
 
     return redirect("portal_dashboard")
+
+
+class ReinitialisationLimitee(auth_views.PasswordResetView):
+    """Demande de réinitialisation du mot de passe, avec les limites anti-abus des autres formulaires.
+
+    Au-delà des limites (par adresse IP et par email), la réponse reste la même mais aucun email
+    ne part: on ne révèle ni les limites ni l'existence du compte.
+    """
+
+    def form_valid(self, form):
+        email = form.cleaned_data["email"].strip().lower()
+        ip = antiabus.ip_client(self.request)
+        fenetre_ip = antiabus.limite_atteinte("reinitialisation", ip, settings.ANTIABUS_MAX_PAR_IP_HEURE * 2, timedelta(hours=1))
+        fenetre_email = antiabus.limite_atteinte("reinitialisation", email, settings.ANTIABUS_MAX_PAR_EMAIL_JOUR, timedelta(days=1))
+
+        antiabus.noter("reinitialisation", ip)
+        antiabus.noter("reinitialisation", email)
+
+        if fenetre_ip or fenetre_email:
+            antiabus.journaliser_blocage(self.request, "reinitialisation", "trop de demandes")
+            return redirect(self.get_success_url())
+        return super().form_valid(form)
