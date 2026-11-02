@@ -212,19 +212,21 @@ def test_inscription_utilise_la_base_du_site(client, query):
 
 
 @pytest.mark.django_db
-def test_inscription_employeur(client, mailoutbox):
+def test_inscription_employeur(client, mailoutbox, antiabus):
     from accounts.models import User
     from portals.models import ClientProfile
 
     donnees = {
         "user_type": "client", "nom_entreprise": "Acme SARL", "secteur_activite": "BTP",
         "email_pro": "rh@acme-ml.com", "telephone_pro": "+22370000000",
-        "nom_contact": "Awa", "fonction_contact": "RH",
+        "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
     }
     reponse = client.post("/inscription/?type=client", donnees)
     assert reponse.status_code == 302
-    assert User.objects.get(email="rh@acme-ml.com").role == "CLIENT"
-    assert ClientProfile.objects.get(email_pro="rh@acme-ml.com").statut_onboarding == "VALIDE"
+    user = User.objects.get(email="rh@acme-ml.com")
+    assert user.role == "CLIENT" and not user.is_active and not user.email_confirme_le
+    assert ClientProfile.objects.get(email_pro="rh@acme-ml.com").statut_onboarding == "EMAIL_A_CONFIRMER"
+    assert len(mailoutbox) == 1 and "/inscription/confirmer/" in mailoutbox[0].body
     # un doublon est refusé avec un message sur le champ
     doublon = client.post("/inscription/?type=client", donnees)
     assert doublon.status_code == 200
@@ -232,37 +234,51 @@ def test_inscription_employeur(client, mailoutbox):
 
 
 @pytest.mark.django_db
-def test_inscription_membre(client, settings, tmp_path):
-    from django.core.files.uploadedfile import SimpleUploadedFile
-
+def test_inscription_candidat_ne_demande_aucun_document(client, mailoutbox, antiabus):
     from accounts.models import User
 
-    settings.MEDIA_ROOT = tmp_path
-    pdf = lambda nom: SimpleUploadedFile(nom, b"%PDF-1.4 test", "application/pdf")
+    html = client.get("/inscription/?type=member").content.decode()
+    assert 'type="file"' not in html and "enctype" not in html
+
     reponse = client.post("/inscription/?type=member", {
         "user_type": "member", "email": "expert@test.ml", "first_name": "Moussa", "last_name": "Keita",
-        "phone": "+22371000000", "eligibilite_option": "OPTION1", "diplome_niveau": "MASTER",
-        "diplome_intitule": "Gestion environnementale", "annee_diplome": "2018",
-        "cv_document": pdf("cv.pdf"), "diplome_document": pdf("diplome.pdf"),
+        "phone": "+22371000000", "accepte_donnees": "on", **antiabus,
     })
     assert reponse.status_code == 302
     user = User.objects.get(email="expert@test.ml")
-    assert user.membership.statut == "EN_ATTENTE"
+    assert user.role == "VISITEUR" and not user.is_active and user.donnees_acceptees_le
+    assert not hasattr(user, "membership")  # aucun dossier ni pièce avant la confirmation
+    assert len(mailoutbox) == 1
 
 
 @pytest.mark.django_db
-def test_inscription_membre_fichier_refuse(client, settings, tmp_path):
-    from django.core.files.uploadedfile import SimpleUploadedFile
+def test_inscription_candidat_exige_l_acceptation_des_donnees(client, antiabus):
+    from accounts.models import User
 
-    settings.MEDIA_ROOT = tmp_path
-    exe = SimpleUploadedFile("virus.exe", b"MZ", "application/octet-stream")
-    pdf = SimpleUploadedFile("diplome.pdf", b"%PDF-1.4", "application/pdf")
     reponse = client.post("/inscription/?type=member", {
         "user_type": "member", "email": "x@test.ml", "first_name": "A", "last_name": "B",
-        "eligibilite_option": "OPTION1", "cv_document": exe, "diplome_document": pdf,
+        "phone": "+22371000000", **antiabus,
     })
     assert reponse.status_code == 200
-    assert "Format non autorisé" in reponse.content.decode()
+    assert "traitement de vos données" in reponse.content.decode()
+    assert not User.objects.filter(email="x@test.ml").exists()
+
+
+@pytest.mark.django_db
+def test_formulaires_d_inscription_portent_le_brouillon(client):
+    assert 'data-draft="member-registration"' in client.get("/inscription/?type=member").content.decode()
+    assert 'data-draft="client-registration"' in client.get("/inscription/?type=client").content.decode()
+
+
+@pytest.mark.django_db
+def test_inscription_reussie_demande_l_effacement_du_brouillon(client, antiabus):
+    donnees = {
+        "user_type": "client", "nom_entreprise": "Brouillon SARL", "secteur_activite": "BTP",
+        "email_pro": "rh@brouillon-ml.com", "telephone_pro": "+22370000001",
+        "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
+    }
+    html = client.post("/inscription/?type=client", donnees, follow=True).content.decode()
+    assert 'data-clear-draft="client-registration"' in html
 
 
 # ---------- Connexion et mot de passe ----------
@@ -342,25 +358,6 @@ def test_newsletter_n_envoie_rien(client):
 
 
 # ---------- Brouillon de formulaire, favicon ----------
-
-@pytest.mark.django_db
-def test_formulaires_d_inscription_portent_le_brouillon_et_les_limites_de_fichier(client):
-    membre = client.get("/inscription/?type=member").content.decode()
-    assert 'data-draft="member-registration"' in membre
-    assert 'data-accept="pdf,doc,docx"' in membre and 'data-max-mb="10"' in membre
-    assert 'data-draft="client-registration"' in client.get("/inscription/?type=client").content.decode()
-
-
-@pytest.mark.django_db
-def test_inscription_reussie_demande_l_effacement_du_brouillon(client):
-    donnees = {
-        "user_type": "client", "nom_entreprise": "Brouillon SARL", "secteur_activite": "BTP",
-        "email_pro": "rh@brouillon-ml.com", "telephone_pro": "+22370000001",
-        "nom_contact": "Awa", "fonction_contact": "RH",
-    }
-    html = client.post("/inscription/?type=client", donnees, follow=True).content.decode()
-    assert 'data-clear-draft="client-registration"' in html
-
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("url", ["/", "/web/", "/login/", "/inscription/"])

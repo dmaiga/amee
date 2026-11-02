@@ -223,3 +223,12 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"amee": {"handlers": ["console"], "level": "INFO"}},
 }
+
+
+# --- Contrôle anti-abus des formulaires publics (voir amee/antiabus.py) ---
+ANTIABUS_DELAI_MINIMAL = env.int("ANTIABUS_DELAI_MINIMAL", default=3)  # secondes avant envoi
+ANTIABUS_MAX_PAR_IP_HEURE = env.int("ANTIABUS_MAX_PAR_IP_HEURE", default=5)
+ANTIABUS_MAX_PAR_EMAIL_JOUR = env.int("ANTIABUS_MAX_PAR_EMAIL_JOUR", default=3)
+ANTIABUS_MAX_ECHECS_CONNEXION = env.int("ANTIABUS_MAX_ECHECS_CONNEXION", default=8)
+# À activer seulement derrière un proxy qui écrase X-Forwarded-For.
+ANTIABUS_PROXY_DE_CONFIANCE = env.bool("ANTIABUS_PROXY_DE_CONFIANCE", default=False)

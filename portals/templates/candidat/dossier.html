@@ -1,0 +1,61 @@
+{% extends "base_site.html" %}
+
+{% block title %}Mon dossier d'adhésion{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container stack stack--lg">
+        <header class="section__head" style="margin-bottom: 0;">
+            <p class="eyebrow">Espace candidat</p>
+            <h1 class="display-lg">Mon dossier d'adhésion</h1>
+            <p class="body-lg muted">Bonjour {{ request.user.first_name }}. Cet espace est limité à votre dossier : il s'ouvrira aux ressources et au Roster une fois votre adhésion validée.</p>
+        </header>
+
+        {% if etape == "DOSSIER_A_COMPLETER" %}
+        <div class="signup">
+            <div class="card">
+                <form method="post" enctype="multipart/form-data" class="stack" novalidate data-draft="adhesion-dossier">
+                    {% csrf_token %}
+                    <h2 class="h2">Éligibilité et pièces justificatives</h2>
+                    <div class="alert alert--info">L'AMEE requiert un diplôme en environnement avec 2 ans d'expérience, ou 5 ans d'expérience pour les autres domaines.</div>
+                    {% if form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
+                    <div class="grid grid--2">
+                        {% include "web_public/components/form_field.html" with field=form.eligibilite_option %}
+                        {% include "web_public/components/form_field.html" with field=form.diplome_niveau %}
+                        {% include "web_public/components/form_field.html" with field=form.diplome_intitule %}
+                        {% include "web_public/components/form_field.html" with field=form.annee_diplome %}
+                    </div>
+                    {% include "web_public/components/form_field.html" with field=form.cv_document hint="PDF ou Word, 10 Mo maximum." %}
+                    {% include "web_public/components/form_field.html" with field=form.diplome_document hint="Copie de votre diplôme. PDF ou Word, 10 Mo maximum." %}
+                    <div><button type="submit" class="btn btn--primary btn--lg">Transmettre mon dossier</button></div>
+                </form>
+            </div>
+            <aside class="stack" aria-label="À savoir">
+                <div class="card card--featured">
+                    <h2 class="h3">Vos documents restent privés</h2>
+                    <p class="body-sm">Votre CV et votre diplôme ne sont consultés que par le Bureau et la trésorerie. Ils ne sont jamais publiés.</p>
+                    <a href="{% url 'adhesion_info' %}" class="label">Voir les frais et les critères</a>
+                </div>
+            </aside>
+        </div>
+        {% else %}
+        <div class="card card--featured stack">
+            {% if etape == "EN_ATTENTE" %}
+            <h2 class="h2">Dossier en cours d'examen</h2>
+            <p>Votre dossier a été transmis le {{ membership.cree_le|date:"j F Y" }}. Le Bureau l'examine. Vous serez informé de la décision et des modalités de paiement de l'adhésion et de la cotisation.</p>
+            {% elif etape == "REFUSE" %}
+            <h2 class="h2">Dossier non retenu</h2>
+            {% if membership.motif_refus %}<p>Motif : {{ membership.motif_refus }}</p>{% endif %}
+            <p>Pour toute question, contactez l'AMEE.</p>
+            {% else %}
+            <h2 class="h2">Adhésion validée</h2>
+            <p>Votre adhésion est validée. Votre espace membre est accessible depuis la page de connexion.</p>
+            {% endif %}
+            <div><a href="{% url 'contact' %}" class="btn btn--secondary">Contacter l'AMEE</a></div>
+        </div>
+        {% endif %}
+
+        <p class="muted"><a href="{% url 'logout' %}">Se déconnecter</a></p>
+    </div>
+</section>
+{% endblock %}

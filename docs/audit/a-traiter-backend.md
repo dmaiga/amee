@@ -25,11 +25,13 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - **Expert sans email ni mot de passe (P1)**: `register_view` cree le compte membre sans mot de passe et n'envoie aucun email, alors que la page promet « Consultez votre email pour la suite ». Envoyer un email de confirmation et un lien pour definir le mot de passe, ou le faire a la validation par le Bureau.
 - **Emails d'acces en echec silencieux (P1)**: `fail_silently=True` dans `register_view` (employeurs) et `backoffice/web_views.py`. Journaliser les erreurs et permettre un renvoi.
 - **Mot de passe envoye en clair par email (P2)**: pour les employeurs, un mot de passe temporaire est envoye par email. Preferer un lien de definition du mot de passe.
-- **Connexion (P2)**: le parametre `?next=` est ignore et il n'y a aucune limitation des tentatives de connexion ni de demandes de reinitialisation.
+- **Connexion (P2)**: `?next=` est desormais suivi (redirection interne seulement) et les echecs de connexion sont limites (fait en phase 4). Reste: limiter les demandes de reinitialisation du mot de passe.
 - **Doublon d'email detecte trop tard (P2)**: l'utilisateur ne l'apprend qu'a l'envoi final, apres avoir televerse ses documents. Le frontend conserve maintenant sa saisie (section 9), mais l'erreur doit etre detectee a l'etape 1: ajouter un point d'acces `GET /inscription/verifier-email/?email=...` (reponse disponible / deja utilise, sans reveler plus, avec limitation de debit) appele a la sortie du champ.
 - **Doublons d'email (P3)**: l'unicite est verifiee par le formulaire pour les employeurs et par la vue pour les experts. Harmoniser.
 
-## 2 bis. Inscriptions: confirmation par email, fin du filtre par domaine (phase 4)
+## 2 bis. Inscriptions: confirmation par email, fin du filtre par domaine (phase 4, FAIT le 2026-11-02)
+
+**Realise**: voir « Suivi - phase 4, lot inscriptions » dans `registre-risques.md`. Le texte ci-dessous garde la decision et la liste des travaux; les points non faits sont listes dans le suivi.
 
 **Etat**: `register_view` valide automatiquement un client dont l'email n'est pas gmail / yahoo / hotmail / outlook; les autres attendent le Bureau (liste en dur `providers_publics`, `portals/views.py`). L'inscription des candidats a l'adhesion (formulaire avec diplome et CV) n'a aucune verification d'email: le compte est cree et actif aussitot.
 

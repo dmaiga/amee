@@ -104,3 +104,19 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 ## Suivi - phase 3 bis (2026-11-02)
 
 Cloisonnement pourvoyeur / consultant retire progressivement (voir `a-traiter-backend.md`, 7 ter): demande de mise en contact acceptee par le consultant (nom, photo, email, telephone, LinkedIn, CV public), publication facultative du nom et de la photo sur le site public, fenetre d'acceptation explicite, acces retirable. Fuites corrigees: nom visible dans la liste experts du pourvoyeur et dans le titre de la fiche; CV public livre a tout pourvoyeur. Tests: `interactions/tests.py` (13).
+
+## Suivi - phase 4, lot inscriptions (2026-11-02)
+
+Regle unique pour les deux formulaires (pourvoyeur d'emploi et candidat a l'adhesion): controle anti-abus, puis email de confirmation envoye seulement aux inscriptions saines; le compte reste inactif jusqu'a la confirmation.
+
+| Point | Ce qui a ete fait |
+|---|---|
+| Anti-abus (`amee/antiabus.py`) | Champ piege invisible, jeton signe portant l'heure d'affichage (delai minimal de 3 s, valable 24 h), limites par IP (5/heure) et par email (3/jour), journal `Tentative` sans donnee en clair (empreintes). Une soumission ecartee recoit la meme reponse qu'une soumission saine, sans compte ni email, et ne vide pas le brouillon. Reglages `ANTIABUS_*` dans l'environnement; l'en-tete `X-Forwarded-For` n'est lu que derriere un proxy de confiance. |
+| Confirmation (`amee/inscription.py`) | Lien signe, a usage unique, valable 7 jours, qui confirme l'adresse **et** fait choisir le mot de passe, puis connecte. Renvoi possible (`/inscription/renvoyer/`), reponse identique que le compte existe ou non. |
+| Pourvoyeur d'emploi | Filtre par domaine (gmail, yahoo...) supprime: l'email confirme valide et ouvre l'espace, sans le Bureau. Nouveau statut `EMAIL_A_CONFIRMER`. Le Bureau peut suspendre et reactiver (`SUSPENDU`). |
+| Candidat a l'adhesion | Formulaire public sans document: nom, prenom, email, telephone, pays (facultatif), case d'acceptation des donnees (horodatee). Apres confirmation: espace limite `/candidature/` pour l'eligibilite et les pieces (verification de signature, stockage prive), puis suivi de l'examen. Aucune piece stockee avant la confirmation. Etapes derivees par `User.etape_inscription`. |
+| Paiement de l'adhesion | Un candidat qui a choisi son mot de passe ne le voit plus ecrase par un mot de passe aleatoire; il recoit un email sans lien de mot de passe. |
+| Connexion | `?next=` suivi (redirection interne seulement), echecs limites (8 par email et 24 par IP sur 15 min, erreur 429). Le detail du roster renvoie vers la connexion puis revient a la page. |
+| Purge | `python manage.py purger_inscriptions [--dry-run]`: comptes jamais confirmes (7 jours), candidats sans dossier (60 jours), journal anti-abus (7 jours). A planifier chaque jour. |
+
+**Reste dans la phase 4**: eligibilite et diplomes (options 1 et 2), sanctions, resume des feedbacks, formulaire de contact (expediteur, validation, anti-robot: reutiliser `antiabus` et `Tentative` kind `contact`), newsletter, coordonnees et frais d'adhesion hors du code, types d'articles, offres sans date limite, rappels de mise a jour du profil, limitation des demandes de reinitialisation du mot de passe, enumeration des comptes par le message « un compte existe deja » (P3), cache partage inutile (le journal est en base).

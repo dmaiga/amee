@@ -1,7 +1,7 @@
 {% extends "base_site.html" %}
 
 {% block title %}Inscription{% endblock %}
-{% block meta_description %}Rejoignez le réseau de l'AMEE : inscription des experts et des organismes employeurs.{% endblock %}
+{% block meta_description %}Rejoignez le réseau de l'AMEE : inscription des candidats à l'adhésion et des pourvoyeurs d'emploi.{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top: var(--space-7);">
@@ -14,7 +14,7 @@
 
         <nav class="choice-cards" aria-label="Type de compte">
             <a href="?type=member" class="choice-card{% if user_type == 'member' %} choice-card--on{% endif %}"{% if user_type == 'member' %} aria-current="true"{% endif %}>
-                <span class="h3">Candidat / Expert</span>
+                <span class="h3">Candidat à l'adhésion</span>
                 <span class="body-sm muted">Je suis un professionnel de l'environnement et je souhaite devenir membre de l'AMEE.</span>
             </a>
             <a href="?type=client" class="choice-card{% if user_type == 'client' %} choice-card--on{% endif %}"{% if user_type == 'client' %} aria-current="true"{% endif %}>
@@ -30,6 +30,7 @@
                 <form method="post" class="stack" novalidate data-draft="client-registration">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="client">
+                    {% include "auth/_antiabus.html" %}
                     <h2 class="h2">Créer l'espace pourvoyeur d'emploi</h2>
                     {% if client_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
                     <div class="grid grid--2">
@@ -37,59 +38,31 @@
                         {% include "web_public/components/form_field.html" with field=client_form.secteur_activite %}
                         {% include "web_public/components/form_field.html" with field=client_form.nom_contact %}
                         {% include "web_public/components/form_field.html" with field=client_form.fonction_contact %}
-                        {% include "web_public/components/form_field.html" with field=client_form.email_pro hint="Utilisez une adresse professionnelle: elle accélère la validation." %}
+                        {% include "web_public/components/form_field.html" with field=client_form.email_pro hint="Nous vous envoyons un lien de confirmation à cette adresse." %}
                         {% include "web_public/components/form_field.html" with field=client_form.telephone_pro %}
                     </div>
                     <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace pourvoyeur d'emploi</button></div>
                 </form>
                 {% else %}
-                <form method="post" enctype="multipart/form-data" class="stack" id="member-form" novalidate data-draft="member-registration">
+                <form method="post" class="stack" novalidate data-draft="member-registration">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="member">
+                    {% include "auth/_antiabus.html" %}
                     <h2 class="h2">Demande d'adhésion</h2>
-
-                    <ol class="stepper" id="member-steps" aria-label="Étapes de l'inscription">
-                        <li class="step" data-step-indicator="1"><span class="step__dot">1</span><span class="step__text"><span class="step__label">Informations</span></span></li>
-                        <li class="step" data-step-indicator="2"><span class="step__dot">2</span><span class="step__text"><span class="step__label">Éligibilité</span></span></li>
-                        <li class="step" data-step-indicator="3"><span class="step__dot">3</span><span class="step__text"><span class="step__label">Documents</span></span></li>
-                    </ol>
+                    <p class="muted">Première étape : vos informations de contact. Vous compléterez votre éligibilité et vos documents une fois votre adresse confirmée.</p>
                     {% if member_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
-
-                    <fieldset class="signup-step stack" data-step="1">
-                        <legend class="h3">Vos informations</legend>
-                        <div class="grid grid--2">
-                            {% include "web_public/components/form_field.html" with field=member_form.first_name %}
-                            {% include "web_public/components/form_field.html" with field=member_form.last_name %}
-                            {% include "web_public/components/form_field.html" with field=member_form.email %}
-                            {% include "web_public/components/form_field.html" with field=member_form.phone %}
-                        </div>
-                        <div class="row"><button type="button" class="btn btn--primary" data-next>Continuer</button></div>
-                    </fieldset>
-
-                    <fieldset class="signup-step stack" data-step="2">
-                        <legend class="h3">Votre éligibilité</legend>
-                        <div class="alert alert--info">L'AMEE requiert un diplôme en environnement avec 2 ans d'expérience, ou 5 ans d'expérience pour les autres domaines.</div>
-                        <div class="grid grid--2">
-                            {% include "web_public/components/form_field.html" with field=member_form.eligibilite_option %}
-                            {% include "web_public/components/form_field.html" with field=member_form.diplome_niveau %}
-                            {% include "web_public/components/form_field.html" with field=member_form.diplome_intitule %}
-                            {% include "web_public/components/form_field.html" with field=member_form.annee_diplome %}
-                        </div>
-                        <div class="row">
-                            <button type="button" class="btn btn--secondary" data-prev>Retour</button>
-                            <button type="button" class="btn btn--primary" data-next>Continuer</button>
-                        </div>
-                    </fieldset>
-
-                    <fieldset class="signup-step stack" data-step="3">
-                        <legend class="h3">Vos documents</legend>
-                        {% include "web_public/components/form_field.html" with field=member_form.cv_document hint="PDF ou Word, 10 Mo maximum." %}
-                        {% include "web_public/components/form_field.html" with field=member_form.diplome_document hint="Copie de votre diplôme. PDF ou Word, 10 Mo maximum." %}
-                        <div class="row">
-                            <button type="button" class="btn btn--secondary" data-prev>Retour</button>
-                            <button type="submit" class="btn btn--primary btn--lg">Soumettre ma candidature</button>
-                        </div>
-                    </fieldset>
+                    <div class="grid grid--2">
+                        {% include "web_public/components/form_field.html" with field=member_form.first_name %}
+                        {% include "web_public/components/form_field.html" with field=member_form.last_name %}
+                        {% include "web_public/components/form_field.html" with field=member_form.email %}
+                        {% include "web_public/components/form_field.html" with field=member_form.phone %}
+                        {% include "web_public/components/form_field.html" with field=member_form.pays_residence %}
+                    </div>
+                    <div class="field">
+                        <label class="row" for="{{ member_form.accepte_donnees.id_for_label }}">{{ member_form.accepte_donnees }} <span>{{ member_form.accepte_donnees.label }}</span></label>
+                        {% for error in member_form.accepte_donnees.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                    </div>
+                    <div><button type="submit" class="btn btn--primary btn--lg">Recevoir mon lien de confirmation</button></div>
                 </form>
                 {% endif %}
             </div>
@@ -99,8 +72,9 @@
                 <div class="card card--featured">
                     <h2 class="h3">Après votre demande</h2>
                     <ol class="stack" style="padding-left: var(--space-5); gap: var(--space-2);">
-                        <li>Votre dossier est examiné par le Bureau.</li>
-                        <li>Vous réglez l'adhésion et la cotisation auprès de la trésorerie.</li>
+                        <li>Vous confirmez votre adresse email et choisissez votre mot de passe grâce au lien reçu.</li>
+                        <li>Vous complétez votre dossier : éligibilité et pièces justificatives.</li>
+                        <li>Le Bureau examine votre dossier, puis vous réglez l'adhésion et la cotisation auprès de la trésorerie.</li>
                         <li>Votre adhésion est activée, puis vous pouvez déposer votre candidature au Roster.</li>
                     </ol>
                     <a href="{% url 'adhesion_info' %}" class="label">Voir les frais et les critères</a>
@@ -109,7 +83,7 @@
                 <div class="card card--featured">
                     <h2 class="h3">Un accès gratuit</h2>
                     <p class="body-sm">La consultation du Roster est gratuite pour les pourvoyeurs d'emploi.</p>
-                    <p class="body-sm muted">Avec une adresse email professionnelle, votre espace est ouvert aussitôt. Avec une adresse grand public (gmail, yahoo…), le Bureau valide d'abord votre demande.</p>
+                    <p class="body-sm muted">Confirmez votre adresse email grâce au lien que nous vous envoyons, choisissez votre mot de passe : votre espace est ouvert aussitôt, quelle que soit votre messagerie.</p>
                 </div>
                 {% endif %}
                 <div class="card">
@@ -119,53 +93,8 @@
             </aside>
         </div>
         {% else %}
-        <p class="muted" style="text-align: center;">Déjà inscrit ? <a href="{% url 'login' %}">Se connecter</a></p>
+        <p class="muted" style="text-align: center;">Déjà inscrit ? <a href="{% url 'login' %}">Se connecter</a> · <a href="{% url 'renvoyer_confirmation' %}">Je n'ai pas reçu mon email</a></p>
         {% endif %}
     </div>
 </section>
-{% endblock %}
-
-{% block extra_js %}
-{% if user_type == "member" %}
-<script>
-    (function () {
-        var form = document.getElementById('member-form');
-        if (!form) return;
-        var steps = Array.prototype.slice.call(form.querySelectorAll('.signup-step'));
-        var dots = Array.prototype.slice.call(form.querySelectorAll('[data-step-indicator]'));
-        var current = 0;
-        form.classList.add('is-stepped');
-
-        // ouvre d'emblée l'étape qui contient une erreur après un envoi invalide
-        var firstError = steps.findIndex(function (s) { return s.querySelector('.field__error'); });
-        if (firstError > 0) current = firstError;
-
-        function show(i) {
-            current = i;
-            steps.forEach(function (s, k) { s.hidden = k !== i; });
-            dots.forEach(function (d, k) {
-                d.classList.toggle('is-current', k === i);
-                d.classList.toggle('is-done', k < i);
-                if (k === i) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current');
-            });
-            var legend = steps[i].querySelector('legend');
-            if (legend) { legend.setAttribute('tabindex', '-1'); legend.focus({ preventScroll: true }); }
-        }
-        function valid(i) {
-            var fields = steps[i].querySelectorAll('input, select, textarea');
-            for (var k = 0; k < fields.length; k++) {
-                if (!fields[k].checkValidity()) { fields[k].reportValidity(); return false; }
-            }
-            return true;
-        }
-        form.querySelectorAll('[data-next]').forEach(function (b) {
-            b.addEventListener('click', function () { if (valid(current)) show(current + 1); });
-        });
-        form.querySelectorAll('[data-prev]').forEach(function (b) {
-            b.addEventListener('click', function () { show(current - 1); });
-        });
-        show(current);
-    })();
-</script>
-{% endif %}
 {% endblock %}

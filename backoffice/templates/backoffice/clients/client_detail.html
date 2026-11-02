@@ -189,6 +189,29 @@ Actions de gouvernance
 </div>
 {% endif %}
 
+
+<div class="card bg-base-100 border">
+<div class="card-body">
+<h2 class="card-title">Accès à la plateforme</h2>
+{% if client.statut_onboarding == "SUSPENDU" %}
+<p class="text-sm">Ce pourvoyeur d'emploi est suspendu: il ne peut plus se connecter.</p>
+<form method="post" action="{% url 'suspendre_client' client.id %}">
+{% csrf_token %}
+<button name="action" value="reactiver" class="btn btn-success btn-sm">Réactiver l'accès</button>
+</form>
+{% elif client.statut_onboarding == "EMAIL_A_CONFIRMER" %}
+<p class="text-sm">Inscription en attente: l'adresse email n'est pas encore confirmée.</p>
+{% else %}
+<p class="text-sm">En cas d'abus signalé, vous pouvez couper l'accès de ce pourvoyeur d'emploi.</p>
+<form method="post" action="{% url 'suspendre_client' client.id %}"
+      onsubmit="return confirm('Suspendre ce pourvoyeur d\'emploi ?')">
+{% csrf_token %}
+<button name="action" value="suspendre" class="btn btn-outline btn-error btn-sm">Suspendre l'accès</button>
+</form>
+{% endif %}
+</div>
+</div>
+
 </div>
 
 {% endblock %}

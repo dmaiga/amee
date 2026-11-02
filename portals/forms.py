@@ -139,36 +139,38 @@ from django import forms
 from memberships.models import Membership
 
 
-class MembershipRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
+class CandidatRegistrationForm(DesignSystemFormMixin, forms.Form):
+    """Étape 1 de l'adhésion: prise de contact seulement, aucun document."""
 
-    email = forms.EmailField(
-        widget=forms.EmailInput(attrs={
-            "class": "input input-bordered w-full",
-            "placeholder": "Votre email"
-        })
-    )
-
-    first_name = forms.CharField(
-        widget=forms.TextInput(attrs={
-            "class": "input input-bordered w-full",
-            "placeholder": "Prénom"
-        })
-    )
-
-    last_name = forms.CharField(
-        widget=forms.TextInput(attrs={
-            "class": "input input-bordered w-full",
-            "placeholder": "Nom"
-        })
-    )
-
+    first_name = forms.CharField(label="Prénom", max_length=150)
+    last_name = forms.CharField(label="Nom", max_length=150)
+    email = forms.EmailField(label="Adresse email")
     phone = forms.CharField(
-        required=False,
-        widget=forms.TextInput(attrs={
-            "class": "input input-bordered w-full",
-            "placeholder": "+223..."
-        })
+        label="Téléphone", max_length=30,
+        help_text="Avec l'indicatif du pays, par exemple +223 70 00 00 00.",
     )
+    pays_residence = forms.CharField(label="Pays de résidence (facultatif)", max_length=255, required=False)
+    accepte_donnees = forms.BooleanField(
+        label="J'accepte que l'AMEE traite mes données personnelles pour examiner ma demande d'adhésion.",
+        error_messages={"required": "Vous devez accepter le traitement de vos données pour continuer."},
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._apply_design_system()
+        self.fields["accepte_donnees"].widget.attrs.pop("class", None)
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        self.fields["first_name"].widget.attrs["autocomplete"] = "given-name"
+        self.fields["last_name"].widget.attrs["autocomplete"] = "family-name"
+        self.fields["phone"].widget.attrs.update({"autocomplete": "tel", "inputmode": "tel"})
+        self.fields["pays_residence"].widget.attrs["autocomplete"] = "country-name"
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+
+class AdhesionDossierForm(DesignSystemFormMixin, forms.ModelForm):
+    """Étape 2, dans l'espace du candidat: éligibilité et pièces justificatives."""
 
     class Meta:
         model = Membership
@@ -180,46 +182,20 @@ class MembershipRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
             "cv_document",
             "diplome_document",
         ]
-
         widgets = {
-            "eligibilite_option": forms.Select(attrs={
-                "class": "select select-bordered w-full"
-            }),
-            "diplome_niveau": forms.Select(attrs={
-                "class": "select select-bordered w-full"
-            }),
-            "diplome_intitule": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
-                "placeholder": "Intitulé du diplôme"
-            }),
-            "annee_diplome": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
-                "placeholder": "Année d’obtention"
-            }),
-            "cv_document": forms.FileInput(attrs={
-                "class": "file-input file-input-bordered w-full",
-                "accept": ".pdf,.doc,.docx",
-                "required": True,
-                
-            }),
-            "diplome_document": forms.FileInput(attrs={
-                "class": "file-input file-input-bordered w-full",
-                "accept": ".pdf,.doc,.docx",
-                "required": True,
-            }),
+            "cv_document": forms.FileInput(),
+            "diplome_document": forms.FileInput(),
         }
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._apply_design_system()
-        self.fields["email"].widget.attrs["autocomplete"] = "email"
-        self.fields["first_name"].widget.attrs["autocomplete"] = "given-name"
-        self.fields["last_name"].widget.attrs["autocomplete"] = "family-name"
-        self.fields["phone"].widget.attrs["autocomplete"] = "tel"
+        for nom in ("eligibilite_option", "diplome_niveau", "diplome_intitule", "annee_diplome",
+                    "cv_document", "diplome_document"):
+            self.fields[nom].required = True
         self.fields["annee_diplome"].widget.attrs.update({"inputmode": "numeric", "maxlength": "4"})
-        # champs d'éligibilité renseignés à l'étape 2, documents à l'étape 3
         for name in ("cv_document", "diplome_document"):
             attrs = self.fields[name].widget.attrs
-            attrs["class"] = "input"
             attrs["data-accept"] = ",".join(uploads.accepted_extensions(uploads.DOCUMENT))
             attrs["data-max-mb"] = str(uploads.max_mb())
 

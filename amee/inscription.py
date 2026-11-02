@@ -1,0 +1,79 @@
+"""Confirmation d'inscription: lien à usage unique qui valide l'email et fait choisir le mot de passe."""
+from django.conf import settings
+from django.core import signing
+from django.urls import reverse
+from django.utils import timezone
+
+from amee.mailing import absolute_url, send_mail_logged, set_unknown_password
+
+SALT = "amee.inscription.confirmation"
+VALIDITE = 7 * 24 * 3600
+
+
+def jeton_confirmation(user):
+    return signing.dumps({"u": user.pk, "e": user.email}, salt=SALT)
+
+
+def lire_jeton(jeton):
+    """Utilisateur désigné par un lien valide, ou None (invalide, expiré, email modifié)."""
+    from accounts.models import User
+
+    try:
+        donnees = signing.loads(jeton, salt=SALT, max_age=VALIDITE)
+    except signing.BadSignature:
+        return None
+    return User.objects.filter(pk=donnees.get("u"), email=donnees.get("e")).first()
+
+
+def lien_confirmation(user):
+    return absolute_url(reverse("confirmer_inscription", args=[jeton_confirmation(user)]))
+
+
+def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", pays_residence="", donnees_acceptees=False):
+    """Compte créé sans mot de passe utilisable, inactif jusqu'à la confirmation de l'email."""
+    from accounts.models import User
+
+    user = User(
+        email=email.lower(), role=role, first_name=first_name, last_name=last_name,
+        phone=phone or "", pays_residence=pays_residence or "", is_active=False,
+        donnees_acceptees_le=timezone.now() if donnees_acceptees else None,
+    )
+    set_unknown_password(user)
+    user.save()
+    return user
+
+
+def envoyer_confirmation(user):
+    """Envoie le lien de confirmation. Renvoie True si l'email est parti."""
+    jours = VALIDITE // 86400
+    if user.role == "CLIENT":
+        intro = "Votre demande d'espace pourvoyeur d'emploi a bien été reçue."
+        suite = "Votre accès à la plateforme s'ouvre dès que vous aurez confirmé votre adresse et choisi votre mot de passe."
+    else:
+        intro = "Votre demande d'adhésion à l'AMEE a bien été reçue."
+        suite = "Après confirmation, vous compléterez votre dossier (éligibilité et pièces justificatives) dans votre espace."
+    message = (
+        f"Bonjour {user.first_name or ''},\n\n"
+        f"{intro}\n\n"
+        f"Confirmez votre adresse email et choisissez votre mot de passe avec ce lien "
+        f"(valable {jours} jours, à usage unique) :\n{lien_confirmation(user)}\n\n"
+        f"{suite}\n\n"
+        f"Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.\n\n"
+        f"L'équipe AMEE"
+    )
+    return send_mail_logged("Confirmez votre adresse email - AMEE", message, user.email)
+
+
+def activer_compte(user):
+    """Appelé quand l'email est confirmé et le mot de passe choisi."""
+    user.email_confirme_le = timezone.now()
+    user.is_active = True
+    user.save(update_fields=["email_confirme_le", "is_active"])
+
+    if user.role == "CLIENT":
+        profil = getattr(user, "client_profile", None)
+        if profil:
+            # Fin du filtre par domaine: l'email confirmé suffit à ouvrir l'espace.
+            profil.est_verifie = True
+            profil.statut_onboarding = "VALIDE"
+            profil.save(update_fields=["est_verifie", "statut_onboarding"])

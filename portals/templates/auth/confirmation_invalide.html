@@ -1,0 +1,18 @@
+{% extends "base_site.html" %}
+
+{% block title %}Lien invalide{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <div class="card card--featured stack" style="text-align: center;">
+                <p class="eyebrow">Lien invalide</p>
+                <h1 class="display-lg">Ce lien n'est plus valide</h1>
+                <p class="muted">Le lien de confirmation a expiré (il est valable 7 jours) ou a été modifié. Demandez-en un nouveau.</p>
+                <div><a href="{% url 'renvoyer_confirmation' %}" class="btn btn--primary">Recevoir un nouveau lien</a></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

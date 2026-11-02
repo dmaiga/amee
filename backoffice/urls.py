@@ -31,6 +31,7 @@ urlpatterns = [
     path("clients/<int:pk>/",web_views.client_detail, name="client_detail"),
     path("clients/<int:pk>/valider/",web_views.valider_client,name="valider_client"),
     path("clients/<int:pk>/refuser/",web_views.refuser_client,name="refuser_client"),
+    path("clients/<int:pk>/suspendre/",web_views.suspendre_client,name="suspendre_client"),
 
     # --- ESPACE ROSTER (Validation des experts) ---
     path("roster/", roster_list, name="bo_roster"),

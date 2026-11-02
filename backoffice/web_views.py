@@ -888,6 +888,30 @@ def valider_client(request, pk):
 
     return redirect("client_detail", pk=pk)
 
+@require_POST
+@area_required("bureau")
+def suspendre_client(request, pk):
+    """Suspend un pourvoyeur d'emploi (abus signalé): son accès est coupé; la réactivation le rétablit."""
+
+    client = get_object_or_404(ClientProfile, pk=pk)
+    user = client.user
+
+    if request.POST.get("action") == "reactiver":
+        user.is_active = True
+        client.statut_onboarding = "VALIDE"
+        client.est_verifie = True
+        messages.success(request, "Pourvoyeur d'emploi réactivé.")
+    else:
+        user.is_active = False
+        client.statut_onboarding = "SUSPENDU"
+        client.est_verifie = False
+        messages.warning(request, "Pourvoyeur d'emploi suspendu: il ne peut plus se connecter.")
+
+    user.save(update_fields=["is_active"])
+    client.save(update_fields=["statut_onboarding", "est_verifie"])
+    return redirect("client_detail", pk=pk)
+
+
 @area_required("bureau")
 def refuser_client(request, pk):
 

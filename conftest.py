@@ -9,6 +9,20 @@ User = get_user_model()
 
 
 @pytest.fixture(autouse=True)
+def sans_delai_antiabus(settings):
+    """Les tests envoient leurs formulaires immédiatement; un test dédié vérifie le délai minimal."""
+    settings.ANTIABUS_DELAI_MINIMAL = 0
+
+
+@pytest.fixture
+def antiabus():
+    """Champs anti-abus valides, comme ceux d'un formulaire affiché dans un navigateur."""
+    from amee import antiabus as module
+
+    return {"antiabus_jeton": module.jeton_formulaire()}
+
+
+@pytest.fixture(autouse=True)
 def stockages_temporaires(settings, tmp_path):
     """Aucun test n'écrit dans media/ ni dans private_media/."""
     settings.MEDIA_ROOT = tmp_path / "media"

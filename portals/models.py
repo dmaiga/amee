@@ -42,10 +42,12 @@ class ClientProfile(models.Model):
     statut_onboarding = models.CharField(
         max_length=20,
         choices=[
+            ("EMAIL_A_CONFIRMER", "Email à confirmer"),
             ("AUTO", "Auto validé"),
             ("EN_ATTENTE", "En attente"),
             ("VALIDE", "Validé"),
             ("REFUSE", "Refusé"),
+            ("SUSPENDU", "Suspendu"),
         ],
         default="EN_ATTENTE"
     )

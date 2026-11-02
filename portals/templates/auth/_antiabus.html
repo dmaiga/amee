@@ -1,0 +1,6 @@
+{# Contrôle anti-abus: jeton signé (délai de remplissage) et champ piège invisible pour les humains. #}
+<input type="hidden" name="antiabus_jeton" value="{{ antiabus_jeton }}">
+<div style="position: absolute; left: -10000px; top: auto; width: 1px; height: 1px; overflow: hidden;" aria-hidden="true">
+    <label for="id_{{ antiabus_piege }}">Ne pas remplir ce champ</label>
+    <input type="text" name="{{ antiabus_piege }}" id="id_{{ antiabus_piege }}" value="" tabindex="-1" autocomplete="off">
+</div>

@@ -5,7 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.db import transaction as db_transaction
-from amee.mailing import send_password_setup_email, set_unknown_password
+from amee.mailing import login_url, send_mail_logged, send_password_setup_email, set_unknown_password
 
 User = get_user_model()
 
@@ -14,7 +14,23 @@ User = get_user_model()
 # EMAIL
 # =====================================================
 def envoyer_email_enrolement(user):
-    """Lien de définition du mot de passe. Un échec est journalisé, il ne bloque pas la transaction."""
+    """Prévient le membre que son adhésion est enregistrée.
+
+    Un compte créé par la trésorerie reçoit un lien pour choisir son mot de passe; un candidat
+    qui s'est inscrit lui-même (email confirmé) a déjà son mot de passe. Un échec d'envoi est
+    journalisé, il ne bloque pas la transaction.
+    """
+    if user.email_confirme_le:
+        return send_mail_logged(
+            "Votre adhésion est enregistrée - AMEE",
+            (
+                f"Bonjour {user.first_name or ''},\n\n"
+                f"Votre adhésion a été enregistrée par la trésorerie. Votre identifiant membre est "
+                f"{user.id_membre_association}.\n\n"
+                f"Connectez-vous avec votre mot de passe : {login_url()}\n\nL'équipe AMEE"
+            ),
+            user.email,
+        )
     return send_password_setup_email(
         user,
         subject="Bienvenue — Activation de votre compte membre",
@@ -108,7 +124,8 @@ def _appliquer_effets(transaction, envoyer_email=True):
             user.id_membre_association = generate_member_id()
             is_new = True
 
-        if is_new:
+        if is_new and not user.email_confirme_le:
+            # Compte créé par la trésorerie: mot de passe inconnu, remplacé via le lien envoyé.
             set_unknown_password(user)
 
         user.role = "MEMBER"

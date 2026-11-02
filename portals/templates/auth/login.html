@@ -16,6 +16,7 @@
             <div class="card">
                 <form method="post" class="stack" novalidate>
                     {% csrf_token %}
+                    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
                     {% if error %}<div class="alert alert--danger" role="alert">{{ error }}. Vérifiez votre email et votre mot de passe.</div>{% endif %}
 
                     <div class="field">
@@ -33,7 +34,7 @@
                 </form>
             </div>
 
-            <p class="muted" style="text-align: center;">Pas encore de compte ? <a href="{% url 'inscription' %}">Rejoindre l'AMEE</a></p>
+            <p class="muted" style="text-align: center;">Pas encore de compte ? <a href="{% url 'inscription' %}">Rejoindre l'AMEE</a><br><a href="{% url 'renvoyer_confirmation' %}">Je n'ai pas reçu mon email de confirmation</a></p>
         </div>
     </div>
 </section>

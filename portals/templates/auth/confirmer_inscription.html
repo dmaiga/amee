@@ -1,0 +1,26 @@
+{% extends "base_site.html" %}
+
+{% block title %}Confirmer mon inscription{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <header class="stack" style="gap: var(--space-2); text-align: center;">
+                <p class="eyebrow">Dernière étape</p>
+                <h1 class="display-lg">Confirmer mon inscription</h1>
+                <p class="muted">Votre adresse <strong>{{ compte.email }}</strong> sera confirmée dès que vous aurez choisi votre mot de passe (8 caractères minimum).</p>
+            </header>
+            <div class="card">
+                <form method="post" class="stack" novalidate>
+                    {% csrf_token %}
+                    {% if form.errors %}<div class="alert alert--danger" role="alert">Le mot de passe n'a pas pu être enregistré.</div>{% endif %}
+                    {% include "web_public/components/form_field.html" with field=form.new_password1 %}
+                    {% include "web_public/components/form_field.html" with field=form.new_password2 %}
+                    <button type="submit" class="btn btn--primary btn--lg btn--full">Confirmer et accéder à mon espace</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

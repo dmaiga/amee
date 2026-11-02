@@ -1,0 +1,28 @@
+{% extends "base_site.html" %}
+
+{% block title %}Renvoyer le lien de confirmation{% endblock %}
+
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <header class="stack" style="gap: var(--space-2); text-align: center;">
+                <p class="eyebrow">Inscription</p>
+                <h1 class="display-lg">Je n'ai pas reçu mon email</h1>
+                <p class="muted">Indiquez l'adresse utilisée pour vous inscrire. Si une inscription est en attente de confirmation, nous vous renvoyons le lien. Pensez à vérifier vos courriers indésirables.</p>
+            </header>
+            <div class="card">
+                <form method="post" class="stack" novalidate>
+                    {% csrf_token %}
+                    {% include "auth/_antiabus.html" %}
+                    <div class="field">
+                        <label for="renvoi-email" class="field__label">Adresse email</label>
+                        <input id="renvoi-email" type="email" name="email" class="input" autocomplete="email" required>
+                    </div>
+                    <button type="submit" class="btn btn--primary btn--lg btn--full">Renvoyer le lien</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

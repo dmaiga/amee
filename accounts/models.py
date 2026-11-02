@@ -132,6 +132,11 @@ class User(AbstractUser):
 
     is_active_account = models.BooleanField(default=True)
 
+    # Inscription: l'adresse email est confirmée par un lien à usage unique, et l'utilisateur
+    # accepte le traitement de ses données (case horodatée) dès le formulaire public.
+    email_confirme_le = models.DateTimeField(null=True, blank=True)
+    donnees_acceptees_le = models.DateTimeField(null=True, blank=True)
+
     # LOGIN PAR EMAIL
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -185,6 +190,17 @@ class User(AbstractUser):
         return f"{self.email} - {self.get_role_display()}"
 
     @property
+    def etape_inscription(self):
+        """Où en est un candidat à l'adhésion: EMAIL_A_CONFIRMER, DOSSIER_A_COMPLETER,
+        puis le statut de son adhésion (EN_ATTENTE, VALIDE, REFUSE)."""
+        if not self.email_confirme_le:
+            return "EMAIL_A_CONFIRMER"
+        membership = getattr(self, "membership", None)
+        if membership is None:
+            return "DOSSIER_A_COMPLETER"
+        return membership.statut
+
+    @property
     def est_membre_bureau_actif(self):
         from cms.models import Mandat, BoardMembership
     
@@ -197,3 +213,26 @@ class User(AbstractUser):
             mandat=mandat_actif,
             membership__user=self
         ).exists()
+
+
+
+class Tentative(models.Model):
+    """Journal minimal pour limiter les abus (inscriptions, connexions, formulaires).
+
+    Aucune donnée en clair: l'adresse IP et l'email sont conservés sous forme d'empreinte.
+    Les lignes sont purgées par `purger_inscriptions`.
+    """
+
+    KIND_CHOICES = (
+        ("inscription", "Inscription"),
+        ("connexion", "Échec de connexion"),
+        ("renvoi", "Renvoi de confirmation"),
+        ("contact", "Formulaire de contact"),
+    )
+
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES)
+    cle = models.CharField(max_length=64, db_index=True)
+    cree_le = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["kind", "cle", "cree_le"])]

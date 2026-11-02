@@ -301,15 +301,15 @@ def test_echec_d_envoi_journalise_et_signale(client, roles, monkeypatch, caplog)
     assert any("n'a pas pu être envoyé" in str(m) for m in reponse.context["messages"])
 
 
-def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox):
+def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox, antiabus):
     reponse = client.post("/inscription/?type=client", {
         "user_type": "client", "nom_entreprise": "Entreprise SA", "secteur_activite": "Mines",
         "email_pro": "contact@entreprise-sa.ml", "telephone_pro": "+22370000000",
-        "nom_contact": "Awa Traoré", "fonction_contact": "DRH",
+        "nom_contact": "Awa Traoré", "fonction_contact": "DRH", **antiabus,
     })
     assert reponse.status_code == 302
     assert len(mailoutbox) == 1
-    assert "/reset/" in mailoutbox[0].body and "Mot de passe :" not in mailoutbox[0].body
+    assert "/inscription/confirmer/" in mailoutbox[0].body and "Mot de passe :" not in mailoutbox[0].body
 
 
 # ---------- Phase 2: transactions, validation roster, bugs ----------
