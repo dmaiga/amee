@@ -51,6 +51,8 @@ class Article(models.Model):
         ("FORMATION", _("Formation / Atelier")),
         ("PARTENARIAT", _("Partenariat")),
         ("APPEL", _("Appel à participation")),
+        ("WEBINAIRE", _("Webinaire")),
+        ("CAMPAGNE", _("Campagne")),
         ("AUTRE", _("Autre")),
     )
     

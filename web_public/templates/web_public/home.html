@@ -122,7 +122,7 @@
                 <h3 class="h3">{{ opp.titre }}</h3>
                 <p class="body-sm muted">{{ opp.description|striptags|truncatewords:30 }}</p>
                 <div class="card__footer">
-                    <span class="body-sm">Date limite : {{ opp.date_limite|date:"j F Y" }}</span>
+                    <span class="body-sm">{% if opp.date_limite %}Date limite : {{ opp.date_limite|date:"j F Y" }}{% else %}Sans date limite{% endif %}</span>
                     <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="btn btn--secondary btn--sm">Voir l'offre</a>
                 </div>
             </article>

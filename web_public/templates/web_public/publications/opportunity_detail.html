@@ -26,6 +26,10 @@
             <aside class="stack">
                 <div class="card card--featured">
                     <p class="eyebrow">Date limite de dépôt</p>
+                    {% if not opp.date_limite %}
+                    <p class="h2">Sans date limite</p>
+                    <span class="badge badge--success" style="align-self: flex-start;">Offre ouverte</span>
+                    {% else %}
                     <p class="h2">{{ opp.date_limite|date:"j F Y" }}</p>
                     {% if opp.jours_restants > 0 %}
                     <span class="badge badge--success" style="align-self: flex-start;">{{ opp.jours_restants }} jour{{ opp.jours_restants|pluralize }} restant{{ opp.jours_restants|pluralize }}</span>
@@ -33,6 +37,7 @@
                     <span class="badge badge--warning" style="align-self: flex-start;">Dernier jour</span>
                     {% else %}
                     <span class="badge badge--danger" style="align-self: flex-start;">Expirée</span>
+                    {% endif %}
                     {% endif %}
                 </div>
 

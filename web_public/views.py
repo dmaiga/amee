@@ -4,7 +4,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth.views import redirect_to_login
 from django.core.mail import EmailMessage
-from django.db.models import Count, Q
+from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404
 from django.utils import timezone
 from django.core.paginator import Paginator
@@ -25,6 +25,16 @@ from web_public.forms import ContactForm
 logger = logging.getLogger(__name__)
 
 
+def offres_ouvertes():
+    """Offres publiques non expirées: d'abord celles qui ont une date limite (la plus proche en premier),
+    puis celles sans date limite, qui restent ouvertes tant que le Bureau ne les retire pas."""
+    return (
+        Opportunity.objects.filter(publie=True, reserve_aux_membres=False)
+        .filter(Q(date_limite__gte=timezone.now().date()) | Q(date_limite__isnull=True))
+        .order_by(F("date_limite").asc(nulls_last=True))
+    )
+
+
 def fcfa(montant):
     """5000 -> « 5 000 FCFA » (espace insécable fine)."""
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
@@ -35,11 +45,7 @@ def acceuil(request):
     latest_articles = list(
         Article.objects.filter(publie=True).order_by('-date_publication')[:5]
     )
-    active_opps = Opportunity.objects.filter(
-        publie=True,
-        reserve_aux_membres=False,
-        date_limite__gte=timezone.now().date()
-    ).order_by('date_limite')[:3]
+    active_opps = offres_ouvertes()[:3]
     partenaires = Organization.objects.filter(est_affilie=True, est_actif=True)
 
     return render(request, 'web_public/home.html', {
@@ -181,11 +187,7 @@ def publications(request):
     reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
     page_obj = Paginator(reste, 9).get_page(request.GET.get('page'))
 
-    opportunities = Opportunity.objects.filter(
-        publie=True,
-        reserve_aux_membres=False,
-        date_limite__gte=timezone.now().date()
-    ).order_by('date_limite')
+    opportunities = offres_ouvertes()
 
     return render(request, 'web_public/publications/publications.html', {
         'a_la_une': a_la_une if page_obj.number == 1 else None,

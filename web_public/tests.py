@@ -574,3 +574,44 @@ def test_parametres_refuse_un_tarif_negatif(client):
         "cotisation_bureau_etude": "1",
     })
     assert reponse.status_code == 200
+
+
+# ---------- Offres sans date limite et types d'articles ----------
+
+@pytest.mark.django_db
+def test_offre_sans_date_limite_s_affiche_apres_les_offres_datees(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Opportunity
+
+    aujourdhui = timezone.now().date()
+    base = dict(type="EMPLOI", description="d", publie=True, reserve_aux_membres=False)
+    Opportunity.objects.create(titre="OFFRE-SANS-DATE", **base)
+    Opportunity.objects.create(titre="OFFRE-LOINTAINE", date_limite=aujourdhui + timedelta(days=30), **base)
+    Opportunity.objects.create(titre="OFFRE-PROCHE", date_limite=aujourdhui + timedelta(days=3), **base)
+    Opportunity.objects.create(titre="OFFRE-EXPIREE", date_limite=aujourdhui - timedelta(days=1), **base)
+
+    html = client.get(reverse("publications")).content.decode()
+    assert "OFFRE-EXPIREE" not in html
+    assert html.index("OFFRE-PROCHE") < html.index("OFFRE-LOINTAINE") < html.index("OFFRE-SANS-DATE")
+    assert "Sans date limite" in html
+
+    accueil = client.get(reverse("acceuil")).content.decode()
+    assert "OFFRE-SANS-DATE" in accueil and "OFFRE-EXPIREE" not in accueil
+
+    detail = Opportunity.objects.get(titre="OFFRE-SANS-DATE")
+    page = client.get(reverse("pub_opportunity_detail", args=[detail.pk])).content.decode()
+    assert "Sans date limite" in page and "Expirée" not in page
+
+
+@pytest.mark.django_db
+def test_types_webinaire_et_campagne_declares(client):
+    from cms.models import Article
+
+    declares = dict(Article.TYPE_CHOICES)
+    assert "WEBINAIRE" in declares and "CAMPAGNE" in declares
+    a = Article.objects.create(titre="Un webinaire", type="WEBINAIRE", contenu="texte", publie=True)
+    assert a.get_type_display() == "Webinaire"
+    assert "Webinaire" in client.get(reverse("publications")).content.decode()

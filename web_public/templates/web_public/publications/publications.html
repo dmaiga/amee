@@ -30,21 +30,31 @@
             {% for opp in opportunities %}
             <li>
                 <a href="{% url 'pub_opportunity_detail' opp.pk %}" class="opp">
-                    <span class="date-tile{% if opp.jours_restants <= 7 %} date-tile--urgent{% endif %}" aria-hidden="true">
+                    <span class="date-tile{% if opp.date_limite and opp.jours_restants <= 7 %} date-tile--urgent{% endif %}" aria-hidden="true">
+                        {% if opp.date_limite %}
                         <span class="date-tile__day">{{ opp.date_limite|date:"d" }}</span>
                         <span class="date-tile__month">{{ opp.date_limite|date:"M" }}</span>
+                        {% else %}
+                        <span class="date-tile__day">∞</span>
+                        <span class="date-tile__month">ouvert</span>
+                        {% endif %}
                     </span>
                     <span class="opp__body">
                         <span class="row" style="gap: var(--space-2);">
                             <span class="badge badge--accent">{{ opp.get_type_display }}</span>
-                            {% if opp.jours_restants <= 7 %}<span class="badge badge--danger">Urgent</span>{% endif %}
+                            {% if opp.date_limite and opp.jours_restants <= 7 %}<span class="badge badge--danger">Urgent</span>{% endif %}
                         </span>
                         <span class="h3">{{ opp.titre }}</span>
                         <span class="body-sm muted">{{ opp.description|striptags|truncatechars:140 }}</span>
                     </span>
                     <span class="opp__meta">
+                        {% if opp.date_limite %}
                         <span class="body-sm">Date limite : {{ opp.date_limite|date:"j F Y" }}</span>
                         <span class="body-sm muted">{% if opp.jours_restants == 0 %}Dernier jour{% else %}{{ opp.jours_restants }} jour{{ opp.jours_restants|pluralize }} restant{{ opp.jours_restants|pluralize }}{% endif %}</span>
+                        {% else %}
+                        <span class="body-sm">Sans date limite</span>
+                        <span class="body-sm muted">Offre ouverte</span>
+                        {% endif %}
                     </span>
                 </a>
             </li>
