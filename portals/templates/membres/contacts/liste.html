@@ -1,0 +1,94 @@
+{% extends "base_espace.html" %}
+
+{% block title %}Mises en contact{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl space-y-8 pb-20">
+
+<div>
+    <h1 class="text-2xl font-bold">Mises en contact</h1>
+    <p class="text-sm opacity-70 mt-1">Des pourvoyeurs d'emploi souhaitent entrer en contact avec vous. Rien n'est partagé tant que vous n'avez pas accepté.</p>
+</div>
+
+<section class="space-y-3" aria-labelledby="attente-titre">
+    <h2 class="font-bold" id="attente-titre">En attente de votre réponse ({{ en_attente|length }})</h2>
+    {% for d in en_attente %}
+    <div class="card bg-base-100 shadow border border-base-300">
+        <div class="card-body space-y-2">
+            <div class="flex justify-between gap-3 flex-wrap">
+                <p class="font-bold">{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}</p>
+                <span class="text-xs opacity-60">{{ d.cree_le|date:"d/m/Y" }}</span>
+            </div>
+            {% if d.pourvoyeur.client_profile.secteur_activite %}<p class="text-sm opacity-70">{{ d.pourvoyeur.client_profile.secteur_activite }}</p>{% endif %}
+            {% if d.mission %}<p class="text-sm">À propos de la mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
+            {% if d.message %}<blockquote class="text-sm border-l-4 border-base-300 pl-3 italic">{{ d.message|linebreaksbr }}</blockquote>{% endif %}
+            <div class="flex gap-2 flex-wrap pt-2">
+                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('accepter-{{ d.pk }}').showModal()">Accepter</button>
+                <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
+                    {% csrf_token %}
+                    <button name="action" value="refuser" class="btn btn-outline btn-sm">Refuser</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <dialog id="accepter-{{ d.pk }}" class="modal">
+        <div class="modal-box space-y-4">
+            <h3 class="font-bold text-lg">Accepter la mise en contact ?</h3>
+            <p class="text-sm">En acceptant, <strong>{{ d.pourvoyeur.client_profile.nom_entreprise|default:"ce pourvoyeur d'emploi" }}</strong> pourra voir :</p>
+            <ul class="list-disc ml-5 text-sm space-y-1">
+                <li>votre nom et votre prénom ;</li>
+                <li>votre photo ;</li>
+                <li>votre email et votre numéro de téléphone ;</li>
+                <li>votre profil LinkedIn ;</li>
+                <li>votre CV public, qu'il pourra télécharger.</li>
+            </ul>
+            <p class="text-sm">Il ne verra <strong>jamais</strong> votre CV d'évaluation, vos diplômes ni vos attestations.</p>
+            <p class="text-sm">Cet accès reste actif <strong>jusqu'à ce que vous le retiriez</strong>, à tout moment, depuis cette page. Retirer l'accès l'empêche de consulter à nouveau vos informations, mais ne supprime pas ce qu'il a déjà pu copier.</p>
+            <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}" class="modal-action">
+                {% csrf_token %}
+                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Annuler</button>
+                <button name="action" value="accepter" class="btn btn-primary btn-sm">J'ai compris, j'accepte</button>
+            </form>
+        </div>
+        <form method="dialog" class="modal-backdrop"><button>Fermer</button></form>
+    </dialog>
+    {% empty %}
+    <p class="text-sm opacity-60">Aucune demande en attente.</p>
+    {% endfor %}
+</section>
+
+<section class="space-y-3" aria-labelledby="acces-titre">
+    <h2 class="font-bold" id="acces-titre">Accès accordés ({{ acceptees|length }})</h2>
+    {% for d in acceptees %}
+    <div class="card bg-base-100 border border-base-300">
+        <div class="card-body flex-row items-center justify-between gap-3 flex-wrap">
+            <div>
+                <p class="font-bold">{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}</p>
+                <p class="text-xs opacity-60">Accès depuis le {{ d.repondu_le|date:"d/m/Y" }}</p>
+            </div>
+            <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
+                {% csrf_token %}
+                <button name="action" value="retirer" class="btn btn-outline btn-error btn-sm"
+                        onclick="return confirm('Retirer l\'accès à vos informations pour ce pourvoyeur d\'emploi ?')">Retirer l'accès</button>
+            </form>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-sm opacity-60">Aucun pourvoyeur d'emploi n'a accès à vos informations.</p>
+    {% endfor %}
+</section>
+
+{% if historique %}
+<section class="space-y-2" aria-labelledby="histo-titre">
+    <h2 class="font-bold" id="histo-titre">Historique</h2>
+    <ul class="text-sm space-y-1">
+        {% for d in historique %}
+        <li class="opacity-70">{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }} : {{ d.get_statut_display|lower }} le {{ d.repondu_le|date:"d/m/Y" }}</li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+</div>
+{% endblock %}

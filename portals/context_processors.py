@@ -126,7 +126,14 @@ def consultant_notifications(request):
         feedback__isnull=True
     ).count()
 
+    from interactions.models import DemandeContact
+
+    mises_en_contact = DemandeContact.objects.filter(
+        consultant=request.user, statut="EN_ATTENTE"
+    ).count()
+
     return {
+        "notif_mises_en_contact": mises_en_contact,
         "notif_consultant_invitations": invitations,
         "notif_consultant_missions": missions_confirmees,
         "notif_consultant_feedbacks": feedbacks,

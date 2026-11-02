@@ -9,6 +9,12 @@
         <p class="body-sm"><a href="{% url 'public_roster' %}" class="text-link"><span aria-hidden="true">←</span> Retour au Roster</a></p>
 
         <header class="article-head">
+            {% if profil.publication_publique %}
+            <div class="row">
+                {% if profil.user.photo %}<img src="{{ profil.user.photo.url }}" alt="" width="96" height="96" class="avatar" style="width: 96px; height: 96px; object-fit: cover;">{% endif %}
+                <p class="h2">{{ profil.user.get_full_name }}</p>
+            </div>
+            {% endif %}
             <div class="row">
                 {% if profil.recommande_amee %}<span class="badge badge--brand">Recommandé par l'AMEE</span>{% endif %}
                 {% if profil.niveau_seniorite %}<span class="badge badge--neutral">{{ profil.get_niveau_seniorite_display }}</span>{% endif %}
@@ -44,9 +50,9 @@
                 <div class="card">
                     <div class="card__content">
                         <h2 class="h3">Contacter ce consultant</h2>
-                        <p class="body-sm muted">Les coordonnées ne sont pas publiées. Le contact se fait depuis la plateforme : le consultant accepte ou refuse la demande.</p>
+                        <p class="body-sm muted">Les coordonnées ne sont pas publiées. Vous faites une demande depuis la plateforme : si le consultant l'accepte, vous accédez à ses coordonnées et à son CV.</p>
                         {% if est_pourvoyeur %}
-                        <a href="{% url 'client_expert_detail' profil.pk %}" class="btn btn--primary">Faire une demande depuis mon espace</a>
+                        <a href="{% url 'client_expert_detail' profil.pk %}" class="btn btn--primary">{% if acces_contact %}Voir ses coordonnées{% else %}Demander une mise en contact{% endif %}</a>
                         {% else %}
                         <p class="body-sm">Cette fonction est réservée aux pourvoyeurs d'emploi inscrits.</p>
                         {% endif %}

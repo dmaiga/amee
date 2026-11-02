@@ -100,3 +100,7 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 | Recommande | `User.est_recommande_amee` (calcul sur 5 feedbacks) supprime. `ConsultantProfile.recommande_amee` pose a la main par le Bureau (bouton dans la fiche roster, profils valides seulement); filtre « Recommandes » cote pourvoyeurs d'emploi. | Liste « actifs et sollicites » du Bureau (contenu a definir plus tard). |
 | Roster public | `/web/roster/`: profils valides, disponibles, adhesion active, sans sanction; ni nom, ni identifiant, ni photo, ni contact; recherche et filtre « recommandes ». `/web/roster/<id>/`: reserve aux comptes connectes et actifs, sans coordonnees ni LinkedIn; le contact passe par la demande de la plateforme (pourvoyeurs d'emploi). Lien dans le menu et le pied de page. | `?next=` de la connexion est ignore (phase 4). |
 | Divers | Le tableau de bord roster du membre renvoyait vers des routes inexistantes (`roster_postuler`, `roster_edit_profile`): corrige. `roster/tests.py` recree (19 tests). | - |
+
+## Suivi - phase 3 bis (2026-11-02)
+
+Cloisonnement pourvoyeur / consultant retire progressivement (voir `a-traiter-backend.md`, 7 ter): demande de mise en contact acceptee par le consultant (nom, photo, email, telephone, LinkedIn, CV public), publication facultative du nom et de la photo sur le site public, fenetre d'acceptation explicite, acces retirable. Fuites corrigees: nom visible dans la liste experts du pourvoyeur et dans le titre de la fiche; CV public livre a tout pourvoyeur. Tests: `interactions/tests.py` (13).

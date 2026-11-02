@@ -16,6 +16,7 @@ urlpatterns = [
     # Roster & Experts (Vue Client)
     path("client/experts/", ExpertListView.as_view(), name="client_experts"),    
     path("client/experts/<int:consultant_id>/", ClientExpertDetailView.as_view(), name="client_expert_detail"),
+    path("client/experts/<int:consultant_id>/contact/", demander_mise_en_contact, name="client_demander_contact"),
     
     # Gestion des Missions (Besoins)
     path("client/missions/", ClientMissionListView.as_view(), name="client_missions"),
@@ -58,6 +59,9 @@ urlpatterns = [
     path("espace/roster/", roster_dashboard, name="roster_dashboard"),
     path("espace/roster/postuler/", roster_profile, name="roster_profile"),
     
+    path("espace/mises-en-contact/", mises_en_contact, name="mises_en_contact"),
+    path("espace/mises-en-contact/<int:pk>/repondre/", mise_en_contact_repondre, name="mise_en_contact_repondre"),
+
     path("espace/roster/disponibilite/", roster_disponibilite, name="roster_disponibilite"),
     path("espace/roster/reexamen/", roster_reexamen, name="roster_reexamen"),
 

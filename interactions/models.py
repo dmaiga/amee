@@ -1,6 +1,7 @@
 # interactions/models.py
 from django.db import models
 from django.conf import settings
+from django.db.models import Q
 from django.utils import timezone
 
 
@@ -90,6 +91,12 @@ class ContactRequest(models.Model):
 
         super().save(*args, **kwargs)
 
+        # Le consultant a accepté la mission: le pourvoyeur a accès à ses coordonnées.
+        if self.statut in ('MISSION_CONFIRME', 'MISSION_TERMINEE'):
+            from interactions.services import accorder_acces
+
+            accorder_acces(self.mission.client, self.consultant, mission=self.mission)
+
     @property
     def etat_feedback(self):
     
@@ -116,3 +123,55 @@ class ContactRequest(models.Model):
         self.mission.save()
         
         
+
+
+class DemandeContact(models.Model):
+    """Demande de mise en contact d'un pourvoyeur d'emploi auprès d'un consultant.
+
+    Si le consultant accepte, le pourvoyeur accède à ses informations de contact et à son
+    CV public, jusqu'à ce que le consultant retire l'accès. La demande n'est pas liée à
+    une mission (la mission est facultative).
+    """
+
+    STATUT_CHOICES = (
+        ("EN_ATTENTE", "En attente"),
+        ("ACCEPTEE", "Acceptée"),
+        ("REFUSEE", "Refusée"),
+        ("RETIREE", "Accès retiré"),
+    )
+
+    pourvoyeur = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="demandes_contact_envoyees",
+    )
+    consultant = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="demandes_contact_recues",
+    )
+    mission = models.ForeignKey(
+        "missions.Mission",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="demandes_contact",
+    )
+    message = models.TextField(blank=True, max_length=1000)
+    statut = models.CharField(max_length=20, choices=STATUT_CHOICES, default="EN_ATTENTE")
+    cree_le = models.DateTimeField(auto_now_add=True)
+    repondu_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+        constraints = [
+            # Une seule demande vivante (en attente ou acceptée) par couple pourvoyeur / consultant.
+            models.UniqueConstraint(
+                fields=["pourvoyeur", "consultant"],
+                condition=Q(statut__in=["EN_ATTENTE", "ACCEPTEE"]),
+                name="unique_demande_contact_active",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.pourvoyeur} → {self.consultant} ({self.statut})"

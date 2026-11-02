@@ -12,6 +12,7 @@ from memberships.models import Membership
 from organizations.models import Organization
 from portals.models import ClientProfile
 from roster.models import ConsultantProfile
+from interactions.services import pourvoyeur_a_acces
 from accounts.models import User
 
 def acceuil(request):
@@ -356,6 +357,7 @@ def roster_detail(request, pk):
     return render(request, "web_public/roster/detail.html", {
         "profil": profil,
         "est_pourvoyeur": request.user.role == "CLIENT",
+        "acces_contact": pourvoyeur_a_acces(request.user, profil.user),
         "domaines": [d.strip() for d in profil.domaines_expertise.split(",") if d.strip()],
         "langues": [l.strip() for l in profil.langues.split(",") if l.strip()],
     })

@@ -8,7 +8,7 @@
     <div class="hero__inner">
         <p class="eyebrow">Roster des consultants</p>
         <h1 class="display-xl">Des experts validés par l'AMEE</h1>
-        <p class="body-lg hero__lead">Chaque consultant du Roster est membre à jour de sa cotisation et a été validé par le Bureau. Pour protéger les personnes, les profils sont présentés sans nom ni coordonnées : les pourvoyeurs d'emploi inscrits les contactent depuis la plateforme.</p>
+        <p class="body-lg hero__lead">Chaque consultant du Roster est membre à jour de sa cotisation et a été validé par le Bureau. Pour protéger les personnes, les consultants qui le souhaitent publient leur nom et leur photo, les autres restent anonymes. Aucune coordonnée n'est publiée : les pourvoyeurs d'emploi inscrits demandent une mise en contact depuis la plateforme.</p>
         {% if not connecte %}
         <div class="row">
             <a href="{% url 'login' %}" class="btn btn--on-deep">Se connecter pour voir le détail</a>
@@ -36,6 +36,12 @@
             {% for profil in profils %}
             <a href="{% url 'public_roster_detail' profil.pk %}" class="card">
                 <div class="card__content">
+                    {% if profil.publication_publique %}
+                    <div class="row">
+                        {% if profil.user.photo %}<img src="{{ profil.user.photo.url }}" alt="" width="56" height="56" class="avatar" style="width: 56px; height: 56px; object-fit: cover;" loading="lazy">{% endif %}
+                        <p class="label">{{ profil.user.get_full_name }}</p>
+                    </div>
+                    {% endif %}
                     <div class="row">
                         {% if profil.recommande_amee %}<span class="badge badge--brand">Recommandé par l'AMEE</span>{% endif %}
                         {% if profil.niveau_seniorite %}<span class="badge badge--neutral">{{ profil.get_niveau_seniorite_display }}</span>{% endif %}

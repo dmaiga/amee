@@ -13,6 +13,11 @@ class ConsultantApplicationForm(ModelForm):
     validation. La disponibilité se change à part (`ConsultantDisponibiliteForm`).
     """
 
+    publier_profil = forms.BooleanField(
+        required=False,
+        label="Publier mon nom, mon prénom et ma photo sur le site public de l'AMEE",
+    )
+
     accepte_reglement = forms.BooleanField(
         required=True,
         label="J'ai lu et j'accepte le règlement du roster AMEE.",
@@ -62,6 +67,8 @@ class ConsultantApplicationForm(ModelForm):
         self.fields["cv_document"].required = True
         if self.instance.pk and self.instance.reglement_accepte_le:
             self.fields["accepte_reglement"].initial = True
+        if self.instance.pk:
+            self.fields["publier_profil"].initial = self.instance.publication_publique
         
         self.fields["langues"].widget.attrs["placeholder"] = \
             "Ex : Français (maternelle), Anglais (intermédiaire)"
@@ -138,6 +145,9 @@ class ConsultantApplicationForm(ModelForm):
 
         self.revalidation_declenchee = etait_valide and revalidation
 
+        # Choix de publication: facultatif, sans effet sur la validation.
+        profil.definir_publication(self.cleaned_data.get("publier_profil", False), enregistrer=False)
+
         if commit:
             profil.full_clean()
             profil.save()
@@ -150,13 +160,22 @@ class ConsultantDisponibiliteForm(ModelForm):
 
     class Meta:
         model = ConsultantProfile
-        fields = ["statut_professionnel", "est_disponible"]
+        fields = ["statut_professionnel", "est_disponible", "publication_publique"]
         labels = {
             "statut_professionnel": "Situation actuelle",
             "est_disponible": "Visible dans le roster et disponible pour de nouvelles missions",
+            "publication_publique": "Publier mon nom, mon prénom et ma photo sur le site public de l'AMEE",
         }
+
+    def save(self, commit=True):
+        profil = super().save(commit=False)
+        profil.definir_publication(self.cleaned_data["publication_publique"], enregistrer=False)
+        if commit:
+            profil.save()
+        return profil
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["statut_professionnel"].widget.attrs["class"] = "select select-bordered w-full"
         self.fields["est_disponible"].widget.attrs["class"] = "toggle toggle-success"
+        self.fields["publication_publique"].widget.attrs["class"] = "toggle toggle-success"

@@ -188,6 +188,14 @@
 
                 <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
                     <div class="pr-4">
+                        <span class="font-bold text-sm">Publier mon nom et ma photo (facultatif)</span>
+                        <p class="text-xs opacity-60">Si vous cochez, votre nom, votre prénom et votre photo apparaîtront dans le Roster public de l'AMEE. Sinon, votre profil reste anonyme. Vos coordonnées et votre CV ne sont partagés que si vous acceptez une demande de mise en contact. Modifiable à tout moment depuis votre espace consultant.</p>
+                    </div>
+                    {{ form.publier_profil }}
+                </div>
+
+                <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
+                    <div class="pr-4">
                         <span class="font-bold text-sm">Règlement du roster</span>
                         <p class="text-xs opacity-60">J'ai lu et j'accepte le règlement du roster AMEE.</p>
                         {% if form.accepte_reglement.errors %}<p class="text-xs text-error mt-1">{{ form.accepte_reglement.errors.0 }}</p>{% endif %}

@@ -2,6 +2,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.views.decorators.http import require_POST
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import ListView, DetailView
 from django.db.models import Count,Q,Exists, OuterRef,F
@@ -18,7 +19,7 @@ from django.contrib.auth import logout
 from django.contrib.auth import authenticate, login
 
 from amee.access import has_area_access
-from amee.mailing import send_mail_logged, send_password_setup_email
+from amee.mailing import absolute_url, send_mail_logged, send_password_setup_email
 from portals.decorators import portal_access_required
 from portals.mixins import PortalAccessMixin
 from django.db.models import Count, Sum
@@ -42,7 +43,9 @@ from django.urls import reverse
 from roster.models import ConsultantProfile
 from missions.models import Mission, MissionDocument,MissionApplication
  
-from interactions.models import ContactRequest
+from interactions.models import ContactRequest, DemandeContact
+from interactions import services as contacts
+from interactions.services import DemandeImpossible, acces_contact_annotation, derniere_demande
 from quality_control.models import Feedback
 
 from cms.models import Opportunity,Resource,Article
@@ -660,7 +663,8 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
             ConsultantProfile.objects
             .select_related("user")
             .annotate(
-                deja_collabore=Exists(collaborations)
+                deja_collabore=Exists(collaborations),
+                acces_contact=acces_contact_annotation(client),
             )
             .filter(
                 statut="VALIDE",
@@ -716,7 +720,8 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
             ConsultantProfile.objects
             .select_related("user")
             .annotate(
-                deja_collabore=Exists(collaborations)
+                deja_collabore=Exists(collaborations),
+                acces_contact=acces_contact_annotation(client),
             )
             .filter(
                 statut="VALIDE",
@@ -735,6 +740,8 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
             .order_by("-cree_le")
         )
 
+        context["demande_contact"] = derniere_demande(self.request.user, expert_user)
+
         # nombre collaborations
         context["nb_collaborations"] = (
             ContactRequest.objects.filter(
@@ -745,6 +752,121 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
         )
 
         return context
+
+
+# ==========================================
+# Mise en contact (pourvoyeur -> consultant)
+# ==========================================
+
+@login_required
+@portal_access_required("client")
+def demander_mise_en_contact(request, consultant_id):
+    """Le pourvoyeur d'emploi demande à entrer en contact avec un consultant du roster."""
+
+    profil = get_object_or_404(ConsultantProfile.publies(), pk=consultant_id)
+
+    if request.method != "POST":
+        return redirect("client_expert_detail", consultant_id=profil.pk)
+
+    mission = None
+    mission_id = request.POST.get("mission")
+    if mission_id:
+        mission = request.user.missions.filter(pk=mission_id).first()
+
+    try:
+        demande = contacts.creer_demande(
+            request.user, profil.user, message=request.POST.get("message", ""), mission=mission
+        )
+    except DemandeImpossible as erreur:
+        messages.error(request, str(erreur))
+        return redirect("client_expert_detail", consultant_id=profil.pk)
+
+    organisme = getattr(getattr(request.user, "client_profile", None), "nom_entreprise", "") or request.user.email
+    lien = reverse("mises_en_contact")
+    Notification.objects.create(
+        user=profil.user,
+        type="NEW_SOLLICITATION",
+        message=f"{organisme} souhaite entrer en contact avec vous.",
+        url=lien,
+    )
+    send_mail_logged(
+        "Une demande de mise en contact vous attend - AMEE",
+        (
+            f"Bonjour,\n\n{organisme} souhaite entrer en contact avec vous via la plateforme de l'AMEE.\n"
+            f"Vous décidez de l'accepter ou de la refuser; rien n'est partagé avant votre réponse.\n\n"
+            f"Répondre : {absolute_url(lien)}\n\nL'équipe AMEE"
+        ),
+        profil.user.email,
+    )
+
+    messages.success(request, "Votre demande a été envoyée. Le consultant décidera de l'accepter ou non.")
+    return redirect("client_expert_detail", consultant_id=profil.pk)
+
+
+# ==========================================
+# Mise en contact (côté consultant)
+# ==========================================
+
+@login_required
+@portal_access_required("member")
+def mises_en_contact(request):
+    demandes = (
+        DemandeContact.objects.filter(consultant=request.user)
+        .select_related("pourvoyeur__client_profile", "mission")
+    )
+    return render(request, "membres/contacts/liste.html", {
+        "en_attente": [d for d in demandes if d.statut == "EN_ATTENTE"],
+        "acceptees": [d for d in demandes if d.statut == "ACCEPTEE"],
+        "historique": [d for d in demandes if d.statut in ("REFUSEE", "RETIREE")],
+    })
+
+
+@require_POST
+@login_required
+@portal_access_required("member")
+def mise_en_contact_repondre(request, pk):
+    demande = get_object_or_404(DemandeContact, pk=pk, consultant=request.user)
+    action = request.POST.get("action")
+
+    try:
+        if action == "accepter":
+            contacts.repondre(demande, accepte=True)
+            messages.success(request, "Demande acceptée: le pourvoyeur d'emploi a maintenant accès à vos coordonnées et à votre CV public.")
+        elif action == "refuser":
+            contacts.repondre(demande, accepte=False)
+            messages.info(request, "Demande refusée. Rien n'a été partagé.")
+        elif action == "retirer":
+            contacts.retirer_acces(demande)
+            messages.info(request, "Accès retiré: ce pourvoyeur d'emploi ne voit plus vos coordonnées.")
+        else:
+            messages.error(request, "Action inconnue.")
+            return redirect("mises_en_contact")
+    except DemandeImpossible as erreur:
+        messages.error(request, str(erreur))
+        return redirect("mises_en_contact")
+
+    if action in ("accepter", "refuser"):
+        accepte = action == "accepter"
+        Notification.objects.create(
+            user=demande.pourvoyeur,
+            type="CONTACT_RESPONSE",
+            message=("Un consultant a accepté votre demande de mise en contact."
+                     if accepte else "Un consultant a décliné votre demande de mise en contact."),
+            url=reverse("client_expert_detail", args=[request.user.profil_roster.pk]),
+        )
+        send_mail_logged(
+            "Réponse à votre demande de mise en contact - AMEE",
+            (
+                "Bonjour,\n\nVotre demande de mise en contact a été "
+                + ("acceptée. Vous pouvez consulter les coordonnées et le CV du consultant depuis son profil :\n"
+                   + absolute_url(reverse("client_expert_detail", args=[request.user.profil_roster.pk]))
+                   if accepte else "déclinée par le consultant.")
+                + "\n\nL'équipe AMEE"
+            ),
+            demande.pourvoyeur.email,
+        )
+
+    return redirect("mises_en_contact")
 
 
 # ==========================================

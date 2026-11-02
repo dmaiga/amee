@@ -106,7 +106,9 @@ Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reg
 - Rattacher le texte a la FAQ et a la page « Devenir membre » (`adhesion_info`), qui evoquent deja les regles de sanction.
 - Les consultants valides avant la redaction du reglement n'ont pas de date d'acceptation: leur demander de l'accepter a leur prochaine connexion, ou a la mise en production.
 
-## 7 ter. Visibilite du consultant et mise en contact (phase 3 bis, decision du 2026-11-02)
+## 7 ter. Visibilite du consultant et mise en contact (phase 3 bis, decision du 2026-11-02, FAIT)
+
+**Etat d'avancement**: construit le 2026-11-02 avec les trois propositions validees (demande directe, mission en option; acceptation = nom, prenom, photo, email, telephone, LinkedIn et CV public, jamais CV d'evaluation, diplomes ni attestations; acces permanent, retirable par le consultant). Details et reste a faire en fin de section.
 
 **Principe**: le cloisonnement entre pourvoyeur d'emploi et consultant est retire **petit a petit**. On n'attend plus une collaboration pour debloquer les informations: une **demande de mise en contact** acceptee par le consultant suffit.
 
@@ -129,7 +131,20 @@ Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reg
 - Corriger l'affichage de la nationalite et du pays de residence (lus par erreur sur le profil roster, donc toujours vides).
 - Mettre a jour les tests de `roster/tests.py` qui verifient l'anonymat (`test_roster_public_ne_montre_ni_identite_ni_contact`, `test_detail_roster_pour_un_pourvoyeur_sans_contact`).
 
-**Points a confirmer avant de construire**
+**Realise**
+- `ConsultantProfile.publication_publique` (+ date), case facultative a l'enrolement et dans la disponibilite, texte d'information; nom, prenom et photo affiches dans le Roster public seulement si le consultant l'a choisi; photo livree publiquement dans ce cas seulement.
+- `interactions.DemandeContact` (en attente / acceptee / refusee / acces retire), `interactions/services.py`, ecrans consultant (liste et fenetre d'acceptation qui detaille ce qui est partage) et pourvoyeur (demande depuis la fiche expert), notifications et emails.
+- Garde-fous: une seule demande vivante par couple, delai de 30 jours apres un refus ou un retrait, plafond de 20 demandes en attente par pourvoyeur.
+- Une mission confirmee accorde d'office l'acces (migration de rattrapage pour les collaborations existantes).
+- Le CV public n'est plus livre a tout pourvoyeur mais seulement apres acceptation; la liste des experts du pourvoyeur ne montrait pas le nom par erreur de gabarit (`get_full_name` sans condition) et le titre de la fiche le divulguait: corriges. Nationalite et residence lues sur le compte utilisateur et montrees apres acceptation seulement.
+
+**Reste a faire**
+- Vue du Bureau sur les demandes de mise en contact (suivi, abus).
+- Nationalite et pays de residence: decider s'ils sont montres avant acceptation.
+- Relecture par le Bureau du resume public avant publication (peut contenir un nom ou un contact).
+- Piece `postuler.html` (ancien formulaire roster) non utilisee: a supprimer.
+
+**Points qui avaient ete a confirmer (valides)**
 - La demande de connexion doit-elle etre liee a une mission, ou directe entre un pourvoyeur et un consultant (proposition: directe, mission en option)?
 - Liste exacte de ce que l'acceptation debloque (proposition: nom, prenom, photo, email, telephone, LinkedIn, CV public; jamais le CV d'evaluation, les diplomes ni les attestations).
 - Duree et retrait de l'acces (proposition: permanent, retirable par le consultant a tout moment).

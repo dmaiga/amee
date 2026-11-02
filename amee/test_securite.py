@@ -212,7 +212,8 @@ def test_chemin_hors_registre_ou_inconnu_introuvable(client, roles):
     assert client.get("/fichiers/autre/dossier/x.pdf").status_code == 404
 
 
-def test_cv_public_visible_par_un_client_mais_pas_le_cv_d_evaluation(client, adherent, roles):
+def test_cv_public_visible_par_un_client_apres_acceptation_seulement(client, adherent, roles):
+    from interactions.services import accorder_acces
     from roster.models import ConsultantProfile
 
     profil = ConsultantProfile.objects.create(
@@ -221,8 +222,11 @@ def test_cv_public_visible_par_un_client_mais_pas_le_cv_d_evaluation(client, adh
         cv_document=SimpleUploadedFile("eval.pdf", PDF, "application/pdf"),
     )
     _connecte(client, roles["CLIENT"])
+    assert client.get(profil.cv_public.url).status_code == 403  # pas de demande acceptée
+
+    accorder_acces(roles["CLIENT"], adherent[0])
     assert client.get(profil.cv_public.url).status_code == 200
-    assert client.get(profil.cv_document.url).status_code == 403
+    assert client.get(profil.cv_document.url).status_code == 403  # le CV d'évaluation reste interne
 
 
 def test_photo_privee_sauf_membre_du_bureau_en_mandat(client, roles, db):
@@ -235,7 +239,8 @@ def test_photo_privee_sauf_membre_du_bureau_en_mandat(client, roles, db):
 
     reponse = client.get(url)
     assert reponse.status_code == 302 and reponse.url.startswith("/login/")
-    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 200
+    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 403  # un autre compte ne la voit pas
+    assert _connecte(client, user).get(url).status_code == 200  # le propriétaire oui
 
     client.logout()
     with mock.patch.object(User, "est_membre_bureau_actif", True):

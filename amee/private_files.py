@@ -45,7 +45,10 @@ def _roster_private_cv(user, obj):
 
 
 def _roster_public_cv(user, obj):
-    return _roster_private_cv(user, obj) or _is_client(user)
+    # Le CV public se débloque quand le consultant a accepté la demande de mise en contact.
+    from interactions.services import pourvoyeur_a_acces
+
+    return _roster_private_cv(user, obj) or (_is_client(user) and pourvoyeur_a_acces(user, obj.user))
 
 
 def _mission_document(user, obj):
@@ -64,10 +67,24 @@ def _proposition(user, obj):
 
 
 def _avatar(user, obj):
-    # Les photos des membres du Bureau en mandat sont affichées sur le site public.
+    from interactions.services import pourvoyeur_a_acces
+    from roster.models import ConsultantProfile
+
+    # Photos publiques: membres du Bureau en mandat, et consultants publiés qui ont choisi
+    # de rendre leur nom et leur photo publics.
     if obj.est_membre_bureau_actif:
         return True
-    return _active(user)
+    profil = getattr(obj, "profil_roster", None)
+    if profil and profil.publication_publique and ConsultantProfile.publies().filter(pk=profil.pk).exists():
+        return True
+
+    if not _active(user):
+        return False
+    return (
+        user.pk == obj.pk
+        or has_area_access(user, "tableau_de_bord")
+        or pourvoyeur_a_acces(user, obj)
+    )
 
 
 def _members_only(user, obj):
