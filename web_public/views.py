@@ -19,10 +19,15 @@ from portals.models import ClientProfile
 from roster.models import ConsultantProfile
 from interactions.services import pourvoyeur_a_acces
 from amee import antiabus
-from web_public.context_processors import site_info
+from web_public.context_processors import parametres, site_info
 from web_public.forms import ContactForm
 
 logger = logging.getLogger(__name__)
+
+
+def fcfa(montant):
+    """5000 -> « 5 000 FCFA » (espace insécable fine)."""
+    return f"{montant:,}".replace(",", "\u202f") + " FCFA"
 from accounts.models import User
 
 def acceuil(request):
@@ -102,7 +107,7 @@ def about_association(request):
         'membres_bureau': membres_bureau,
         'partenaires': Organization.objects.filter(est_affilie=True, est_actif=True),
         'clients': ClientProfile.objects.filter(statut_onboarding="VALIDE"),
-        'date_creation': "12 Octobre 2016",
+        'date_creation': parametres().date_creation,
         'siege': "Hamdallaye ACI 2000, Bamako, Mali",
     }
 
@@ -247,9 +252,9 @@ def adhesion_info_view(request):
             tresorier_phone_sec = user_obj.secondary_phone or None
 
     context = {
-        'frais_adhesion': 5000,
-        'cotisation_annuelle': 10000,
-        'total_a_regler': 15000,
+        'frais_adhesion': parametres().frais_adhesion,
+        'cotisation_annuelle': parametres().cotisation_annuelle,
+        'total_a_regler': parametres().total_a_regler,
         'tresorier_nom': tresorier_nom,
         'tresorier_phone': tresorier_phone,
         'tresorier_phone_sec': tresorier_phone_sec,
@@ -292,7 +297,7 @@ def contact_view(request):
                 subject=f"[Contact Site AMEE] {data['subject']}",
                 body=f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
                 from_email=None,  # DEFAULT_FROM_EMAIL: l'adresse de l'association
-                to=[settings.CONTACT_EMAIL or site_info(request)["site"]["email"]],
+                to=[settings.CONTACT_EMAIL or parametres().email],
                 reply_to=[data["email"]],
             )
             try:
@@ -311,7 +316,8 @@ def contact_view(request):
 def render_contact(request, form):
     partenaires = Organization.objects.filter(est_actif=True)
     
-    # Données statiques pour la FAQ
+    # FAQ: les tarifs viennent des paramètres de l'association
+    params = parametres()
     faq_items = [
         {
             "q": "Quelles sont les conditions d'adhésion pour un consultant ?",
@@ -319,11 +325,11 @@ def render_contact(request, form):
         },
         {
             "q": "Quels sont les tarifs pour les membres individuels ?",
-            "a": "Les frais d'inscription s'élèvent à 5 000 FCFA, suivis d'une cotisation annuelle obligatoire de 10 000 FCFA."
+            "a": f"Les frais d'inscription s'élèvent à {fcfa(params.frais_adhesion)}, suivis d'une cotisation annuelle obligatoire de {fcfa(params.cotisation_annuelle)}."
         },
         {
             "q": "Un Bureau d'Étude peut-il intégrer le réseau ?",
-            "a": "Oui, les personnes morales peuvent devenir membres de l'AMEE moyennant une cotisation annuelle de 100 000 FCFA."
+            "a": f"Oui, les personnes morales peuvent devenir membres de l'AMEE moyennant une cotisation annuelle de {fcfa(params.cotisation_bureau_etude)}."
         },
         {
             "q": "Être membre donne-t-il accès au Roster des consultants ?",

@@ -1,3 +1,62 @@
+from datetime import date
+
+from django.core.validators import MinValueValidator
 from django.db import models
 
-# Create your models here.
+
+class ParametresAssociation(models.Model):
+    """Coordonnées et tarifs de l'association, modifiables depuis le backoffice.
+
+    Une seule ligne (pk=1), créée à la demande avec les valeurs d'origine. Les tarifs
+    affichés sur le site viennent d'ici; les montants réellement encaissés restent saisis
+    par la trésorerie à chaque paiement.
+    """
+
+    # --- Coordonnées ---
+    adresse = models.TextField(
+        default="Hamdallaye ACI 2000, Bamako, Mali",
+        help_text="Une ligne par ligne d'adresse.",
+    )
+    telephone = models.CharField(max_length=40, default="76 56 03 06")
+    telephone_href = models.CharField(
+        "Téléphone (format international)", max_length=20, default="+22376560306",
+        help_text="Sans espaces, pour le lien d'appel: +22376560306.",
+    )
+    email = models.EmailField("Email de contact", default="contact@amee-ml.com")
+    linkedin = models.URLField(
+        default="https://www.linkedin.com/company/association-malienne-de-l-evaluation-environnementale/",
+        blank=True,
+    )
+    recepisse = models.CharField("Récépissé", max_length=60, default="Récépissé N° 0134/G-DB", blank=True)
+    date_creation = models.DateField("Date de création de l'association", default=date(2016, 10, 12))
+
+    # --- Tarifs (FCFA) ---
+    frais_adhesion = models.PositiveIntegerField("Frais d'adhésion (FCFA)", default=5000, validators=[MinValueValidator(0)])
+    cotisation_annuelle = models.PositiveIntegerField("Cotisation annuelle (FCFA)", default=10000, validators=[MinValueValidator(0)])
+    cotisation_bureau_etude = models.PositiveIntegerField(
+        "Cotisation annuelle d'un bureau d'études (FCFA)", default=100000, validators=[MinValueValidator(0)])
+
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Paramètres de l'association"
+        verbose_name_plural = "Paramètres de l'association"
+
+    def __str__(self):
+        return "Paramètres de l'association"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1  # singleton
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def charger(cls):
+        return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def lignes_adresse(self):
+        return [ligne.strip() for ligne in self.adresse.splitlines() if ligne.strip()]
+
+    @property
+    def total_a_regler(self):
+        return self.frais_adhesion + self.cotisation_annuelle

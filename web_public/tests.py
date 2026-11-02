@@ -31,11 +31,12 @@ def test_page_sans_ressource_externe(client, name):
 
 @pytest.mark.django_db
 def test_coordonnees_depuis_une_seule_source(client):
-    from web_public.context_processors import SITE_INFO
+    from web_public.models import ParametresAssociation
 
+    params = ParametresAssociation.charger()
     html = client.get(reverse("contact")).content.decode()
-    assert SITE_INFO["email"] in html
-    assert SITE_INFO["phone"] in html
+    assert params.email in html
+    assert params.telephone in html
 
 
 @pytest.mark.django_db
@@ -506,3 +507,70 @@ def test_contact_signale_une_panne_d_envoi(client, antiabus, monkeypatch):
     html = client.post(reverse("contact"), {**CONTACT, **antiabus}).content.decode()
     assert "n&#x27;a pas pu être envoyé" in html or "n'a pas pu être envoyé" in html
     assert 'value="Awa Traoré"' in html  # la saisie n'est pas perdue
+
+
+# ---------- Paramètres de l'association ----------
+
+def _sans_separateurs(html):
+    """« 5 000 », « 5,000 » ou « 5\u202f000 » -> « 5000 »."""
+    import re
+
+    return re.sub(r"(?<=\d)[ ,\u202f\u00a0](?=\d{3})", "", html)
+
+
+@pytest.mark.django_db
+def test_parametres_par_defaut_reprennent_les_valeurs_d_origine(client):
+    from web_public.models import ParametresAssociation
+
+    params = ParametresAssociation.charger()
+    assert (params.frais_adhesion, params.cotisation_annuelle, params.cotisation_bureau_etude) == (5000, 10000, 100000)
+    html = client.get(reverse("adhesion_info")).content.decode()
+    assert "5000 FCFA" in _sans_separateurs(html)
+    assert "Hamdallaye ACI 2000" in client.get(reverse("contact")).content.decode()
+
+
+@pytest.mark.django_db
+def test_modifier_les_parametres_change_le_site(client):
+    from accounts.models import User
+    from web_public.models import ParametresAssociation
+
+    bureau = User.objects.create_user(email="b@test.ml", password="x", role="BUREAU")
+    client.force_login(bureau)
+    params = ParametresAssociation.charger()
+    donnees = {
+        "adresse": "Nouveau siège\nBamako", "telephone": "70 00 00 00", "telephone_href": "+22370000000",
+        "email": "nouveau@amee-ml.com", "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12",
+        "frais_adhesion": "7500", "cotisation_annuelle": "12000", "cotisation_bureau_etude": "150000",
+    }
+    reponse = client.post(reverse("bo_parametres"), donnees)
+    assert reponse.status_code == 302
+    client.logout()
+
+    contact = client.get(reverse("contact")).content.decode()
+    assert "Nouveau siège" in contact and "nouveau@amee-ml.com" in contact and "70 00 00 00" in contact
+    assert "7 500 FCFA" in contact or "7 500 FCFA" in contact  # FAQ
+    assert "150 000 FCFA" in contact
+    adhesion = client.get(reverse("adhesion_info")).content.decode()
+    assert "7500 FCFA" in _sans_separateurs(adhesion)
+
+
+@pytest.mark.django_db
+def test_parametres_reserves_au_bureau(client):
+    from accounts.models import User
+
+    assert client.get(reverse("bo_parametres")).status_code == 302
+    client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="CLIENT"))
+    assert client.get(reverse("bo_parametres")).status_code == 403
+
+
+@pytest.mark.django_db
+def test_parametres_refuse_un_tarif_negatif(client):
+    from accounts.models import User
+
+    client.force_login(User.objects.create_user(email="b2@test.ml", password="x", role="BUREAU"))
+    reponse = client.post(reverse("bo_parametres"), {
+        "adresse": "x", "telephone": "1", "telephone_href": "+1", "email": "a@b.ml", "linkedin": "",
+        "recepisse": "", "date_creation": "2016-10-12", "frais_adhesion": "-5", "cotisation_annuelle": "1",
+        "cotisation_bureau_etude": "1",
+    })
+    assert reponse.status_code == 200

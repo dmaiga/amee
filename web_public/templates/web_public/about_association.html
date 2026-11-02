@@ -1,14 +1,14 @@
 {% extends "base_site.html" %}
 
 {% block title %}L'association{% endblock %}
-{% block meta_description %}Créée en 2016, l'AMEE est l'organisation de référence au Mali pour l'encadrement des évaluations environnementales et sociales.{% endblock %}
+{% block meta_description %}Créée en {{ params.date_creation.year }}, l'AMEE est l'organisation de référence au Mali pour l'encadrement des évaluations environnementales et sociales.{% endblock %}
 
 {% block content %}
 <section class="hero hero--page">
     <div class="hero__inner">
         <p class="eyebrow">Notre histoire</p>
         <h1 class="display-xl">L'excellence au service de l'environnement</h1>
-        <p class="body-lg hero__lead">Créée le {{ date_creation }}, l'AMEE est l'organisation de référence au Mali pour l'encadrement des interventions en matière d'évaluation environnementale et sociale (EES).</p>
+        <p class="body-lg hero__lead">Créée le {{ date_creation|date:'j F Y' }}, l'AMEE est l'organisation de référence au Mali pour l'encadrement des interventions en matière d'évaluation environnementale et sociale (EES).</p>
     </div>
 </section>
 
@@ -27,7 +27,7 @@
             <dl class="objective__stats">
                 <div class="stat"><dt class="stat__label">Membres actifs</dt><dd class="stat__value">{{ stats.membres_actifs }}</dd></div>
                 <div class="stat"><dt class="stat__label">Bureaux d'études</dt><dd class="stat__value">{{ stats.organisations_actifs }}</dd></div>
-                <div class="stat"><dt class="stat__label">Année de création</dt><dd class="stat__value">2016</dd></div>
+                <div class="stat"><dt class="stat__label">Année de création</dt><dd class="stat__value">{{ params.date_creation.year }}</dd></div>
             </dl>
         </div>
 

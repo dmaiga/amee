@@ -26,6 +26,7 @@ from backoffice.services.tresorerie import TresorerieService
 from backoffice.permissions.roster import can_manage_roster
 
 from accounts.models import User
+from web_public.models import ParametresAssociation
 from roster.models import ConsultantProfile
 from missions.models import Mission,MissionApplication
 from interactions.models import ContactRequest
@@ -2046,3 +2047,36 @@ def gallery_image_delete(request, pk):
     if gallery_pk:
         return redirect('gallery_detail', pk=gallery_pk)
     return redirect('gallery_list')
+
+
+# ---------------------------------------------------------------------------
+# Paramètres de l'association (coordonnées et tarifs affichés sur le site)
+# ---------------------------------------------------------------------------
+
+class ParametresForm(forms.ModelForm):
+    class Meta:
+        model = ParametresAssociation
+        exclude = ["modifie_le"]
+        widgets = {
+            "adresse": forms.Textarea(attrs={"rows": 3}),
+            "date_creation": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for champ in self.fields.values():
+            classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
+            champ.widget.attrs["class"] = classe
+
+
+@area_required("bureau")
+def parametres_association(request):
+    parametres = ParametresAssociation.charger()
+    form = ParametresForm(request.POST or None, instance=parametres)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Paramètres enregistrés: le site public les affiche aussitôt.")
+        return redirect("bo_parametres")
+
+    return render(request, "backoffice/parametres/form.html", {"form": form})

@@ -80,6 +80,8 @@ urlpatterns = [
     path('cms/galleries/<int:pk>/delete/', web_views.gallery_delete, name='gallery_delete'),
     path('photo/<int:pk>/supprimer/', web_views.gallery_photo_delete, name='photo_delete'),
     path('cms/galleries/image/<int:pk>/delete/', web_views.gallery_image_delete, name='gallery_image_delete'),
+    path("parametres/", web_views.parametres_association, name="bo_parametres"),
+
     # ---  ---
 
     path("mandats/", web_views.mandat_list, name="mandat_list"),

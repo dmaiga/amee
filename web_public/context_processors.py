@@ -1,18 +1,36 @@
 from django.conf import settings
+import logging
 
-# Coordonnees de l'association: une seule source pour tout le site public.
+logger = logging.getLogger(__name__)
+
+# Coordonnées de l'association: une seule source pour tout le site public.
+# Les valeurs modifiables viennent de `ParametresAssociation` (backoffice); le reste est fixe.
 SITE_INFO = {
     "name": "AMEE",
     "full_name": "Association Malienne des Évaluations Environnementales",
     "tagline": "Association de référence pour l'encadrement des évaluations environnementales au Mali.",
-    "address_lines": ["Hamdallaye ACI 2000, Bamako, Mali"],
-    "phone": "76 56 03 06",
-    "phone_href": "+22376560306",
-    "email": "contact@amee-ml.com",
-    "linkedin": "https://www.linkedin.com/company/association-malienne-de-l-evaluation-environnementale/",
-    "recepisse": "Récépissé N° 0134/G-DB",
 }
 
 
+def parametres():
+    from web_public.models import ParametresAssociation
+
+    try:
+        return ParametresAssociation.charger()
+    except Exception:  # base indisponible ou table absente: les pages d'erreur doivent toujours s'afficher
+        logger.warning("Paramètres de l'association indisponibles, valeurs par défaut utilisées", exc_info=True)
+        return ParametresAssociation()
+
+
 def site_info(request):
-    return {"site": SITE_INFO, "SITE_DEBUG": settings.DEBUG}
+    params = parametres()
+    site = {
+        **SITE_INFO,
+        "address_lines": params.lignes_adresse,
+        "phone": params.telephone,
+        "phone_href": params.telephone_href,
+        "email": params.email,
+        "linkedin": params.linkedin,
+        "recepisse": params.recepisse,
+    }
+    return {"site": site, "params": params, "SITE_DEBUG": settings.DEBUG}

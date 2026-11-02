@@ -1,0 +1,46 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Paramètres du site{% endblock %}
+{% block content %}
+
+<div class="max-w-3xl mx-auto p-6 space-y-6">
+
+<div>
+<h2 class="text-xl font-semibold">Paramètres de l'association</h2>
+<p class="text-sm opacity-70">Coordonnées et tarifs affichés sur le site public (pied de page, contact, page « Devenir membre », FAQ). Les montants réellement encaissés restent saisis par la trésorerie à chaque paiement.</p>
+</div>
+
+<form method="post" class="space-y-6">
+{% csrf_token %}
+{% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}
+
+<div class="card bg-base-100 border"><div class="card-body space-y-3">
+<h3 class="font-bold">Coordonnées</h3>
+{% for champ in form %}
+{% if champ.name in "adresse telephone telephone_href email linkedin recepisse date_creation" %}
+<label class="form-control">
+<span class="label-text font-semibold">{{ champ.label }}</span>
+{{ champ }}
+{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
+{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</label>
+{% endif %}
+{% endfor %}
+</div></div>
+
+<div class="card bg-base-100 border"><div class="card-body space-y-3">
+<h3 class="font-bold">Tarifs (FCFA)</h3>
+{% for champ in form %}
+{% if champ.name in "frais_adhesion cotisation_annuelle cotisation_bureau_etude" %}
+<label class="form-control">
+<span class="label-text font-semibold">{{ champ.label }}</span>
+{{ champ }}
+{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</label>
+{% endif %}
+{% endfor %}
+</div></div>
+
+<button class="btn btn-primary">Enregistrer</button>
+</form>
+</div>
+{% endblock %}
