@@ -1,20 +1,24 @@
 {% comment %}
-Bloc d'inscription à la newsletter. AFFICHAGE SEULEMENT: aucune donnée n'est envoyée ni enregistrée.
-Branchement backend à faire (voir docs/audit/a-traiter-backend.md, point 1).
+Bloc d'abonnement à la lettre d'information (double confirmation par email).
 Usage: {% include "web_public/components/newsletter.html" with compact=True %}
-{% endcomment %}
-<div class="newsletter{% if compact %} newsletter--compact{% endif %}" data-newsletter-pending>
+{% endcomment %}{% load antiabus %}
+<div class="newsletter{% if compact %} newsletter--compact{% endif %}" data-newsletter>
     <div class="stack" style="gap: var(--space-1);">
         <p class="eyebrow">Newsletter</p>
         <h2 class="{% if compact %}h2{% else %}display-lg{% endif %}">Restez informé des publications de l'AMEE</h2>
         <p class="muted">Actualités, appels d'offres et événements de l'association, directement dans votre boîte mail.</p>
     </div>
-    <div class="newsletter__form">
-        <div class="field newsletter__field">
-            <label for="newsletter-email{% if compact %}-article{% endif %}" class="field__label">Adresse email</label>
-            <input id="newsletter-email{% if compact %}-article{% endif %}" type="email" class="input" autocomplete="email" placeholder="vous@exemple.com">
+    <form method="post" action="{% url 'newsletter_abonner' %}" class="stack" style="gap: var(--space-2);">
+        {% csrf_token %}
+        {% champs_antiabus %}
+        <input type="hidden" name="retour" value="{{ request.get_full_path }}">
+        <div class="newsletter__form">
+            <div class="field newsletter__field">
+                <label for="newsletter-email{% if compact %}-article{% endif %}" class="field__label">Adresse email</label>
+                <input id="newsletter-email{% if compact %}-article{% endif %}" name="email" type="email" class="input" autocomplete="email" placeholder="vous@exemple.com" required>
+            </div>
+            <button type="submit" class="btn btn--primary btn--lg">S'abonner</button>
         </div>
-        <button type="button" class="btn btn--primary btn--lg" data-newsletter-submit>S'abonner</button>
-    </div>
-    <p class="body-sm muted" role="status" aria-live="polite" data-newsletter-status></p>
+        <p class="body-sm muted">Nous vous envoyons un email de confirmation. Votre adresse sert uniquement à vous envoyer la lettre de l'AMEE; elle est conservée jusqu'à votre désabonnement, possible en un clic depuis chaque envoi, et vous pouvez demander sa suppression en nous écrivant.</p>
+    </form>
 </div>

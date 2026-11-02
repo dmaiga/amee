@@ -6,6 +6,10 @@ from django.contrib.auth.views import redirect_to_login
 from django.core.mail import EmailMessage
 from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.utils import timezone
 from django.core.paginator import Paginator
 from django.utils.html import strip_tags
@@ -20,7 +24,8 @@ from roster.models import ConsultantProfile
 from interactions.services import pourvoyeur_a_acces
 from amee import antiabus
 from web_public.context_processors import parametres, site_info
-from web_public.forms import ContactForm
+from web_public import newsletter
+from web_public.forms import ContactForm, NewsletterForm
 
 logger = logging.getLogger(__name__)
 
@@ -401,3 +406,67 @@ def roster_detail(request, pk):
         "domaines": [d.strip() for d in profil.domaines_expertise.split(",") if d.strip()],
         "langues": [l.strip() for l in profil.langues.split(",") if l.strip()],
     })
+
+
+
+# ---------------------------------------------------------------------------
+# Lettre d'information
+# ---------------------------------------------------------------------------
+
+def _retour_newsletter(request):
+    retour = request.POST.get("retour", "")
+    if retour and url_has_allowed_host_and_scheme(retour, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return retour
+    return reverse("publications")
+
+
+@require_POST
+def newsletter_abonner(request):
+    """Inscription à la lettre d'information. La réponse est toujours la même: rien n'indique si
+    une adresse est déjà abonnée, ni si la soumission a été écartée par le contrôle anti-abus."""
+    retour = _retour_newsletter(request)
+    form = NewsletterForm(request.POST)
+
+    if not form.is_valid():
+        messages.error(request, "Indiquez une adresse email valide pour vous abonner.")
+        return redirect(retour)
+
+    email = form.cleaned_data["email"]
+    raison = antiabus.controler_formulaire(request, "newsletter", email)
+    if raison:
+        antiabus.journaliser_blocage(request, "newsletter", raison)
+    else:
+        antiabus.enregistrer_soumission(request, "newsletter", email)
+        abonne = newsletter.demander_abonnement(email, langue=getattr(request, "LANGUAGE_CODE", "fr")[:5])
+        if abonne:
+            newsletter.envoyer_confirmation(abonne)
+
+    messages.success(
+        request,
+        "Si cette adresse est valide, un email de confirmation vient d'être envoyé. "
+        "Cliquez sur le lien qu'il contient pour finaliser votre abonnement.",
+    )
+    return redirect(retour)
+
+
+def newsletter_confirmer(request, jeton):
+    abonne = newsletter.confirmer(jeton)
+    return render(request, "web_public/newsletter/confirmation.html", {"abonne": abonne}, status=200 if abonne else 404)
+
+
+@csrf_exempt  # le désabonnement en un clic des messageries envoie un POST sans jeton CSRF; le lien est secret
+def newsletter_desabonner(request, jeton):
+    """GET: page de confirmation (un lien dans un email ne doit rien modifier à lui seul).
+    POST: désabonnement (aussi utilisé par le désabonnement en un clic des messageries)."""
+    from web_public.models import AbonneNewsletter
+
+    abonne = AbonneNewsletter.objects.filter(jeton=jeton).first()
+    if abonne is None:
+        return render(request, "web_public/newsletter/desabonnement.html", {"abonne": None}, status=404)
+
+    if request.method == "POST":
+        newsletter.desabonner(jeton)
+        abonne.refresh_from_db()
+        return render(request, "web_public/newsletter/desabonnement.html", {"abonne": abonne, "fait": True})
+
+    return render(request, "web_public/newsletter/desabonnement.html", {"abonne": abonne, "fait": abonne.statut == "DESABONNE"})

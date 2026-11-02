@@ -16,6 +16,10 @@ urlpatterns = [
     path('roster/', views.roster_list, name='public_roster'),
     path('roster/<int:pk>/', views.roster_detail, name='public_roster_detail'),
 
+    path('newsletter/abonner/', views.newsletter_abonner, name='newsletter_abonner'),
+    path('newsletter/confirmer/<str:jeton>/', views.newsletter_confirmer, name='newsletter_confirmer'),
+    path('newsletter/desinscription/<str:jeton>/', views.newsletter_desabonner, name='newsletter_desabonner'),
+
     path('adhesion-info/', views.adhesion_info_view, name='adhesion_info'),
     path('contact/', views.contact_view, name='contact'),
 ]

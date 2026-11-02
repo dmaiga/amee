@@ -1,0 +1,62 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Newsletter{% endblock %}
+{% block content %}
+
+<div class="p-6 space-y-6">
+<div class="flex flex-wrap items-start justify-between gap-3">
+<div>
+<h1 class="text-2xl font-semibold">Lettre d'information</h1>
+<p class="text-sm opacity-70">Abonnement avec double confirmation par email. Les envois se font avec la commande <code>envoyer_newsletter</code> (voir docs/deploy.md).</p>
+</div>
+<a href="{% url 'bo_newsletter_export' %}" class="btn btn-outline btn-sm">Exporter les abonnés confirmés (CSV)</a>
+</div>
+
+<div class="stats shadow border">
+{% for valeur, libelle in statuts %}
+<div class="stat"><div class="stat-title">{{ libelle }}</div><div class="stat-value text-2xl">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</div></div>
+{% endfor %}
+</div>
+
+<form method="get" class="flex gap-2 flex-wrap">
+<input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher une adresse" class="input input-bordered input-sm">
+<select name="statut" class="select select-bordered select-sm">
+<option value="">Tous les statuts</option>
+{% for valeur, libelle in statuts %}<option value="{{ valeur }}"{% if valeur == statut %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+</select>
+<button class="btn btn-sm">Filtrer</button>
+</form>
+
+<div class="overflow-x-auto">
+<table class="table table-zebra table-sm">
+<thead><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th>Confirmé le</th><th></th></tr></thead>
+<tbody>
+{% for a in abonnes %}
+<tr>
+<td>{{ a.email }}</td>
+<td>{{ a.get_statut_display }}</td>
+<td>{{ a.cree_le|date:"d/m/Y" }}</td>
+<td>{{ a.confirme_le|date:"d/m/Y"|default:"—" }}</td>
+<td class="flex gap-2">
+{% if a.statut == "CONFIRME" %}
+<form method="post" action="{% url 'bo_newsletter_action' a.pk %}">{% csrf_token %}<button name="action" value="desabonner" class="btn btn-xs btn-outline">Désabonner</button></form>
+{% endif %}
+<form method="post" action="{% url 'bo_newsletter_action' a.pk %}" onsubmit="return confirm('Supprimer définitivement cette adresse ? (droit à l\'effacement)')">{% csrf_token %}<button name="action" value="supprimer" class="btn btn-xs btn-outline btn-error">Supprimer</button></form>
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="text-center opacity-60">Aucun abonné.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+{% if editions %}
+<div>
+<h2 class="font-bold mb-2">Dernières éditions</h2>
+<ul class="text-sm space-y-1">
+{% for e in editions %}<li>{{ e.cree_le|date:"d/m/Y" }} · {{ e.sujet }} · {{ e.envois.count }} envoi(s) · {% if e.terminee_le %}terminée{% else %}en cours{% endif %}</li>{% endfor %}
+</ul>
+</div>
+{% endif %}
+</div>
+{% endblock %}

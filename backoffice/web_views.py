@@ -2138,3 +2138,70 @@ def sanction_action(request, signalement_id):
             messages.error(request, message)
 
     return redirect("bo_sanctions")
+
+
+
+# ---------------------------------------------------------------------------
+# Lettre d'information: abonnés (Bureau)
+# ---------------------------------------------------------------------------
+
+@area_required("bureau")
+def newsletter_abonnes(request):
+    from web_public.models import AbonneNewsletter, EditionNewsletter
+
+    statut = request.GET.get("statut", "")
+    abonnes = AbonneNewsletter.objects.all()
+    if statut in dict(AbonneNewsletter.STATUT_CHOICES):
+        abonnes = abonnes.filter(statut=statut)
+    recherche = request.GET.get("q", "").strip()
+    if recherche:
+        abonnes = abonnes.filter(email__icontains=recherche)
+
+    comptes = {c["statut"]: c["n"] for c in AbonneNewsletter.objects.values("statut").annotate(n=Count("id"))}
+    return render(request, "backoffice/newsletter/abonnes.html", {
+        "abonnes": abonnes[:500],
+        "statut": statut,
+        "recherche": recherche,
+        "statuts": AbonneNewsletter.STATUT_CHOICES,
+        "comptes": comptes,
+        "editions": EditionNewsletter.objects.all()[:10],
+    })
+
+
+@require_POST
+@area_required("bureau")
+def newsletter_abonne_action(request, pk):
+    """Désabonnement manuel, ou suppression définitive (droit à l'effacement)."""
+    from web_public import newsletter
+    from web_public.models import AbonneNewsletter
+
+    abonne = get_object_or_404(AbonneNewsletter, pk=pk)
+    action = request.POST.get("action")
+    if action == "desabonner":
+        newsletter.desabonner(abonne.jeton)
+        messages.success(request, f"{abonne.email} est désabonné.")
+    elif action == "supprimer":
+        email = abonne.email
+        abonne.delete()
+        messages.success(request, f"{email} a été supprimé définitivement de la liste.")
+    else:
+        messages.error(request, "Action inconnue.")
+    return redirect("bo_newsletter")
+
+
+@area_required("bureau")
+def newsletter_export(request):
+    """Export CSV des abonnés confirmés."""
+    import csv
+
+    from django.http import HttpResponse
+    from web_public.models import AbonneNewsletter
+
+    reponse = HttpResponse(content_type="text/csv; charset=utf-8")
+    reponse["Content-Disposition"] = 'attachment; filename="abonnes-newsletter.csv"'
+    reponse.write("\ufeff")  # Excel
+    ecrivain = csv.writer(reponse, delimiter=";")
+    ecrivain.writerow(["email", "langue", "inscrit le", "confirmé le"])
+    for a in AbonneNewsletter.objects.filter(statut="CONFIRME").order_by("email"):
+        ecrivain.writerow([a.email, a.langue, a.cree_le.date().isoformat(), a.confirme_le.date().isoformat() if a.confirme_le else ""])
+    return reponse

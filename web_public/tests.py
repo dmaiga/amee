@@ -336,27 +336,7 @@ def test_lien_de_reinitialisation_invalide(client):
     assert "Ce lien a expiré" in html
 
 
-# ---------- Newsletter (affichage seulement) ----------
-
-@pytest.mark.django_db
-def test_newsletter_affichee_sur_publications_et_article(client):
-    from cms.models import Article
-
-    a = Article.objects.create(titre="Un article", type="COMMUNIQUE", contenu="texte", publie=True)
-    for url in (reverse("publications"), reverse("pub_article_detail", args=[a.slug])):
-        html = client.get(url).content.decode()
-        assert "data-newsletter-pending" in html
-        assert "Restez informé" in html
-
-
-@pytest.mark.django_db
-def test_newsletter_n_envoie_rien(client):
-    """Tant que le backend n'est pas branché, le bloc n'est pas un formulaire."""
-    html = client.get(reverse("publications")).content.decode()
-    bloc = html[html.index("data-newsletter-pending"):]
-    bloc = bloc[: bloc.index("data-newsletter-status")]
-    assert "<form" not in bloc
-
+# ---------- Newsletter: voir web_public/test_newsletter.py ----------
 
 # ---------- Brouillon de formulaire, favicon ----------
 

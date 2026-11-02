@@ -1,5 +1,7 @@
 # A traiter cote backend
 
+> **Etat au 2026-11-02 (fin du lot « reste de la phase 4 »)**: sont faits et decrits dans `registre-risques.md` (sections « Suivi ») : newsletter (point 1), inscriptions et comptes (point 2, sauf limitation des demandes de reinitialisation et message « un compte existe deja »), formulaire de contact (point 3), types d'articles et offres sans date limite (point 5), coordonnees, frais et annee de creation (point 6), roster public (point 7), fichiers (point 8, hors miniatures et antivirus). Restent ouverts : les points listes dans « Reste a faire » en bas de chaque section de suivi.
+
 Date: 2026-11-02
 Liste des points a traiter quand on passera au backend. Ils ont ete reperes pendant la refonte du frontend (site public, inscription, connexion). Les risques plus generaux restent dans `registre-risques.md`.
 

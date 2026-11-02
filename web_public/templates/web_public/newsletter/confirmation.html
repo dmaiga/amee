@@ -1,0 +1,22 @@
+{% extends "base_site.html" %}
+{% block title %}Abonnement à la newsletter{% endblock %}
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <div class="card card--featured stack" style="text-align: center;">
+                {% if abonne %}
+                <p class="eyebrow">Abonnement confirmé</p>
+                <h1 class="display-lg">Merci, c'est confirmé</h1>
+                <p class="muted">Vous recevrez la lettre d'information de l'AMEE à l'adresse <strong>{{ abonne.email }}</strong>. Vous pourrez vous désabonner à tout moment depuis n'importe quel envoi.</p>
+                {% else %}
+                <p class="eyebrow">Lien invalide</p>
+                <h1 class="display-lg">Ce lien n'est pas valide</h1>
+                <p class="muted">Le lien de confirmation est incomplet ou n'existe plus. Vous pouvez vous réabonner depuis la page des publications.</p>
+                {% endif %}
+                <div><a href="{% url 'publications' %}" class="btn btn--primary">Voir les publications</a></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

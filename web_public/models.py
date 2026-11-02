@@ -1,3 +1,4 @@
+import secrets
 from datetime import date
 
 from django.core.validators import MinValueValidator
@@ -60,3 +61,65 @@ class ParametresAssociation(models.Model):
     @property
     def total_a_regler(self):
         return self.frais_adhesion + self.cotisation_annuelle
+
+
+class AbonneNewsletter(models.Model):
+    """Abonné à la lettre d'information, avec double confirmation par email."""
+
+    STATUT_CHOICES = (
+        ("EN_ATTENTE", "En attente de confirmation"),
+        ("CONFIRME", "Confirmé"),
+        ("DESABONNE", "Désabonné"),
+    )
+
+    email = models.EmailField(unique=True)
+    langue = models.CharField(max_length=5, default="fr")
+    statut = models.CharField(max_length=12, choices=STATUT_CHOICES, default="EN_ATTENTE")
+    # Jeton secret: sert au lien de confirmation et au lien de désabonnement.
+    jeton = models.CharField(max_length=64, unique=True, editable=False)
+    consentement_le = models.DateTimeField(null=True, blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    confirme_le = models.DateTimeField(null=True, blank=True)
+    desabonne_le = models.DateTimeField(null=True, blank=True)
+    confirmation_envoyee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = "Abonné à la newsletter"
+        verbose_name_plural = "Abonnés à la newsletter"
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.email} ({self.get_statut_display()})"
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        if not self.jeton:
+            self.jeton = secrets.token_urlsafe(32)
+        super().save(*args, **kwargs)
+
+
+class EditionNewsletter(models.Model):
+    """Une édition envoyée (ou en cours d'envoi) à tous les abonnés confirmés."""
+
+    sujet = models.CharField(max_length=200)
+    corps = models.TextField()
+    periode_debut = models.DateTimeField()
+    cree_le = models.DateTimeField(auto_now_add=True)
+    terminee_le = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+
+    def __str__(self):
+        return f"{self.sujet} ({self.cree_le:%d/%m/%Y})"
+
+
+class EnvoiNewsletter(models.Model):
+    """Trace de l'envoi d'une édition à un abonné (permet de reprendre un envoi interrompu)."""
+
+    edition = models.ForeignKey(EditionNewsletter, on_delete=models.CASCADE, related_name="envois")
+    abonne = models.ForeignKey(AbonneNewsletter, on_delete=models.CASCADE, related_name="envois")
+    envoye_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["edition", "abonne"], name="un_envoi_par_abonne_et_edition")]

@@ -135,15 +135,6 @@
                     });
                 });
             }
-            // Newsletter: affichage seulement, rien n'est envoyé tant que le backend n'est pas branché.
-            document.querySelectorAll('[data-newsletter-pending]').forEach(function (box) {
-                var input = box.querySelector('input');
-                var status = box.querySelector('[data-newsletter-status]');
-                box.querySelector('[data-newsletter-submit]').addEventListener('click', function () {
-                    if (!input.checkValidity() || !input.value) { input.reportValidity(); return; }
-                    status.textContent = "L'inscription à la newsletter sera bientôt disponible. Votre adresse n'a pas été enregistrée.";
-                });
-            });
             var dd = document.getElementById('nav-association');
             if (dd) {
                 var btn = dd.querySelector('button');

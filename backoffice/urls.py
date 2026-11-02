@@ -83,6 +83,9 @@ urlpatterns = [
     path('photo/<int:pk>/supprimer/', web_views.gallery_photo_delete, name='photo_delete'),
     path('cms/galleries/image/<int:pk>/delete/', web_views.gallery_image_delete, name='gallery_image_delete'),
     path("parametres/", web_views.parametres_association, name="bo_parametres"),
+    path("newsletter/", web_views.newsletter_abonnes, name="bo_newsletter"),
+    path("newsletter/export/", web_views.newsletter_export, name="bo_newsletter_export"),
+    path("newsletter/<int:pk>/", web_views.newsletter_abonne_action, name="bo_newsletter_action"),
 
     # ---  ---
 

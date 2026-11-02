@@ -1,0 +1,29 @@
+{% extends "base_site.html" %}
+{% block title %}Désabonnement{% endblock %}
+{% block content %}
+<section class="section" style="padding-top: var(--space-7);">
+    <div class="container">
+        <div class="auth">
+            <div class="card card--featured stack" style="text-align: center;">
+                {% if not abonne %}
+                <p class="eyebrow">Lien invalide</p>
+                <h1 class="display-lg">Ce lien n'est pas valide</h1>
+                {% elif fait %}
+                <p class="eyebrow">Désabonnement</p>
+                <h1 class="display-lg">Vous êtes désabonné</h1>
+                <p class="muted">L'adresse <strong>{{ abonne.email }}</strong> ne recevra plus la lettre d'information. Vous pouvez demander la suppression de votre adresse en écrivant à l'AMEE.</p>
+                {% else %}
+                <p class="eyebrow">Désabonnement</p>
+                <h1 class="display-lg">Ne plus recevoir la lettre ?</h1>
+                <p class="muted">L'adresse <strong>{{ abonne.email }}</strong> sera désabonnée.</p>
+                <form method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn--primary btn--lg">Confirmer le désabonnement</button>
+                </form>
+                {% endif %}
+                <div><a href="{% url 'acceuil' %}" class="btn btn--secondary">Retour au site</a></div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

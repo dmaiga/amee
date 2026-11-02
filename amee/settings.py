@@ -240,3 +240,7 @@ ANTIABUS_PROXY_DE_CONFIANCE = env.bool("ANTIABUS_PROXY_DE_CONFIANCE", default=Fa
 RAPPEL_MISE_A_JOUR_MOIS = env.int("RAPPEL_MISE_A_JOUR_MOIS", default=6)
 RAPPEL_INTERVALLE_JOURS = env.int("RAPPEL_INTERVALLE_JOURS", default=30)
 RAPPEL_MAX = env.int("RAPPEL_MAX", default=3)
+
+# --- Lettre d'information ---
+# Envois maximum par passage de `envoyer_newsletter` (les hébergeurs mutualisés limitent les emails par heure).
+NEWSLETTER_LOT_MAX = env.int("NEWSLETTER_LOT_MAX", default=100)

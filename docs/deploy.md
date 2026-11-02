@@ -30,6 +30,8 @@ Modèle: `.env.example`. À renseigner en production:
 | `SECURE_PROXY_SSL_HEADER_ENABLED` | `True` derrière un proxy HTTPS | Sans lui, la redirection HTTPS peut boucler. |
 | `ANTIABUS_PROXY_DE_CONFIANCE` | `True` seulement derrière un proxy qui **écrase** `X-Forwarded-For` | Activé à tort, un robot peut falsifier son adresse IP et contourner les limites. Laisser `False` si le doute existe. |
 | `ANTIABUS_*` | Seuils anti-abus | Valeurs par défaut raisonnables (voir `.env.example`). |
+| `NEWSLETTER_LOT_MAX` | Envois maximum par passage de la newsletter | À régler selon la limite horaire de l'hébergeur. |
+| `RAPPEL_MISE_A_JOUR_MOIS`, `RAPPEL_INTERVALLE_JOURS`, `RAPPEL_MAX` | Rappels de mise à jour des profils | Valeurs par défaut: 6 mois, 30 jours, 3 rappels. |
 | `CONTACT_EMAIL` | Destinataire du formulaire de contact | Vide: l'email de l'association saisi dans « Paramètres du site ». |
 
 ## 3. Première installation
@@ -159,6 +161,23 @@ Rappelle aux consultants dont le profil n'a pas été vérifié depuis plus de 6
 - Premier passage en `--dry-run` : sur une base importée, tous les profils anciens seraient rappelés d'un coup. Les seuils se règlent avec `RAPPEL_MISE_A_JOUR_MOIS`, `RAPPEL_INTERVALLE_JOURS` et `RAPPEL_MAX` dans l'environnement.
 - Envoie de vrais emails : ne pas la lancer sur une base de démonstration reliée à un vrai SMTP.
 
+### Envoi de la lettre d'information: **hebdomadaire ou mensuel**, au choix du Bureau
+
+Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés confirmés. **S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
+
+```cron
+# Chaque lundi à 09h00
+0 9 * * 1 cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_newsletter >> /var/log/amee/newsletter.log 2>&1
+```
+
+**Attentions**
+- **Limites de l'hébergeur :** les hébergements mutualisés plafonnent les emails par heure (souvent 100 à 500). `NEWSLETTER_LOT_MAX` (100 par défaut) borne chaque passage; avec plus d'abonnés, planifier plusieurs passages dans la journée, le reste part tout seul.
+- **Premier passage en `--dry-run`** : montre l'édition et le nombre de destinataires sans envoyer.
+- Envoie de vrais emails: ne jamais la lancer sur une base de démonstration reliée à un vrai SMTP.
+- **Délivrabilité :** configurer SPF et DKIM pour le domaine de `DEFAULT_FROM_EMAIL`, sinon les envois finissent en courrier indésirable. Chaque email porte l'en-tête de désabonnement en un clic.
+- Les abonnements non confirmés au bout de 7 jours sont supprimés par `purger_inscriptions`.
+- Droit à l'effacement : le Bureau supprime une adresse depuis « Newsletter » dans le backoffice; l'export CSV ne contient que les abonnés confirmés.
+
 Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessus avec le chemin absolu de `python` de l'environnement virtuel.
 
 ## 7. Commandes de maintenance
@@ -170,6 +189,7 @@ Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessu
 | `purger_inscriptions [--dry-run]` | Voir section 6 | À planifier. |
 | `lever_suspensions` | Voir section 6 | À planifier. |
 | `rappeler_mises_a_jour [--dry-run]` | Voir section 6 | À planifier; envoie de vrais emails. |
+| `envoyer_newsletter [--dry-run] [--lot N] [--sujet ...]` | Voir section 6 | À planifier; envoie de vrais emails; limites de l'hébergeur. |
 
 ## 8. Après chaque déploiement: vérifications
 
