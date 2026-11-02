@@ -94,7 +94,7 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 
 | Risque / point | Ce qui a ete fait | Reste |
 |---|---|---|
-| R17 | `consentement_publication` supprime. Case « J'ai lu et j'accepte le reglement du roster » obligatoire, horodatee (`reglement_accepte_le`), a l'enrolement et a chaque nouvelle soumission. | Texte du reglement a rediger et a lier. |
+| R17 | `consentement_publication` supprime. Case « J'ai lu et j'accepte le reglement du roster » obligatoire, horodatee (`reglement_accepte_le`), a l'enrolement et a chaque nouvelle soumission. | **Texte du reglement a rediger**, lier la case a ce texte et versionner l'acceptation (voir `a-traiter-backend.md`, point 7 bis). Bloquant pour la mise en production. |
 | R18 | Seuls les champs du formulaire d'integration au roster declenchent une revalidation. Un profil valide enregistre sans changement reste valide; s'il change, il repasse en `SOUMIS`, le consultant est prevenu avant (encart) et apres (message). La disponibilite (`statut_professionnel`, `est_disponible`) se change a part, sans revalidation. | Profil personnel (photo, telephone...): deja libre via `edit_profile`. |
 | Identifiant | `CON-AAAA-NNN` attribue a la premiere validation, jamais change ni reutilise; migration de rattrapage pour les profils deja valides; affiche au consultant et au Bureau, jamais en public. | - |
 | Recommande | `User.est_recommande_amee` (calcul sur 5 feedbacks) supprime. `ConsultantProfile.recommande_amee` pose a la main par le Bureau (bouton dans la fiche roster, profils valides seulement); filtre « Recommandes » cote pourvoyeurs d'emploi. | Liste « actifs et sollicites » du Bureau (contenu a definir plus tard). |

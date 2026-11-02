@@ -95,6 +95,17 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reglement, l'enrichissement des cartes (photos exclues par decision) et la liste du Bureau.
 
+## 7 bis. Reglement du roster: texte a rediger (P1)
+
+**Etat**: l'enrolement au roster exige une case « J'ai lu et j'accepte le reglement du roster AMEE », horodatee (`ConsultantProfile.reglement_accepte_le`). Mais **le texte du reglement n'existe pas encore**: la case ne renvoie vers aucun document, donc l'acceptation ne porte sur rien de precis.
+
+**A faire**
+- Rediger le texte du reglement avec le Bureau (a faire avant la mise en production). Contenu a couvrir au minimum: conditions d'eligibilite, obligations du consultant, gestion des incidents et des sanctions (niveaux, suspension, bannissement), mise a jour du profil, protection des donnees personnelles et visibilite du profil, role de la plateforme dans la mise en contact, procedure de reexamen.
+- Decider du format et de l'emplacement: page dediee du site (par exemple `/web/roster/reglement/`) ou document PDF publie en ressource, et lier la case a cocher vers ce texte (ouverture dans un nouvel onglet).
+- Versionner le reglement: conserver le numero de version (ou la date) accepte avec l'horodatage, pour savoir a quelle version chaque consultant a donne son accord. Prevoir une nouvelle acceptation quand le texte change de maniere significative.
+- Rattacher le texte a la FAQ et a la page « Devenir membre » (`adhesion_info`), qui evoquent deja les regles de sanction.
+- Les consultants valides avant la redaction du reglement n'ont pas de date d'acceptation: leur demander de l'accepter a leur prochaine connexion, ou a la mise en production.
+
 ## 8. Fichiers televerses
 
 **Etat actuel**: la validation se limite a l'extension et a la taille, et existe en trois exemplaires qui ne disent pas la meme chose: `portals/forms.py` (pdf, doc, docx), `roster/forms.py` (pdf, doc, docx, jpg, jpeg, png) et `missions/forms.py` (`validate_file`). Un fichier renomme `.pdf` passe.
