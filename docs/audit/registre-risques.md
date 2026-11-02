@@ -136,3 +136,13 @@ Regle unique pour les deux formulaires (pourvoyeur d'emploi et candidat a l'adhe
 **Reste de l'ecart « structure d'inscription »** (decision du 2026-11-01): niveau CECRL des langues, mots-cles d'expertise standardises, email et telephone professionnels avec indicatif pays. Les pieces (diplome, attestations d'experience) restent celles du dossier d'adhesion (diplome) et du CV; pas de fichier d'attestation d'experience supplementaire.
 
 Les profils deja valides avant ce lot n'ont pas de decision d'eligibilite: elle ne sera demandee que s'ils repassent en validation.
+
+## Suivi - phase 4, contact, parametres, offres, sanctions (2026-11-02)
+
+| Point | Ce qui a ete fait |
+|---|---|
+| Formulaire de contact | Validation serveur (`ContactForm`), anti-abus partage avec les inscriptions, envoi depuis l'adresse de l'association (`reply_to` = visiteur), objet nettoye contre l'injection d'en-tetes, destinataire configurable (`CONTACT_EMAIL` ou parametres du site), panne d'envoi signalee sans perdre la saisie. |
+| Coordonnees et tarifs | Modele `ParametresAssociation` (adresse, telephone, email, LinkedIn, recepisse, date de creation, frais d'adhesion, cotisations), modifiable par le Bureau dans « Parametres du site »; le site (pied de page, contact, FAQ, page adhesion, presentation) les lit. Les pages d'erreur s'affichent meme si la base est indisponible. |
+| Offres sans date limite | Affichees apres les offres datees (qui restent triees par echeance) sur l'accueil, les publications et la fiche. |
+| Types d'articles | `WEBINAIRE` et `CAMPAGNE` declares. |
+| Sanctions | Niveau calcule automatiquement par le compteur de 12 mois (1 avertissement/surveillance, 2 suspension de 1 a 3 mois avec date de fin, 3 suspension jusqu'a l'examen du Conseil). Le consultant est prevenu (notification et email) et voit sa situation dans son espace. Levee des suspensions echues par `lever_suspensions` (cron) ou a la main. Decision du Conseil (bannissement ou reintegration sous surveillance), mediation et formation: **hors systeme**, trace (date, decision, commentaire) dans « Sanctions ». Un suspendu redevient visible a la levee (`NORMAL`); apres un non-bannissement du Conseil, `SURVEILLANCE`. |

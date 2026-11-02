@@ -209,18 +209,23 @@ class AffecterIncidentForm(forms.ModelForm):
         self.fields["enqueteur"].empty_label = "— Sélectionner un enquêteur —"
       
 class StatuerIncidentForm(forms.ModelForm):
+    """Clôture d'un incident par l'enquêteur.
+
+    Le niveau de la sanction n'est pas saisi: il suit le nombre de sanctions des 12 derniers mois
+    du consultant (voir `quality_control.sanctions.niveau_suivant`).
+    """
 
     DECISIONS = [
-        ("NON_LIEU", "Non lieu"),
-        ("AVERTISSEMENT", "Avertissement"),
-        ("SUSPENSION", "Suspension"),
+        ("NON_LIEU", "Non lieu (aucune sanction)"),
+        ("SANCTION", "Incident confirmé: appliquer la sanction"),
     ]
 
-    decision = forms.ChoiceField(choices=DECISIONS)
-    niveau = forms.IntegerField(
-        required=False,
-        min_value=1,
-        max_value=3
+    decision = forms.ChoiceField(choices=DECISIONS, label="Décision")
+    duree_mois = forms.TypedChoiceField(
+        required=False, coerce=int, empty_value=None,
+        choices=[("", "—"), (1, "1 mois"), (2, "2 mois"), (3, "3 mois")],
+        label="Durée de la suspension",
+        help_text="Obligatoire quand la sanction est une suspension (deuxième sanction sur 12 mois).",
     )
 
     class Meta:
@@ -236,34 +241,20 @@ class StatuerIncidentForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        from quality_control.sanctions import niveau_suivant
 
-        self.fields["decision"].widget.attrs.update({
-            "class": "select select-bordered w-full"
-        })
+        self.niveau_prevu = niveau_suivant(self.instance.consultant) if self.instance.pk else 1
+        self.fields["decision"].widget.attrs.update({"class": "select select-bordered w-full"})
+        self.fields["duree_mois"].widget.attrs.update({"class": "select select-bordered w-full"})
 
-        self.fields["niveau"].widget.attrs.update({
-            "class": "input input-bordered w-full",
-            "placeholder": "Niveau de sanction (1 à 3)"
-        })
-        self.fields["niveau"].help_text = (
-            "Obligatoire pour avertissement ou suspension."
-        )
-
-    # -----------------------------
-    # VALIDATION MÉTIER
-    # -----------------------------
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("decision") == "SANCTION" and self.niveau_prevu == 2 and not cleaned.get("duree_mois"):
+            self.add_error("duree_mois", "Indiquez la durée de la suspension (1 à 3 mois).")
+        if cleaned.get("decision") == "SANCTION" and not (cleaned.get("rapport_enquete") or "").strip():
+            self.add_error("rapport_enquete", "Le rapport d'enquête est obligatoire pour confirmer un incident.")
+        return cleaned
 
-        decision = cleaned.get("decision")
-        niveau = cleaned.get("niveau")
-
-        if decision != "NON_LIEU" and not niveau:
-            raise forms.ValidationError(
-                "Un niveau de sanction est requis."
-            )
-
-        return cleaned       
 
 class EnrolementPaiementForm(forms.Form):
 

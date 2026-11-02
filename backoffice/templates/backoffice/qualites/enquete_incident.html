@@ -1,28 +1,46 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<h4>Rapport d'enquête</h4>
+<div class="max-w-3xl mx-auto p-6 space-y-4">
+<h4 class="text-lg font-semibold">Rapport d'enquête</h4>
 
-<form method="post">
+<div class="alert alert-info text-sm">
+<div>
+<p class="font-bold">Sanction applicable si l'incident est confirmé : niveau {{ form.niveau_prevu }}</p>
+<p>
+{% if form.niveau_prevu == 1 %}Première sanction sur 12 mois : avertissement et mise sous surveillance (le consultant reste visible; la médiation se tient hors de la plateforme).
+{% elif form.niveau_prevu == 2 %}Deuxième sanction sur 12 mois : suspension de 1 à 3 mois avec date de fin.
+{% else %}Troisième sanction sur 12 mois ou plus : suspension jusqu'à l'examen par le Conseil, qui peut décider du bannissement.{% endif %}
+</p>
+</div>
+</div>
+
+<form method="post" class="space-y-4">
     {% csrf_token %}
+    {% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}
 
-    {{ form.rapport_enquete.label_tag }}
-    {{ form.rapport_enquete }}
+    <div>
+        {{ form.rapport_enquete.label_tag }}
+        {{ form.rapport_enquete }}
+        {% for e in form.rapport_enquete.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+    </div>
 
-    <div class="mt-3">
+    <div>
         {{ form.decision.label_tag }}
         {{ form.decision }}
     </div>
 
-    <div class="mt-3">
-        {{ form.niveau.label_tag }}
-        {{ form.niveau }}
+    {% if form.niveau_prevu == 2 %}
+    <div>
+        {{ form.duree_mois.label_tag }}
+        {{ form.duree_mois }}
+        <span class="text-xs opacity-60">{{ form.duree_mois.help_text }}</span>
+        {% for e in form.duree_mois.errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
     </div>
+    {% endif %}
 
-    <button class="btn btn-danger mt-4">
-        Clôturer l'incident
-    </button>
+    <button class="btn btn-primary">Clôturer l'incident</button>
 </form>
-
+</div>
 
 {% endblock %}

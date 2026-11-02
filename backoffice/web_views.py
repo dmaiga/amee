@@ -1301,15 +1301,15 @@ def statuer_incident(request, incident_id):
             incident = form.save(commit=False)
 
             decision = form.cleaned_data["decision"]
-            niveau = form.cleaned_data.get("niveau")
 
             incident.decision = decision
             incident.date_cloture = timezone.now()
 
             if decision != "NON_LIEU":
                 incident.creer_signalement(
-                    niveau=niveau,
+                    niveau=form.niveau_prevu,
                     commentaire=incident.rapport_enquete,
+                    duree_mois=form.cleaned_data.get("duree_mois"),
                 )
             else:
                 incident.statut = "CLOTURE"
@@ -2080,3 +2080,61 @@ def parametres_association(request):
         return redirect("bo_parametres")
 
     return render(request, "backoffice/parametres/form.html", {"form": form})
+
+
+
+# ---------------------------------------------------------------------------
+# Suivi des sanctions (Bureau)
+# ---------------------------------------------------------------------------
+
+@area_required("bureau")
+def sanctions_list(request):
+    from quality_control.models import Signalement
+
+    signalements = Signalement.objects.select_related("consultant", "incident").order_by("-cree_le")
+    return render(request, "backoffice/qualites/sanctions_list.html", {
+        "signalements": signalements,
+        "decisions_conseil": Signalement.DECISIONS_CONSEIL,
+        "aujourdhui": timezone.now().date(),
+    })
+
+
+def _date_ou_aujourdhui(valeur):
+    from datetime import date
+
+    try:
+        return date.fromisoformat(valeur)
+    except (TypeError, ValueError):
+        return timezone.now().date()
+
+
+@require_POST
+@area_required("bureau")
+def sanction_action(request, signalement_id):
+    """Actions du Bureau sur une sanction: trace de médiation, levée de suspension, décision du Conseil."""
+    from quality_control import sanctions
+    from quality_control.models import Signalement
+
+    signalement = get_object_or_404(Signalement, pk=signalement_id)
+    action = request.POST.get("action")
+
+    try:
+        if action == "mediation":
+            sanctions.enregistrer_mediation(
+                signalement, _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""))
+            messages.success(request, "Médiation enregistrée.")
+        elif action == "lever":
+            sanctions.lever_suspension(signalement)
+            messages.success(request, "Suspension levée: le consultant est de nouveau visible.")
+        elif action == "conseil":
+            sanctions.enregistrer_decision_conseil(
+                signalement, request.POST.get("decision", ""),
+                _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""))
+            messages.success(request, "Décision du Conseil enregistrée.")
+        else:
+            messages.error(request, "Action inconnue.")
+    except ValidationError as erreur:
+        for message in erreur.messages:
+            messages.error(request, message)
+
+    return redirect("bo_sanctions")

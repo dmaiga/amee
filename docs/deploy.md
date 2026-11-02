@@ -30,6 +30,7 @@ Modèle: `.env.example`. À renseigner en production:
 | `SECURE_PROXY_SSL_HEADER_ENABLED` | `True` derrière un proxy HTTPS | Sans lui, la redirection HTTPS peut boucler. |
 | `ANTIABUS_PROXY_DE_CONFIANCE` | `True` seulement derrière un proxy qui **écrase** `X-Forwarded-For` | Activé à tort, un robot peut falsifier son adresse IP et contourner les limites. Laisser `False` si le doute existe. |
 | `ANTIABUS_*` | Seuils anti-abus | Valeurs par défaut raisonnables (voir `.env.example`). |
+| `CONTACT_EMAIL` | Destinataire du formulaire de contact | Vide: l'email de l'association saisi dans « Paramètres du site ». |
 
 ## 3. Première installation
 
@@ -63,6 +64,10 @@ python manage.py seed_board_membership
 - Les 19 comptes partagent le mot de passe saisi: ils doivent le changer aussitôt via « Mot de passe oublié ». Ne pas réutiliser un mot de passe réel. Éviter de le laisser dans l'historique du shell (`HISTCONTROL=ignorespace` et une espace devant la commande).
 - `seed_mandat` crée « Mandat 2025-2026 » (fin au 31/12/2026) avec un **texte provisoire pour le mot du président**, affiché tel quel sur le site public: le modifier depuis le backoffice avant l'ouverture, et revoir les dates du mandat.
 - L'ordre compte: `seed_board_membership` a besoin du mandat, des fonctions et des membres.
+
+### Paramètres du site (coordonnées et tarifs)
+
+À la première visite, le site crée ses paramètres avec les valeurs d'origine (adresse Hamdallaye ACI 2000, 5 000 / 10 000 / 100 000 FCFA). Les vérifier et les ajuster dans le backoffice, menu « Paramètres du site » (rôle Bureau). **Attention :** ils changent l'affichage du site, pas les montants encaissés, que la trésorerie saisit à chaque paiement.
 
 ### Ne jamais lancer en production
 
@@ -128,6 +133,19 @@ Supprime les comptes jamais confirmés (7 jours), les candidats sans dossier (60
 - Elle ne supprime que des comptes **sans paiement ni dossier**. Sans cette tâche, le journal anti-abus grossit sans fin et les comptes jamais confirmés restent en base.
 - Créer le dossier de logs et vérifier ses droits; surveiller le fichier (une erreur n'est visible que là).
 
+### Levée des suspensions échues: **quotidienne**
+
+Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à terme et les prévient par email. Les suspensions en attente de l'examen du Conseil (niveau 3) ne sont **jamais** levées automatiquement.
+
+```cron
+# Tous les jours à 03h30
+30 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py lever_suspensions >> /var/log/amee/suspensions.log 2>&1
+```
+
+**Attentions**
+- Sans cette tâche, un consultant suspendu le reste après sa date de fin, sauf levée manuelle depuis « Sanctions » dans le backoffice.
+- Mêmes précautions que la purge: chemins absolus, `cd` avant la commande, dossier de logs.
+
 Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessus avec le chemin absolu de `python` de l'environnement virtuel.
 
 ## 7. Commandes de maintenance
@@ -137,6 +155,7 @@ Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessu
 | `corriger_ids_membres [--dry-run]` | Attribue `MEM-AAAA-NNN` aux membres sans identifiant | Idempotente. Toujours commencer par `--dry-run`. N'envoie aucun email. N'attribue rien aux candidats en attente. |
 | `fichiers_prives [--dry-run]` | Voir section 5 | Recompression irréversible. |
 | `purger_inscriptions [--dry-run]` | Voir section 6 | À planifier. |
+| `lever_suspensions` | Voir section 6 | À planifier. |
 
 ## 8. Après chaque déploiement: vérifications
 

@@ -59,7 +59,15 @@ class IncidentReview(models.Model):
     from django.db import transaction
     
     @transaction.atomic
-    def creer_signalement(self, niveau, commentaire):
+    def creer_signalement(self, niveau, commentaire, duree_mois=None):
+        """Applique la sanction décidée à la clôture de l'incident.
+
+        1: avertissement et mise sous surveillance (le consultant reste visible);
+        2: suspension de 1 à 3 mois, avec date de fin;
+        3: suspension jusqu'à l'examen par le Conseil (bannissement possible).
+        Le niveau est calculé par `quality_control.sanctions.niveau_suivant` (compteur sur 12 mois).
+        """
+        from . import sanctions
         from .models import Signalement
 
         if self.statut == "CLOTURE":
@@ -68,26 +76,27 @@ class IncidentReview(models.Model):
         if hasattr(self, "signalement"):
             raise ValueError("Un signalement existe déjà pour cet incident.")
 
+        if niveau not in (1, 2, 3):
+            raise ValueError("Niveau de sanction inconnu.")
+
+        if niveau == 2 and duree_mois not in (1, 2, 3):
+            raise ValueError("Une suspension dure 1, 2 ou 3 mois.")
+
         signalement = Signalement.objects.create(
             incident=self,
             consultant=self.consultant,
             niveau=niveau,
             commentaire_interne=commentaire,
+            duree_mois=duree_mois if niveau == 2 else None,
+            conseil_requis=(niveau == 3),
         )
-
-        # appliquer sanction automatiquement
-        if niveau == 1:
-            self.consultant.statut_qualite = "SURVEILLANCE"
-        elif niveau == 2:
-            self.consultant.statut_qualite = "SUSPENDU"
-
-        self.consultant.save()
+        sanctions.appliquer(signalement)
 
         self.statut = "CLOTURE"
         self.save()
 
         return signalement
-    
+
     @property
     def badge_class(self):
         return {
@@ -247,6 +256,35 @@ class Signalement(models.Model):
 
     commentaire_interne = models.TextField()
     cree_le = models.DateTimeField(auto_now_add=True)
+
+    # --- Suspension (niveau 2): durée de 1 à 3 mois, avec date de fin et levée ---
+    duree_mois = models.PositiveSmallIntegerField(null=True, blank=True)
+    date_debut = models.DateTimeField(null=True, blank=True)
+    date_fin = models.DateTimeField(null=True, blank=True)
+    levee_le = models.DateTimeField(null=True, blank=True)
+
+    # --- Médiation et formation (niveau 1): se déroulent hors du système, on garde la trace ---
+    mediation_le = models.DateField(null=True, blank=True)
+    mediation_commentaire = models.TextField(blank=True)
+
+    # --- Examen par le Conseil (niveau 3): décision hors système, on garde la trace ---
+    DECISIONS_CONSEIL = (
+        ("BANNISSEMENT", "Bannissement du Roster"),
+        ("REINTEGRATION", "Pas de bannissement: retour sous surveillance"),
+    )
+    conseil_requis = models.BooleanField(default=False)
+    decision_conseil = models.CharField(max_length=20, choices=DECISIONS_CONSEIL, blank=True)
+    date_conseil = models.DateField(null=True, blank=True)
+    commentaire_conseil = models.TextField(blank=True)
+
+    @property
+    def en_cours(self):
+        """Sanction qui produit encore un effet sur le consultant."""
+        if self.niveau == 2:
+            return self.levee_le is None
+        if self.niveau == 3:
+            return not self.decision_conseil
+        return self.niveau == 1
 
     def save(self, *args, **kwargs):
         if not self.incident_id:

@@ -1,0 +1,71 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Sanctions{% endblock %}
+{% block content %}
+
+<div class="p-6 space-y-6">
+<div>
+<h1 class="text-2xl font-semibold">Suivi des sanctions</h1>
+<p class="text-sm opacity-70">Une sanction naît d'un incident confirmé par une enquête. Le niveau suit le nombre de sanctions des 12 derniers mois : 1 avertissement, 2 suspension de 1 à 3 mois, 3 examen par le Conseil. La médiation, la formation et la décision du Conseil se déroulent hors de la plateforme : enregistrez ici leur date et leur commentaire.</p>
+</div>
+
+<div class="overflow-x-auto">
+<table class="table table-zebra">
+<thead><tr>
+<th>Date</th><th>Consultant</th><th>Niveau</th><th>Situation</th><th>Suivi</th>
+</tr></thead>
+<tbody>
+{% for s in signalements %}
+<tr>
+<td class="whitespace-nowrap">{{ s.cree_le|date:"d/m/Y" }}</td>
+<td>{{ s.consultant.get_full_name|default:s.consultant.email }}<br><span class="text-xs opacity-60">{{ s.consultant.get_statut_qualite_display }}</span></td>
+<td>{{ s.get_niveau_display }}</td>
+<td class="text-sm">
+{% if s.niveau == 1 %}
+  {% if s.mediation_le %}Médiation le {{ s.mediation_le|date:"d/m/Y" }}{% else %}Médiation à tenir{% endif %}
+{% elif s.niveau == 2 %}
+  {% if s.levee_le %}Suspension levée le {{ s.levee_le|date:"d/m/Y" }}
+  {% else %}Suspendu {{ s.duree_mois }} mois, jusqu'au {{ s.date_fin|date:"d/m/Y" }}{% endif %}
+{% else %}
+  {% if s.decision_conseil %}Conseil du {{ s.date_conseil|date:"d/m/Y" }} : {{ s.get_decision_conseil_display }}
+  {% else %}En attente de l'examen du Conseil{% endif %}
+{% endif %}
+</td>
+<td>
+{% if s.niveau == 1 %}
+<form method="post" action="{% url 'bo_sanction_action' s.pk %}" class="flex gap-2 flex-wrap items-start">
+{% csrf_token %}
+<input type="hidden" name="action" value="mediation">
+<input type="date" name="date" value="{{ s.mediation_le|date:'Y-m-d'|default:aujourdhui|date:'Y-m-d' }}" class="input input-bordered input-xs">
+<input type="text" name="commentaire" value="{{ s.mediation_commentaire }}" placeholder="Ce qui a été convenu, formation proposée..." class="input input-bordered input-xs w-64" required>
+<button class="btn btn-xs btn-outline">Enregistrer</button>
+</form>
+{% elif s.niveau == 2 and not s.levee_le %}
+<form method="post" action="{% url 'bo_sanction_action' s.pk %}">
+{% csrf_token %}
+<input type="hidden" name="action" value="lever">
+<button class="btn btn-xs btn-outline" onclick="return confirm('Lever cette suspension maintenant ?')">Lever la suspension</button>
+</form>
+{% elif s.niveau == 3 and not s.decision_conseil %}
+<form method="post" action="{% url 'bo_sanction_action' s.pk %}" class="flex gap-2 flex-wrap items-start">
+{% csrf_token %}
+<input type="hidden" name="action" value="conseil">
+<select name="decision" class="select select-bordered select-xs" required>
+{% for valeur, libelle in decisions_conseil %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}
+</select>
+<input type="date" name="date" value="{{ aujourdhui|date:'Y-m-d' }}" class="input input-bordered input-xs">
+<input type="text" name="commentaire" placeholder="Décision du Conseil (obligatoire)" class="input input-bordered input-xs w-64" required>
+<button class="btn btn-xs btn-primary">Enregistrer</button>
+</form>
+{% elif s.niveau == 3 %}
+<span class="text-xs">{{ s.commentaire_conseil }}</span>
+{% endif %}
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="text-center opacity-60">Aucune sanction enregistrée.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+{% endblock %}

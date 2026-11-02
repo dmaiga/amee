@@ -1448,9 +1448,12 @@ def roster_dashboard(request):
 
     profil = getattr(request.user, "profil_roster", None)
 
+    from quality_control.sanctions import sanction_active
+
     context = {
         "profil": profil,
         "statuts_professionnels": ConsultantProfile.STATUT_EMPLOI,
+        "sanction": sanction_active(request.user),
     }
 
     return render(

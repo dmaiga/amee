@@ -46,6 +46,8 @@ urlpatterns = [
     path("contacts/<int:contact_id>/demander-feedback/",demander_feedback,name="bo_demander_feedback"),
     # ---  ---
     path("qualite/incidents/",incidents_list,name="bo_incidents"),
+    path("qualite/sanctions/", sanctions_list, name="bo_sanctions"),
+    path("qualite/sanctions/<int:signalement_id>/", sanction_action, name="bo_sanction_action"),
     path("qualite/feedback/<int:feedback_id>/",feedback_detail,name="bo_feedback_detail"),
     path("qualite/incidents/<int:incident_id>/affecter/", affecter_incident,name="bo_affecter_incident"),
     path( "qualite/incidents/<int:incident_id>/statuer/", statuer_incident,name="bo_statuer_incident"),

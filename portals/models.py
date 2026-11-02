@@ -17,6 +17,7 @@ class Notification(models.Model):
         ("OPPORTUNITY", "Opportunité"),
         ("ROSTER_VALIDE", "Validation Roster"),
         ("ROSTER_REFUSE", "Refus Roster"),
+        ("SANCTION", "Sanction ou information qualité"),
     )
 
     user = models.ForeignKey(User, on_delete=models.CASCADE)
