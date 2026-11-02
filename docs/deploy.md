@@ -1,0 +1,152 @@
+# Déploiement et exploitation
+
+Ce fichier recense les opérations à faire à l'installation, à chaque mise à jour et en tâche planifiée, avec les **attentions** à avoir. Il est tenu à jour avec le code: tout nouvel élément d'exploitation (commande, variable, tâche) s'y ajoute.
+
+Dernière mise à jour: 2026-11-02.
+
+## 1. Prérequis
+
+| Élément | Valeur | Attention |
+|---|---|---|
+| Python / Django | Django 5.2 (LTS) | Pas Django 6 (incompatible avec l'hébergeur visé). |
+| Base de données | **PostgreSQL 14 ou plus** | Django 5.2 n'est plus supporté sur PostgreSQL 13. Vérifier la version du serveur avant tout. |
+| Dépendances | `pip install -r requirements.txt` | Pas d'`uv` en déploiement. Pillow est requis (compression des images, contrôle des fichiers). |
+| Messagerie | SMTP réel | Sans SMTP, plus d'email de confirmation ni d'accès: aucune inscription ne peut aboutir. Tester l'envoi avant ouverture. |
+| Serveur web | HTTPS | Les cookies sont sécurisés quand `DEBUG=False`. |
+
+## 2. Variables d'environnement (`.env`, jamais versionné)
+
+Modèle: `.env.example`. À renseigner en production:
+
+| Variable | Rôle | Attention |
+|---|---|---|
+| `SECRET_KEY` | Clé secrète | Unique par environnement. La changer invalide les sessions **et** les liens de confirmation en cours. Elle sert aussi à calculer les empreintes du journal anti-abus. |
+| `DEBUG` | `False` en production | `True` désactive les protections HTTPS. |
+| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Domaine(s) du site | `CSRF_TRUSTED_ORIGINS` avec le schéma (`https://...`). |
+| `DB_*` | Connexion PostgreSQL | Un mot de passe fort propre à la production. |
+| `EMAIL_*`, `DEFAULT_FROM_EMAIL` | SMTP | Le backend console du développement n'envoie rien. |
+| `SITE_URL` | Adresse publique (`https://...`) | **Sert à construire les liens des emails** (confirmation, mot de passe). Mal renseignée, les liens pointent vers `localhost`. |
+| `PRIVATE_MEDIA_ROOT` | Dossier des fichiers privés | Voir section 5. Hors de `media/`. |
+| `SECURE_PROXY_SSL_HEADER_ENABLED` | `True` derrière un proxy HTTPS | Sans lui, la redirection HTTPS peut boucler. |
+| `ANTIABUS_PROXY_DE_CONFIANCE` | `True` seulement derrière un proxy qui **écrase** `X-Forwarded-For` | Activé à tort, un robot peut falsifier son adresse IP et contourner les limites. Laisser `False` si le doute existe. |
+| `ANTIABUS_*` | Seuils anti-abus | Valeurs par défaut raisonnables (voir `.env.example`). |
+
+## 3. Première installation
+
+À exécuter dans cet ordre, depuis la racine du projet, avec l'environnement virtuel actif.
+
+```bash
+python manage.py migrate
+python manage.py collectstatic --noinput
+python manage.py createsuperuser          # crée un compte au rôle SUPERADMIN
+python manage.py check --deploy
+```
+
+**Attentions**
+- `check --deploy` doit ne signaler que HSTS sous-domaines et preload (à décider, voir `docs/audit/registre-risques.md`). Tout autre avertissement est à traiter avant l'ouverture.
+- Le dossier `PRIVATE_MEDIA_ROOT` doit exister, être inscriptible par l'application et **ne jamais être servi par le serveur web** (pas d'alias, pas de `location`).
+- Le dossier `media/` (images publiques) est servi par le serveur web; `DEBUG=False` ne le sert pas via Django.
+
+### Données de départ (base neuve)
+
+Le dump de production est abandonné: la base est recréée. Pour les membres du Bureau:
+
+```bash
+python manage.py seed_mandat
+python manage.py seed_board_roles
+python manage.py seed_members_be --password "<mot de passe provisoire>"
+python manage.py seed_board_membership
+```
+
+**Attentions**
+- `seed_members_be` **exige `--password`** s'il y a des comptes à créer (il refuse avant d'écrire quoi que ce soit). Si tous les comptes existent déjà, il n'en faut pas: il ne complète alors que l'identifiant membre et ne touche ni au mot de passe ni au reste. **Il n'envoie jamais d'email.**
+- Les 19 comptes partagent le mot de passe saisi: ils doivent le changer aussitôt via « Mot de passe oublié ». Ne pas réutiliser un mot de passe réel. Éviter de le laisser dans l'historique du shell (`HISTCONTROL=ignorespace` et une espace devant la commande).
+- `seed_mandat` crée « Mandat 2025-2026 » (fin au 31/12/2026) avec un **texte provisoire pour le mot du président**, affiché tel quel sur le site public: le modifier depuis le backoffice avant l'ouverture, et revoir les dates du mandat.
+- L'ordre compte: `seed_board_membership` a besoin du mandat, des fonctions et des membres.
+
+### Ne jamais lancer en production
+
+| Commande | Pourquoi |
+|---|---|
+| `seed_clients` | **Données de démonstration** (faux pourvoyeurs d'emploi en `@demo.amee.test`). |
+| `seed_missions` | **Données de démonstration** (fausses missions). |
+
+Si elles ont été lancées par erreur, les comptes `@demo.amee.test` sont repérables pour une suppression.
+
+## 4. Mise à jour du code
+
+```bash
+git pull
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py collectstatic --noinput
+# puis redémarrer l'application
+```
+
+**Attentions**
+- Faire une **sauvegarde de la base avant `migrate`**.
+- `makemigrations` ne se lance **jamais en production**: les migrations sont versionnées avec le code. Si `python manage.py makemigrations --check --dry-run` signale des changements en développement, les committer avant de déployer.
+- Les migrations de données (identifiants consultants, accès des collaborations, confirmation des comptes existants) sont incluses et s'exécutent avec `migrate`.
+
+## 5. Fichiers téléversés
+
+| Dossier | Contenu | Servi par |
+|---|---|---|
+| `media/` | Images publiques (articles, galeries, logos) | Le serveur web |
+| `PRIVATE_MEDIA_ROOT` | CV, diplômes, photos de profil, documents de mission, propositions, ressources et offres, justificatifs | **Uniquement** l'application (`/fichiers/...`), après contrôle des droits |
+
+**Commande de mise en conformité** (à lancer une fois après une migration depuis un ancien environnement où ces fichiers étaient dans `media/`):
+
+```bash
+python manage.py fichiers_prives --dry-run     # voir d'abord
+python manage.py fichiers_prives               # déplace + recompresse
+python manage.py fichiers_prives --skip-images # déplace seulement
+```
+
+**Attentions**
+- La recompression des images **réécrit les fichiers en place** (réduction à 1600 px, retrait des métadonnées): irréversible. Sauvegarder `media/` avant, ou utiliser `--skip-images`.
+- Sans effet utile sur une base neuve (rien à déplacer).
+- Sauvegarder `PRIVATE_MEDIA_ROOT` comme la base: ce sont des données personnelles.
+
+## 6. Tâches planifiées (cron)
+
+### Purge des inscriptions abandonnées: **quotidienne**
+
+Supprime les comptes jamais confirmés (7 jours), les candidats sans dossier (60 jours) et le journal anti-abus (7 jours).
+
+```cron
+# Tous les jours à 03h15
+15 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py purger_inscriptions >> /var/log/amee/purge.log 2>&1
+```
+
+**Attentions**
+- Utiliser des **chemins absolus** et l'interpréteur de l'environnement virtuel: cron n'a pas le même environnement qu'un terminal.
+- La commande lit le `.env` du projet: la lancer depuis la racine (`cd` avant).
+- Premier passage en `--dry-run` pour voir ce qui serait supprimé:
+  `python manage.py purger_inscriptions --dry-run`.
+- Seuils réglables: `--jours-confirmation 7` et `--jours-dossier 60`.
+- Elle ne supprime que des comptes **sans paiement ni dossier**. Sans cette tâche, le journal anti-abus grossit sans fin et les comptes jamais confirmés restent en base.
+- Créer le dossier de logs et vérifier ses droits; surveiller le fichier (une erreur n'est visible que là).
+
+Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessus avec le chemin absolu de `python` de l'environnement virtuel.
+
+## 7. Commandes de maintenance
+
+| Commande | Usage | Attention |
+|---|---|---|
+| `corriger_ids_membres [--dry-run]` | Attribue `MEM-AAAA-NNN` aux membres sans identifiant | Idempotente. Toujours commencer par `--dry-run`. N'envoie aucun email. N'attribue rien aux candidats en attente. |
+| `fichiers_prives [--dry-run]` | Voir section 5 | Recompression irréversible. |
+| `purger_inscriptions [--dry-run]` | Voir section 6 | À planifier. |
+
+## 8. Après chaque déploiement: vérifications
+
+1. `python manage.py check --deploy` sans nouvel avertissement.
+2. La page d'accueil et `/login/` s'affichent en HTTPS.
+3. Une inscription de test (pourvoyeur d'emploi) envoie bien l'email de confirmation et son lien pointe vers le bon domaine (`SITE_URL`).
+4. Un fichier privé est refusé sans connexion: `https://domaine/fichiers/adhesion/cv/x.pdf` doit répondre 404 ou renvoyer vers la connexion, jamais un fichier.
+5. `https://domaine/media/` ne liste pas de fichiers privés (CV, diplômes).
+6. Le journal des erreurs ne contient pas d'« Échec d'envoi de l'email » (logger `amee`).
+
+## 9. Sauvegardes
+
+À sauvegarder ensemble: la base PostgreSQL, `PRIVATE_MEDIA_ROOT` et `media/`. Les trois contiennent des données personnelles ou des contenus publiés; les sauvegardes doivent être chiffrées ou protégées de la même façon. Tester une restauration avant l'ouverture.

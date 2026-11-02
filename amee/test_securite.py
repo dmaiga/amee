@@ -591,3 +591,11 @@ def test_seed_clients_avec_mot_de_passe(db, mailoutbox):
     assert all(c.email.endswith("@demo.amee.test") for c in clients)
     assert clients.filter(is_active=True).count() == 5  # validés
     assert clients.filter(is_active=False).count() == 3  # en attente
+
+
+def test_createsuperuser_cree_un_superadmin(client, db):
+    root = User.objects.create_superuser(email="root2@test.ml", password="mdp-de-test-123")
+    assert root.role == "SUPERADMIN" and root.is_staff and root.is_superuser
+    client.force_login(root)
+    assert client.get(reverse("bo_dashboard")).status_code == 200
+    assert client.get("/login/").status_code == 302 and "dashboard" in client.get("/login/").url
