@@ -2,22 +2,9 @@ from django import forms
 from missions.models import Mission
 from portals.models import ClientProfile
 from django.core.exceptions import ValidationError
-import os
+from amee import uploads
 
 
-ALLOWED_EXTENSIONS = ["pdf", "doc", "docx"]
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 Mo
-
-def validate_file_extension(file):
-    ext = os.path.splitext(file.name)[1].lower().replace(".", "")
-    if ext not in ALLOWED_EXTENSIONS:
-        raise ValidationError(
-            "Format non autorisé. Seuls PDF ou Word (.doc, .docx) sont acceptés."
-        )
-
-def validate_file_size(file):
-    if file.size > MAX_FILE_SIZE:
-        raise ValidationError("Fichier trop volumineux (10 Mo maximum).")
 
 class MissionCreateForm(forms.ModelForm):
     class Meta:
@@ -233,23 +220,9 @@ class MembershipRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
         for name in ("cv_document", "diplome_document"):
             attrs = self.fields[name].widget.attrs
             attrs["class"] = "input"
-            attrs["data-accept"] = ",".join(ALLOWED_EXTENSIONS)
-            attrs["data-max-mb"] = str(MAX_FILE_SIZE // (1024 * 1024))
+            attrs["data-accept"] = ",".join(uploads.accepted_extensions(uploads.DOCUMENT))
+            attrs["data-max-mb"] = str(uploads.max_mb())
 
-    def clean_cv_document(self):
-        file = self.cleaned_data.get("cv_document")
-        if file:
-            validate_file_extension(file)
-            validate_file_size(file)
-        return file
-
-
-    def clean_diplome_document(self):
-        file = self.cleaned_data.get("diplome_document")
-        if file:
-            validate_file_extension(file)
-            validate_file_size(file)
-        return file
 
 from django.contrib.auth.forms import SetPasswordForm
 from django import forms

@@ -4,9 +4,6 @@ from roster.models import ConsultantProfile
 from django.core.exceptions import ValidationError
 from django.conf import settings
 
-MAX_FILE_SIZE = 10 * 1024 * 1024  # 10 Mo
-
-ALLOWED_EXTENSIONS = ["pdf", "doc", "docx", "jpg", "jpeg", "png"]
 
 class ConsultantApplicationForm(ModelForm):
 
@@ -100,38 +97,6 @@ class ConsultantApplicationForm(ModelForm):
     # VALIDATION METIER
     # ==================================================
  
-    def clean_cv_document(self):
-        file = self.cleaned_data.get("cv_document")
-
-        if not file:
-            return file
-
-        if file.size > MAX_FILE_SIZE:
-            raise ValidationError("Le fichier dépasse 10 Mo.")
-
-        ext = file.name.split(".")[-1].lower()
-
-        if ext not in ALLOWED_EXTENSIONS:
-            raise ValidationError("Format autorisé : PDF, Word ou image.")
-
-        return file
-
-    def clean_cv_public(self):
-        file = self.cleaned_data.get("cv_public")
-
-        if not file:
-            return file
-
-        if file.size > MAX_FILE_SIZE:
-            raise ValidationError("Le fichier dépasse 10 Mo.")
-
-        ext = file.name.split(".")[-1].lower()
-
-        if ext not in ALLOWED_EXTENSIONS:
-            raise ValidationError("Format autorisé : PDF, Word ou image.")
-
-        return file
-    
     # ==================================================
     # SAVE SIMPLE
     # ==================================================

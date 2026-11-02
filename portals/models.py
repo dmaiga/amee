@@ -1,6 +1,7 @@
 # portals/models.py
 
 from django.db import models
+from amee.fields import SecureImageField
 from django.conf import settings
 from accounts.models import User
 
@@ -48,7 +49,7 @@ class ClientProfile(models.Model):
         ],
         default="EN_ATTENTE"
     )
-    logo = models.ImageField(upload_to="clients/logos/", blank=True, null=True)  # 👈 AJOUT
+    logo = SecureImageField(upload_to="clients/logos/", max_side=800, blank=True, null=True)  # 👈 AJOUT
 
     nom_entreprise = models.CharField(max_length=255)
     secteur_activite = models.CharField(max_length=255)

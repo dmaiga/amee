@@ -1,3 +1,4 @@
+from amee.uploads import DOCUMENT, UploadValidator
 from django import forms
 from cms.models import Article,Resource,Opportunity
 from organizations.models import Organization
@@ -284,7 +285,7 @@ class EnrolementPaiementForm(forms.Form):
     
 
     eligibilite_option = forms.ChoiceField(choices=ELIGIBILITE)
-    cv_document = forms.FileField(required=False)
+    cv_document = forms.FileField(required=False, validators=[UploadValidator(DOCUMENT)])
 
     diplome_niveau = forms.ChoiceField(
         choices=DIPLOME_NIVEAU,
@@ -301,6 +302,7 @@ class EnrolementPaiementForm(forms.Form):
 
     diplome_document = forms.FileField(
         required=False,
+        validators=[UploadValidator(DOCUMENT)],
         label="Diplôme (scan ou PDF)"
     )
 

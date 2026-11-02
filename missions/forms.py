@@ -126,44 +126,6 @@ class MissionApplicationForm(forms.ModelForm):
         return message
 
     # ----------------------------
-    # VALIDATION FICHIERS
-    # ----------------------------
-
-    def validate_file(self, file):
-
-        allowed = ["pdf", "doc", "docx"]
-
-        ext = file.name.split(".")[-1].lower()
-
-        if ext not in allowed:
-            raise forms.ValidationError(
-                "Format non supporté. Utilisez PDF, DOC ou DOCX."
-            )
-
-        if file.size > 10 * 1024 * 1024:
-            raise forms.ValidationError(
-                "Le fichier ne doit pas dépasser 10MB."
-            )
-
-    def clean_proposition_technique(self):
-
-        file = self.cleaned_data.get("proposition_technique")
-
-        if file:
-            self.validate_file(file)
-
-        return file
-
-    def clean_proposition_financiere(self):
-
-        file = self.cleaned_data.get("proposition_financiere")
-
-        if file:
-            self.validate_file(file)
-
-        return file
-
-    # ----------------------------
     # VALIDATION GLOBALE
     # ----------------------------
 

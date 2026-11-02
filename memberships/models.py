@@ -1,6 +1,8 @@
 # memberships/models.py
 
 from django.db import models
+from amee import uploads
+from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
@@ -49,7 +51,9 @@ class Membership(models.Model):
     # ===== ELIGIBILITE =====
     eligibilite_option = models.CharField(max_length=20, choices=ELIGIBILITE)
 
-    cv_document = models.FileField(
+    cv_document = SecureFileField(
+        profile=uploads.DOCUMENT,
+        private=True,
         upload_to="adhesion/cv/",
         null=True,
         blank=True
@@ -72,7 +76,9 @@ class Membership(models.Model):
         blank=True
     )
 
-    diplome_document = models.FileField(
+    diplome_document = SecureFileField(
+        profile=uploads.DOCUMENT,
+        private=True,
         upload_to="adhesion/diplomes/",
         null=True,
         blank=True

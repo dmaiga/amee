@@ -1,6 +1,7 @@
 # organizations/models.py
 #bureau detude membre de l'amee
 from django.db import models
+from amee.fields import SecureImageField
 
 
 class Organization(models.Model):
@@ -18,7 +19,7 @@ class Organization(models.Model):
     representant_fonction = models.CharField(max_length=255, blank=True)
     representant_email = models.EmailField(blank=True)
 
-    logo = models.ImageField(upload_to="organisations/logos/", blank=True, null=True)
+    logo = SecureImageField(upload_to="organisations/logos/", max_side=800, blank=True, null=True)
 
     cree_le = models.DateTimeField(auto_now_add=True)
     est_affilie = models.BooleanField(default=False)

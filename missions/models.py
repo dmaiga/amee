@@ -1,6 +1,8 @@
 # missions/models.py
 
 from django.db import models
+from amee import uploads
+from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from django.db.models import Count,Q,Exists, OuterRef
@@ -111,8 +113,10 @@ class MissionDocument(models.Model):
         choices=TYPE_DOC
     )
 
-    fichier = models.FileField(
-        upload_to="missions/documents/"
+    fichier = SecureFileField(
+        upload_to="missions/documents/",
+        profile=uploads.OFFICE,
+        private=True
     )
 
     nom = models.CharField(max_length=255)
@@ -149,13 +153,17 @@ class MissionApplication(models.Model):
     message = models.TextField(blank=True)
 
     # dossier spécifique à cette mission
-    proposition_technique = models.FileField(
+    proposition_technique = SecureFileField(
+        profile=uploads.OFFICE,
+        private=True,
         upload_to="applications/propositions/technique",
         null=True,
         blank=True
     )
 
-    proposition_financiere = models.FileField(
+    proposition_financiere = SecureFileField(
+        profile=uploads.OFFICE,
+        private=True,
         upload_to="applications/propositions/financiere",
         null=True,
         blank=True

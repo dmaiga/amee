@@ -1,5 +1,6 @@
 # accounts/models.py
 from django.db import models
+from amee.fields import SecureImageField
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 import uuid
 from quality_control.models import Feedback
@@ -105,7 +106,9 @@ class User(AbstractUser):
         related_name="membres"
     )
 
-    photo = models.ImageField(
+    photo = SecureImageField(
+        private=True,
+        max_side=800,
         upload_to=member_avatar_path,
         null=True,
         blank=True

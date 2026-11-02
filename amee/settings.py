@@ -41,6 +41,12 @@ EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="AMEE <noreply@localhost>")
 
+# Adresse publique du site, pour les liens dans les emails.
+SITE_URL = env("SITE_URL", default="http://localhost:8000")
+
+# Durée de validité des liens de définition / réinitialisation du mot de passe (7 jours).
+PASSWORD_RESET_TIMEOUT = 60 * 60 * 24 * 7
+
 
 # Application definition
 
@@ -191,7 +197,29 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
 
+# Fichiers à données personnelles (CV, diplômes, photos, documents de mission):
+# hors de MEDIA_ROOT, jamais servis directement, uniquement par la vue `private_file`.
+# Ne doit en aucun cas être exposé par le serveur web.
+PRIVATE_MEDIA_ROOT = Path(env("PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / 'private_media')))
 
-# Créer le dossier media s'il n'existe pas
-if not os.path.exists(MEDIA_ROOT):
-    os.makedirs(MEDIA_ROOT)
+
+# --- Sécurité en production (DEBUG=False) ---
+# Chaque réglage peut être ajusté dans .env. Derrière un proxy qui termine le HTTPS,
+# définir SECURE_PROXY_SSL_HEADER_ENABLED=True.
+if not DEBUG:
+    SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=60 * 60 * 24 * 30)
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = env.bool("SECURE_HSTS_INCLUDE_SUBDOMAINS", default=False)
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    if env.bool("SECURE_PROXY_SSL_HEADER_ENABLED", default=False):
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# Journalisation des échecs d'envoi d'emails et autres erreurs applicatives.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"amee": {"handlers": ["console"], "level": "INFO"}},
+}

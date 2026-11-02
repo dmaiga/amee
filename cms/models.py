@@ -1,5 +1,7 @@
 # cms/models.py
 from django.db import models
+from amee import uploads
+from amee.fields import SecureFileField, SecureImageField
 from django.utils.text import slugify
 
 from django.conf import settings
@@ -58,7 +60,7 @@ class Article(models.Model):
     slug = models.SlugField(unique=True, blank=True, max_length=255)
     type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     contenu = models.TextField()
-    image = models.ImageField(upload_to="cms/articles/", null=True, blank=True)
+    image = SecureImageField(upload_to="cms/articles/", null=True, blank=True)
     lectures = models.PositiveIntegerField(default=0)    
     publie = models.BooleanField(default=False)
     
@@ -129,7 +131,7 @@ class Opportunity(models.Model):
     slug = models.SlugField(max_length=255, blank=True)
     date_limite = models.DateField(null=True, blank=True)
     reserve_aux_membres = models.BooleanField(default=True)
-    fichier_joint = models.FileField(upload_to="cms/opportunites/", null=True, blank=True)
+    fichier_joint = SecureFileField(upload_to="cms/opportunites/", profile=uploads.OFFICE, private=True, null=True, blank=True)
     publie = models.BooleanField(default=True)
     lien_externe = models.CharField(
         blank=True,
@@ -171,7 +173,7 @@ class Resource(models.Model):
     titre = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     slug = models.SlugField(max_length=255, blank=True)
-    fichier = models.FileField(upload_to="cms/resources/")
+    fichier = SecureFileField(upload_to="cms/resources/", profile=uploads.OFFICE, private=True)
     categorie = models.CharField(max_length=30, choices=CATEGORIE_CHOICES)
     reserve_aux_membres = models.BooleanField(default=True)
     telechargements = models.PositiveIntegerField(default=0)
@@ -245,7 +247,7 @@ class Gallery(models.Model):
         verbose_name="À la une",
         help_text="Mettre en avant cette galerie sur la page d'accueil"
     )
-    cover_image = models.ImageField(
+    cover_image = SecureImageField(
         upload_to='galleries/covers/', 
         blank=True, 
         null=True,
@@ -312,7 +314,7 @@ class Photo(models.Model):
         verbose_name="Titre",
         help_text="Titre descriptif de la photo"
     )
-    image = models.ImageField(
+    image = SecureImageField(
         upload_to='galleries/photos/%Y/%m/%d/',
         verbose_name="Fichier image"
     )

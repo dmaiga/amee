@@ -152,6 +152,16 @@ def test_detail_article_lecture_et_a_lire_aussi(client):
     assert a.lectures == 1
 
 
+def _png():
+    import io
+
+    from PIL import Image
+
+    out = io.BytesIO()
+    Image.new("RGB", (4, 4), "white").save(out, "PNG")
+    return out.getvalue()
+
+
 @pytest.mark.django_db
 def test_detail_galerie_sans_nom_de_photo_et_avec_autres_albums(client, settings, tmp_path):
     from django.core.files.uploadedfile import SimpleUploadedFile
@@ -160,11 +170,10 @@ def test_detail_galerie_sans_nom_de_photo_et_avec_autres_albums(client, settings
 
     from cms.models import Gallery, Photo
 
-    gif = (b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,"
-           b"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;")
+    gif = _png()
     g = Gallery.objects.create(title="Album A", description="desc")
     Gallery.objects.create(title="Album B")
-    Photo.objects.create(gallery=g, title="NOM-SECRET-DE-PHOTO", image=SimpleUploadedFile("p.gif", gif, "image/gif"))
+    Photo.objects.create(gallery=g, title="NOM-SECRET-DE-PHOTO", image=SimpleUploadedFile("p.png", gif, "image/png"))
     html = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert "NOM-SECRET-DE-PHOTO" not in html
     assert "Album A, photo 1" in html
@@ -179,14 +188,13 @@ def test_grille_de_photos_et_navigation_seulement_si_plusieurs_photos(client, se
     from cms.models import Gallery, Photo
 
     settings.MEDIA_ROOT = tmp_path
-    gif = (b"GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff!\xf9\x04\x01\x00\x00\x00\x00,"
-           b"\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;")
+    gif = _png()
     g = Gallery.objects.create(title="Une seule")
-    Photo.objects.create(gallery=g, image=SimpleUploadedFile("a.gif", gif, "image/gif"))
+    Photo.objects.create(gallery=g, image=SimpleUploadedFile("a.png", gif, "image/png"))
     seule = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert seule.count('class="photo-grid__button"') == 1
     assert 'id="photo-prev"' not in seule
-    Photo.objects.create(gallery=g, image=SimpleUploadedFile("b.gif", gif, "image/gif"))
+    Photo.objects.create(gallery=g, image=SimpleUploadedFile("b.png", gif, "image/png"))
     deux = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert deux.count('class="photo-grid__button"') == 2
     assert 'id="photo-prev"' in deux and "1 / 2" in deux

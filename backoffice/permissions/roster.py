@@ -1,10 +1,7 @@
 def can_manage_roster(user):
-    """
-    Admission consultant autorisée
-    pour SECRETARIAT et BUREAU uniquement.
-    """
+    """Admission consultant: Bureau et administrateur système."""
 
     if not user.is_authenticated:
         return False
 
-    return user.role in ["SECRETARIAT", "BUREAU", "SUPERADMIN"]
+    return user.is_superuser or user.role in ["BUREAU", "SUPERADMIN"]

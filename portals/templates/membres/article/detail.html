@@ -49,7 +49,7 @@
         
         <div class="lg:col-span-8">
             <div class="prose prose-slate prose-headings:text-slate-900 prose-p:text-slate-600 prose-p:leading-relaxed max-w-none">
-                {{ article.contenu|safe|linebreaks }}
+                {{ article.contenu|linebreaks }}
             </div>
 
             {% if article.lien_externe %}

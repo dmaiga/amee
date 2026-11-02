@@ -1,5 +1,6 @@
 # roster/models.py
 from django.db import models
+from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from django.core.exceptions import ValidationError
@@ -82,12 +83,14 @@ class ConsultantProfile(models.Model):
 
     # ================= DOCUMENTS =================
 
-    cv_public = models.FileField(
+    cv_public = SecureFileField(
+        private=True,
         upload_to="roster/public_cv/",
         null=True,
         blank=True
     )
-    cv_document = models.FileField(
+    cv_document = SecureFileField(
+        private=True,
         upload_to="roster/cv_evaluation/",
         null=True,
         blank=True

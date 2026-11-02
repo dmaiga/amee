@@ -1,29 +1,30 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 
 from accounts.models import User
-from django.contrib import admin, messages
-from django.utils.crypto import get_random_string
-from accounts.models import User
+from amee.mailing import send_password_setup_email
+
 
 def desactiver_utilisateurs(modeladmin, request, queryset):
     queryset.update(is_active=False)
 
 desactiver_utilisateurs.short_description = "🚫 Désactiver les comptes"
 
+
 def reset_password(modeladmin, request, queryset):
+    """Envoie à chaque utilisateur un lien pour choisir son mot de passe (aucun mot de passe n'est défini ici)."""
 
     for user in queryset:
-        new_password = "changeMe"
-        
-        user.set_password(new_password)
-        user.save(update_fields=["password"])
-
-        messages.success(
-            request,
-            f"{user.email} → nouveau mot de passe : {new_password}"
+        envoye = send_password_setup_email(
+            user,
+            subject="Réinitialisation de votre mot de passe AMEE",
+            intro="Un administrateur a demandé la réinitialisation de votre mot de passe.",
         )
+        if envoye:
+            messages.success(request, f"{user.email} → lien de réinitialisation envoyé.")
+        else:
+            messages.error(request, f"{user.email} → l'email n'a pas pu être envoyé (voir les journaux).")
 
-reset_password.short_description = "🔑 Réinitialiser le mot de passe"
+reset_password.short_description = "🔑 Envoyer un lien de réinitialisation du mot de passe"
 
 
 @admin.register(User)
@@ -35,5 +36,3 @@ class UserAdmin(admin.ModelAdmin):
     readonly_fields = ('id_membre_association',)
 
     actions = [reset_password, desactiver_utilisateurs]
-
-

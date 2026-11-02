@@ -5,9 +5,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.db import transaction as db_transaction
-from django.core.mail import send_mail
-from django.conf import settings
-import secrets
+from amee.mailing import send_password_setup_email, set_unknown_password
 
 User = get_user_model()
 
@@ -15,29 +13,12 @@ User = get_user_model()
 # =====================================================
 # EMAIL
 # =====================================================
-def envoyer_email_enrolement(user, password_temporaire):
-
-    sujet = "Bienvenue — Activation de votre compte membre"
-
-    message = f"""
-Bonjour {user.first_name or ''},
-
-Votre adhésion a été enregistrée.
-
-Email : {user.email}
-Mot de passe temporaire : {password_temporaire}
-
-Veuillez modifier votre mot de passe après connexion.
-L'equipe AMEE
-
-"""
-
-    send_mail(
-        sujet,
-        message,
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
-        fail_silently=False,
+def envoyer_email_enrolement(user):
+    """Lien de définition du mot de passe. Un échec est journalisé, il ne bloque pas la transaction."""
+    return send_password_setup_email(
+        user,
+        subject="Bienvenue — Activation de votre compte membre",
+        intro=f"Bonjour {user.first_name or ''},\n\nVotre adhésion a été enregistrée.",
     )
 
 
@@ -86,22 +67,19 @@ def appliquer_transaction(transaction):
         membership, _ = Membership.objects.get_or_create(user=user)
 
         is_new = False
-        temp_password = None
 
         if not user.id_membre_association:
             user.id_membre_association = generate_member_id()
             is_new = True
 
         if is_new:
-            password = secrets.token_urlsafe(10)
-            temp_password = password
-            user.set_password(temp_password)
+            set_unknown_password(user)
 
         user.role = "MEMBER"
         user.save()
 
         if is_new:
-            envoyer_email_enrolement(user, temp_password)
+            envoyer_email_enrolement(user)
 
         return
 

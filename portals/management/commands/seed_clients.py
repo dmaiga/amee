@@ -78,7 +78,8 @@ class Command(BaseCommand):
             domain = email.split("@")[1]
             auto_valide = domain not in providers_publics
 
-            password = 'changeMe'
+            # Mot de passe aléatoire inconnu: l'accès passe par « Mot de passe oublié ».
+            password = secrets.token_urlsafe(32)
 
             user = User.objects.create_user(
                 email=email,

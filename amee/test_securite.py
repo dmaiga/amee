@@ -1,0 +1,307 @@
+"""Droits d'accès au backoffice, contrôle des fichiers téléversés et fichiers privés."""
+import io
+import logging
+import zipfile
+
+import pytest
+from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.urls import reverse
+from PIL import Image
+
+from accounts.models import User
+from amee import uploads
+from memberships.models import Membership
+
+PDF = b"%PDF-1.4 contenu de test"
+
+
+def _user(email, role, **extra):
+    return User.objects.create_user(email=email, password="mdp-de-test-123", role=role, **extra)
+
+
+@pytest.fixture
+def roles(db):
+    return {r: _user(f"{r.lower()}@test.ml", r) for r in ("SUPERADMIN", "BUREAU", "COMPTA", "CLIENT", "MEMBER")}
+
+
+def _connecte(client, user):
+    client.force_login(user)
+    return client
+
+
+# ---------- Backoffice: matrice des rôles ----------
+
+URLS_BUREAU = ["bo_roster", "clients_list", "bo_missions", "bo_incidents", "bo_cms_dashboard",
+               "mandat_list", "boardrole_list", "gallery_list", "bo_organisations_list"]
+URLS_TRESORERIE = ["bo_enrolement_dashboard", "bo_transactions", "bo_depense"]
+URLS_MEMBRES = ["bo_membres", "bo_dashboard"]
+
+
+@pytest.mark.parametrize("nom", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES)
+def test_backoffice_anonyme_est_renvoye_vers_la_connexion(client, db, nom):
+    reponse = client.get(reverse(nom))
+    assert reponse.status_code == 302
+    assert reponse.url.startswith("/login/")
+
+
+@pytest.mark.parametrize("nom", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES)
+@pytest.mark.parametrize("role", ["CLIENT", "MEMBER"])
+def test_backoffice_interdit_aux_clients_et_membres(client, roles, nom, role):
+    assert _connecte(client, roles[role]).get(reverse(nom)).status_code == 403
+
+
+@pytest.mark.parametrize("nom", URLS_BUREAU)
+def test_compta_n_accede_pas_aux_ecrans_du_bureau(client, roles, nom):
+    assert _connecte(client, roles["COMPTA"]).get(reverse(nom)).status_code == 403
+
+
+@pytest.mark.parametrize("nom", URLS_TRESORERIE)
+def test_bureau_n_accede_pas_a_la_tresorerie(client, roles, nom):
+    assert _connecte(client, roles["BUREAU"]).get(reverse(nom)).status_code == 403
+
+
+@pytest.mark.parametrize("role,noms", [
+    ("BUREAU", URLS_BUREAU + URLS_MEMBRES),
+    ("COMPTA", URLS_TRESORERIE + URLS_MEMBRES),
+    ("SUPERADMIN", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES),
+])
+def test_roles_autorises(client, roles, role, noms):
+    _connecte(client, roles[role])
+    for nom in noms:
+        assert client.get(reverse(nom)).status_code == 200, nom
+
+
+def test_creation_anonyme_de_mandat_impossible(client, db):
+    from cms.models import Mandat
+
+    reponse = client.post(reverse("mandat_create"), {"nom": "X"})
+    assert reponse.status_code == 302 and reponse.url.startswith("/login/")
+    assert Mandat.objects.count() == 0
+
+
+def test_decision_roster_refusee_a_un_client(client, roles):
+    reponse = _connecte(client, roles["CLIENT"]).post(reverse("bo_roster_decision", args=[1]), {"action": "valider"})
+    assert reponse.status_code == 403
+
+
+def test_compte_desactive_perd_l_acces(client, roles):
+    bureau = roles["BUREAU"]
+    bureau.is_active_account = False
+    bureau.save()
+    assert _connecte(client, bureau).get(reverse("bo_roster")).status_code == 403
+
+
+# ---------- Fichiers téléversés ----------
+
+def _docx():
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w") as z:
+        z.writestr("word/document.xml", "<w/>")
+    return out.getvalue()
+
+
+def _jpeg(taille=(3000, 2000), exif=False):
+    out = io.BytesIO()
+    img = Image.new("RGB", taille, "white")
+    kwargs = {}
+    if exif:
+        e = Image.Exif()
+        e[0x010F] = "AppareilTest"  # fabricant
+        e[0x0112] = 6  # rotation
+        kwargs["exif"] = e
+    img.save(out, "JPEG", **kwargs)
+    return out.getvalue()
+
+
+def test_faux_pdf_est_refuse():
+    with pytest.raises(ValidationError):
+        uploads.validate_upload(SimpleUploadedFile("cv.pdf", b"MZ\x90 programme"), uploads.DOCUMENT)
+
+
+def test_extension_qui_ment_est_refusee():
+    with pytest.raises(ValidationError, match="extension"):
+        uploads.validate_upload(SimpleUploadedFile("cv.docx", PDF), uploads.DOCUMENT)
+
+
+def test_formats_valides_acceptes():
+    assert uploads.validate_upload(SimpleUploadedFile("a.pdf", PDF), uploads.DOCUMENT) == "pdf"
+    assert uploads.validate_upload(SimpleUploadedFile("a.docx", _docx()), uploads.DOCUMENT) == "docx"
+    assert uploads.validate_upload(SimpleUploadedFile("a.jpg", _jpeg((10, 10))), uploads.IMAGE) == "jpeg"
+
+
+def test_image_refusee_pour_un_profil_document():
+    with pytest.raises(ValidationError):
+        uploads.validate_upload(SimpleUploadedFile("a.jpg", _jpeg((10, 10))), uploads.DOCUMENT)
+
+
+def test_fichier_trop_gros_refuse(monkeypatch):
+    monkeypatch.setattr(uploads, "MAX_UPLOAD_BYTES", 5)
+    with pytest.raises(ValidationError, match="dépasse"):
+        uploads.validate_upload(SimpleUploadedFile("a.pdf", PDF), uploads.DOCUMENT)
+
+
+def test_image_redimensionnee_et_nettoyee(db, settings):
+    user = _user("photo@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("IMG_001 mon visage.JPG", _jpeg(exif=True), "image/jpeg")
+    user.save()
+    user.refresh_from_db()
+
+    assert "IMG_001" not in user.photo.name  # nom d'origine non conservé
+    with Image.open(user.photo.path) as img:
+        assert max(img.size) <= 800  # photo de profil: 800 px maximum
+        assert not img.getexif()  # métadonnées retirées
+    assert user.photo.size < len(_jpeg(exif=True))
+
+
+def test_image_publique_limitee_a_1600_px(db, settings):
+    from cms.models import Article
+
+    article = Article.objects.create(titre="T", contenu="c", image=SimpleUploadedFile("a.jpg", _jpeg(), "image/jpeg"))
+    with Image.open(article.image.path) as img:
+        assert max(img.size) == 1600
+    assert str(settings.MEDIA_ROOT) in article.image.path  # image publique: dans media/
+
+
+# ---------- Fichiers privés ----------
+
+@pytest.fixture
+def adherent(roles):
+    user = _user("expert@test.ml", "MEMBER")
+    membership = Membership.objects.create(
+        user=user,
+        cv_document=SimpleUploadedFile("Mon CV.pdf", PDF, "application/pdf"),
+        diplome_document=SimpleUploadedFile("diplome.pdf", PDF, "application/pdf"),
+    )
+    return user, membership
+
+
+def test_fichiers_prives_ecrits_hors_de_media(adherent, settings):
+    _, membership = adherent
+    assert str(settings.PRIVATE_MEDIA_ROOT) in membership.cv_document.path
+    assert str(settings.MEDIA_ROOT) not in membership.cv_document.path
+    assert "Mon CV" not in membership.cv_document.name
+    assert membership.cv_document.url.startswith("/fichiers/adhesion/cv/")
+
+
+def test_cv_inaccessible_en_anonyme(client, adherent):
+    reponse = client.get(adherent[1].cv_document.url)
+    assert reponse.status_code == 302 and reponse.url.startswith("/login/")
+
+
+def test_cv_inaccessible_a_un_autre_utilisateur(client, adherent, roles):
+    url = adherent[1].cv_document.url
+    for role in ("CLIENT", "MEMBER"):
+        assert _connecte(client, roles[role]).get(url).status_code == 403
+
+
+def test_cv_accessible_au_proprietaire_et_au_staff(client, adherent, roles):
+    url = adherent[1].cv_document.url
+    for user in (adherent[0], roles["BUREAU"], roles["COMPTA"], roles["SUPERADMIN"]):
+        reponse = _connecte(client, user).get(url)
+        assert reponse.status_code == 200
+        assert b"".join(reponse.streaming_content) == PDF
+        assert reponse["Cache-Control"] == "private, no-store"
+        assert reponse["X-Content-Type-Options"] == "nosniff"
+
+
+def test_chemin_hors_registre_ou_inconnu_introuvable(client, roles):
+    _connecte(client, roles["SUPERADMIN"])
+    assert client.get("/fichiers/../../etc/passwd").status_code == 404
+    assert client.get("/fichiers/adhesion/cv/inexistant.pdf").status_code == 404
+    assert client.get("/fichiers/autre/dossier/x.pdf").status_code == 404
+
+
+def test_cv_public_visible_par_un_client_mais_pas_le_cv_d_evaluation(client, adherent, roles):
+    from roster.models import ConsultantProfile
+
+    profil = ConsultantProfile.objects.create(
+        user=adherent[0],
+        cv_public=SimpleUploadedFile("pub.pdf", PDF, "application/pdf"),
+        cv_document=SimpleUploadedFile("eval.pdf", PDF, "application/pdf"),
+    )
+    _connecte(client, roles["CLIENT"])
+    assert client.get(profil.cv_public.url).status_code == 200
+    assert client.get(profil.cv_document.url).status_code == 403
+
+
+def test_photo_privee_sauf_membre_du_bureau_en_mandat(client, roles, db):
+    from unittest import mock
+
+    user = _user("avatar@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("a.jpg", _jpeg((50, 50)), "image/jpeg")
+    user.save()
+    url = user.photo.url
+
+    reponse = client.get(url)
+    assert reponse.status_code == 302 and reponse.url.startswith("/login/")
+    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 200
+
+    client.logout()
+    with mock.patch.object(User, "est_membre_bureau_actif", True):
+        assert client.get(url).status_code == 200
+
+
+def test_ressource_reservee_aux_membres(client, roles, db):
+    from cms.models import Resource
+
+    reservee = Resource.objects.create(
+        titre="R", fichier=SimpleUploadedFile("r.pdf", PDF, "application/pdf"),
+        categorie=Resource._meta.get_field("categorie").choices[0][0], reserve_aux_membres=True)
+    libre = Resource.objects.create(
+        titre="L", fichier=SimpleUploadedFile("l.pdf", PDF, "application/pdf"),
+        categorie=Resource._meta.get_field("categorie").choices[0][0], reserve_aux_membres=False)
+
+    assert client.get(libre.fichier.url).status_code == 200
+    assert client.get(reservee.fichier.url).status_code == 302
+    assert _connecte(client, roles["CLIENT"]).get(reservee.fichier.url).status_code == 403
+    assert _connecte(client, roles["BUREAU"]).get(reservee.fichier.url).status_code == 200
+
+
+# ---------- Emails d'accès ----------
+
+def test_validation_client_envoie_un_lien_et_pas_de_mot_de_passe(client, roles, mailoutbox):
+    from portals.models import ClientProfile
+
+    user = _user("client2@test.ml", "CLIENT", is_active=False)
+    profil = ClientProfile.objects.create(
+        user=user, email_pro="client2@test.ml", nom_entreprise="ACME", secteur_activite="x",
+        nom_contact="Awa", telephone_pro="1", est_verifie=False, statut_onboarding="EN_ATTENTE")
+
+    _connecte(client, roles["BUREAU"]).get(reverse("valider_client", args=[profil.pk]))
+
+    assert len(mailoutbox) == 1
+    corps = mailoutbox[0].body
+    assert "/reset/" in corps and "Mot de passe :" not in corps
+    user.refresh_from_db()
+    assert user.is_active and not user.check_password("changeMe")
+
+
+def test_echec_d_envoi_journalise_et_signale(client, roles, monkeypatch, caplog):
+    from portals.models import ClientProfile
+
+    def panne(*args, **kwargs):
+        raise OSError("SMTP indisponible")
+
+    monkeypatch.setattr("amee.mailing.send_mail", panne)
+    user = _user("client3@test.ml", "CLIENT", is_active=False)
+    profil = ClientProfile.objects.create(
+        user=user, email_pro="client3@test.ml", nom_entreprise="ACME", secteur_activite="x",
+        nom_contact="Awa", telephone_pro="1", est_verifie=False, statut_onboarding="EN_ATTENTE")
+
+    with caplog.at_level(logging.ERROR, logger="amee"):
+        reponse = _connecte(client, roles["BUREAU"]).get(reverse("valider_client", args=[profil.pk]), follow=True)
+
+    assert "client3@test.ml" in caplog.text
+    assert any("n'a pas pu être envoyé" in str(m) for m in reponse.context["messages"])
+
+
+def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox):
+    reponse = client.post("/inscription/?type=client", {
+        "user_type": "client", "nom_entreprise": "Entreprise SA", "secteur_activite": "Mines",
+        "email_pro": "contact@entreprise-sa.ml", "telephone_pro": "+22370000000",
+        "nom_contact": "Awa Traoré", "fonction_contact": "DRH",
+    })
+    assert reponse.status_code == 302
+    assert len(mailoutbox) == 1
+    assert "/reset/" in mailoutbox[0].body and "Mot de passe :" not in mailoutbox[0].body

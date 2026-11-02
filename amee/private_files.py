@@ -1,0 +1,139 @@
+"""Livraison contrôlée des fichiers privés.
+
+Chaque dossier privé est associé à un champ de modèle et à une règle d'accès.
+Un fichier absent de ce registre n'est jamais délivré.
+"""
+import mimetypes
+import os
+
+from django.apps import apps
+from django.contrib.auth.views import redirect_to_login
+from django.core.exceptions import PermissionDenied
+from django.http import FileResponse, Http404
+
+from amee.access import has_area_access
+from amee.storage import private_storage
+
+MEMBER_ROLES = {"MEMBER", "CONSULTANT"}
+
+
+def _active(user):
+    return user.is_authenticated and user.is_active and getattr(user, "is_active_account", True)
+
+
+def _is_member(user):
+    if not _active(user):
+        return False
+    if user.is_superuser or has_area_access(user, "tableau_de_bord"):
+        return True
+    membership = getattr(user, "membership", None)
+    return user.role in MEMBER_ROLES and bool(membership and membership.est_actif)
+
+
+def _is_client(user):
+    return _active(user) and user.role == "CLIENT"
+
+
+# --- règles: (utilisateur, objet) -> bool -------------------------------------
+
+def _membership_doc(user, obj):
+    return _active(user) and (obj.user_id == user.pk or has_area_access(user, "membres"))
+
+
+def _roster_private_cv(user, obj):
+    return _active(user) and (obj.user_id == user.pk or has_area_access(user, "bureau"))
+
+
+def _roster_public_cv(user, obj):
+    return _roster_private_cv(user, obj) or _is_client(user)
+
+
+def _mission_document(user, obj):
+    return (
+        _active(user)
+        and (obj.mission.client_id == user.pk or has_area_access(user, "bureau") or _is_member(user))
+    )
+
+
+def _proposition(user, obj):
+    return _active(user) and (
+        obj.consultant_id == user.pk
+        or obj.mission.client_id == user.pk
+        or has_area_access(user, "bureau")
+    )
+
+
+def _avatar(user, obj):
+    # Les photos des membres du Bureau en mandat sont affichées sur le site public.
+    if obj.est_membre_bureau_actif:
+        return True
+    return _active(user)
+
+
+def _members_only(user, obj):
+    return (not obj.reserve_aux_membres) or _is_member(user)
+
+
+def _tresorerie_only(user, obj):
+    return has_area_access(user, "tresorerie")
+
+
+# préfixe de dossier -> (modèle, champ, règle)
+REGISTRY = {
+    "adhesion/cv/": ("memberships.Membership", "cv_document", _membership_doc),
+    "adhesion/diplomes/": ("memberships.Membership", "diplome_document", _membership_doc),
+    "roster/cv_evaluation/": ("roster.ConsultantProfile", "cv_document", _roster_private_cv),
+    "roster/public_cv/": ("roster.ConsultantProfile", "cv_public", _roster_public_cv),
+    "missions/documents/": ("missions.MissionDocument", "fichier", _mission_document),
+    "applications/propositions/technique/": ("missions.MissionApplication", "proposition_technique", _proposition),
+    "applications/propositions/financiere/": ("missions.MissionApplication", "proposition_financiere", _proposition),
+    "avatars/members/": ("accounts.User", "photo", _avatar),
+    "cms/resources/": ("cms.Resource", "fichier", _members_only),
+    "cms/opportunites/": ("cms.Opportunity", "fichier_joint", _members_only),
+    # Justificatifs de trésorerie hérités de la production: aucun modèle ne les référence.
+    "tresorerie/justificatifs/": (None, None, _tresorerie_only),
+}
+
+INLINE_TYPES = {"application/pdf", "image/jpeg", "image/png", "image/webp"}
+
+
+def private_prefixes():
+    return list(REGISTRY)
+
+
+def _rule_for(name):
+    for prefix, rule in REGISTRY.items():
+        if name.startswith(prefix):
+            return rule
+    return None
+
+
+def private_file(request, name):
+    rule = _rule_for(name)
+    if rule is None:
+        raise Http404
+
+    model_label, field, check = rule
+    obj = None
+    if model_label:
+        model = apps.get_model(model_label)
+        obj = model.objects.filter(**{field: name}).first()
+        if obj is None:
+            raise Http404
+
+    if not check(request.user, obj):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        raise PermissionDenied
+
+    storage = private_storage()
+    if not storage.exists(name):
+        raise Http404
+
+    content_type = mimetypes.guess_type(name)[0] or "application/octet-stream"
+    response = FileResponse(storage.open(name, "rb"), content_type=content_type)
+    disposition = "inline" if content_type in INLINE_TYPES else "attachment"
+    response["Content-Disposition"] = f'{disposition}; filename="{os.path.basename(name)}"'
+    response["X-Content-Type-Options"] = "nosniff"
+    response["Cache-Control"] = "private, no-store"
+    return response

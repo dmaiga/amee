@@ -1,7 +1,6 @@
 from django.urls import path, include
 from .web_views import *
 from backoffice import views, web_views
-from portals.decorators import bureau_required
 
 urlpatterns = [
     # --- AUTHENTIFICATION & ACCÈS ---

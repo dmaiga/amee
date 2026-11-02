@@ -17,6 +17,8 @@ from django.db import IntegrityError
 from django.contrib.auth import logout
 from django.contrib.auth import authenticate, login
 
+from amee.access import has_area_access
+from amee.mailing import send_mail_logged, send_password_setup_email
 from portals.decorators import portal_access_required
 from portals.mixins import PortalAccessMixin
 from django.db.models import Count, Sum
@@ -111,11 +113,9 @@ def register_view(request):
                     providers_publics = ["gmail.com", "yahoo.com", "hotmail.com", "outlook.com"]
                     auto_valide = domain not in providers_publics
 
-                    password = secrets.token_urlsafe(10)
-
                     user = User.objects.create_user(
                         email=email,
-                        password=password,
+                        password=secrets.token_urlsafe(32),
                         role="CLIENT",
                         is_active=auto_valide,
                     )
@@ -129,40 +129,40 @@ def register_view(request):
 
                     # EMAIL
                     if auto_valide:
-                        send_mail(
+                        envoye = send_password_setup_email(
+                            user,
                             subject="Accès à votre espace AMEE",
-                            message=(
-                            f"Bonjour {client.nom_contact},\n\n"
-                            f"Votre entreprise a été enregistrée.\n\n"
-                            f"Identifiant : {email}\n"
-                            f"Mot de passe : {password}\n\n"
-                            f"Merci de modifier votre mot de passe après connexion.\n\n"
-                            f"L’équipe AMEE"
-                          ),
-                            from_email=None,
-                            recipient_list=[email],
-                            fail_silently=True,
+                            intro=(
+                                f"Bonjour {client.nom_contact},\n\n"
+                                f"Votre entreprise a été enregistrée."
+                            ),
                         )
                     else:
-                        send_mail(
-                            subject="Demande reçue - AMEE",
-                            message=(
-                            f"Bonjour {client.nom_contact},\n\n"
-                            f"Votre demande d'inscription a bien été reçue.\n"
-                            f"Notre bureau examinera votre dossier.\n\n"
-                            f"Vous recevrez un email après validation.\n\n"
-                            f"L’équipe AMEE"
-                        ),
-                            from_email=None,
-                            recipient_list=[email],
-                            fail_silently=True,
+                        envoye = send_mail_logged(
+                            "Demande reçue - AMEE",
+                            (
+                                f"Bonjour {client.nom_contact},\n\n"
+                                f"Votre demande d'inscription a bien été reçue.\n"
+                                f"Notre bureau examinera votre dossier.\n\n"
+                                f"Vous recevrez un email après validation.\n\n"
+                                f"L’équipe AMEE"
+                            ),
+                            email,
                         )
 
-                    messages.success(
-                        request,
-                        "Inscription réussie. Consultez votre email pour la suite.",
-                        extra_tags="client-registration",
-                    )
+                    if envoye:
+                        messages.success(
+                            request,
+                            "Inscription réussie. Consultez votre email pour la suite.",
+                            extra_tags="client-registration",
+                        )
+                    else:
+                        messages.warning(
+                            request,
+                            "Votre inscription est enregistrée, mais l'email n'a pas pu être envoyé. "
+                            "Utilisez « Mot de passe oublié » ou contactez l'AMEE.",
+                            extra_tags="client-registration",
+                        )
 
                     return redirect("login")
 
@@ -205,11 +205,32 @@ def register_view(request):
                         statut="EN_ATTENTE",
                     )
 
-                    messages.success(
-                        request,
-                        "Votre demande a été enregistrée. Consultez votre email pour la suite.",
-                        extra_tags="member-registration",
+                    envoye = send_mail_logged(
+                        "Demande d'adhésion reçue - AMEE",
+                        (
+                            f"Bonjour {user.first_name},\n\n"
+                            f"Votre demande d'adhésion a bien été reçue.\n"
+                            f"Le Bureau examinera votre dossier. Vous recevrez un email "
+                            f"avec le lien pour choisir votre mot de passe dès l'activation "
+                            f"de votre adhésion.\n\n"
+                            f"L’équipe AMEE"
+                        ),
+                        email,
                     )
+
+                    if envoye:
+                        messages.success(
+                            request,
+                            "Votre demande a été enregistrée. Consultez votre email pour la suite.",
+                            extra_tags="member-registration",
+                        )
+                    else:
+                        messages.warning(
+                            request,
+                            "Votre demande est enregistrée, mais l'email de confirmation n'a pas pu être envoyé. "
+                            "Le Bureau vous contactera.",
+                            extra_tags="member-registration",
+                        )
 
                     return redirect("login")
 
@@ -258,7 +279,7 @@ def redirect_user_by_role(user):
         return redirect("portal_dashboard")
 
     # 3. Le Staff (Admin, Compta, etc.) va vers le Backoffice
-    if user.is_staff or user.role in ["ADMIN", "BUREAU", "SECRETARIAT"]:
+    if has_area_access(user, "tableau_de_bord"):
         return redirect("bo_dashboard")
 
     # Fallback par défaut

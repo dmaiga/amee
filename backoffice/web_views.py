@@ -6,6 +6,8 @@ from django.contrib.auth import authenticate, login
 from django.views.decorators.http import require_POST
 from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
+from amee.access import area_required
+from amee.mailing import send_password_setup_email, set_unknown_password
 from django.utils import timezone
 from datetime import timedelta
 from django.urls import reverse   
@@ -110,19 +112,7 @@ User = get_user_model()
 #
 #-----------------------------
 
-def bureau_required(view_func):
-    def wrapper(request, *args, **kwargs):
-
-        if not request.user.est_membre_bureau_actif:
-            messages.error(request, "Accès réservé au bureau exécutif.")
-            return redirect("portal_dashboard")
-
-        return view_func(request, *args, **kwargs)
-
-    return wrapper
-
-#@bureau_required 
-@login_required
+@area_required("tableau_de_bord")
 def dashboard(request):
     now = timezone.now()
     trente_jours_ago = now - timezone.timedelta(days=30)
@@ -170,7 +160,7 @@ def dashboard(request):
 #
 #-----------------------------
 
-@login_required
+@area_required("tresorerie")
 def enrolement_dashboard(request):
 
     today = timezone.now().date()
@@ -249,7 +239,7 @@ def enrolement_dashboard(request):
         context
     )
 
-@login_required
+@area_required("tresorerie")
 def paiement_bureau(request):
 
     if request.method == "POST":
@@ -277,7 +267,7 @@ def paiement_bureau(request):
     )
 
 
-@login_required
+@area_required("tresorerie")
 def enroulement_paiement(request):
 
     if request.method == "GET":
@@ -420,7 +410,7 @@ def enroulement_paiement(request):
     messages.success(request, "Enrôlement enregistré.")
     return redirect("bo_enrolement_dashboard")
 
-@login_required
+@area_required("tresorerie")
 def tresorerie_paiement_simple(request):
 
     if request.method == "POST":
@@ -459,7 +449,7 @@ def tresorerie_paiement_simple(request):
                   {"form": form})
 
 
-@login_required
+@area_required("tresorerie")
 def tresorerie_activation(request, user_id):
 
     user = get_object_or_404(
@@ -515,7 +505,7 @@ def tresorerie_activation(request, user_id):
 
 
 
-@login_required
+@area_required("tresorerie")
 def tresorerie_depense(request):
 
     context = {}
@@ -544,7 +534,7 @@ def tresorerie_depense(request):
 
 
 
-@login_required
+@area_required("tresorerie")
 def transactions_list(request):
 
     type_transaction = request.GET.get("type")
@@ -610,7 +600,7 @@ def transactions_list(request):
     )
 
 
-@login_required
+@area_required("tresorerie")
 def transaction_detail(request, transaction_id):
 
     transaction = get_object_or_404(
@@ -627,7 +617,7 @@ def transaction_detail(request, transaction_id):
         {"transaction": transaction}
     )
 
-@login_required
+@area_required("tresorerie")
 def transaction_ajuster(request, transaction_id):
 
     transaction = get_object_or_404(Transaction, pk=transaction_id)
@@ -671,7 +661,7 @@ def transaction_ajuster(request, transaction_id):
 #
 #-----------------------------
 
-@login_required
+@area_required("membres")
 def membres_list(request):
 
     statut = request.GET.get("statut")
@@ -698,7 +688,7 @@ def membres_list(request):
         context
     )
 
-@login_required
+@area_required("membres")
 def membre_detail(request, user_id):
 
     user = get_object_or_404(
@@ -753,7 +743,7 @@ def membre_detail(request, user_id):
         context
     )
 
-@login_required
+@area_required("bureau")
 def clients_list(request):
 
     statut = request.GET.get("statut")
@@ -778,7 +768,7 @@ def clients_list(request):
     )
 
 
-@login_required
+@area_required("bureau")
 def client_detail(request, pk):
 
     client = get_object_or_404(
@@ -850,7 +840,7 @@ def client_detail(request, pk):
     )
 
 
-@login_required
+@area_required("bureau")
 def valider_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
@@ -860,12 +850,10 @@ def valider_client(request, pk):
         return redirect("client_detail", pk=pk)
 
     # -----------------------------
-    # Génération nouveau password
+    # Activation du compte
     # -----------------------------
-    password = secrets.token_urlsafe(10)
-
     user = client.user
-    user.set_password(password)
+    set_unknown_password(user)
     user.is_active = True
     user.save()
 
@@ -878,30 +866,29 @@ def valider_client(request, pk):
     client.save()
 
     # -----------------------------
-    # EMAIL ACCÈS
+    # EMAIL ACCÈS (lien de définition du mot de passe)
     # -----------------------------
-    send_mail(
+    envoye = send_password_setup_email(
+        user,
         subject="Activation de votre espace client AMEE",
-        message=(
+        intro=(
             f"Bonjour {client.nom_contact},\n\n"
-            f"Votre entreprise a été validée par notre équipe.\n\n"
-            f"Vos accès :\n"
-            f"Identifiant : {client.email_pro}\n"
-            f"Mot de passe : {password}\n\n"
-            f"Connexion : https://amee.org/login/\n\n"
-            f"Nous vous conseillons de modifier votre mot de passe après connexion.\n\n"
-            f"L’équipe AMEE"
+            f"Votre entreprise a été validée par notre équipe."
         ),
-        from_email=None,
-        recipient_list=[client.email_pro],
-        fail_silently=True,
     )
 
-    messages.success(request, "Client validé et accès envoyés.")
+    if envoye:
+        messages.success(request, "Client validé et lien d'accès envoyé.")
+    else:
+        messages.warning(
+            request,
+            "Client validé, mais l'email d'accès n'a pas pu être envoyé. "
+            "Le client peut utiliser « Mot de passe oublié » sur la page de connexion.",
+        )
 
     return redirect("client_detail", pk=pk)
 
-@login_required
+@area_required("bureau")
 def refuser_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
@@ -919,7 +906,7 @@ def refuser_client(request, pk):
 
 
 
-@login_required
+@area_required("bureau")
 def roster_list(request):
 
     statut = request.GET.get("statut")
@@ -960,7 +947,7 @@ def roster_list(request):
         context
     )
 
-@login_required
+@area_required("bureau")
 def roster_detail(request, profil_id):
 
     profil = get_object_or_404(
@@ -983,7 +970,7 @@ def roster_detail(request, profil_id):
 
 
 @require_POST
-@login_required
+@area_required("bureau")
 def roster_decision(request, profil_id):
 
     if not can_manage_roster(request.user):
@@ -1017,7 +1004,7 @@ def roster_decision(request, profil_id):
 #-----------------------------
 
 
-@login_required
+@area_required("bureau")
 def missions_list(request):
 
     # Missions ciblées (via ContactRequest)
@@ -1058,7 +1045,7 @@ def missions_list(request):
     )
 
 
-@login_required
+@area_required("bureau")
 def mission_detail(request, mission_id):
 
     mission = get_object_or_404(
@@ -1097,7 +1084,7 @@ def mission_detail(request, mission_id):
 
 
 
-@login_required
+@area_required("bureau")
 def demander_feedback(request, contact_id):
 
     contact = get_object_or_404(ContactRequest, pk=contact_id)
@@ -1145,7 +1132,7 @@ AMEE – Qualité réseau
 #
 #-----------------------------
 
-@login_required
+@area_required("bureau")
 def incidents_list(request):
 
     incidents = (
@@ -1165,7 +1152,7 @@ def incidents_list(request):
         {"incidents": incidents}
     )
 
-@login_required
+@area_required("bureau")
 def feedback_detail(request, feedback_id):
 
     feedback = get_object_or_404(
@@ -1184,7 +1171,7 @@ def feedback_detail(request, feedback_id):
         {"feedback": feedback}
     )
 
-@login_required
+@area_required("bureau")
 def affecter_incident(request, incident_id):
 
     incident = get_object_or_404(IncidentReview, pk=incident_id)
@@ -1218,7 +1205,7 @@ def affecter_incident(request, incident_id):
         {"form": form, "incident": incident},
     )
 
-@login_required
+@area_required("bureau")
 def statuer_incident(request, incident_id):
 
     incident = get_object_or_404(IncidentReview, pk=incident_id)
@@ -1273,7 +1260,7 @@ def statuer_incident(request, incident_id):
 #
 #-----------------------------
 
-@login_required
+@area_required("bureau")
 def cms_dashboard(request):
 
     context = {
@@ -1297,7 +1284,7 @@ def cms_dashboard(request):
 
 # ----------------------------- 
 
-@login_required
+@area_required("bureau")
 def articles_list(request):
 
     statut = request.GET.get("statut") or ""
@@ -1330,7 +1317,7 @@ def articles_list(request):
         }
     )
 
-@login_required
+@area_required("bureau")
 def article_detail(request, article_id):
 
     article = get_object_or_404(Article, pk=article_id)
@@ -1341,7 +1328,7 @@ def article_detail(request, article_id):
         {"article": article}
     )
 
-@login_required
+@area_required("bureau")
 def article_form(request, article_id=None):
 
     article = None
@@ -1393,7 +1380,7 @@ def article_form(request, article_id=None):
 
 # -----------------------------
 
-@login_required
+@area_required("bureau")
 def ressources_list(request):
 
     categorie = request.GET.get("categorie") or ""
@@ -1426,7 +1413,7 @@ def ressources_list(request):
         }
     )
 
-@login_required
+@area_required("bureau")
 def ressource_detail(request, ressource_id):
 
     ressource = get_object_or_404(Resource, pk=ressource_id)
@@ -1438,7 +1425,7 @@ def ressource_detail(request, ressource_id):
     )
 
 
-@login_required
+@area_required("bureau")
 def ressource_form(request, ressource_id=None):
 
     ressource = None
@@ -1490,7 +1477,7 @@ def ressource_form(request, ressource_id=None):
 # -----------------------------
 
 
-@login_required
+@area_required("bureau")
 def opportunities_list(request):
 
     statut = request.GET.get("statut")
@@ -1524,7 +1511,7 @@ def opportunities_list(request):
         }
     )
 
-@login_required
+@area_required("bureau")
 def opportunity_detail(request, opportunity_id):
 
     opportunity = get_object_or_404(Opportunity, pk=opportunity_id)
@@ -1535,7 +1522,7 @@ def opportunity_detail(request, opportunity_id):
         {"opportunity": opportunity}
     )
 
-@login_required
+@area_required("bureau")
 def opportunity_form(request, opportunity_id=None):
 
     opportunity = None
@@ -1589,7 +1576,7 @@ def opportunity_form(request, opportunity_id=None):
 #-----------------------------
 
 
-@login_required
+@area_required("bureau")
 def organisations_list(request):
 
     filtre = request.GET.get("statut")
@@ -1634,7 +1621,7 @@ def organisations_list(request):
         },
     )
 
-@login_required
+@area_required("bureau")
 def organisation_detail(request, organisation_id):
 
     organisation = get_object_or_404(
@@ -1655,7 +1642,7 @@ def organisation_detail(request, organisation_id):
     )
 
 
-@login_required
+@area_required("bureau")
 def organisation_form(request, organisation_id=None):
 
     organisation = None
@@ -1734,11 +1721,13 @@ def organisation_form(request, organisation_id=None):
 
 
  
+@area_required("bureau")
 def mandat_list(request):
     mandats = Mandat.objects.all().order_by("-date_debut")
     return render(request, "backoffice/cms/governance/mandat_list.html", {"mandats": mandats})
 
 
+@area_required("bureau")
 def mandat_form(request, pk=None):
     instance = get_object_or_404(Mandat, pk=pk) if pk else None
     
@@ -1753,6 +1742,7 @@ def mandat_form(request, pk=None):
         "form": form,
         "mandat": instance 
     })
+@area_required("bureau")
 def mandat_detail(request, pk):
     mandat = get_object_or_404(Mandat, pk=pk)
 
@@ -1765,6 +1755,7 @@ def mandat_detail(request, pk):
         "membres": membres
     })
  
+@area_required("bureau")
 def mandat_toggle(request, pk):
     mandat = get_object_or_404(Mandat, pk=pk)
     
@@ -1780,6 +1771,7 @@ def mandat_toggle(request, pk):
 
     return redirect("mandat_list")
 
+@area_required("bureau")
 def boardmembership_add(request, mandat_id):
     mandat = get_object_or_404(Mandat, pk=mandat_id)
 
@@ -1796,6 +1788,7 @@ def boardmembership_add(request, mandat_id):
         "mandat": mandat
     })
  
+@area_required("bureau")
 def boardmembership_update(request, pk):
     membership = get_object_or_404(BoardMembership, pk=pk)
 
@@ -1811,6 +1804,7 @@ def boardmembership_update(request, pk):
         "mandat": membership.mandat
     })
 
+@area_required("bureau")
 def boardmembership_delete(request, pk):
     membership = get_object_or_404(BoardMembership, pk=pk)
     mandat_id = membership.mandat.id
@@ -1823,12 +1817,14 @@ def boardmembership_delete(request, pk):
         "membership": membership
     }) 
  
+@area_required("bureau")
 def boardrole_list(request):
     roles = BoardRole.objects.all()
     return render(request, "backoffice/cms/governance/boardrole_list.html", {
         "roles": roles
     })
 
+@area_required("bureau")
 def boardrole_create(request):
     form = BoardRoleForm(request.POST or None)
 
@@ -1841,6 +1837,7 @@ def boardrole_create(request):
         "title": "Créer une fonction"
     })
 
+@area_required("bureau")
 def boardrole_update(request, pk):
     role = get_object_or_404(BoardRole, pk=pk)
     form = BoardRoleForm(request.POST or None, instance=role)
@@ -1854,6 +1851,7 @@ def boardrole_update(request, pk):
         "title": "Modifier la fonction"
     })
  
+@area_required("bureau")
 def boardrole_toggle(request, pk):
     role = get_object_or_404(BoardRole, pk=pk)
     role.actif = not role.actif
@@ -1866,11 +1864,13 @@ from django.contrib import messages
 from cms.models import Gallery, Photo 
 from cms.forms import GalleryForm, PhotoForm
 
+@area_required("bureau")
 def gallery_list(request):
     # Alignement sur le champ 'created_at' du modèle
     galleries = Gallery.objects.all().order_by('-created_at')
     return render(request, 'backoffice/cms/gallery/gallery_list.html', {'galleries': galleries})
 
+@area_required("bureau")
 def gallery_create(request):
     if request.method == 'POST':
         form = GalleryForm(request.POST, request.FILES)
@@ -1883,6 +1883,7 @@ def gallery_create(request):
         form = GalleryForm()
     return render(request, 'backoffice/cms/gallery/gallery_form.html', {'form': form})
 
+@area_required("bureau")
 def gallery_update(request, pk): # Changé slug -> pk
     gallery = get_object_or_404(Gallery, pk=pk) # Changé slug -> pk
     if request.method == 'POST':
@@ -1902,6 +1903,7 @@ def gallery_update(request, pk): # Changé slug -> pk
     })
 
 
+@area_required("bureau")
 def gallery_detail(request, pk):
     gallery = get_object_or_404(Gallery, pk=pk)
     # Alignement sur le related_name='photos'
@@ -1933,6 +1935,7 @@ def gallery_detail(request, pk):
     })
 
 
+@area_required("bureau")
 def gallery_photo_delete(request, pk):
     photo = get_object_or_404(Photo, pk=pk)
     # On récupère le PK de la galerie au lieu du slug
@@ -1947,6 +1950,7 @@ def gallery_photo_delete(request, pk):
         return redirect('gallery_detail', pk=gallery_id)
     return redirect('gallery_list')
 
+@area_required("bureau")
 def gallery_delete(request, pk):
     gallery = get_object_or_404(Gallery, pk=pk)
     if request.method == 'POST':
@@ -1955,6 +1959,7 @@ def gallery_delete(request, pk):
         return redirect('gallery_list')
     return render(request, 'backoffice/cms/gallery/gallery_confirm_delete.html', {'gallery': gallery})
 
+@area_required("bureau")
 def gallery_image_delete(request, pk):
     # Alignement sur le modèle Photo
     photo = get_object_or_404(Photo, pk=pk)

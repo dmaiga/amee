@@ -57,3 +57,19 @@ R01 (backoffice non protege) a le score le plus haut, car il serait exploitable 
 - Echeance et responsable pour chaque risque ouvert.
 - Faut-il garder le dump de production tel quel, ou le remplacer par un jeu anonymise pour le developpement (R03)?
 - Quels champs de production sont a reintegrer au modele (R13)?
+
+## Suivi - phase 1 (2026-11-02)
+
+Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
+
+| Risque | Ce qui a été fait | Reste |
+|---|---|---|
+| R01 | `amee/access.py`: matrice rôle -> espace (`tresorerie` SUPERADMIN/COMPTA; `membres` + tableau de bord SUPERADMIN/BUREAU/COMPTA; `bureau` SUPERADMIN/BUREAU). Décorateur `area_required` sur les 57 vues du backoffice: anonyme -> connexion, mauvais rôle -> 403. | Valider la matrice avec le Bureau. |
+| R02 | Plus de `changeMe`: lien de définition du mot de passe par email (admin, seed, validation client, adhésion). | - |
+| R07 | `SECRETARIAT` et `ADMIN` retirés du code. | Mettre à jour `docs/backoffice.md`. |
+| R08 | `\|safe` retiré sur `article.contenu`. | - |
+| R09 | `fail_silently` supprimé; échecs journalisés (logger `amee`) et signalés à l'écran; lien de connexion construit depuis `SITE_URL`. | Bouton de renvoi dédié. |
+| R16 | Réglages `DEBUG=False` (cookies, SSL, HSTS 30 j). `check --deploy`: reste HSTS sous-domaines et preload, à décider. | - |
+| Fichiers | Validation par signature, taille unique, compression Pillow (1600 px, 800 px pour les photos et logos, EXIF/GPS retirés), noms opaques. Fichiers à données personnelles dans `PRIVATE_MEDIA_ROOT`, servis par `/fichiers/...` après contrôle des droits. | Miniatures, antivirus, expiration des brouillons. |
+
+À faire au déploiement: `python manage.py migrate`, puis `python manage.py fichiers_prives` (déplace les fichiers privés de `media/`, recompresse les images). Le serveur web ne doit jamais exposer `PRIVATE_MEDIA_ROOT`.

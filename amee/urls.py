@@ -22,6 +22,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from amee.private_files import private_file
 from portals.forms import CustomSetPasswordForm
 from portals.views import register_view, plateforme_login
 
@@ -33,6 +34,7 @@ handler500 = 'web_public.error_views.server_error'
 urlpatterns = [
     path('favicon.ico', RedirectView.as_view(url=static_url('web_public/img/favicon.ico'), permanent=True)),
     path('admin/', admin.site.urls),
+    path('fichiers/<path:name>', private_file, name='private_file'),
     path('', RedirectView.as_view(url='/login/', permanent=False)),
     path('login/', plateforme_login, name='login'),
     path('inscription/', register_view, name='inscription'),

@@ -8,6 +8,13 @@ from tresorerie.services import appliquer_transaction
 User = get_user_model()
 
 
+@pytest.fixture(autouse=True)
+def stockages_temporaires(settings, tmp_path):
+    """Aucun test n'écrit dans media/ ni dans private_media/."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private_media"
+
+
 # -----------------------------
 # MEMBRE ACTIF (piloté trésorerie)
 # -----------------------------
