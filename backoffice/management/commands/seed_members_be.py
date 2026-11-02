@@ -1,4 +1,4 @@
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 from tresorerie.services import TresorerieService
 from memberships.models import Membership
@@ -6,6 +6,9 @@ from roster.models import ConsultantProfile
 from datetime import timedelta
 
 from django.utils import timezone
+
+from backoffice.management.commands.corriger_ids_membres import _date_adhesion
+from tresorerie.services import generate_member_id
 
 User = get_user_model()
 
@@ -35,22 +38,44 @@ MEMBRES = [
 
 class Command(BaseCommand):
     help = (
-        "Seed membres BE + validation consultant. Aucun email n'est envoyé. "
-        "Avec --password, tous les comptes reçoivent ce mot de passe; sinon ils reçoivent "
-        "un mot de passe inconnu (accès par « Mot de passe oublié »)."
+        "Seed des membres du Bureau (aucun email n'est jamais envoyé). "
+        "Compte existant: seul l'identifiant membre est complété, rien d'autre n'est modifié "
+        "(mot de passe compris). Compte à créer: --password est obligatoire."
     )
 
     def add_arguments(self, parser):
         parser.add_argument(
             "--password",
-            help="Mot de passe par défaut des comptes créés ou mis à jour.",
+            help="Mot de passe donné aux comptes créés par ce seed (obligatoire s'il y en a à créer).",
         )
 
     def handle(self, *args, password=None, **kwargs):
 
+        existants = {u.email: u for u in User.objects.filter(email__in=[e for _, e in MEMBRES])}
+        a_creer = [email for _, email in MEMBRES if email not in existants]
+
+        if a_creer and not password:
+            raise CommandError(
+                f"{len(a_creer)} compte(s) à créer ({', '.join(a_creer[:3])}{'...' if len(a_creer) > 3 else ''}): "
+                "le paramètre --password est obligatoire. Aucune modification n'a été faite."
+            )
+
         admin = User.objects.filter(is_superuser=True).first()
 
         for nom_complet, email in MEMBRES:
+
+            # -------------------------
+            # COMPTE EXISTANT: idempotent, seul l'identifiant membre est complété
+            # -------------------------
+            if email in existants:
+                user = existants[email]
+                if user.id_membre_association:
+                    self.stdout.write(f" {nom_complet}: déjà en place")
+                else:
+                    user.id_membre_association = generate_member_id(year=_date_adhesion(user).year)
+                    user.save(update_fields=["id_membre_association"])
+                    self.stdout.write(self.style.SUCCESS(f" {nom_complet}: identifiant {user.id_membre_association}"))
+                continue
 
             # -------------------------
             # SPLIT NOM
@@ -62,42 +87,39 @@ class Command(BaseCommand):
             # -------------------------
             # ADHESION
             # -------------------------
-            deja = User.objects.filter(email=email, id_membre_association__isnull=False).exists()
-
-            if not deja:
-                TresorerieService.enregistrer_paiement(
-                    user=admin,
-                    data={
-                        "type_transaction": "ENTREE",
-                        "categorie": "ADHESION",
-                        "montant": 5000,
-                        "email_payeur": email,
-                        "description": "Seed BE",
-                    },
-                    envoyer_email=False,
-                )
+            TresorerieService.enregistrer_paiement(
+                user=admin,
+                data={
+                    "type_transaction": "ENTREE",
+                    "categorie": "ADHESION",
+                    "montant": 5000,
+                    "email_payeur": email,
+                    "description": "Seed BE",
+                },
+                envoyer_email=False,
+            )
 
             user = User.objects.get(email=email)
 
             user.first_name = first_name
             user.last_name = last_name
+            user.set_password(password)
             user.save()
 
             # -------------------------
             # COTISATION
             # -------------------------
-            if not deja:
-                TresorerieService.enregistrer_paiement(
-                    user=admin,
-                    data={
-                        "type_transaction": "ENTREE",
-                        "categorie": "COTISATION",
-                        "montant": 10000,
-                        "membre": user,
-                        "description": "Cotisation BE",
-                    },
-                    envoyer_email=False,
-                )
+            TresorerieService.enregistrer_paiement(
+                user=admin,
+                data={
+                    "type_transaction": "ENTREE",
+                    "categorie": "COTISATION",
+                    "montant": 10000,
+                    "membre": user,
+                    "description": "Cotisation BE",
+                },
+                envoyer_email=False,
+            )
 
             # -------------------------
             # OVERRIDE MEMBERSHIP
@@ -110,21 +132,9 @@ class Command(BaseCommand):
             membership.save()
 
             # -------------------------
-            # CONSULTANT PROFILE
+            # CONSULTANT PROFILE (validé)
             # -------------------------
-            profil, _ = ConsultantProfile.objects.get_or_create(
-                user=user,
-                defaults={
-                    "statut": "VALIDE",
-                    "eligibilite_validee": True,
-                    "date_validation": timezone.now(),
-                    "est_disponible": True,
-                }
-            )
-
-            # -------------------------
-            # FORCE VALIDATION
-            # -------------------------
+            profil, _ = ConsultantProfile.objects.get_or_create(user=user)
             profil.statut = "VALIDE"
             profil.eligibilite_validee = True
             profil.date_validation = timezone.now()
@@ -134,10 +144,8 @@ class Command(BaseCommand):
             # ROLE FINAL
             # -------------------------
             user.role = "CONSULTANT"
-            if password:
-                user.set_password(password)
-            user.save()
+            user.save(update_fields=["role"])
 
-            self.stdout.write(self.style.SUCCESS(f" {nom_complet} OK"))
+            self.stdout.write(self.style.SUCCESS(f" {nom_complet} créé"))
 
-        self.stdout.write(self.style.SUCCESS(" Seed complet BE + consultants"))
+        self.stdout.write(self.style.SUCCESS(" Seed BE terminé"))

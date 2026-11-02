@@ -501,7 +501,7 @@ def test_corriger_ids_membres(db, mailoutbox):
     assert ancien.id_membre_association == "MEM-2025-001"
 
 
-def test_seed_membres_avec_mot_de_passe_sans_email(db, mailoutbox):
+def test_seed_membres_cree_avec_mot_de_passe_sans_email(db, mailoutbox):
     from django.core.management import call_command
 
     from backoffice.management.commands.seed_members_be import MEMBRES
@@ -515,18 +515,63 @@ def test_seed_membres_avec_mot_de_passe_sans_email(db, mailoutbox):
     assert user.id_membre_association and user.membership.est_membre_actif
     assert user.profil_roster.statut == "VALIDE"
 
-    call_command("seed_members_be", "--password", "Defaut-123")  # relançable sans doublon
+    # relance: idempotente, même avec un autre mot de passe
+    call_command("seed_members_be", "--password", "Autre-456")
     assert User.objects.filter(role="CONSULTANT").count() == len(MEMBRES)
+    user.refresh_from_db()
+    assert user.check_password("Defaut-123")
     assert user.transactions.filter(categorie="ADHESION").count() == 1
 
 
-def test_seed_membres_sans_mot_de_passe_reste_inconnu(db, mailoutbox):
+def test_seed_membres_sans_mot_de_passe_refuse_de_creer(db, mailoutbox):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    with pytest.raises(CommandError, match="--password"):
+        call_command("seed_members_be")
+    assert not User.objects.filter(email__endswith="@amee.com").exists()
+    assert mailoutbox == []
+
+
+def test_seed_membres_comptes_existants_seul_l_identifiant_est_complete(db, mailoutbox):
     from django.core.management import call_command
 
-    call_command("seed_members_be")
+    from backoffice.management.commands.seed_members_be import MEMBRES
+
+    for _, email in MEMBRES:
+        User.objects.create_user(email=email, password="Mdp-existant-1", role="MEMBER")
+    avec_id = User.objects.get(email=MEMBRES[0][1])
+    avec_id.id_membre_association = "MEM-2024-001"
+    avec_id.save()
+
+    call_command("seed_members_be")  # aucun --password nécessaire: rien à créer
+
     assert mailoutbox == []
-    user = User.objects.get(email="sm.diakite@amee.com")
-    assert not user.check_password("") and not user.check_password("changeMe")
+    for _, email in MEMBRES:
+        user = User.objects.get(email=email)
+        assert user.id_membre_association
+        assert user.check_password("Mdp-existant-1")  # mot de passe inchangé
+        assert user.role == "MEMBER"  # rien d'autre n'est modifié
+        assert not user.transactions.exists()
+    assert User.objects.get(email=MEMBRES[0][1]).id_membre_association == "MEM-2024-001"
+    assert len({u.id_membre_association for u in User.objects.filter(email__in=[e for _, e in MEMBRES])}) == len(MEMBRES)
+
+
+def test_seed_membres_mixte_exige_le_mot_de_passe_pour_les_manquants(db):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    from backoffice.management.commands.seed_members_be import MEMBRES
+
+    User.objects.create_user(email=MEMBRES[0][1], password="Mdp-existant-1", role="MEMBER")
+    with pytest.raises(CommandError):
+        call_command("seed_members_be")
+    assert User.objects.get(email=MEMBRES[0][1]).id_membre_association is None  # rien écrit
+
+    call_command("seed_members_be", "--password", "Defaut-123")
+    existant = User.objects.get(email=MEMBRES[0][1])
+    assert existant.id_membre_association and existant.check_password("Mdp-existant-1")
+    assert User.objects.get(email=MEMBRES[1][1]).check_password("Defaut-123")
 
 
 def test_seed_clients_avec_mot_de_passe(db, mailoutbox):
