@@ -103,6 +103,20 @@
 
 <p><b>Date affiliation :</b>
 {{ organisation.date_affiliation|date:"d/m/Y"|default:"—" }}</p>
+{% if organisation.date_affiliation_verifiee %}
+<p class="text-sm text-success">Date vérifiée par le Bureau ou la comptabilité.</p>
+{% else %}
+<p class="text-sm opacity-70">Date issue des anciennes données, à vérifier avant publication.</p>
+{% endif %}
+
+<form method="post" class="space-y-2">
+{% csrf_token %}
+<label for="{{ date_form.date_affiliation.id_for_label }}" class="label">{{ date_form.date_affiliation.label }}</label>
+{{ date_form.date_affiliation }}
+{% for erreur in date_form.date_affiliation.errors %}<p class="text-error text-sm">{{ erreur }}</p>{% endfor %}
+<p class="text-sm opacity-70">Saisir uniquement une date confirmée. Effacer le champ pour retirer une date incertaine.</p>
+<button type="submit" class="btn btn-primary btn-sm">Enregistrer la date</button>
+</form>
 
 <p><b>Activation :</b>
 {{ organisation.date_activation|date:"d/m/Y"|default:"—" }}</p>

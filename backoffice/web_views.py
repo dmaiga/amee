@@ -54,7 +54,8 @@ from memberships.models import Membership
 
 from organizations.models import Organization
 
-from backoffice.forms import OrganizationForm
+from backoffice.forms import DateAffiliationOrganisationForm, OrganizationForm
+from roster import referentiel
 
 from datetime import timedelta
 from django.utils import timezone
@@ -935,6 +936,10 @@ def refuser_client(request, pk):
 def roster_list(request):
 
     statut = request.GET.get("statut")
+    domaine = request.GET.get("domaine", "")
+    codes_domaines = dict(referentiel.MOTS_CLES)
+    if domaine not in codes_domaines:
+        domaine = ""
 
     profils = (
         ConsultantProfile.objects
@@ -959,9 +964,14 @@ def roster_list(request):
         )
     ).order_by("ordre_statut", "-id")
 
+    if domaine:
+        profils = [profil for profil in profils if domaine in (profil.mots_cles or [])]
+
     context = {
         "profils": profils,
         "selected_statut": statut,
+        "selected_domaine": domaine,
+        "domaines": referentiel.MOTS_CLES,
         "statuts": ConsultantProfile._meta.get_field("statut").choices,
         "today": timezone.now().date(),
     }
@@ -1705,6 +1715,17 @@ def organisation_detail(request, organisation_id):
         pk=organisation_id
     )
 
+    date_form = DateAffiliationOrganisationForm(
+        request.POST or None, instance=organisation,
+    )
+    if request.method == "POST":
+        if date_form.is_valid():
+            organisation.date_affiliation = date_form.cleaned_data["date_affiliation"]
+            organisation.date_affiliation_verifiee = bool(organisation.date_affiliation)
+            organisation.save(update_fields=["date_affiliation", "date_affiliation_verifiee"])
+            messages.success(request, "Date d'affiliation enregistrée.")
+            return redirect("bo_organisation_detail", organisation_id=organisation.pk)
+
     transactions = organisation.transactions.order_by("-date_transaction")[:10]
 
     return render(
@@ -1712,6 +1733,7 @@ def organisation_detail(request, organisation_id):
         "backoffice/organisations/organisation_detail.html",
         {
             "organisation": organisation,
+            "date_form": date_form,
             "transactions": transactions,
             "today": timezone.now().date(),
         }

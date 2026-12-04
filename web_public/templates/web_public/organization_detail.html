@@ -26,6 +26,7 @@
                 </div>
                 <h1 class="display-lg">{{ organization.nom }}</h1>
                 {% if organization.sigle and organization.sigle != organization.nom %}<p class="muted">{{ organization.sigle }}</p>{% endif %}
+                {% if organization.date_affiliation_verifiee and organization.date_affiliation %}<p class="muted">Membre depuis le {{ organization.date_affiliation|date:"d/m/Y" }}</p>{% endif %}
             </div>
         </header>
 

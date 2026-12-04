@@ -416,6 +416,20 @@ class PaiementCreationOrganisationForm(forms.Form):
         return cleaned
     
 
+class DateAffiliationOrganisationForm(forms.ModelForm):
+    class Meta:
+        model = Organization
+        fields = ["date_affiliation"]
+        labels = {"date_affiliation": "Date réelle d'affiliation"}
+        widgets = {"date_affiliation": forms.DateInput(attrs={"type": "date", "class": "input input-bordered"})}
+
+    def clean_date_affiliation(self):
+        valeur = self.cleaned_data["date_affiliation"]
+        if valeur and valeur > timezone.localdate():
+            raise forms.ValidationError("La date d'affiliation ne peut pas être dans le futur.")
+        return valeur
+
+
 class OrganizationForm(forms.ModelForm):
 
     class Meta:

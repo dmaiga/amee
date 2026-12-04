@@ -62,7 +62,7 @@ Note: ces deux routes contiennent un double segment `backoffice/` car elles sont
 ## 5. Espace roster
 
 - `/backoffice/roster/`
-  - liste des profils consultants, filtre par statut.
+  - liste des profils consultants, filtres par statut et par domaine d'expertise parmi les 20 choix du formulaire consultant ; accessible au Bureau et à COMPTA.
 - `/backoffice/roster/<profil_id>/`
   - detail d'un profil.
 - `/backoffice/roster/<profil_id>/decision/` (`POST`)
@@ -115,7 +115,7 @@ Note: ces deux routes contiennent un double segment `backoffice/` car elles sont
 - `/backoffice/organisations/create/`
   - creation organisation.
 - `/backoffice/organisations/<organisation_id>/`
-  - detail + dernieres transactions.
+  - detail + dernieres transactions ; le Bureau et COMPTA peuvent saisir la date réelle d'affiliation. Une date importée reste non vérifiée jusqu'à cette saisie et n'est pas annoncée publiquement.
 - `/backoffice/organisations/<organisation_id>/edit/`
   - edition organisation, puis redirection vers paiement bureau.
 

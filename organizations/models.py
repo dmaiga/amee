@@ -27,6 +27,7 @@ class Organization(models.Model):
     date_activation = models.DateField(null=True, blank=True)
    
     date_affiliation = models.DateField(null=True, blank=True)
+    date_affiliation_verifiee = models.BooleanField(default=False)
     date_expiration = models.DateField(null=True, blank=True)
     
     def __str__(self):

@@ -1,4 +1,4 @@
-Django>=5.2,<5.3
+Django==5.2.20
 django-environ>=0.13.0
 django-modeltranslation>=0.20.2
 Pillow>=12.1.1

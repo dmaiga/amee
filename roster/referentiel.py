@@ -1,7 +1,8 @@
 """Référentiels du formulaire d'intégration au roster (cahier des charges, structure d'inscription).
 
-La liste des mots-clés d'expertise est une proposition de départ à valider avec le Bureau: elle
-se modifie ici, sans migration (les profils conservent les codes choisis).
+La liste des mots-clés d'expertise est utilisée dans le formulaire du consultant
+et comme filtre simple de la liste roster du backoffice. Les codes déjà choisis
+par les profils doivent être conservés lors d'un changement de libellé.
 """
 import re
 
