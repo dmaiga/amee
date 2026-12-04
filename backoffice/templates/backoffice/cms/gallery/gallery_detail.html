@@ -16,6 +16,7 @@
                 </svg>
             </a>
             <h1 class="text-3xl font-black tracking-tight">{{ gallery.title }}</h1>
+            {% if gallery.publie %}<span class="badge badge-success">Publiée</span>{% else %}<span class="badge badge-ghost">Brouillon</span>{% endif %}
             <span class="badge badge-lg badge-ghost font-mono">{{ photos|length }} Photos</span>
         </div>
     </div>

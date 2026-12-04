@@ -206,6 +206,12 @@ class Mandat(models.Model):
         blank=True,
         help_text="Message officiel du président pour ce mandat"
     )
+    mot_president_approuve = models.BooleanField(default=False)
+    mot_president_approuve_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="mots_president_approuves",
+    )
+    mot_president_approuve_le = models.DateTimeField(null=True, blank=True)
 
     def save(self, *args, **kwargs):
         if self.actif:
@@ -214,6 +220,21 @@ class Mandat(models.Model):
             super().save(*args, **kwargs)
 
     def save(self, *args, **kwargs):
+        if self.pk:
+            precedent = Mandat.objects.filter(pk=self.pk).values(
+                "mot_president", "mot_president_fr", "mot_president_en",
+            ).first()
+            if precedent and any(
+                (getattr(self, champ) or "") != (precedent[champ] or "")
+                for champ in ("mot_president", "mot_president_fr", "mot_president_en")
+            ):
+                self.mot_president_approuve = False
+                self.mot_president_approuve_par = None
+                self.mot_president_approuve_le = None
+                if kwargs.get("update_fields") is not None:
+                    kwargs["update_fields"] = set(kwargs["update_fields"]) | {
+                        "mot_president_approuve", "mot_president_approuve_par", "mot_president_approuve_le",
+                    }
         self.full_clean()
         super().save(*args, **kwargs)
         
@@ -242,6 +263,7 @@ class Gallery(models.Model):
     title = models.CharField(max_length=200, verbose_name="Titre")
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     description = models.TextField(blank=True, verbose_name="Description")
+    publie = models.BooleanField(default=False, verbose_name="Publiée")
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_featured = models.BooleanField(

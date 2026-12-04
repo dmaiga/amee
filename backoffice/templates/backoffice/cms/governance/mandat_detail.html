@@ -41,6 +41,15 @@
         <p class="whitespace-pre-line">
             {{ mandat.mot_president }}
         </p>
+        {% if mandat.mot_president_approuve %}
+        <p class="text-success">Validé le {{ mandat.mot_president_approuve_le|date:"d/m/Y H:i" }} par {{ mandat.mot_president_approuve_par|default:"un responsable" }}.</p>
+        {% else %}
+        <p class="text-warning">En attente de validation : non visible sur le site public.</p>
+        <form method="post" action="{% url 'mandat_approuver_mot' mandat.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary btn-sm">Valider pour publication</button>
+        </form>
+        {% endif %}
     </div>
 </div>
 {% endif %}

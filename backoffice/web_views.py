@@ -1907,6 +1907,23 @@ def mandat_detail(request, pk):
         "mandat": mandat,
         "membres": membres
     })
+
+
+@require_POST
+@area_required("bureau")
+def mandat_approuver_mot(request, pk):
+    mandat = get_object_or_404(Mandat, pk=pk)
+    if not (mandat.mot_president_fr or mandat.mot_president_en or mandat.mot_president):
+        messages.error(request, "Renseignez le mot du président avant de le valider.")
+    else:
+        mandat.mot_president_approuve = True
+        mandat.mot_president_approuve_par = request.user
+        mandat.mot_president_approuve_le = timezone.now()
+        mandat.save(update_fields=[
+            "mot_president_approuve", "mot_president_approuve_par", "mot_president_approuve_le",
+        ])
+        messages.success(request, "Le mot du président est validé pour publication.")
+    return redirect("mandat_detail", pk=pk)
  
 @area_required("bureau")
 def mandat_toggle(request, pk):

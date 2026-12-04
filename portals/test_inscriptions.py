@@ -358,3 +358,20 @@ def test_reinitialisation_limitee_par_adresse_ip(client, mailoutbox, settings):
         User.objects.create_user(email=f"u{i}@test.ml", password=MDP, role="CLIENT")
         client.post("/password-reset/", {"email": f"u{i}@test.ml"})
     assert len(mailoutbox) == 2
+
+
+def test_email_deja_inscrit_meme_reponse_et_aucun_nouveau_compte(client, mailoutbox, antiabus):
+    User.objects.create_user(email="rh@gmail.com", password=MDP, role="CLIENT")
+    reponse = client.post("/inscription/?type=client", {**CLIENT, **antiabus}, follow=True)
+    html = reponse.content.decode()
+    assert "Inscription enregistrée" in html and "existe déjà" not in html
+    assert User.objects.filter(email="rh@gmail.com").count() == 1
+    assert len(mailoutbox) == 1 and "existe déjà" in mailoutbox[0].subject
+    assert "/inscription/confirmer/" not in mailoutbox[0].body
+
+
+def test_candidat_email_deja_inscrit_meme_reponse(client, mailoutbox, antiabus):
+    User.objects.create_user(email="moussa@yahoo.fr", password=MDP, role="MEMBER")
+    html = client.post("/inscription/?type=member", {**CANDIDAT, **antiabus}, follow=True).content.decode()
+    assert "Inscription enregistrée" in html and "existe déjà" not in html
+    assert User.objects.filter(email="moussa@yahoo.fr").count() == 1

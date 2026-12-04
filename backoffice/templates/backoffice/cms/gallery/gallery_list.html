@@ -23,6 +23,7 @@
         </figure>
         <div class="card-body p-4">
             <h2 class="card-title text-sm mb-1">{{ gallery.title }}</h2>
+            {% if gallery.publie %}<span class="badge badge-success badge-sm">Publiée</span>{% else %}<span class="badge badge-ghost badge-sm">Brouillon</span>{% endif %}
             <p class="text-xs opacity-50">{{ gallery.photo_count }} photos • {{ gallery.created_at|date:"d/m/Y" }}</p>
             <div class="card-actions justify-end mt-4 pt-2 border-t border-base-100">
                 <a href="{% url 'gallery_detail' gallery.pk %}" class="btn btn-ghost btn-xs">Gérer</a>

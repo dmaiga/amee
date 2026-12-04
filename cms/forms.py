@@ -140,7 +140,7 @@ class GalleryForm(forms.ModelForm):
         fields = [
                     'title_fr', 'title_en', 
                     'description_fr', 'description_en', 
-                    'cover_image', 'is_featured'
+                    'cover_image', 'publie', 'is_featured'
                 ]
         
         widgets = {
@@ -167,6 +167,7 @@ class GalleryForm(forms.ModelForm):
                 "class": "toggle toggle-success",
                 
             }),
+            "publie": forms.CheckboxInput(attrs={"class": "toggle toggle-primary"}),
 
         }
 

@@ -20,7 +20,7 @@
             <div class="stack" style="flex: 1 1 320px;">
                 <span class="badge badge--brand" style="align-self: flex-start;">{{ president.role.titre }}</span>
                 <h2 class="display-lg">{{ president.membership.user.get_full_name }}</h2>
-                {% if mandat.mot_president %}
+                {% if mandat.mot_president and mandat.mot_president_approuve %}
                 <p class="body-lg muted">{{ mandat.mot_president|linebreaksbr }}</p>
                 {% endif %}
             </div>

@@ -64,7 +64,7 @@ def fcfa(montant):
 from accounts.models import User
 
 def acceuil(request):
-    featured_galleries = Gallery.objects.filter(is_featured=True)[:3]
+    featured_galleries = Gallery.objects.filter(is_featured=True, publie=True)[:3]
     latest_articles = list(
         Article.objects.filter(publie=True).order_by('-date_publication')[:5]
     )
@@ -81,14 +81,14 @@ def acceuil(request):
 
 
 def gallery_list(request):
-    galleries = Gallery.objects.all().order_by('-created_at')
+    galleries = Gallery.objects.filter(publie=True).order_by('-created_at')
     return render(request, 'web_public/gallery/list.html', {'galleries': galleries})
 
 def gallery_detail(request, slug):
-    gallery = get_object_or_404(Gallery, slug=slug)
+    gallery = get_object_or_404(Gallery, slug=slug, publie=True)
     photos = list(gallery.photos.all().order_by('pk'))
     autres = (
-        Gallery.objects.exclude(pk=gallery.pk)
+        Gallery.objects.filter(publie=True).exclude(pk=gallery.pk)
         .order_by('-created_at')
         .prefetch_related('photos')[:8]
     )
@@ -224,9 +224,13 @@ def publications(request):
 
 def article_detail(request, slug):
     article = get_object_or_404(Article, slug=slug, publie=True)
-    # Incrémenter le compteur de lecture
-    article.lectures += 1
-    article.save(update_fields=['lectures'])
+    # Une lecture par session et par article: un rafraîchissement ne gonfle pas le compteur.
+    if request.method == "GET":
+        deja_lus = request.session.get("articles_lus", [])
+        if article.pk not in deja_lus:
+            Article.objects.filter(pk=article.pk).update(lectures=F("lectures") + 1)
+            article.lectures += 1
+            request.session["articles_lus"] = deja_lus + [article.pk]
 
     mots = len(strip_tags(article.contenu).split())
     related = (

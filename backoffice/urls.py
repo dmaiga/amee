@@ -102,6 +102,7 @@ urlpatterns = [
     path("mandats/<int:pk>/modifier/", web_views.mandat_form, name="mandat_edit"),
     
     path("mandats/<int:pk>/", web_views.mandat_detail, name="mandat_detail"),
+    path("mandats/<int:pk>/approuver-mot/", web_views.mandat_approuver_mot, name="mandat_approuver_mot"),
     path("mandats/<int:mandat_id>/add-member/", web_views.boardmembership_add, name="boardmembership_add"),
     path("affectations/<int:pk>/edit/", web_views.boardmembership_update, name="boardmembership_update"),
     path("affectations/<int:pk>/delete/", web_views.boardmembership_delete, name="boardmembership_delete"),

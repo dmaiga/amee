@@ -13,14 +13,9 @@ Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-
 | APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans les informations du site. La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
 | Exploitation | Configurer et vérifier sur LWS les tâches planifiées (purge, levée de suspension, rappels, newsletter) et effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
 
-## P3 — Confort et dette technique
+## P4 — Refonte du backoffice (hors périmètre actuel)
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
 |---|---|---|
-| Comptes | Ne plus révéler à l'inscription qu'une adresse email possède déjà un compte, sans dégrader le parcours de récupération d'accès. | Les réponses publiques ne permettent pas de déterminer si un compte existe. |
-| Contenu | Décider si l'email de contact des bureaux d'études est publié ; revoir le compteur de lectures, les titres des photos et l'état de publication des galeries. | **Tu valides ce qui est publié.** Les contenus masqués ne sont pas visibles et les compteurs restent cohérents. |
-| Mot du président | Prévoir une validation avant publication ou confirmer le circuit éditorial existant. | **Tu valides qui autorise la publication.** Le contenu ne devient visible qu'après cette étape. |
-| Newsletter | Ajouter une version HTML aux emails si la présentation actuelle en texte brut ne suffit pas. | **Tu valides le rendu souhaité.** Les emails restent lisibles en texte brut. |
-| R12 | Découper les vues volumineuses et retirer le code mort au fil des corrections. | Comportement inchangé, imports et routes inutiles supprimés. |
-| Interface | Faire une revue visuelle sur mobile et bureau du site public après la reprise UI. | **Tu valides le rendu.** Les défauts constatés sont corrigés avant clôture. |
-| Fichiers | Décider si une analyse antivirus est nécessaire selon l'hébergement retenu. | **Tu valides la solution d'hébergement et ce contrôle.** La décision est consignée. |
+| Charte et design system | Le backoffice n'a pas été repris ni testé visuellement et reste trop chargé. Mener une réflexion UX, définir une charte graphique et un système de design pour obtenir une interface cohérente. | **Tu valides la charte et les parcours** avant toute refonte. |
+| R12 | Découper les vues volumineuses et retirer le code mort, en lien avec cette refonte. | Comportement inchangé, imports et routes inutiles supprimés. |

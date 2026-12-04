@@ -212,6 +212,35 @@ def test_chemin_hors_registre_ou_inconnu_introuvable(client, roles):
     assert client.get("/fichiers/autre/dossier/x.pdf").status_code == 404
 
 
+def test_document_mission_interdit_aux_autres_membres(client, roles, db):
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from interactions.models import ContactRequest
+    from missions.models import Mission, MissionDocument
+
+    membre = roles["MEMBER"]
+    Membership.objects.create(
+        user=membre, eligibilite_option="OPTION1", statut="VALIDE",
+        date_expiration=timezone.now().date() + timedelta(days=30),
+    )
+    mission = Mission.objects.create(client=roles["CLIENT"], titre="Mission privée", description="x", domaine="x")
+    document = MissionDocument.objects.create(
+        mission=mission, type_document="TOR", nom="Document",
+        fichier=SimpleUploadedFile("mission.pdf", PDF, "application/pdf"),
+    )
+    url = document.fichier.url
+
+    assert client.get(url).status_code == 302
+    assert _connecte(client, membre).get(url).status_code == 403
+    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 200
+
+    ContactRequest.objects.create(
+        mission=mission, client=roles["CLIENT"], consultant=membre, initie_par="CLIENT",
+    )
+    assert _connecte(client, membre).get(url).status_code == 200
+
+
 def test_cv_public_visible_par_un_client_apres_acceptation_seulement(client, adherent, roles):
     from interactions.services import accorder_acces
     from roster.models import ConsultantProfile

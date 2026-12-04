@@ -194,8 +194,8 @@ def test_detail_galerie_sans_nom_de_photo_et_avec_autres_albums(client, settings
     from cms.models import Gallery, Photo
 
     gif = _png()
-    g = Gallery.objects.create(title="Album A", description="desc")
-    Gallery.objects.create(title="Album B")
+    g = Gallery.objects.create(title="Album A", description="desc", publie=True)
+    Gallery.objects.create(title="Album B", publie=True)
     Photo.objects.create(gallery=g, title="NOM-SECRET-DE-PHOTO", image=SimpleUploadedFile("p.png", gif, "image/png"))
     html = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert "NOM-SECRET-DE-PHOTO" not in html
@@ -233,7 +233,7 @@ def test_grille_de_photos_et_navigation_seulement_si_plusieurs_photos(client, se
 
     settings.MEDIA_ROOT = tmp_path
     gif = _png()
-    g = Gallery.objects.create(title="Une seule")
+    g = Gallery.objects.create(title="Une seule", publie=True)
     Photo.objects.create(gallery=g, image=SimpleUploadedFile("a.png", gif, "image/png"))
     seule = client.get(reverse("public_gallery_detail", args=[g.slug])).content.decode()
     assert seule.count('class="photo-grid__button"') == 1
@@ -640,3 +640,29 @@ def test_types_webinaire_et_campagne_declares(client):
     a = Article.objects.create(titre="Un webinaire", type="WEBINAIRE", contenu="texte", publie=True)
     assert a.get_type_display() == "Webinaire"
     assert "Webinaire" in client.get(reverse("publications")).content.decode()
+
+
+@pytest.mark.django_db
+def test_galerie_brouillon_invisible_au_public(client):
+    from cms.models import Gallery
+
+    brouillon = Gallery.objects.create(title="Brouillon secret", is_featured=True)
+    publiee = Gallery.objects.create(title="Album public", publie=True)
+
+    assert client.get(reverse("public_gallery_detail", args=[brouillon.slug])).status_code == 404
+    assert client.get(reverse("public_gallery_detail", args=[publiee.slug])).status_code == 200
+    liste = client.get(reverse("public_gallery_list")).content.decode()
+    assert "Album public" in liste and "Brouillon secret" not in liste
+    assert "Brouillon secret" not in client.get(reverse("acceuil")).content.decode()
+
+
+@pytest.mark.django_db
+def test_lecture_comptee_une_fois_par_session(client):
+    from cms.models import Article
+
+    a = Article.objects.create(titre="Compteur", type="COMMUNIQUE", contenu="x", publie=True)
+    url = reverse("pub_article_detail", args=[a.slug])
+    client.get(url)
+    client.get(url)
+    a.refresh_from_db()
+    assert a.lectures == 1

@@ -21,7 +21,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate, login
 
 from amee.access import has_area_access
-from amee.mailing import absolute_url, send_mail_logged, send_password_setup_email
+from amee.mailing import absolute_url, login_url, send_mail_logged, send_password_setup_email
 from portals.decorators import portal_access_required
 from portals.mixins import PortalAccessMixin
 from django.db.models import Count, Sum
@@ -107,6 +107,20 @@ def _message_inscription(request, tag, envoye, efface_brouillon=True):
         )
 
 
+def _notifier_compte_existant(email):
+    """Adresse déjà inscrite: on ne le dit pas au visiteur, on prévient le titulaire par email."""
+    from django.urls import reverse
+    message = (
+        "Bonjour,\n\n"
+        "Une inscription vient d'être demandée avec cette adresse, mais elle possède déjà un compte AMEE.\n\n"
+        f"Pour vous connecter : {login_url()}\n"
+        f"Mot de passe oublié : {absolute_url(reverse('password_reset'))}\n\n"
+        "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.\n\n"
+        "L'équipe AMEE"
+    )
+    send_mail_logged("Votre compte AMEE existe déjà", message, email)
+
+
 def register_view(request):
     """Inscription publique: pourvoyeur d'emploi ou candidat à l'adhésion.
 
@@ -142,10 +156,10 @@ def register_view(request):
                     return redirect("login")
 
                 if User.objects.filter(email=email).exists():
-                    client_form.add_error(
-                        "email_pro",
-                        "Un compte existe déjà avec cet email."
-                    )
+                    antiabus.enregistrer_soumission(request, "inscription", email)
+                    _notifier_compte_existant(email)
+                    _message_inscription(request, "client-registration", True)
+                    return redirect("login")
 
                 else:
                     antiabus.enregistrer_soumission(request, "inscription", email)
@@ -181,10 +195,10 @@ def register_view(request):
                     return redirect("login")
 
                 if User.objects.filter(email=email).exists():
-                    member_form.add_error(
-                        "email",
-                        "Un compte existe déjà avec cet email."
-                    )
+                    antiabus.enregistrer_soumission(request, "inscription", email)
+                    _notifier_compte_existant(email)
+                    _message_inscription(request, "member-registration", True)
+                    return redirect("login")
                 else:
                     antiabus.enregistrer_soumission(request, "inscription", email)
 

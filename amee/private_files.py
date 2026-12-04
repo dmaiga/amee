@@ -52,9 +52,18 @@ def _roster_public_cv(user, obj):
 
 
 def _mission_document(user, obj):
+    if not _active(user):
+        return False
+    if obj.mission.client_id == user.pk or has_area_access(user, "bureau"):
+        return True
+    if not _is_member(user):
+        return False
+    from interactions.models import ContactRequest
+    from missions.models import MissionApplication
+
     return (
-        _active(user)
-        and (obj.mission.client_id == user.pk or has_area_access(user, "bureau") or _is_member(user))
+        ContactRequest.objects.filter(mission_id=obj.mission_id, consultant=user).exists()
+        or MissionApplication.objects.filter(mission_id=obj.mission_id, consultant=user).exists()
     )
 
 
