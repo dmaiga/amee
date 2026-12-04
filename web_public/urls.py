@@ -13,8 +13,8 @@ urlpatterns = [
     path('publications/articles/<slug:slug>/', views.article_detail, name='pub_article_detail'),
     path('publications/opportunite/<int:pk>/', views.opportunity_detail, name='pub_opportunity_detail'),
     
-    path('roster/', views.roster_list, name='public_roster'),
-    path('roster/<int:pk>/', views.roster_detail, name='public_roster_detail'),
+    path('roster/', views.roster_retire),
+    path('roster/<int:pk>/', views.roster_detail_retire),
 
     path('newsletter/abonner/', views.newsletter_abonner, name='newsletter_abonner'),
     path('newsletter/confirmer/<str:jeton>/', views.newsletter_confirmer, name='newsletter_confirmer'),

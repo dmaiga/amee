@@ -81,7 +81,7 @@ def test_pas_de_page_de_detail_des_membres_du_bureau(client):
 
 
 @pytest.mark.django_db
-def test_heroes_de_pages_ont_la_grille_mais_pas_l_accueil(client):
+def test_bandeau_des_pages_interieures_distinct_de_l_accueil(client):
     assert "hero--page" in client.get(reverse("contact")).content.decode()
     assert "hero--page" not in client.get(reverse("acceuil")).content.decode().split("</section>")[0]
 
@@ -117,6 +117,18 @@ def test_publications_filtre_par_type_et_a_la_une(client):
 
 
 @pytest.mark.django_db
+def test_extrait_a_la_une_reste_court_sur_accueil_et_publications(client):
+    from cms.models import Article
+
+    Article.objects.create(titre="Annonce longue", type="ACTUALITE", publie=True,
+                           contenu=" ".join(f"mot{i}" for i in range(40)))
+    for page in ("acceuil", "publications"):
+        html = client.get(reverse(page)).content.decode()
+        assert "mot23" in html
+        assert "mot24" not in html
+
+
+@pytest.mark.django_db
 def test_publications_affiche_les_opportunites_par_date_limite(client):
     from datetime import timedelta
 
@@ -147,6 +159,7 @@ def test_detail_article_lecture_et_a_lire_aussi(client):
     html = client.get(reverse("pub_article_detail", args=[a.slug])).content.decode()
     assert "2 min de lecture" in html
     assert "À lire aussi" in html and "Autre article" in html
+    assert 'id="articles-lies"' in html and 'data-carousel-next' in html
     # l'article courant n'est pas proposé dans « À lire aussi »
     assert html.count("Article principal") >= 1
     a.refresh_from_db()
@@ -180,6 +193,27 @@ def test_detail_galerie_sans_nom_de_photo_et_avec_autres_albums(client, settings
     assert "Album A, photo 1" in html
     assert 'class="photo-grid"' in html and 'id="photo-dialog"' in html
     assert "Autres albums" in html and "Album B" in html
+    assert 'id="autres-albums"' in html
+    assert 'data-carousel-prev' in html and 'data-carousel-next' in html
+
+
+@pytest.mark.django_db
+def test_actualites_secondaires_ont_une_image(client, settings, tmp_path):
+    from datetime import timedelta
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.utils import timezone
+    from cms.models import Article
+
+    settings.MEDIA_ROOT = tmp_path
+    jour = timezone.now()
+    Article.objects.create(titre="Article ancien illustré", type="ACTUALITE", contenu="texte", publie=True,
+                           date_publication=jour - timedelta(days=1),
+                           image=SimpleUploadedFile("actu.png", _png(), "image/png"))
+    Article.objects.create(titre="Article à la une", type="ACTUALITE", contenu="texte", publie=True,
+                           date_publication=jour)
+    html = client.get(reverse("acceuil")).content.decode()
+    assert 'class="news__item-image"' in html
+    assert "Article ancien illustré" in html
 
 
 @pytest.mark.django_db

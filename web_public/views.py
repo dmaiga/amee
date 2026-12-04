@@ -2,10 +2,9 @@ import logging
 
 from django.conf import settings
 from django.contrib import messages
-from django.contrib.auth.views import redirect_to_login
 from django.core.mail import EmailMessage
 from django.db.models import Count, F, Q
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
@@ -21,7 +20,6 @@ from memberships.models import Membership
 from organizations.models import Organization
 from portals.models import ClientProfile
 from roster.models import ConsultantProfile
-from interactions.services import pourvoyeur_a_acces
 from amee import antiabus
 from web_public.context_processors import parametres, site_info
 from web_public import newsletter
@@ -72,7 +70,7 @@ def gallery_detail(request, slug):
     autres = (
         Gallery.objects.exclude(pk=gallery.pk)
         .order_by('-created_at')
-        .prefetch_related('photos')[:3]
+        .prefetch_related('photos')[:8]
     )
     return render(request, 'web_public/gallery/detail.html', {
         'gallery': gallery,
@@ -214,7 +212,7 @@ def article_detail(request, slug):
     related = (
         Article.objects.filter(publie=True)
         .exclude(pk=article.pk)
-        .order_by('-date_publication')[:3]
+        .order_by('-date_publication')[:8]
     )
 
     return render(request, 'web_public/publications/article_detail.html', {
@@ -353,59 +351,25 @@ def render_contact(request, form):
     })
 
 # ---------------------------------------------------------------------------
-# Roster public
+# Anciennes adresses du roster public
 # ---------------------------------------------------------------------------
 
 def _compte_actif(user):
     return user.is_authenticated and user.is_active and getattr(user, "is_active_account", True)
 
 
-def roster_list(request):
-    """Roster des consultants validés, sans nom, identifiant, photo ni moyen de contact.
-
-    Le détail est réservé aux comptes connectés et actifs (voir `roster_detail`).
-    """
-    profils = ConsultantProfile.publies().select_related("user").order_by("-recommande_amee", "-date_validation")
-
-    q = request.GET.get("q", "").strip()
-    if q:
-        profils = profils.filter(
-            Q(titre_professionnel__icontains=q)
-            | Q(domaines_expertise__icontains=q)
-            | Q(secteurs_experience__icontains=q)
-            | Q(experience_geographique__icontains=q)
-            | Q(langues__icontains=q)
-        )
-
-    recommandes = request.GET.get("recommandes") == "1"
-    if recommandes:
-        profils = profils.filter(recommande_amee=True)
-
-    page_obj = Paginator(profils, 12).get_page(request.GET.get("page"))
-
-    return render(request, "web_public/roster/list.html", {
-        "profils": page_obj,
-        "q": q,
-        "recommandes": recommandes,
-        "total": ConsultantProfile.publies().count(),
-        "connecte": _compte_actif(request.user),
-    })
+def roster_retire(request):
+    """Les anciens liens de liste mènent à l'espace métier du pourvoyeur."""
+    if _compte_actif(request.user) and request.user.role == "CLIENT":
+        return redirect("client_experts")
+    return redirect("acceuil")
 
 
-def roster_detail(request, pk):
-    """Détail d'un consultant: expérience et compétences, jamais d'identité ni de contact."""
-    if not _compte_actif(request.user):
-        return redirect_to_login(request.get_full_path())
-
-    profil = get_object_or_404(ConsultantProfile.publies(), pk=pk)
-
-    return render(request, "web_public/roster/detail.html", {
-        "profil": profil,
-        "est_pourvoyeur": request.user.role == "CLIENT",
-        "acces_contact": pourvoyeur_a_acces(request.user, profil.user),
-        "domaines": [d.strip() for d in profil.domaines_expertise.split(",") if d.strip()],
-        "langues": [l.strip() for l in profil.langues.split(",") if l.strip()],
-    })
+def roster_detail_retire(request, pk):
+    """Conserve les anciens liens de fiche sans rétablir une page publique."""
+    if _compte_actif(request.user) and request.user.role == "CLIENT":
+        return redirect("client_expert_detail", consultant_id=pk)
+    return redirect("acceuil")
 
 
 

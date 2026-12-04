@@ -60,27 +60,41 @@
                     <p class="body-sm muted" id="copy-status" role="status" aria-live="polite"></p>
                 </div>
 
-                {% if related %}
-                <div class="article-aside__group">
-                    <h2 class="h3">À lire aussi</h2>
-                    <ul class="news__list">
-                        {% for r in related %}
-                        <li>
-                            <a href="{% url 'pub_article_detail' r.slug %}" class="news__item">
-                                <span class="body-sm muted">{{ r.get_type_display }} · {{ r.date_publication|date:"j F Y" }}</span>
-                                <span class="label">{{ r.titre }}</span>
-                            </a>
-                        </li>
-                        {% endfor %}
-                    </ul>
-                </div>
-                {% endif %}
-
                 <a href="{% url 'publications' %}" class="btn btn--secondary btn--full">Toutes les publications</a>
             </aside>
         </div>
     </div>
 </article>
+{% if related %}
+<section class="section section--sunken" aria-labelledby="articles-lies-titre" data-carousel>
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Le fil de l'expertise</p>
+                <h2 class="display-lg" id="articles-lies-titre">À lire aussi</h2>
+            </div>
+            <div class="carousel-actions">
+                <a href="{% url 'publications' %}" class="text-link">Toutes les publications</a>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="articles-lies" aria-label="Publications précédentes">←</button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-controls="articles-lies" aria-label="Publications suivantes">→</button>
+            </div>
+        </div>
+    </div>
+    <div class="bleed-carousel">
+        <div class="bleed-carousel__track" id="articles-lies" tabindex="0" role="region" aria-label="Publications liées, défilement horizontal">
+            {% for r in related %}
+            <a href="{% url 'pub_article_detail' r.slug %}" class="card card--media publication-card bleed-carousel__slide">
+                {% if r.image %}<img src="{{ r.image.url }}" alt="" class="card__media" loading="lazy">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
+                <span class="card__content">
+                    <span class="news__item-meta">{{ r.get_type_display }} · {{ r.date_publication|date:"j F Y" }}</span>
+                    <span class="h3">{{ r.titre }}</span>
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}

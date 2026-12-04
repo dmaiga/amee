@@ -7,10 +7,10 @@
     <meta name="description" content="{% block meta_description %}{{ site.tagline }}{% endblock %}">
     <meta name="theme-color" content="#174D3A">
     <link rel="preload" href="{% static 'web_public/fonts/public-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
-    <link rel="preload" href="{% static 'web_public/fonts/barlow-condensed-700.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% include "web_public/components/favicon.html" %}
     <link rel="stylesheet" href="{% static 'web_public/css/amee.css' %}">
     <script src="{% static 'web_public/js/amee-forms.js' %}" defer></script>
+    <script src="{% static 'web_public/js/amee-carousel.js' %}" defer></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -36,7 +36,6 @@
                     </div>
                 </div>
 
-                <a href="{% url 'public_roster' %}" class="nl{% if current == 'public_roster' or current == 'public_roster_detail' %} nl--on{% endif %}">Roster</a>
                 <a href="{% url 'publications' %}" class="nl{% if current == 'publications' or current == 'pub_article_detail' or current == 'pub_opportunity_detail' %} nl--on{% endif %}">Publications</a>
                 <a href="{% url 'public_gallery_list' %}" class="nl{% if current == 'public_gallery_list' or current == 'public_gallery_detail' %} nl--on{% endif %}">Galerie</a>
                 <a href="{% url 'contact' %}" class="nl{% if current == 'contact' %} nl--on{% endif %}">Contact</a>
@@ -76,7 +75,6 @@
                     <p class="eyebrow">Navigation</p>
                     <a href="{% url 'about_association' %}" class="body-sm">L'association</a>
                     <a href="{% url 'board_list' %}" class="body-sm">Bureau exécutif</a>
-                    <a href="{% url 'public_roster' %}" class="body-sm">Roster des consultants</a>
                     <a href="{% url 'publications' %}" class="body-sm">Publications</a>
                     <a href="{% url 'public_gallery_list' %}" class="body-sm">Galerie</a>
                     <a href="{% url 'adhesion_info' %}" class="body-sm">Devenir membre</a>
@@ -107,32 +105,6 @@
                 toggle.addEventListener('click', function () {
                     var open = header.classList.toggle('is-open');
                     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-                });
-            }
-            var heroes = document.querySelectorAll('.hero--page');
-            if (heroes.length && window.matchMedia('(hover: hover)').matches &&
-                !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                heroes.forEach(function (hero) {
-                    var halo = document.createElement('div');
-                    halo.className = 'hero__halo';
-                    halo.setAttribute('aria-hidden', 'true');
-                    hero.insertBefore(halo, hero.firstChild);
-                    var tx = -400, ty = -400, x = tx, y = ty, raf = null;
-                    function paint() {
-                        x += (tx - x) * 0.18; y += (ty - y) * 0.18;
-                        hero.style.setProperty('--mx', x + 'px');
-                        hero.style.setProperty('--my', y + 'px');
-                        raf = (Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) ? requestAnimationFrame(paint) : null;
-                    }
-                    hero.addEventListener('pointermove', function (e) {
-                        var r = hero.getBoundingClientRect();
-                        tx = e.clientX - r.left; ty = e.clientY - r.top;
-                        if (!raf) raf = requestAnimationFrame(paint);
-                    });
-                    hero.addEventListener('pointerleave', function () {
-                        tx = -400; ty = -400;
-                        if (!raf) raf = requestAnimationFrame(paint);
-                    });
                 });
             }
             var dd = document.getElementById('nav-association');

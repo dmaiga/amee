@@ -24,7 +24,7 @@ class ConsultantApplicationForm(ModelForm):
 
     publier_profil = forms.BooleanField(
         required=False,
-        label="Publier mon nom, mon prénom et ma photo sur le site public de l'AMEE",
+        label="Montrer mon nom, mon prénom et ma photo aux pourvoyeurs d'emploi connectés",
     )
 
     accepte_reglement = forms.BooleanField(
@@ -282,7 +282,7 @@ class ConsultantDisponibiliteForm(ModelForm):
         labels = {
             "statut_professionnel": "Situation actuelle",
             "est_disponible": "Visible dans le roster et disponible pour de nouvelles missions",
-            "publication_publique": "Publier mon nom, mon prénom et ma photo sur le site public de l'AMEE",
+            "publication_publique": "Montrer mon nom, mon prénom et ma photo aux pourvoyeurs d'emploi connectés",
         }
 
     def save(self, commit=True):

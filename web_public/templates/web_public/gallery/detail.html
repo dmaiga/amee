@@ -51,18 +51,24 @@
 </section>
 
 {% if autres_galeries %}
-<section class="section section--sunken" aria-labelledby="autres-titre">
+<section class="section section--sunken" aria-labelledby="autres-titre" data-carousel>
     <div class="container">
         <div class="section__head section__head--row">
             <div class="stack" style="gap: var(--space-1);">
                 <p class="eyebrow">Médiathèque</p>
                 <h2 class="display-lg" id="autres-titre">Autres albums</h2>
             </div>
-            <a href="{% url 'public_gallery_list' %}" class="label">Toutes les galeries</a>
+            <div class="carousel-actions">
+                <a href="{% url 'public_gallery_list' %}" class="text-link">Toutes les galeries</a>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="autres-albums" aria-label="Albums précédents">←</button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-controls="autres-albums" aria-label="Albums suivants">→</button>
+            </div>
         </div>
-        <div class="gallery-grid">
+    </div>
+    <div class="bleed-carousel">
+        <div class="bleed-carousel__track" id="autres-albums" tabindex="0" role="region" aria-label="Autres albums, défilement horizontal">
             {% for g in autres_galeries %}
-            <a href="{% url 'public_gallery_detail' g.slug %}" class="gallery-tile">
+            <a href="{% url 'public_gallery_detail' g.slug %}" class="gallery-tile bleed-carousel__slide">
                 {% if g.cover_image %}
                 <img src="{{ g.cover_image.url }}" alt="" class="gallery-tile__image" loading="lazy">
                 {% else %}

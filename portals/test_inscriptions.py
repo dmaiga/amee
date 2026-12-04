@@ -251,8 +251,8 @@ def test_renvoi_meme_reponse_pour_un_compte_inconnu_ou_confirme(client, mailoutb
 
 def test_connexion_suit_le_parametre_next(client):
     User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
-    reponse = client.post("/login/", {"email": "u@test.ml", "password": MDP, "next": "/web/roster/"})
-    assert reponse.status_code == 302 and reponse.url == "/web/roster/"
+    reponse = client.post("/login/", {"email": "u@test.ml", "password": MDP, "next": "/web/publications/"})
+    assert reponse.status_code == 302 and reponse.url == "/web/publications/"
 
 
 def test_connexion_refuse_une_redirection_externe(client):
@@ -261,9 +261,9 @@ def test_connexion_refuse_une_redirection_externe(client):
     assert reponse.status_code == 302 and "evil.example" not in reponse.url
 
 
-def test_detail_roster_anonyme_redirige_vers_la_connexion_avec_next(client):
+def test_ancien_detail_roster_anonyme_retourne_a_l_accueil(client):
     reponse = client.get("/web/roster/1/")
-    assert reponse.status_code == 302 and reponse.url.startswith("/login/?next=")
+    assert reponse.status_code == 302 and reponse.url == reverse("acceuil")
 
 
 def test_echecs_de_connexion_repetes_bloquent_temporairement(client, settings):

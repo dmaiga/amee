@@ -1,5 +1,9 @@
 # A traiter cote backend
 
+> **Décision du 2026-12-04 — Roster de la vitrine retiré.** La liste publique apportait peu au visiteur : fiches anonymes, détail réservé aux comptes et mise en contact possible seulement dans l'espace pourvoyeur. Le menu et le pied de page ne pointent plus vers cette page. Les anciennes adresses `/web/roster/` et `/web/roster/<id>/` redirigent vers l'accueil pour les visiteurs, vers la liste ou la fiche de l'espace pourvoyeur pour un compte `CLIENT` actif. Le choix de montrer nom et photo reste facultatif, mais concerne désormais les pourvoyeurs connectés ; les photos de consultants ne sont plus servies anonymement. Les sections historiques ci-dessous conservent les anciennes décisions.
+
+> Estimation du reste identifié : [estimation-rattrapage-et-audit-ui.md](estimation-rattrapage-et-audit-ui.md). Audit de l'interface publique : [audit-ui-site-public.md](audit-ui-site-public.md). Les sections ci-dessous conservent l'historique des décisions ; leur état actuel est à recouper avec les suivis de `registre-risques.md`.
+
 > **Etat au 2026-11-02 (fin du lot « reste de la phase 4 »)**: sont faits et decrits dans `registre-risques.md` (sections « Suivi ») : newsletter (point 1), inscriptions et comptes (point 2, sauf limitation des demandes de reinitialisation et message « un compte existe deja »), formulaire de contact (point 3), types d'articles et offres sans date limite (point 5), coordonnees, frais et annee de creation (point 6), roster public (point 7), fichiers (point 8, hors miniatures et antivirus). Restent ouverts : les points listes dans « Reste a faire » en bas de chaque section de suivi.
 
 Date: 2026-11-02

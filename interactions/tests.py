@@ -185,21 +185,21 @@ def test_un_pourvoyeur_ne_peut_pas_demander_pour_un_profil_non_publie(client, pr
 
 # ---------- Publication facultative ----------
 
-def test_profil_anonyme_par_defaut_et_nom_photo_si_publication(client, profil, consultant):
-    html = client.get(reverse("public_roster")).content.decode()
-    assert "Aminata" not in html and "/fichiers/avatars/" not in html
-    assert client.get(consultant.photo.url).status_code == 302  # photo non publique
+def test_identite_reserve_aux_pourvoyeurs_connectes_si_publication(client, profil, consultant, pourvoyeur):
+    assert client.get(consultant.photo.url).status_code == 302
 
     profil.definir_publication(True)
     assert profil.publication_acceptee_le
-    html = client.get(reverse("public_roster")).content.decode()
+    assert client.get(consultant.photo.url).status_code == 302  # jamais public
+    client.force_login(pourvoyeur)
+    html = client.get(reverse("client_experts")).content.decode()
     assert "Aminata KONATE" in html and consultant.photo.url in html
     assert consultant.email not in html and "linkedin.com/in/aminata" not in html
-    assert client.get(consultant.photo.url).status_code == 200  # photo publique
+    assert client.get(consultant.photo.url).status_code == 200
 
     profil.definir_publication(False)
     assert profil.publication_acceptee_le is None
-    assert "Aminata" not in client.get(reverse("public_roster")).content.decode()
+    assert "Aminata" not in client.get(reverse("client_experts")).content.decode()
 
 
 def test_la_publication_se_choisit_sans_revalidation(client, profil, consultant):

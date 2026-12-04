@@ -177,7 +177,7 @@ class ConsultantProfile(models.Model):
     # Identifiant lisible CON-AAAA-NNN, attribué à la première validation et jamais réutilisé.
     id_consultant = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
 
-    # Publication facultative sur le site public: nom, prénom et photo visibles de tous.
+    # Visibilité facultative pour les pourvoyeurs connectés : nom, prénom et photo.
     # Non cochée par défaut, modifiable à tout moment sans revalidation.
     publication_publique = models.BooleanField(default=False)
     publication_acceptee_le = models.DateTimeField(null=True, blank=True)
@@ -379,7 +379,7 @@ class ConsultantProfile(models.Model):
         return self.profil_verifie_le or self.date_validation
 
     def definir_publication(self, publie, enregistrer=True):
-        """Choix du consultant: nom, prénom et photo visibles (ou non) sur le site public."""
+        """Choix du consultant : identité visible ou non des pourvoyeurs connectés."""
         publie = bool(publie)
         if publie and not self.publication_publique:
             self.publication_acceptee_le = timezone.now()

@@ -70,16 +70,15 @@ def _avatar(user, obj):
     from interactions.services import pourvoyeur_a_acces
     from roster.models import ConsultantProfile
 
-    # Photos publiques: membres du Bureau en mandat, et consultants publiés qui ont choisi
-    # de rendre leur nom et leur photo publics.
+    # Les photos des membres du Bureau en mandat sont publiques.
     if obj.est_membre_bureau_actif:
         return True
     profil = getattr(obj, "profil_roster", None)
-    if profil and profil.publication_publique and ConsultantProfile.publies().filter(pk=profil.pk).exists():
-        return True
-
     if not _active(user):
         return False
+    if (user.role == "CLIENT" and profil and profil.publication_publique
+            and ConsultantProfile.publies().filter(pk=profil.pk).exists()):
+        return True
     return (
         user.pk == obj.pk
         or has_area_access(user, "tableau_de_bord")

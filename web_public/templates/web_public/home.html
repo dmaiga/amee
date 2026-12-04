@@ -68,7 +68,7 @@
                     <span class="body-sm muted">{{ featured_article.date_publication|date:"j F Y" }}</span>
                 </div>
                 <h3 class="news__title">{{ featured_article.titre }}</h3>
-                <p class="body-lg muted">{{ featured_article.contenu|striptags|truncatewords:40 }}</p>
+                <p class="body-lg muted">{{ featured_article.contenu|striptags|truncatewords:24 }}</p>
                 <span class="label">Lire l'article</span>
             </a>
 
@@ -79,11 +79,15 @@
                     {% for article in other_articles %}
                     <li>
                         <a href="{% url 'pub_article_detail' article.slug %}" class="news__item">
-                            <span class="row" style="gap: var(--space-2);">
-                                <span class="badge badge--neutral">{{ article.get_type_display }}</span>
-                                <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                            {% if article.image %}
+                            <img src="{{ article.image.url }}" alt="" class="news__item-image" loading="lazy">
+                            {% else %}
+                            <span class="news__item-image news__item-image--empty" aria-hidden="true"></span>
+                            {% endif %}
+                            <span class="news__item-body">
+                                <span class="news__item-meta">{{ article.get_type_display }} · {{ article.date_publication|date:"j F Y" }}</span>
+                                <span class="h3">{{ article.titre }}</span>
                             </span>
-                            <span class="h3">{{ article.titre }}</span>
                         </a>
                     </li>
                     {% endfor %}

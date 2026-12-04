@@ -176,84 +176,24 @@ def test_filtre_recommandes_cote_pourvoyeur(client, membre_actif, pourvoyeur):
     assert reco in profils and autre not in profils
 
 
-# ---------- Page Roster publique ----------
+# ---------- Retrait du Roster de la vitrine ----------
 
-def test_roster_public_ne_montre_ni_identite_ni_contact(client, membre_actif):
-    membre_actif.first_name, membre_actif.last_name = "Fatoumata", "TRAORE-SECRET"
-    membre_actif.save()
-    profil = _profil(membre_actif, id_consultant="CON-2026-001", lien_linkedin="https://linkedin.com/in/secret")
-    html = client.get(reverse("public_roster")).content.decode()
-
-    assert "Spécialiste EIES" in html
-    for interdit in ("Fatoumata", "TRAORE-SECRET", membre_actif.email, "CON-2026-001", "linkedin.com/in/secret"):
-        assert interdit not in html
-    assert reverse("public_roster_detail", args=[profil.pk]) in html
-
-
-def test_roster_public_exclut_les_profils_non_publiables(client, membre_actif):
-    from datetime import timedelta
-
-    visible = _profil(membre_actif)
-    _profil(_autre_membre(membre_actif, "soumis@test.ml"), statut="SOUMIS", titre_professionnel="PROFIL-SOUMIS")
-    _profil(_autre_membre(membre_actif, "indispo@test.ml"), est_disponible=False, titre_professionnel="PROFIL-INDISPO")
-    suspendu = _autre_membre(membre_actif, "suspendu@test.ml")
-    suspendu.statut_qualite = "SUSPENDU"
-    suspendu.save()
-    _profil(suspendu, titre_professionnel="PROFIL-SUSPENDU")
-    expire = _autre_membre(membre_actif, "expire@test.ml")
-    expire.membership.date_expiration = timezone.now().date() - timedelta(days=1)
-    expire.membership.save()
-    _profil(expire, titre_professionnel="PROFIL-EXPIRE")
-
-    html = client.get(reverse("public_roster")).content.decode()
-    assert visible.titre_professionnel in html
-    for absent in ("PROFIL-SOUMIS", "PROFIL-INDISPO", "PROFIL-SUSPENDU", "PROFIL-EXPIRE"):
-        assert absent not in html
-
-
-def test_roster_public_recherche_et_recommandes(client, membre_actif):
-    _profil(membre_actif, titre_professionnel="Hydrogéologue", recommande_amee=True)
-    _profil(_autre_membre(membre_actif, "b@test.ml"), titre_professionnel="Sociologue")
-    html = client.get(reverse("public_roster"), {"q": "hydro"}).content.decode()
-    assert "Hydrogéologue" in html and "Sociologue" not in html
-    html = client.get(reverse("public_roster"), {"recommandes": "1"}).content.decode()
-    assert "Hydrogéologue" in html and "Sociologue" not in html
-
-
-def test_detail_roster_reserve_aux_comptes_connectes(client, membre_actif):
+def test_anciens_liens_roster_rediriges_sans_page_publique(client, membre_actif, pourvoyeur):
     profil = _profil(membre_actif)
-    reponse = client.get(reverse("public_roster_detail", args=[profil.pk]))
-    assert reponse.status_code == 302 and reponse.url.startswith("/login/")
+    assert client.get("/web/roster/").url == reverse("acceuil")
+    assert client.get(f"/web/roster/{profil.pk}/").url == reverse("acceuil")
+    assert "/web/roster/" not in client.get(reverse("acceuil")).content.decode()
 
-
-def test_detail_roster_pour_un_pourvoyeur_sans_contact(client, membre_actif, pourvoyeur):
-    membre_actif.first_name = "Fatoumata"
-    membre_actif.save()
-    profil = _profil(membre_actif, lien_linkedin="https://linkedin.com/in/secret", id_consultant="CON-2026-009")
     client.force_login(pourvoyeur)
-    reponse = client.get(reverse("public_roster_detail", args=[profil.pk]))
-    html = reponse.content.decode()
-
-    assert reponse.status_code == 200
-    assert "Dix ans d&#x27;évaluations." in html or "Dix ans d'évaluations." in html
-    for interdit in ("Fatoumata", membre_actif.email, "linkedin.com/in/secret", "CON-2026-009"):
-        assert interdit not in html
-    assert reverse("client_expert_detail", args=[profil.pk]) in html
+    assert client.get("/web/roster/").url == reverse("client_experts")
+    assert client.get(f"/web/roster/{profil.pk}/").url == reverse("client_expert_detail", args=[profil.pk])
 
 
-def test_detail_roster_profil_non_publiable_introuvable(client, membre_actif, pourvoyeur):
-    soumis = _profil(membre_actif, statut="SOUMIS")
-    client.force_login(pourvoyeur)
-    assert client.get(reverse("public_roster_detail", args=[soumis.pk])).status_code == 404
-
-
-def test_compte_desactive_n_a_pas_acces_au_detail(client, membre_actif, pourvoyeur):
-    profil = _profil(membre_actif)
+def test_compte_desactive_n_est_pas_redirige_vers_les_experts(client, pourvoyeur):
     pourvoyeur.is_active_account = False
     pourvoyeur.save()
     client.force_login(pourvoyeur)
-    reponse = client.get(reverse("public_roster_detail", args=[profil.pk]))
-    assert reponse.status_code == 302
+    assert client.get("/web/roster/").url == reverse("acceuil")
 
 
 # ---------- Éligibilité et diplômes ----------
