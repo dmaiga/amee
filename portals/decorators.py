@@ -16,7 +16,7 @@ def portal_access_required(level):
                 return redirect("login")
 
             # COMPTE BLOQUÉ
-            if not user.is_active_account:
+            if not user.is_active or not user.is_active_account:
                 logout(request)
                 return redirect("login")
 

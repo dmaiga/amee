@@ -173,6 +173,7 @@ class ConsultantProfile(models.Model):
 
     # Acceptation du règlement du roster (case à cocher horodatée, pas de signature).
     reglement_accepte_le = models.DateTimeField(null=True, blank=True)
+    reglement_version_acceptee = models.CharField(max_length=32, blank=True)
 
     # Identifiant lisible CON-AAAA-NNN, attribué à la première validation et jamais réutilisé.
     id_consultant = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
@@ -257,6 +258,8 @@ class ConsultantProfile(models.Model):
         return cls.objects.filter(
             statut="VALIDE",
             est_disponible=True,
+            user__is_active=True,
+            user__is_active_account=True,
             user__membership__date_expiration__gte=timezone.now().date(),
             user__membership__statut="VALIDE",
         ).exclude(user__statut_qualite__in=["BANNI", "SUSPENDU"])

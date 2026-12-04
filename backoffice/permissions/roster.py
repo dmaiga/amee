@@ -1,7 +1,6 @@
+from amee.access import has_area_access
+
+
 def can_manage_roster(user):
-    """Admission consultant: Bureau et administrateur système."""
-
-    if not user.is_authenticated:
-        return False
-
-    return user.is_superuser or user.role in ["BUREAU", "SUPERADMIN"]
+    """Admission consultant: personnes habilitées au backoffice."""
+    return has_area_access(user, "bureau")

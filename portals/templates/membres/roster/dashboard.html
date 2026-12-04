@@ -45,6 +45,20 @@ mettre votre expertise à disposition.
 
 {% else %}
 
+{% if reglement_a_accepter %}
+<div class="alert alert-warning">
+  <div class="space-y-2">
+    <p>Une nouvelle version du règlement du roster doit être acceptée.</p>
+    <p><a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">Lire le règlement</a> avant de confirmer.{% if not reglement_approuve %} Ce texte reste soumis à validation de l'AMEE.{% endif %}</p>
+    <form method="post" action="{% url 'roster_accepter_reglement' %}">
+      {% csrf_token %}
+      <label><input type="checkbox" name="accepte_reglement" required> J'ai lu et j'accepte ce règlement.</label>
+      <button type="submit" class="btn btn-primary btn-sm">Confirmer mon acceptation</button>
+    </form>
+  </div>
+</div>
+{% endif %}
+
 <div class="card bg-base-100 shadow border border-base-300">
 <div class="card-body space-y-4">
 

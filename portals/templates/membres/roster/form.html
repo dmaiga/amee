@@ -281,7 +281,7 @@
                 <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
                     <div class="pr-4">
                         <span class="font-bold text-sm">Règlement du roster</span>
-                        <p class="text-xs opacity-60">J'ai lu et j'accepte le règlement du roster AMEE.</p>
+                        <p class="text-xs opacity-60">Lisez le <a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">règlement du roster</a> avant de confirmer.{% if not reglement_approuve %} Ce texte est encore soumis à validation de l'AMEE.{% endif %}</p>
                         {% if form.accepte_reglement.errors %}<p class="text-xs text-error mt-1">{{ form.accepte_reglement.errors.0 }}</p>{% endif %}
                     </div>
                     {{ form.accepte_reglement }}

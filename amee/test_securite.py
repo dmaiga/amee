@@ -52,8 +52,8 @@ def test_backoffice_interdit_aux_clients_et_membres(client, roles, nom, role):
 
 
 @pytest.mark.parametrize("nom", URLS_BUREAU)
-def test_compta_n_accede_pas_aux_ecrans_du_bureau(client, roles, nom):
-    assert _connecte(client, roles["COMPTA"]).get(reverse(nom)).status_code == 403
+def test_compta_accede_aux_ecrans_du_bureau(client, roles, nom):
+    assert _connecte(client, roles["COMPTA"]).get(reverse(nom)).status_code == 200
 
 
 @pytest.mark.parametrize("nom", URLS_TRESORERIE)
@@ -63,7 +63,7 @@ def test_bureau_n_accede_pas_a_la_tresorerie(client, roles, nom):
 
 @pytest.mark.parametrize("role,noms", [
     ("BUREAU", URLS_BUREAU + URLS_MEMBRES),
-    ("COMPTA", URLS_TRESORERIE + URLS_MEMBRES),
+    ("COMPTA", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES),
     ("SUPERADMIN", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES),
 ])
 def test_roles_autorises(client, roles, role, noms):

@@ -14,6 +14,7 @@ urlpatterns = [
     path('publications/opportunite/<int:pk>/', views.opportunity_detail, name='pub_opportunity_detail'),
     
     path('roster/', views.roster_retire),
+    path('roster/reglement/', views.reglement_roster, name='reglement_roster'),
     path('roster/<int:pk>/', views.roster_detail_retire),
 
     path('newsletter/abonner/', views.newsletter_abonner, name='newsletter_abonner'),
@@ -22,4 +23,6 @@ urlpatterns = [
 
     path('adhesion-info/', views.adhesion_info_view, name='adhesion_info'),
     path('contact/', views.contact_view, name='contact'),
+    path('politique-de-confidentialite/', views.politique_confidentialite, name='politique_confidentialite'),
+    path('cgu/', views.conditions_utilisation, name='conditions_utilisation'),
 ]

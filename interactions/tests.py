@@ -165,6 +165,37 @@ def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeu
     assert client.get(profil.cv_public.url).status_code == 403
 
 
+def test_profil_inactif_disparait_de_la_liste_et_du_detail(client, profil, consultant, pourvoyeur):
+    client.force_login(pourvoyeur)
+    liste = reverse("client_experts")
+    detail = reverse("client_expert_detail", args=[profil.pk])
+
+    consultant.membership.date_expiration = timezone.now().date() - timedelta(days=1)
+    consultant.membership.save(update_fields=["date_expiration"])
+    assert "Spécialiste EIES" not in client.get(liste).content.decode()
+    assert client.get(detail).status_code == 404
+
+    consultant.membership.date_expiration = timezone.now().date() + timedelta(days=100)
+    consultant.membership.save(update_fields=["date_expiration"])
+    consultant.statut_qualite = "SUSPENDU"
+    consultant.save(update_fields=["statut_qualite"])
+    assert "Spécialiste EIES" not in client.get(liste).content.decode()
+    assert client.get(detail).status_code == 404
+
+
+def test_pourvoyeur_desactive_ne_voit_plus_le_roster_ni_le_cv(client, profil, consultant, pourvoyeur):
+    demande = services.creer_demande(pourvoyeur, consultant)
+    services.repondre(demande, accepte=True)
+    pourvoyeur.is_active_account = False
+    pourvoyeur.save(update_fields=["is_active_account"])
+
+    client.force_login(pourvoyeur)
+    assert client.get(profil.cv_public.url).status_code == 403
+    assert client.get(reverse("client_experts")).status_code == 302
+    assert client.get(reverse("client_expert_detail", args=[profil.pk])).status_code == 302
+    assert not services.pourvoyeur_a_acces(pourvoyeur, consultant)
+
+
 def test_un_consultant_ne_repond_pas_a_la_demande_d_un_autre(client, profil, consultant, pourvoyeur):
     autre = User.objects.create_user(email="autre@test.ml", password="x", role="CONSULTANT")
     Membership.objects.create(user=autre, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=10))

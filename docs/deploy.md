@@ -2,7 +2,7 @@
 
 Ce fichier recense les opérations à faire à l'installation, à chaque mise à jour et en tâche planifiée, avec les **attentions** à avoir. Il est tenu à jour avec le code: tout nouvel élément d'exploitation (commande, variable, tâche) s'y ajoute.
 
-Dernière mise à jour: 2026-11-02.
+Dernière mise à jour: 2026-12-04.
 
 ## 1. Prérequis
 
@@ -46,7 +46,7 @@ python manage.py check --deploy
 ```
 
 **Attentions**
-- `check --deploy` doit ne signaler que HSTS sous-domaines et preload (à décider, voir `docs/audit/registre-risques.md`). Tout autre avertissement est à traiter avant l'ouverture.
+- La production est prévue chez LWS en HTTPS, sans sous-domaines. HSTS sous-domaines et preload restent désactivés sur décision du responsable du projet ; les deux avertissements correspondants de `check --deploy` sont documentés. Tout autre avertissement est à traiter avant l'ouverture.
 - Le dossier `PRIVATE_MEDIA_ROOT` doit exister, être inscriptible par l'application et **ne jamais être servi par le serveur web** (pas d'alias, pas de `location`).
 - Le dossier `media/` (images publiques) est servi par le serveur web; `DEBUG=False` ne le sert pas via Django.
 

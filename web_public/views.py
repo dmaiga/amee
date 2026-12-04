@@ -5,6 +5,7 @@ from django.contrib import messages
 from django.core.mail import EmailMessage
 from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404, redirect
+from django.http import Http404
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
@@ -20,12 +21,31 @@ from memberships.models import Membership
 from organizations.models import Organization
 from portals.models import ClientProfile
 from roster.models import ConsultantProfile
+from roster import reglement
 from amee import antiabus
 from web_public.context_processors import parametres, site_info
 from web_public import newsletter
 from web_public.forms import ContactForm, NewsletterForm
 
 logger = logging.getLogger(__name__)
+
+
+def reglement_roster(request):
+    """Version du règlement acceptée dans le parcours roster."""
+    if not settings.DEBUG and not settings.ROSTER_REGLEMENT_APPROUVE:
+        raise Http404
+    return render(request, "web_public/roster/reglement.html", {
+        "version": reglement.VERSION,
+        "approuve": settings.ROSTER_REGLEMENT_APPROUVE,
+    })
+
+
+def politique_confidentialite(request):
+    return render(request, "web_public/legal/politique_confidentialite.html")
+
+
+def conditions_utilisation(request):
+    return render(request, "web_public/legal/cgu.html")
 
 
 def offres_ouvertes():

@@ -1,6 +1,7 @@
 from django import forms
 from django.forms import ModelForm
 from roster import referentiel
+from roster import reglement
 from roster.models import ConsultantProfile
 from django.core.exceptions import ValidationError
 from django.conf import settings
@@ -32,6 +33,11 @@ class ConsultantApplicationForm(ModelForm):
         label="J'ai lu et j'accepte le règlement du roster AMEE.",
         error_messages={"required": "Vous devez accepter le règlement du roster pour continuer."},
     )
+
+    def clean_accepte_reglement(self):
+        if not settings.DEBUG and not settings.ROSTER_REGLEMENT_APPROUVE:
+            raise forms.ValidationError("Le règlement du roster est en cours de validation.")
+        return True
 
     class Meta:
         model = ConsultantProfile
@@ -89,8 +95,8 @@ class ConsultantApplicationForm(ModelForm):
         self._preparer_langues()
         self.fields["mots_cles"].initial = self.instance.mots_cles
         self._preremplir_depuis_l_adhesion()
-        if self.instance.pk and self.instance.reglement_accepte_le:
-            self.fields["accepte_reglement"].initial = True
+        # Une nouvelle soumission exige un choix explicite ; aucune case précochée.
+        self.fields["accepte_reglement"].initial = False
         if self.instance.pk:
             self.fields["publier_profil"].initial = self.instance.publication_publique
         
@@ -249,8 +255,9 @@ class ConsultantApplicationForm(ModelForm):
         # Un profil validé que l'on enregistre sans rien changer reste validé.
         if not etait_valide or revalidation:
             profil.statut = "SOUMIS"
-        if not profil.reglement_accepte_le or revalidation or not etait_valide:
+        if profil.reglement_version_acceptee != reglement.VERSION or revalidation or not etait_valide:
             profil.reglement_accepte_le = timezone.now()
+            profil.reglement_version_acceptee = reglement.VERSION
 
         self.revalidation_declenchee = etait_valide and revalidation
 

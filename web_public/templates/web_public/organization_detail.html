@@ -29,8 +29,8 @@
             </div>
         </header>
 
-        {% if organization.siege or organization.telephone or organization.site_web or organization.representant_nom or organization.representant_fonction or organization.representant_email %}
-        <div class="grid {% if organization.representant_nom or organization.representant_fonction or organization.representant_email %}{% if organization.siege or organization.telephone or organization.site_web %}grid--2{% endif %}{% endif %}">
+        {% if organization.siege or organization.telephone or organization.site_web or organization.representant_nom or organization.representant_fonction %}
+        <div class="grid {% if organization.representant_nom or organization.representant_fonction %}{% if organization.siege or organization.telephone or organization.site_web %}grid--2{% endif %}{% endif %}">
             {% if organization.siege or organization.telephone or organization.site_web %}
             <section class="card" aria-labelledby="coordonnees-titre">
                 <h2 class="h3" id="coordonnees-titre">Coordonnées</h2>
@@ -40,12 +40,12 @@
             </section>
             {% endif %}
 
-            {% if organization.representant_nom or organization.representant_fonction or organization.representant_email %}
+            {% if organization.representant_nom or organization.representant_fonction %}
             <section class="card" aria-labelledby="representant-titre">
                 <h2 class="h3" id="representant-titre">Représentant officiel</h2>
                 {% if organization.representant_nom %}<p class="label">{{ organization.representant_nom }}</p>{% endif %}
                 {% if organization.representant_fonction %}<p class="muted">{{ organization.representant_fonction }}</p>{% endif %}
-                {% if organization.representant_email %}<p><a href="mailto:{{ organization.representant_email }}">{{ organization.representant_email }}</a></p>{% endif %}
+                <p>Pour joindre ce représentant, écrivez à l'association : <a href="mailto:{{ site.email }}">{{ site.email }}</a>.</p>
             </section>
             {% endif %}
         </div>

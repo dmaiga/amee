@@ -1,5 +1,7 @@
 # Decisions - Ecarts CDC Roster
 
+> **Décisions du 2026-12-04 :** le roster n'est plus publié sur la vitrine. Sa liste et sa fiche sont réservées aux pourvoyeurs d'emploi connectés et actifs ; le Bureau conserve son accès dans le backoffice. Le nom et la photo ne sont visibles aux pourvoyeurs avant une mise en contact que si le consultant active le choix facultatif, non coché par défaut. Ses coordonnées et son CV de partage ne sont accessibles au pourvoyeur concerné qu'après son acceptation ; il peut retirer cet accès. Il n'y a pas de relecture préalable du résumé par le Bureau. Le règlement du roster reste obligatoire, avec une case non précochée et un texte validé par le responsable du projet dans sa version `2026-12-04.1`. Pour la protection des données, la référence de travail est le cadre malien et l'APDP. Les paragraphes de 2026-11-01 et 2026-11-02 ci-dessous sont historiques ; voir [suivi-ecarts-restants.md](suivi-ecarts-restants.md) pour le reste à faire.
+
 Date: 2026-11-01
 Complete `ecarts-cdc-roster.md`. Ce fichier tranche, point par point, ce qui est un vrai ecart a corriger et ce qui est une evolution assumee du cahier des charges (CDC) initial. Les decisions viennent du responsable du projet.
 

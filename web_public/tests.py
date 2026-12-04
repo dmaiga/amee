@@ -1,6 +1,15 @@
 import pytest
 from django.urls import reverse
 
+
+def test_pages_legales_publiques_et_liees(client, db):
+    accueil = client.get(reverse("acceuil"))
+    assert accueil.status_code == 200
+    for nom in ("politique_confidentialite", "conditions_utilisation"):
+        url = reverse(nom)
+        assert url in accueil.content.decode()
+        assert client.get(url).status_code == 200
+
 PAGES = [
     "acceuil",
     "public_gallery_list",
@@ -407,10 +416,12 @@ def test_fiche_bureau_affiche_le_representant_si_renseigne(client):
     from organizations.models import Organization
 
     o = Organization.objects.create(nom="Bureau Avec Rep", email_contact="c@bar.ml", est_affilie=True,
-                                    est_actif=True, representant_nom="Awa Traoré", representant_fonction="Directrice")
+                                    est_actif=True, representant_nom="Awa Traoré", representant_fonction="Directrice",
+                                    representant_email="prive@bar.ml")
     html = client.get(reverse("organization_detail", args=[o.pk])).content.decode()
     assert "Représentant officiel" in html and "Awa Traoré" in html and "Directrice" in html
-    assert "mailto:" not in html.split("<main")[1].split("</main>")[0]  # pas d'email vide
+    assert "prive@bar.ml" not in html
+    assert "Pour joindre ce représentant, écrivez à l'association" in html
 
 
 @pytest.mark.django_db

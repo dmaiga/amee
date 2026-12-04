@@ -5,10 +5,18 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 ## 1. Acces et securite
 
 - Prefixe global: `/backoffice/` (configure dans `amee/urls.py`).
-- Ecran de connexion: `/backoffice/login/`.
-- La majorite des vues sont protegees par `@login_required`.
-- Regle metier specifique roster:
-  - la decision de validation/refus est reservee aux roles `SECRETARIAT`, `BUREAU`, `SUPERADMIN` (voir `backoffice/permissions/roster.py`).
+- Ecran de connexion: `/login/`.
+- Les vues du backoffice sont protegees par `amee.access.area_required`. Un visiteur anonyme est renvoye vers la connexion ; un compte sans le role requis recoit une erreur 403.
+- La matrice des droits validee pour le backoffice est la suivante :
+
+| Espace | SUPERADMIN | BUREAU | COMPTA |
+|---|---|---|---|
+| Tableau de bord | Oui | Oui | Oui |
+| Tresorerie | Oui | Non | Oui |
+| Membres | Oui | Oui | Oui |
+| Bureau, roster, pourvoyeurs, missions, qualite, CMS | Oui | Oui | Oui |
+
+- Les comptes `CLIENT`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
 
 ## 2. Tableau de bord
 
@@ -115,6 +123,7 @@ Note: ces deux routes contiennent un double segment `backoffice/` car elles sont
 
 - Routes web: `backoffice/urls.py`
 - Vues web: `backoffice/web_views.py`
-- Service tresorerie backoffice: `backoffice/services/tresorerie.py`
+- Service tresorerie: `tresorerie/services.py`
 - Permissions:
+  - `amee/access.py`
   - `backoffice/permissions/roster.py`

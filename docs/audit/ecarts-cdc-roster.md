@@ -6,6 +6,8 @@ Code: branche `main` apres retrait de l'API.
 
 Le cahier des charges (CDC) a evolue au fil des discussions. Cet audit compare le document tel qu'il est ecrit au code actuel. Un ecart n'est donc pas forcement une erreur: il peut etre une evolution decidee depuis. A confirmer au cas par cas avec le Bureau.
 
+> Mise a jour du 2026-12-04 : les mentions du RGPD ci-dessous reprennent le vocabulaire de l'audit initial. Le responsable du projet retient le cadre malien de protection des donnees et l'APDP pour la suite. Le suivi courant figure dans [suivi-ecarts-restants.md](suivi-ecarts-restants.md).
+
 Legende: OK = conforme, PARTIEL = implemente en partie, ABSENT = non implemente, DIVERGE = implemente autrement, BUG = defaut constate dans le code.
 
 ## 1. Acces et diffusion controlee

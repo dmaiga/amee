@@ -1,0 +1,37 @@
+{% extends "base_site.html" %}
+
+{% block title %}Politique de confidentialité{% endblock %}
+
+{% block content %}
+<section class="section"><div class="container stack stack--lg" style="max-width: 860px;">
+  <header class="stack"><p class="eyebrow">Données personnelles</p><h1 class="display-lg">Politique de confidentialité</h1><p class="muted">Version du 4 décembre 2026.</p></header>
+
+  <section class="card stack"><h2 class="h2">Qui traite vos données ?</h2>
+    <p>L'Association Malienne des Évaluations Environnementales (AMEE) gère ce site et les données recueillies pour ses activités. Le directeur de la production du site est le président de l'association. Pour toute question relative à vos données, écrivez à <a href="mailto:{{ site.email }}">{{ site.email }}</a>.</p>
+    <p>En production, le site est hébergé chez LWS et servi en HTTPS. L'AMEE est en cours d'obtention de son récépissé auprès de l'Autorité de protection des données à caractère personnel (APDP) du Mali ; aucun numéro de récépissé APDP n'est encore affiché.</p>
+  </section>
+
+  <section class="card stack"><h2 class="h2">Données et usages</h2>
+    <p>Selon le service utilisé, nous recevons vos coordonnées et informations de compte, vos messages, les données d'adhésion et de paiement, les informations professionnelles du roster, les CV et justificatifs, les demandes de mise en contact, les informations liées aux missions et aux incidents, ainsi que votre adresse email si vous demandez la newsletter. Les données techniques nécessaires à la connexion, à la sécurité et à la prévention des abus peuvent aussi être enregistrées.</p>
+    <p>Nous les utilisons pour gérer les comptes et l'adhésion, examiner les candidatures au roster, présenter les profils aux pourvoyeurs autorisés, transmettre les demandes de contact, assurer le suivi des missions, répondre aux messages, envoyer la newsletter aux abonnés confirmés et protéger le service.</p>
+  </section>
+
+  <section class="card stack"><h2 class="h2">Qui peut voir quoi ?</h2>
+    <p>Les personnes habilitées au sein de l'AMEE accèdent aux dossiers nécessaires à leurs tâches. La trésorerie relève de la comptabilité et de l'administration habilitée. Les pourvoyeurs d'emploi dont le compte est actif et connecté voient les profils professionnels publiés du roster. Le nom et la photo du consultant ne sont montrés avant mise en contact que s'il l'a choisi par une case facultative, non cochée initialement. Après son acceptation d'une demande, le pourvoyeur concerné peut voir les coordonnées professionnelles et le CV destiné au partage. Le consultant peut retirer cet accès. Les diplômes, pièces d'adhésion et CV d'évaluation ne sont pas transmis au pourvoyeur.</p>
+    <p>Les coordonnées personnelles d'un représentant d'organisation ne sont pas publiées pour permettre un contact direct ; la demande passe par l'adresse de l'association.</p>
+  </section>
+
+  <section class="card stack"><h2 class="h2">Durées de conservation</h2>
+    <p>Les comptes jamais confirmés et certains dossiers abandonnés sont soumis à une purge prévue respectivement après 7 et 60 jours, sous réserve de l'absence d'activité métier. Le journal de prévention des abus est purgé après 7 jours. Les demandes de newsletter non confirmées sont purgées après 7 jours ; un abonné confirmé peut se désabonner depuis chaque email et demander la suppression de son adresse. Les autres données sont conservées tant qu'elles sont nécessaires à la gestion de l'adhésion, du dossier, des missions ou des obligations applicables. Vous pouvez demander la durée applicable à votre dossier à l'adresse ci-dessus.</p>
+  </section>
+
+  <section class="card stack"><h2 class="h2">Cookies et brouillons sur votre appareil</h2>
+    <p>Le site utilise des cookies nécessaires à la session et à la protection des formulaires. Certains formulaires conservent temporairement un brouillon dans le navigateur : texte dans le stockage local et, si disponible, fichiers dans IndexedDB. Ces brouillons restent sur l'appareil utilisé jusqu'à leur effacement par le formulaire, le navigateur ou l'utilisateur. Évitez de laisser des documents sensibles sur un appareil partagé.</p>
+    <p>Certains espaces chargent des ressources de présentation depuis des services externes (Tailwind CSS, jsDelivr, Cloudflare et Google Fonts). Leur chargement peut communiquer des données techniques de connexion à ces fournisseurs. L'AMEE n'utilise actuellement aucun outil d'analyse d'audience ni cookie publicitaire.</p>
+  </section>
+
+  <section class="card stack"><h2 class="h2">Vos choix et vos demandes</h2>
+    <p>Vous pouvez demander à accéder à vos données, corriger des informations inexactes, retirer un choix facultatif de publication ou demander la suppression de données lorsque cela est possible. L'acceptation du <a href="{% url 'reglement_roster' %}">règlement du roster</a> est nécessaire pour déposer un dossier au roster ; sa date et sa version sont enregistrées. Adressez vos demandes à <a href="mailto:{{ site.email }}">{{ site.email }}</a>. Si votre demande reste sans réponse satisfaisante, vous pouvez contacter l'<a href="https://apdp.ml/" rel="noopener">APDP</a>.</p>
+  </section>
+</div></section>
+{% endblock %}

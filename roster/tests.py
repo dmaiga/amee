@@ -8,6 +8,7 @@ from django.utils import timezone
 from accounts.models import User
 from roster.forms import ConsultantApplicationForm
 from roster.models import ConsultantProfile, generer_id_consultant
+from roster import reglement
 
 PDF = b"%PDF-1.4 cv"
 
@@ -90,6 +91,54 @@ def test_reglement_obligatoire(membre_actif):
     donnees.pop("accepte_reglement")
     form = ConsultantApplicationForm(donnees, instance=profil)
     assert not form.is_valid() and "accepte_reglement" in form.errors
+
+
+def test_reglement_non_precoche_et_version_enregistree(membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON")
+    formulaire_vide = ConsultantApplicationForm(instance=profil)
+    assert formulaire_vide.fields["accepte_reglement"].initial is False
+
+    form = ConsultantApplicationForm(_donnees(profil), instance=profil)
+    assert form.is_valid(), form.errors
+    profil = form.save(membre_actif)
+    assert profil.reglement_accepte_le is not None
+    assert profil.reglement_version_acceptee == reglement.VERSION
+
+
+def test_ancien_consultant_accepte_nouvelle_version_sans_revalidation(client, membre_actif):
+    profil = _profil(membre_actif)
+    client.force_login(membre_actif)
+    page = client.get(reverse("roster_dashboard")).content.decode()
+    assert "nouvelle version du règlement" in page
+    assert "reglement/" in page
+
+    assert client.post(reverse("roster_accepter_reglement"), {}).status_code == 302
+    profil.refresh_from_db()
+    assert profil.reglement_version_acceptee == ""
+
+    assert client.post(reverse("roster_accepter_reglement"), {"accepte_reglement": "on"}).status_code == 302
+    profil.refresh_from_db()
+    assert profil.statut == "VALIDE"
+    assert profil.reglement_version_acceptee == reglement.VERSION
+    assert profil.reglement_accepte_le is not None
+
+
+def test_projet_reglement_indisponible_en_production_avant_validation(client, settings, membre_actif):
+    settings.DEBUG = False
+    settings.ROSTER_REGLEMENT_APPROUVE = False
+    assert client.get(reverse("reglement_roster")).status_code == 404
+    profil = _profil(membre_actif, statut="BROUILLON")
+    form = ConsultantApplicationForm(_donnees(profil), instance=profil)
+    assert not form.is_valid()
+    assert "accepte_reglement" in form.errors
+
+
+def test_reglement_consultable_avant_acceptation(client, membre_actif):
+    client.force_login(membre_actif)
+    page = client.get(reverse("reglement_roster"))
+    assert page.status_code == 200
+    assert reglement.VERSION in page.content.decode()
+    assert "Autorité de protection des données" in page.content.decode()
 
 
 def test_profil_valide_modifie_repasse_en_validation(membre_actif):

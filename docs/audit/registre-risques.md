@@ -1,7 +1,22 @@
 # Registre des risques
 
-Date: 2026-11-01
-Statut: premiere version, a revoir dans la soiree.
+> **Liste de travail courante :** [suivi-ecarts-restants.md](suivi-ecarts-restants.md). Retirer une tâche du suivi dès qu'elle est réalisée, vérifiée et validée lorsque ta décision est requise.
+
+> **Mise a jour du 2026-12-04 — environnement de developpement.** Le dump MariaDB et l'archive de medias de production de `input/` ont ete importes dans la base PostgreSQL locale migree et dans `media/` / `private_media/`. Les 70 transactions validees ont ete marquees appliquees, comme le prevoit la migration de rattrapage. Le schema du dump est ancien : les colonnes nouvelles absentes gardent leurs valeurs par defaut. La decision du 2026-11-02 d'abandonner le dump pour la *future production* ne regle pas cet usage local. Le risque R03 est accepte pour cet usage local avec les fichiers ignores par Git ; R13 reste a surveiller pour les ecarts de donnees et les references de fichiers.
+
+## Etat courant et ordre de reprise (2026-12-04)
+
+Les descriptions du tableau ci-dessous exposent le risque **au moment de son identification**. Sa colonne Statut est actualisee d'apres les suivis des phases 1 a 4 et les fichiers du depot. « Partiel » signifie que le correctif principal existe mais qu'une decision, une documentation ou un controle reste a faire. Les scores P x I sont ceux de l'audit initial ; ils ne mesurent pas le risque residuel.
+
+1. **R17 — reglement du roster : traite.** Le texte a ete valide par le responsable du projet le 2026-12-04, dans sa version `2026-12-04.1`. La case obligatoire est non cochee, la date et la version sont enregistrees ; le choix facultatif de montrer l'identite reste non precoche. Le recepisse APDP est encore en cours d'obtention.
+2. **R01/R07 — droits : traites.** La matrice adaptee et confirmee par le responsable le 2026-12-04 ouvre les autres espaces du backoffice a COMPTA ; seuls COMPTA et SUPERADMIN accedent a la tresorerie. `docs/backoffice.md` et les tests de permissions sont alignes.
+3. **Confidentialite et publication.** Le responsable du projet a retire la relecture prealable des resumes. Le profil est reserve aux pourvoyeurs connectes et actifs ; le nom et la photo restent facultatifs et non coches par defaut. Les informations de contact ne sont partagees qu'apres acceptation du consultant. L'email du representant d'un bureau d'etudes a ete retire de la fiche publique, qui renvoie vers la boite de l'association. Fournir au Bureau une vue des demandes de mise en contact et des abus.
+4. **R09 et comptes : partiels.** Ajouter un renvoi dedie des emails d'acces, supprimer le message d'inscription qui revele qu'un email existe, puis verifier les taches planifiees chez LWS. R16 est clos : HTTPS en production, aucun sous-domaine prevu ; HSTS sous-domaines et preload ne sont pas actives.
+5. **P2/P3 et dette restante.** Miniatures, brouillons contenant des pieces sensibles, dates d'affiliation, affichage et performance des galeries, R12 et R15. Ajouter des tests cibles a chaque correction (R11).
+
+La base importee sert de contexte local ; la verification de son integrite et de ses fichiers se fera a la fin du chantier. Les corrections de l'audit ne doivent pas modifier ses donnees metier. Conserver les sources dans `input/` pour comparer l'etat final. La base contient des donnees personnelles reelles : `input/`, `media/`, `private_media/` et `.env` restent hors Git (R03). R13 concerne seulement la compatibilite de cet import local ; il ne reouvre pas la decision de recreer la future base de production.
+
+Date initiale : 2026-11-01. Statuts actualises le 2026-12-04.
 Sources: `dette-technique.md`, `ecarts-docs-code.md`, `ecarts-cdc-roster.md`, `decisions-ecarts-roster.md`, import du dump de production.
 
 ## Methode
@@ -9,35 +24,37 @@ Sources: `dette-technique.md`, `ecarts-docs-code.md`, `ecarts-cdc-roster.md`, `d
 - **Probabilite (P)** et **Impact (I)** sur 3 niveaux: 1 faible, 2 moyen, 3 eleve.
 - **Score** = P x I. Niveau: 1-2 faible, 3-4 moyen, 6-9 eleve.
 - **Contexte actuel**: la plateforme n'est pas exploitee. La probabilite est evaluee pour une mise en production avec le code actuel, pas pour aujourd'hui. Les risques "bloquants avant mise en production" sont marques **MEP**.
-- **Statut**: Ouvert, En cours, Traite, Accepte.
+- **Statut**: Ouvert, Partiel, Traite, Accepte. Les lignes Traite peuvent garder un reliquat documentaire indique dans le suivi.
 - **Echeance**: a renseigner pendant la revue. Les priorites ci-dessous sont des propositions, pas des decisions.
 
 ## Tableau
 
 | ID | Risque | Categorie | P | I | Score | Mitigation | MEP | Statut |
 |---|---|---|---|---|---|---|---|---|
-| R01 | Le backoffice est accessible sans controle de role: anonyme sur galeries, mandats et fonctions (creation, modification, suppression); tout compte connecte (dont `CLIENT`) sur tresorerie, membres, roster, clients et CMS. | Securite | 3 | 3 | 9 | Controle de role commun a tout le backoffice (BUREAU, COMPTA, SUPERADMIN), tests de permissions. | Oui | Ouvert |
-| R02 | Mot de passe `changeMe` en dur: action admin "reinitialiser le mot de passe" et seed clients. Mot de passe identique et connu pour tous les comptes reinitialises. | Securite | 3 | 3 | 9 | Mot de passe aleatoire envoye par email ou lien de reinitialisation Django. | Oui | Ouvert |
-| R03 | Donnees personnelles de production sur le poste de dev: dump (27 utilisateurs, hashes de mots de passe, notifications), CV, diplomes et avatars dans `media/`. Une fuite par commit ou partage exposerait des donnees d'experts. | Donnees / RGPD | 2 | 3 | 6 | `docs/input/`, `media/`, `*.sql`, `*.tar.gz` ignores par git (fait). Ne jamais les commiter. A terme, jeu de donnees anonymise pour le developpement. | Non | Accepte (partiel) |
-| R04 | Un utilisateur desactive ou un consultant suspendu peut conserver une visibilite incoherente: la suspension n'a ni date de fin ni levee, `est_disponible` n'est jamais remis a `True`. | Metier | 2 | 2 | 4 | Implementer duree de suspension et levee (decision: ecart a corriger). | Non | Ouvert |
-| R05 | Moteur d'adhesion non declenche automatiquement: valider une transaction depuis l'admin Django ne cree ni membre ni adhesion. Ecritures comptables sans effet metier. | Metier / Finance | 2 | 3 | 6 | Un seul point d'entree pour valider une transaction, appele par l'admin et le backoffice. | Oui | Ouvert |
-| R06 | La validation d'un candidat roster ne verifie pas le paiement enregistre par la tresorerie (regle decidee: paiement obligatoire avant validation). | Metier / Finance | 3 | 2 | 6 | Verifier l'adhesion et la cotisation valides avant `valider()`. | Oui | Ouvert |
-| R07 | Roles incoherents: `SECRETARIAT` et `ADMIN` testes dans le code mais absents de `ROLE_CHOICES`; les droits reels ne correspondent a aucune matrice. | Securite | 3 | 2 | 6 | Definir la matrice role -> ecrans et aligner `ROLE_CHOICES`, decorateurs et docs. | Oui | Ouvert |
-| R08 | XSS: `article.contenu|safe` dans le portail membres. Un redacteur peut injecter du HTML malveillant lu par les membres. | Securite | 2 | 2 | 4 | Assainir le HTML a l'enregistrement (liste blanche) ou retirer `|safe`. | Oui | Ouvert |
-| R09 | `fail_silently=True` sur les emails d'acces et de validation: un compte est cree sans que l'utilisateur recoive son acces, sans alerte. L'URL de connexion dans l'email est en dur. | Fiabilite | 2 | 2 | 4 | Journaliser les erreurs, tentative de renvoi, URL construite a partir des reglages. | Non | Ouvert |
-| R10 | Bugs avec effet utilisateur: filtre de localisation des experts (`FieldError`), page "Mon adhesion" qui affiche toujours "INACTIF". | Qualite | 3 | 2 | 6 | Corriger (`public_profile` retire, `adhesion` -> `membership`) avec tests. | Oui | Ouvert |
-| R11 | Couverture de tests tres faible (3 tests): une regression sur le roster, les missions, les interactions, la qualite ou les permissions passerait inapercue. | Qualite | 3 | 2 | 6 | Tests de permissions et de parcours metier, a ecrire avec chaque correction. | Non | Ouvert |
+| R01 | Le backoffice est accessible sans controle de role: anonyme sur galeries, mandats et fonctions (creation, modification, suppression); tout compte connecte (dont `CLIENT`) sur tresorerie, membres, roster, clients et CMS. | Securite | 3 | 3 | 9 | Controle de role commun a tout le backoffice (BUREAU, COMPTA, SUPERADMIN), tests de permissions. | Oui | Traite |
+| R02 | Mot de passe `changeMe` en dur: action admin "reinitialiser le mot de passe" et seed clients. Mot de passe identique et connu pour tous les comptes reinitialises. | Securite | 3 | 3 | 9 | Mot de passe aleatoire envoye par email ou lien de reinitialisation Django. | Oui | Traite |
+| R03 | Donnees personnelles de production sur le poste de dev: dump (27 utilisateurs, hashes de mots de passe, notifications), CV, diplomes et avatars dans `media/`. Une fuite par commit ou partage exposerait des donnees d'experts. | Donnees personnelles | 2 | 3 | 6 | `input/`, `media/`, `private_media/`, `.env` ignores par git ; usage local seulement. Anonymiser avant tout partage. | Non | Accepte (local) |
+| R04 | Un utilisateur desactive ou un consultant suspendu peut conserver une visibilite incoherente: la suspension n'a ni date de fin ni levee, `est_disponible` n'est jamais remis a `True`. | Metier | 2 | 2 | 4 | Implementer duree de suspension et levee (decision: ecart a corriger). | Non | Traite |
+| R05 | Moteur d'adhesion non declenche automatiquement: valider une transaction depuis l'admin Django ne cree ni membre ni adhesion. Ecritures comptables sans effet metier. | Metier / Finance | 2 | 3 | 6 | Un seul point d'entree pour valider une transaction, appele par l'admin et le backoffice. | Oui | Traite |
+| R06 | La validation d'un candidat roster ne verifie pas le paiement enregistre par la tresorerie (regle decidee: paiement obligatoire avant validation). | Metier / Finance | 3 | 2 | 6 | Verifier l'adhesion et la cotisation valides avant `valider()`. | Oui | Traite |
+| R07 | Roles incoherents: `SECRETARIAT` et `ADMIN` testes dans le code mais absents de `ROLE_CHOICES`; les droits reels ne correspondent a aucune matrice. | Securite | 3 | 2 | 6 | Definir la matrice role -> ecrans et aligner `ROLE_CHOICES`, decorateurs et docs. | Oui | Traite |
+| R08 | XSS: `article.contenu|safe` dans le portail membres. Un redacteur peut injecter du HTML malveillant lu par les membres. | Securite | 2 | 2 | 4 | Assainir le HTML a l'enregistrement (liste blanche) ou retirer `|safe`. | Oui | Traite |
+| R09 | `fail_silently=True` sur les emails d'acces et de validation: un compte est cree sans que l'utilisateur recoive son acces, sans alerte. L'URL de connexion dans l'email est en dur. | Fiabilite | 2 | 2 | 4 | Journaliser les erreurs, tentative de renvoi, URL construite a partir des reglages. | Non | Partiel |
+| R10 | Bugs avec effet utilisateur: filtre de localisation des experts (`FieldError`), page "Mon adhesion" qui affiche toujours "INACTIF". | Qualite | 3 | 2 | 6 | Corriger (`public_profile` retire, `adhesion` -> `membership`) avec tests. | Oui | Traite |
+| R11 | Couverture de tests tres faible (3 tests): une regression sur le roster, les missions, les interactions, la qualite ou les permissions passerait inapercue. | Qualite | 3 | 2 | 6 | Tests de permissions et de parcours metier, a ecrire avec chaque correction. | Non | Partiel |
 | R12 | Fichiers geants (`backoffice/web_views.py` 1967 lignes, `portals/views.py` 1674) et 210 imports inutilises: corrections lentes et risque d'effets de bord. | Maintenabilite | 3 | 1 | 3 | Decouper par domaine, nettoyer les imports apres les correctifs de securite. | Non | Ouvert |
-| R13 | Migration future des donnees de production: le schema de production a ete modifie a la main et contient des colonnes absentes du code (`justificatif`, `recommandation_manuelle`, `date_fin_suspension`, `titre_fr/en`). Une migration mal cadree perdrait des donnees. | Donnees | 2 | 3 | 6 | Decider quels champs reintegrer au modele avant l'import. Le script d'import par intersection de colonnes existe. Garder le dump complet. | Non | Ouvert |
-| R14 | Les migrations Django n'existaient pas dans le depot: aucun historique du schema. Les `0001_initial` sont maintenant generees pour le code actuel, mais pas encore commitees. | Deploiement | 2 | 3 | 6 | Commiter les migrations. Toute evolution de modele passe par une nouvelle migration. | Oui | En cours |
+| R13 | Migration future des donnees de production: le schema de production a ete modifie a la main et contient des colonnes absentes du code (`justificatif`, `recommandation_manuelle`, `date_fin_suspension`, `titre_fr/en`). Une migration mal cadree perdrait des donnees. | Donnees | 2 | 3 | 6 | Decider quels champs reintegrer au modele avant l'import. Le script d'import par intersection de colonnes existe. Garder le dump complet. | Non | Partiel |
+| R14 | Les migrations Django n'existaient pas dans le depot: aucun historique du schema. Les `0001_initial` sont maintenant generees pour le code actuel, mais pas encore commitees. | Deploiement | 2 | 3 | 6 | Commiter les migrations. Toute evolution de modele passe par une nouvelle migration. | Oui | Traite |
 | R15 | Compatibilite Django 5.2: le code a ete ecrit sous Django 6, seuls 3 tests le valident sous 5.2. Des ecarts de comportement peuvent apparaitre hors des chemins testes. | Technique | 2 | 2 | 4 | Parcourir les ecrans principaux et ajouter des tests de rendu. | Non | Ouvert |
-| R16 | Reglages de securite de deploiement incomplets (`check --deploy`: cookies securises, HSTS, SSL). | Securite | 2 | 2 | 4 | Reglages conditionnes par `DEBUG=False`, a verifier avec `check --deploy`. | Oui | Ouvert |
-| R17 | Consentement de publication coche par defaut et absence d'acceptation du reglement: exposition RGPD sur la publication des profils. | Donnees / RGPD | 2 | 2 | 4 | Retirer le consentement obligatoire (decision), ajouter la case d'acceptation horodatee. | Oui | Ouvert |
-| R18 | Edition d'un profil valide remet le statut a `SOUMIS`: un consultant valide perd sa visibilite en changeant sa disponibilite. | Metier | 3 | 2 | 6 | Separer profil personnel et profil roster, revalidation limitee aux champs du formulaire d'integration. | Non | Ouvert |
+| R16 | Reglages de securite de deploiement incomplets (`check --deploy`: cookies securises, HSTS, SSL). | Securite | 2 | 2 | 4 | Production HTTPS chez LWS, sans sous-domaines ; HSTS sous-domaines/preload desactives sur decision du responsable. | Oui | Traite |
+| R17 | Consentement de publication coche par defaut et absence de texte du reglement accepte : exposition des donnees personnelles. | Donnees / APDP | 2 | 2 | 4 | Choix facultatif non precoche ; reglement valide le 2026-12-04, acceptation obligatoire horodatee et versionnee. | Oui | Traite |
+| R18 | Edition d'un profil valide remet le statut a `SOUMIS`: un consultant valide perd sa visibilite en changeant sa disponibilite. | Metier | 3 | 2 | 6 | Separer profil personnel et profil roster, revalidation limitee aux champs du formulaire d'integration. | Non | Traite |
 | R19 | Mot de passe de la base de dev (`amee`) trivial et `.env` local. Sans risque en local, dangereux s'il est reutilise ailleurs. | Securite | 1 | 2 | 2 | Un secret fort par environnement; `.env.example` sans valeur sensible. | Non | Accepte |
-| R20 | Sanctions non implementees (duree, compteur sur 12 mois, effet du niveau 3): les incidents confirmes n'ont pas de consequence reelle au-dela de la surveillance ou de la suspension sans fin. | Metier | 2 | 2 | 4 | Implementer selon la decision (ecart a corriger, interface plus tard). | Non | Ouvert |
+| R20 | Sanctions non implementees (duree, compteur sur 12 mois, effet du niveau 3): les incidents confirmes n'ont pas de consequence reelle au-dela de la surveillance ou de la suspension sans fin. | Metier | 2 | 2 | 4 | Implementer selon la decision (ecart a corriger, interface plus tard). | Non | Traite |
 
 ## Synthese
+
+**Statuts actuels :** 13 traites (R01, R02, R04, R05, R06, R07, R08, R10, R14, R16, R17, R18, R20), 3 partiels (R09, R11, R13), 2 ouverts (R12, R15), 2 acceptes (R03 en local, R19). Les scores du tableau suivant sont ceux de l'audit initial.
 
 | Niveau | Nombre | Risques |
 |---|---|---|
@@ -45,18 +62,18 @@ Sources: `dette-technique.md`, `ecarts-docs-code.md`, `ecarts-cdc-roster.md`, `d
 | Moyen (3-4) | 8 | R04, R08, R09, R12, R15, R16, R17, R20 |
 | Faible (1-2) | 1 | R19 |
 
-Bloquants avant mise en production (MEP): R01, R02, R05, R06, R07, R08, R10, R14, R16, R17.
+Risques initialement bloquants avant mise en production (MEP) : R01, R02, R05, R06, R07, R08, R10, R14, R16, R17. Tous ont un correctif ou une decision de configuration ; la reception du recepisse APDP et la verification des taches planifiees restent dans le suivi courant.
 
 ## Note sur les priorites
 
-R01 (backoffice non protege) a le score le plus haut, car il serait exploitable des l'ouverture au public. Il a toutefois ete decide qu'il n'est pas le plus urgent a ce stade: la plateforme n'est pas exploitee, donc il peut attendre la preparation de la mise en production. Le registre le garde en tete des bloquants MEP pour qu'il ne soit pas oublie.
+R01 avait le score initial le plus haut. Le controle de role est implemente et la matrice a ete validee par le responsable du projet.
 
 ## Points a trancher a la revue
 
-- Ordre de traitement: la suite des corrections suit-elle les risques MEP, ou le metier (roster, sanctions) d'abord?
-- Echeance et responsable pour chaque risque ouvert.
-- Faut-il garder le dump de production tel quel, ou le remplacer par un jeu anonymise pour le developpement (R03)?
-- Quels champs de production sont a reintegrer au modele (R13)?
+- Echeance et responsable pour les risques ouverts ou partiels.
+- Validation par le responsable du projet de la portee du reglement et des regles de partage des donnees personnelles.
+- Usage local uniquement du dump reel ; jeu anonymise a prevoir avant tout partage de l'environnement (R03).
+- Controle final de l'integrite des donnees et des fichiers importes (R13), sans reouvrir la decision concernant la future production.
 
 ## Suivi - phase 1 (2026-11-02)
 
@@ -64,12 +81,12 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 
 | Risque | Ce qui a été fait | Reste |
 |---|---|---|
-| R01 | `amee/access.py`: matrice rôle -> espace (`tresorerie` SUPERADMIN/COMPTA; `membres` + tableau de bord SUPERADMIN/BUREAU/COMPTA; `bureau` SUPERADMIN/BUREAU). Décorateur `area_required` sur les 57 vues du backoffice: anonyme -> connexion, mauvais rôle -> 403. | Valider la matrice avec le Bureau. |
+| R01 | `amee/access.py`: matrice rôle -> espace (`tresorerie` SUPERADMIN/COMPTA; autres espaces SUPERADMIN/BUREAU/COMPTA). Décorateur `area_required` sur les vues du backoffice: anonyme -> connexion, mauvais rôle -> 403. Matrice adaptee et validee le 2026-12-04. | - |
 | R02 | Plus de `changeMe`: lien de définition du mot de passe par email (admin, seed, validation client, adhésion). | - |
 | R07 | `SECRETARIAT` et `ADMIN` retirés du code. | Mettre à jour `docs/backoffice.md`. |
 | R08 | `\|safe` retiré sur `article.contenu`. | - |
 | R09 | `fail_silently` supprimé; échecs journalisés (logger `amee`) et signalés à l'écran; lien de connexion construit depuis `SITE_URL`. | Bouton de renvoi dédié. |
-| R16 | Réglages `DEBUG=False` (cookies, SSL, HSTS 30 j). `check --deploy`: reste HSTS sous-domaines et preload, à décider. | - |
+| R16 | Réglages `DEBUG=False` (cookies, SSL, HSTS 30 j). Production HTTPS chez LWS, sans sous-domaines selon decision du responsable ; HSTS sous-domaines et preload restent desactives. | - |
 | Fichiers | Validation par signature, taille unique, compression Pillow (1600 px, 800 px pour les photos et logos, EXIF/GPS retirés), noms opaques. Fichiers à données personnelles dans `PRIVATE_MEDIA_ROOT`, servis par `/fichiers/...` après contrôle des droits. | Miniatures, antivirus, expiration des brouillons. |
 
 À faire au déploiement: `python manage.py migrate`, puis `python manage.py fichiers_prives` (déplace les fichiers privés de `media/`, recompresse les images). Le serveur web ne doit jamais exposer `PRIVATE_MEDIA_ROOT`.
@@ -94,7 +111,7 @@ Traités dans le code (non commités), avec tests dans `amee/test_securite.py`:
 
 | Risque / point | Ce qui a ete fait | Reste |
 |---|---|---|
-| R17 | `consentement_publication` supprime. Case « J'ai lu et j'accepte le reglement du roster » obligatoire, horodatee (`reglement_accepte_le`), a l'enrolement et a chaque nouvelle soumission. | **Texte du reglement a rediger**, lier la case a ce texte et versionner l'acceptation (voir `a-traiter-backend.md`, point 7 bis). Bloquant pour la mise en production. |
+| R17 | `consentement_publication` supprime. Case « J'ai lu et j'accepte le reglement du roster » obligatoire, horodatee (`reglement_accepte_le`) et versionnee (`reglement_version_acceptee`). Texte valide le 2026-12-04. | - |
 | R18 | Seuls les champs du formulaire d'integration au roster declenchent une revalidation. Un profil valide enregistre sans changement reste valide; s'il change, il repasse en `SOUMIS`, le consultant est prevenu avant (encart) et apres (message). La disponibilite (`statut_professionnel`, `est_disponible`) se change a part, sans revalidation. | Profil personnel (photo, telephone...): deja libre via `edit_profile`. |
 | Identifiant | `CON-AAAA-NNN` attribue a la premiere validation, jamais change ni reutilise; migration de rattrapage pour les profils deja valides; affiche au consultant et au Bureau, jamais en public. | - |
 | Recommande | `User.est_recommande_amee` (calcul sur 5 feedbacks) supprime. `ConsultantProfile.recommande_amee` pose a la main par le Bureau (bouton dans la fiche roster, profils valides seulement); filtre « Recommandes » cote pourvoyeurs d'emploi. | Liste « actifs et sollicites » du Bureau (contenu a definir plus tard). |
@@ -156,7 +173,7 @@ Les profils deja valides avant ce lot n'ont pas de decision d'eligibilite: elle 
 | Langues | Niveau CECRL (langue maternelle, C2 a A1) pour francais, anglais, bambara, arabe, portugais, espagnol et une autre langue; le texte lisible (« Francais (langue maternelle), Anglais (B2) ») est regenere. Au moins une langue obligatoire. |
 | Mots-cles d'expertise | Liste standardisee de 20 mots-cles (`roster/referentiel.py`, **a valider avec le Bureau**), 10 au plus, plus un champ « autres domaines » hors liste. Le texte des domaines est regenere (recherche et affichage inchanges). |
 | Contacts professionnels | Email et telephone professionnels, telephone avec indicatif obligatoire (normalise en `+22370000000`). Partages seulement apres acceptation d'une mise en contact; les modifier ne remet pas le profil en validation. |
-| Newsletter | Abonnement avec **double confirmation** (lien par email), desabonnement par lien secret dans chaque envoi (page de confirmation + en-tete « un clic » des messageries), reponse identique que l'adresse existe ou non, anti-abus partage, information RGPD sous le formulaire. Envoi par **edition** (articles et offres publics depuis la derniere edition; rien de nouveau, rien envoye) via `envoyer_newsletter`, par lots, avec reprise sans doublon. Suivi du Bureau: liste, filtre, export CSV des confirmes, desabonnement manuel, suppression definitive (droit a l'effacement). Abonnements jamais confirmes purges apres 7 jours. |
+| Newsletter | Abonnement avec **double confirmation** (lien par email), desabonnement par lien secret dans chaque envoi (page de confirmation + en-tete « un clic » des messageries), reponse identique que l'adresse existe ou non, anti-abus partage, information sur le traitement des donnees sous le formulaire. Envoi par **edition** (articles et offres publics depuis la derniere edition; rien de nouveau, rien envoye) via `envoyer_newsletter`, par lots, avec reprise sans doublon. Suivi du Bureau: liste, filtre, export CSV des confirmes, desabonnement manuel, suppression definitive. Abonnements jamais confirmes purges apres 7 jours. |
 
 **Reste dans la phase 4** (les demandes de reinitialisation du mot de passe sont desormais limitees par IP et par email, sans changer la reponse affichee): message « un compte existe deja » (devine les adresses inscrites, P3); vue du Bureau sur les demandes de mise en contact; texte du reglement du roster; relecture du resume public avant publication; mise en forme HTML des emails de la newsletter (texte brut aujourd'hui); les profils valides avant la structure d'inscription repasseront en validation a leur premier enregistrement (mots-cles et langues vides a l'origine; sans objet sur une base neuve).
 

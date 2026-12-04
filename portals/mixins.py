@@ -20,7 +20,7 @@ class PortalAccessMixin:
         # -------------------
         # COMPTE BLOQUÉ
         # -------------------
-        if not user.is_active_account:
+        if not user.is_active or not user.is_active_account:
             logout(request)
             return redirect("login")
 

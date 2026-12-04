@@ -14,6 +14,12 @@ def sans_delai_antiabus(settings):
     settings.ANTIABUS_DELAI_MINIMAL = 0
 
 
+@pytest.fixture(autouse=True)
+def reglement_valide_pour_les_tests(settings):
+    """Les parcours roster utilisent le règlement validé par l'AMEE."""
+    settings.ROSTER_REGLEMENT_APPROUVE = True
+
+
 @pytest.fixture
 def antiabus():
     """Champs anti-abus valides, comme ceux d'un formulaire affiché dans un navigateur."""

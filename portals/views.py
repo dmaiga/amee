@@ -43,6 +43,7 @@ from accounts.models import User
 from portals.models import Notification
 from django.urls import reverse
 from roster.models import ConsultantProfile
+from roster import reglement
 from missions.models import Mission, MissionDocument,MissionApplication
  
 from interactions.models import ContactRequest, DemandeContact
@@ -726,17 +727,11 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         )
 
         queryset = (
-            ConsultantProfile.objects
+            ConsultantProfile.publies()
             .select_related("user")
             .annotate(
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
-            )
-            .filter(
-                statut="VALIDE",
-                est_disponible=True,
-                user__membership__isnull=False,
-                user__statut_qualite__in=["NORMAL", "SURVEILLANCE"],
             )
             .order_by("-deja_collabore", "-date_validation")
         )
@@ -783,15 +778,11 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
         )
 
         return (
-            ConsultantProfile.objects
+            ConsultantProfile.publies()
             .select_related("user")
             .annotate(
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
-            )
-            .filter(
-                statut="VALIDE",
-                est_disponible=True,
             )
         )
 
@@ -1456,6 +1447,8 @@ def roster_dashboard(request):
         "profil": profil,
         "statuts_professionnels": ConsultantProfile.STATUT_EMPLOI,
         "sanction": sanction_active(request.user),
+        "reglement_a_accepter": bool(profil and profil.reglement_version_acceptee != reglement.VERSION),
+        "reglement_approuve": settings.ROSTER_REGLEMENT_APPROUVE,
     }
 
     return render(
@@ -1463,6 +1456,25 @@ def roster_dashboard(request):
         "membres/roster/dashboard.html",
         context
     )
+
+
+@require_POST
+@login_required
+@portal_access_required("member")
+def roster_accepter_reglement(request):
+    """Recueille une nouvelle acceptation sans remettre le profil en validation."""
+    if not settings.DEBUG and not settings.ROSTER_REGLEMENT_APPROUVE:
+        messages.error(request, "Le règlement du roster est en cours de validation.")
+        return redirect("roster_dashboard")
+    profil = get_object_or_404(ConsultantProfile, user=request.user)
+    if request.POST.get("accepte_reglement") != "on":
+        messages.error(request, "Cochez la case après avoir lu le règlement.")
+        return redirect("roster_dashboard")
+    profil.reglement_accepte_le = timezone.now()
+    profil.reglement_version_acceptee = reglement.VERSION
+    profil.save(update_fields=["reglement_accepte_le", "reglement_version_acceptee"])
+    messages.success(request, "Votre acceptation du règlement a été enregistrée.")
+    return redirect("roster_dashboard")
 
 @require_POST
 @login_required
@@ -1578,6 +1590,7 @@ def roster_profile(request):
         {
             "form": form,
             "profil": profil,
+            "reglement_approuve": settings.ROSTER_REGLEMENT_APPROUVE,
         }
     )
 

@@ -1,10 +1,26 @@
 # A traiter cote backend
 
+> **Liste de travail courante :** [suivi-ecarts-restants.md](suivi-ecarts-restants.md). Elle ne contient que les tâches ouvertes, par priorité ; les sections ci-dessous restent l'historique de l'audit.
+
+## Point de depart actualise (2026-12-04)
+
+**Audit actualise.** Le tableau de `registre-risques.md` porte maintenant les statuts courants. Les sections datees ci-dessous conservent l'historique des ecarts et des decisions ; la liste suivante fait foi pour la reprise.
+
+1. **Reglement du roster (R17, traite).** Le responsable du projet a valide le texte le 2026-12-04. La version definitive est publiee ; la case obligatoire est non precoche, la date et la version acceptees sont enregistrees. Le choix facultatif de montrer l'identite reste non precoche.
+2. **Visibilite du roster.** Aucune relecture prealable par le Bureau. Le profil est visible seulement aux comptes connectes eligibles ; le partage des informations de contact depend de l'acceptation du consultant. La liste et la fiche utilisent le meme filtre d'adhesion et de sanction.
+3. **Confidentialite et securite restantes.** L'email du representant d'un bureau d'etudes n'est plus affiche publiquement ; la fiche renvoie vers la boite de l'association. La politique de confidentialite et les CGU sont publiees ; le recepisse APDP est en cours d'obtention. Restent le message d'inscription qui permet de deviner qu'un email existe, une vue du Bureau sur les demandes de mise en contact, le renvoi dedie des emails d'acces et la revue de deploiement. R16 est clos sur decision du responsable : production HTTPS, sans sous-domaines.
+4. **Ameliorations P2/P3.** Miniatures, brouillons contenant des pieces sensibles, dates d'affiliation, galeries, affichage et performance. Ajouter des tests cibles aux corrections et traiter progressivement la dette R12/R15.
+5. **Controle final des donnees importees.** Apres les modifications, comparer la base de dev a `input/dev_baseline_20261204.dump` et les 104 fichiers au manifeste `input/dev_media_baseline_20261204.sha256` pour verifier qu'aucune donnee metier importee n'a ete alteree. Ces deux references locales sont ignorees par Git. Les tests qui ecrivent doivent utiliser une base de test distincte. Les donnees de production importees sont du contexte local, pas une etape de correction de l'audit.
+
+**Environnement local deja prepare :** le schema Django est migre dans PostgreSQL `amee`. `scripts/import_legacy_mariadb.py` a importe les donnees compatibles du dump : 27 comptes, 24 adhesions, 19 profils roster, 70 transactions et les autres tables peuplees. L'archive media contenait 104 fichiers ; 24 fichiers prives ont ete deplaces dans `private_media/` sans recompression. Les sessions, les migrations, les permissions et les journaux admin du dump ont ete exclus. Le `.env` local a `DEBUG=True`. Les champs ajoutes depuis le dump gardent leurs valeurs par defaut.
+
+Le dump et les medias contiennent des donnees personnelles reelles. Ils restent locaux et ignores par Git ; un jeu anonymise sera preferable pour un environnement partage.
+
 > **Décision du 2026-12-04 — Roster de la vitrine retiré.** La liste publique apportait peu au visiteur : fiches anonymes, détail réservé aux comptes et mise en contact possible seulement dans l'espace pourvoyeur. Le menu et le pied de page ne pointent plus vers cette page. Les anciennes adresses `/web/roster/` et `/web/roster/<id>/` redirigent vers l'accueil pour les visiteurs, vers la liste ou la fiche de l'espace pourvoyeur pour un compte `CLIENT` actif. Le choix de montrer nom et photo reste facultatif, mais concerne désormais les pourvoyeurs connectés ; les photos de consultants ne sont plus servies anonymement. Les sections historiques ci-dessous conservent les anciennes décisions.
 
 > Estimation du reste identifié : [estimation-rattrapage-et-audit-ui.md](estimation-rattrapage-et-audit-ui.md). Audit de l'interface publique : [audit-ui-site-public.md](audit-ui-site-public.md). Les sections ci-dessous conservent l'historique des décisions ; leur état actuel est à recouper avec les suivis de `registre-risques.md`.
 
-> **Etat au 2026-11-02 (fin du lot « reste de la phase 4 »)**: sont faits et decrits dans `registre-risques.md` (sections « Suivi ») : newsletter (point 1), inscriptions et comptes (point 2, sauf limitation des demandes de reinitialisation et message « un compte existe deja »), formulaire de contact (point 3), types d'articles et offres sans date limite (point 5), coordonnees, frais et annee de creation (point 6), roster public (point 7), fichiers (point 8, hors miniatures et antivirus). Restent ouverts : les points listes dans « Reste a faire » en bas de chaque section de suivi.
+> **Etat au 2026-11-02 (fin du lot « reste de la phase 4 »)**: sont faits et decrits dans `registre-risques.md` (sections « Suivi ») : newsletter (point 1), inscriptions et comptes (point 2, sauf message « un compte existe deja » ; la limitation des demandes de reinitialisation a ete faite ensuite), formulaire de contact (point 3), types d'articles et offres sans date limite (point 5), coordonnees, frais et annee de creation (point 6), roster public (point 7, ensuite retire de la vitrine), fichiers (point 8, hors miniatures et antivirus). Les autres paragraphes ci-dessous sont historiques ; utiliser la liste de reprise en tete de document.
 
 Date: 2026-11-02
 Liste des points a traiter quand on passera au backend. Ils ont ete reperes pendant la refonte du frontend (site public, inscription, connexion). Les risques plus generaux restent dans `registre-risques.md`.
@@ -12,6 +28,8 @@ Liste des points a traiter quand on passera au backend. Ils ont ete reperes pend
 Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confort.
 
 ## 1. Newsletter (P2)
+
+**Statut actuel : fait.** Double confirmation, desabonnement, anti-abus, envoi par edition et suivi du Bureau sont decrits dans `registre-risques.md`. Seule la mise en forme HTML des emails reste facultative.
 
 **Etat**: le bloc est affiche sur la page Publications (`web_public/templates/web_public/publications/publications.html`) et en fin d'article (`article_detail.html`), via `components/newsletter.html`. Il n'envoie rien: ce n'est pas un `<form>`, le bouton affiche seulement « L'inscription sera bientot disponible » et l'adresse n'est pas enregistree. Un test verifie qu'aucune donnee ne part (`test_newsletter_n_envoie_rien`).
 
@@ -27,6 +45,8 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 - Retirer le script provisoire dans `base_site.html` (« Newsletter: affichage seulement »).
 
 ## 2. Inscription et comptes
+
+**Statut actuel : principalement fait.** Confirmation par email, choix du mot de passe, limitation de connexion et de reinitialisation sont implementees. Restent le message « un compte existe deja » et un renvoi dedie des emails d'acces. Les constats ci-dessous decrivent l'etat initial.
 
 - **Expert sans email ni mot de passe (P1)**: `register_view` cree le compte membre sans mot de passe et n'envoie aucun email, alors que la page promet « Consultez votre email pour la suite ». Envoyer un email de confirmation et un lien pour definir le mot de passe, ou le faire a la validation par le Bureau.
 - **Emails d'acces en echec silencieux (P1)**: `fail_silently=True` dans `register_view` (employeurs) et `backoffice/web_views.py`. Journaliser les erreurs et permettre un renvoi.
@@ -71,6 +91,8 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 3. Formulaire de contact (P2)
 
+**Statut actuel : fait.** Formulaire Django, anti-abus, expediteur et destinataire configures, erreurs d'envoi signalees (suivi phase 4).
+
 - `contact_view` utilise l'adresse saisie par le visiteur comme expediteur. Beaucoup de serveurs de messagerie rejettent ce cas (SPF/DKIM). Envoyer depuis l'adresse de l'association avec `reply_to` vers le visiteur.
 - Adresse destinataire en dur (`contact@amee-ml.com`): la lire depuis la configuration.
 - Aucune validation cote serveur, aucune protection anti-robot, `except Exception` qui masque la cause.
@@ -86,6 +108,8 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 5. Publications et contenus
 
+**Statut actuel : partiel.** Types d'articles et offres sans date limite corriges. Compteur de lectures, galeries et enrichissement editorial restent a evaluer selon les besoins.
+
 - **Types d'articles non declares (P2)**: la base contient `WEBINAIRE` et `CAMPAGNE`, absents de `Article.TYPE_CHOICES`. Ils s'affichent via un libelle de secours. Les ajouter aux choix (et aux traductions) ou les corriger dans les donnees.
 - **Offres sans date limite (P2)**: `Opportunity.date_limite` peut etre vide, et ces offres ne s'affichent jamais (filtre `date_limite__gte`). Decider: afficher a la fin, ou rendre la date obligatoire.
 - **Compteur de lectures (P3)**: `lectures += 1` a chaque affichage, robots compris et sans protection contre les acces simultanes. Utiliser une expression `F()` et ignorer les robots.
@@ -95,11 +119,15 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 ## 6. Configuration et donnees d'organisation
 
+**Statut actuel : fait pour les coordonnees, frais et annee de creation.** Ces informations sont lues depuis `ParametresAssociation` (suivi phase 4). Les lignes suivantes gardent le constat initial.
+
 - **Coordonnees (P2)**: adresse, telephone, email et LinkedIn sont dans `web_public/context_processors.py`. Les deplacer vers la configuration ou un modele modifiable depuis le backoffice. **Adresse confirmee (2026-11-02)**: Hamdallaye ACI 2000 (appliquee dans `SITE_INFO`; la maquette disait Yirimadio, a ne pas reprendre).
 - **Frais d'adhesion (P2)**: 5 000 et 10 000 FCFA sont en dur dans `adhesion_info_view`, sans lien avec la tresorerie. Les lire depuis la configuration ou un modele, pour qu'un changement de tarif ne demande pas de modifier le code.
 - **Annee de creation (P3)**: `2016` est ecrit dans les gabarits, alors que la date complete est dans la vue `about_association`.
 
 ## 7. Page Roster publique (fait en phase 3)
+
+**Statut actuel : retiree de la vitrine le 2026-12-04.** Recherche et mise en contact restent dans l'espace pourvoyeur. L'enrichissement des anciennes cartes publiques n'est plus une tache ; le reglement reste a traiter.
 
 Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reglement, l'enrichissement des cartes (photos exclues par decision) et la liste du Bureau.
 
@@ -158,6 +186,8 @@ Voir le suivi de la phase 3 dans `registre-risques.md`. Restent: le texte du reg
 - Duree et retrait de l'acces (proposition: permanent, retirable par le consultant a tout moment).
 
 ## 8. Fichiers televerses
+
+**Statut actuel : verification du type, tailles, noms opaques et stockage prive faits.** Restent miniatures, decision antivirus et gestion des brouillons sensibles. Le paragraphe « Etat actuel » et les points 1 a 3 ci-dessous sont des constats initiaux, deja corriges selon le suivi de phase 1.
 
 **Etat actuel**: la validation se limite a l'extension et a la taille, et existe en trois exemplaires qui ne disent pas la meme chose: `portals/forms.py` (pdf, doc, docx), `roster/forms.py` (pdf, doc, docx, jpg, jpeg, png) et `missions/forms.py` (`validate_file`). Un fichier renomme `.pdf` passe.
 

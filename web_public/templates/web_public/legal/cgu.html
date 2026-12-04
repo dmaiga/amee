@@ -1,0 +1,23 @@
+{% extends "base_site.html" %}
+
+{% block title %}Conditions générales d'utilisation{% endblock %}
+
+{% block content %}
+<section class="section"><div class="container stack stack--lg" style="max-width: 860px;">
+  <header class="stack"><p class="eyebrow">Utilisation du site</p><h1 class="display-lg">Conditions générales d'utilisation</h1><p class="muted">Version du 4 décembre 2026.</p></header>
+
+  <section class="card stack"><h2 class="h2">Objet du site</h2><p>Ce site présente les activités de l'Association Malienne des Évaluations Environnementales (AMEE) et propose des espaces pour l'adhésion, le roster de consultants, les pourvoyeurs d'emploi et les échanges liés aux missions. L'AMEE est une association sans but lucratif. Elle facilite la mise en relation sans facturer cette mise en contact.</p></section>
+
+  <section class="card stack"><h2 class="h2">Compte et accès</h2><p>Les utilisateurs fournissent des informations exactes, gardent leurs identifiants confidentiels et signalent tout accès suspect à <a href="mailto:{{ site.email }}">{{ site.email }}</a>. L'accès à certains services dépend du type de compte, de son activation et, pour le roster, de la validation du dossier et du paiement requis. Les pourvoyeurs actifs et connectés seuls peuvent consulter les profils publiés du roster.</p></section>
+
+  <section class="card stack"><h2 class="h2">Roster et mise en contact</h2><p>Le <a href="{% url 'reglement_roster' %}">règlement du roster</a> précise les conditions applicables aux consultants. Son acceptation est obligatoire pour déposer un dossier. Le consultant choisit séparément, par une case facultative, s'il veut montrer son nom et sa photo avant une mise en contact. Une demande de contact ne communique ses coordonnées et son CV partageable au pourvoyeur concerné qu'après son acceptation. Il peut retirer cet accès.</p><p>Une mise en relation ne garantit ni recrutement, ni mission, ni contrat. Les parties déterminent entre elles les conditions de leur éventuelle collaboration.</p></section>
+
+  <section class="card stack"><h2 class="h2">Usage responsable</h2><p>Il est interdit d'utiliser le site pour usurper une identité, transmettre des informations fausses, accéder à des dossiers sans autorisation, détourner les coordonnées obtenues ou perturber le service. L'AMEE peut examiner les signalements et prendre les mesures prévues par les règles applicables aux comptes et au roster, en informant la personne concernée lorsque cela est approprié.</p></section>
+
+  <section class="card stack"><h2 class="h2">Contenus et disponibilité</h2><p>Les contenus publiés par l'AMEE sont destinés à l'information. Les utilisateurs restent responsables des informations et documents qu'ils soumettent et doivent disposer des droits nécessaires pour les transmettre. L'AMEE peut corriger les contenus et interrompre temporairement l'accès pour assurer la maintenance ou la sécurité du site.</p></section>
+
+  <section class="card stack"><h2 class="h2">Données et contact</h2><p>La <a href="{% url 'politique_confidentialite' %}">politique de confidentialité</a> explique les traitements de données et vos choix. En production, le site est hébergé chez LWS et servi en HTTPS. Le directeur de la production est le président de l'AMEE. Le récépissé APDP est en cours d'obtention. Pour une question sur ces conditions, contactez <a href="mailto:{{ site.email }}">{{ site.email }}</a>.</p></section>
+
+  <section class="card stack"><h2 class="h2">Évolution des conditions</h2><p>L'AMEE peut mettre à jour ces conditions. La version en vigueur est affichée sur cette page ; si le règlement du roster change, une nouvelle acceptation peut être demandée aux consultants. Les litiges sont appréciés selon le droit applicable au Mali.</p></section>
+</div></section>
+{% endblock %}

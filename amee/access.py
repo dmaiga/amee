@@ -1,8 +1,7 @@
 """Matrice des droits d'accès au backoffice, par rôle.
 
-SUPERADMIN: tout. BUREAU: tout sauf la trésorerie. COMPTA: la trésorerie et la
-consultation des membres. Le reste (clients, roster, missions, qualité, CMS,
-gouvernance) est réservé au Bureau.
+SUPERADMIN: tout. BUREAU: tout sauf la trésorerie. COMPTA: tous les espaces,
+y compris la trésorerie dont il a la responsabilité.
 """
 from functools import wraps
 
@@ -18,7 +17,7 @@ AREAS = {
     "tableau_de_bord": {SUPERADMIN, BUREAU, COMPTA},
     "tresorerie": {SUPERADMIN, COMPTA},
     "membres": {SUPERADMIN, BUREAU, COMPTA},
-    "bureau": {SUPERADMIN, BUREAU},
+    "bureau": {SUPERADMIN, BUREAU, COMPTA},
 }
 
 

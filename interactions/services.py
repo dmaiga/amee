@@ -27,7 +27,8 @@ def acces_contact_annotation(pourvoyeur, consultant_ref="user"):
 
 
 def pourvoyeur_a_acces(pourvoyeur, consultant):
-    if not pourvoyeur.is_authenticated or pourvoyeur.role != "CLIENT":
+    if (not pourvoyeur.is_authenticated or pourvoyeur.role != "CLIENT"
+            or not pourvoyeur.is_active or not pourvoyeur.is_active_account):
         return False
     return DemandeContact.objects.filter(
         pourvoyeur=pourvoyeur, consultant=consultant, statut="ACCEPTEE"
@@ -55,7 +56,8 @@ def accorder_acces(pourvoyeur, consultant, mission=None):
 
 def creer_demande(pourvoyeur, consultant, message="", mission=None):
     """Crée une demande en attente, ou lève `DemandeImpossible` avec la raison."""
-    if pourvoyeur.role != "CLIENT":
+    if (pourvoyeur.role != "CLIENT" or not pourvoyeur.is_active
+            or not pourvoyeur.is_active_account):
         raise DemandeImpossible("Seuls les pourvoyeurs d'emploi peuvent demander une mise en contact.")
 
     if mission is not None and mission.client_id != pourvoyeur.pk:
