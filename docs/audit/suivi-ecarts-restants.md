@@ -18,7 +18,6 @@ Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
 |---|---|---|
 | Mise en contact | Donner au Bureau une vue des demandes de contact, avec statut, filtres et éléments permettant de repérer un abus. | **Tu valides les informations utiles au Bureau.** Les rôles non autorisés ne voient pas ces données. |
-| Roster, aide au Bureau | Définir la liste des consultants actifs et sollicités destinée au Bureau (colonnes, filtres, période), puis la réaliser si elle est retenue. | **Tu valides son contenu.** Aucun classement ou recommandation automatique n'est ajouté sans décision. |
 | R09 | Prévoir un renvoi dédié des emails d'accès échoués. | Le renvoi est possible, son échec est visible et il ne crée pas de nouveau compte. |
 | Publications et fichiers | Générer les miniatures des images publiques et prévoir leur régénération pour les fichiers existants, sans modifier les originaux importés. | Les cartes chargent une image adaptée ; les originaux et le manifeste des médias importés restent intacts. |
 | Formulaires | Réduire l'exposition des CV et diplômes conservés dans les brouillons du navigateur ; étendre la reprise de saisie aux formulaires longs où elle est utile. | **Tu valides la durée de conservation des pièces sensibles.** Le comportement est expliqué dans le formulaire. |
