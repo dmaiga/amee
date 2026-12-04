@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load thumbnails %}
 
 {% block title %}Galerie{% endblock %}
 {% block meta_description %}Les moments forts de l'AMEE en images : séminaires, ateliers de formation et assemblées générales.{% endblock %}
@@ -19,7 +20,7 @@
             {% for gallery in galleries %}
             <a href="{% url 'public_gallery_detail' gallery.slug %}" class="gallery-tile">
                 {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image.url }}" alt="" class="gallery-tile__image" loading="lazy">
+                <img src="{{ gallery.cover_image|thumb:640 }}" alt="" class="gallery-tile__image" loading="lazy">
                 {% else %}
                 <div class="gallery-tile__image" aria-hidden="true"></div>
                 {% endif %}

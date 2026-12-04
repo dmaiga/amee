@@ -1,4 +1,5 @@
 from django.urls import path, include
+from django.views.generic import RedirectView
 from portals.views import *
 
 urlpatterns = [
@@ -73,7 +74,8 @@ urlpatterns = [
     path("espace/resources/",resources_list, name="resources_list",),
     path( "espace/resources/<int:pk>/download/",resource_download, name="resource_download"),
     
-    path("espace/articke/",article_list,name="article_list",),
+    path("espace/articles/", article_list, name="article_list"),
+    path("espace/articke/", RedirectView.as_view(pattern_name="article_list", permanent=False)),
     path("espace/articles/<slug:slug>/",article_detail, name="article_detail"),
     
     path("espace/opportunites/",opportunities_list, name="opportunities_list",),

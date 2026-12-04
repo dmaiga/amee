@@ -10,7 +10,8 @@
         <li id="step-4-label" class="step">Visibilité</li>
     </ul>
 
-    <form method="post" enctype="multipart/form-data" id="multistep-form">
+    <form method="post" enctype="multipart/form-data" id="multistep-form" data-draft="roster-{{ request.user.pk }}" data-draft-files="none">
+        <p class="text-sm mb-4">Votre saisie est conservée sur cet appareil pendant 24 h au plus. Les pièces jointes ne sont pas conservées : sélectionnez-les à nouveau après un rechargement.</p>
         {% csrf_token %}
 
         {% if form.errors %}

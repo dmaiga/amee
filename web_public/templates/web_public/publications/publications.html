@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load thumbnails %}
 
 {% block title %}Publications{% endblock %}
 {% block meta_description %}Actualités de l'association et opportunités de mission pour les experts en environnement.{% endblock %}
@@ -83,7 +84,7 @@
         {% if a_la_une %}
         <a href="{% url 'pub_article_detail' a_la_une.slug %}" class="lead-post">
             {% if a_la_une.image %}
-            <img src="{{ a_la_une.image.url }}" alt="" class="lead-post__image">
+            <img src="{{ a_la_une.image|thumb:640 }}" alt="" class="lead-post__image">
             {% else %}
             <div class="lead-post__image" aria-hidden="true"></div>
             {% endif %}
@@ -104,7 +105,7 @@
             {% for article in articles %}
             <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media publication-card">
                 {% if article.image %}
-                <img src="{{ article.image.url }}" alt="" class="card__media" loading="lazy">
+                <img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="lazy">
                 {% else %}
                 <div class="card__media" aria-hidden="true"></div>
                 {% endif %}

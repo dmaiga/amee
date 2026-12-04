@@ -119,7 +119,12 @@
   function initDraft(form) {
     var name = form.dataset.draft;
     if (!name) return;
+    var keepFiles = form.dataset.draftFiles !== 'none';
     var saved = readDraft(name) || { t: Date.now(), fields: {}, files: {} };
+    if (!keepFiles) {
+      saved.files = {};
+      removeAllFiles(name).catch(function () { /* ancien brouillon indisponible */ });
+    }
     var restored = false;
 
     // 1. restauration: les valeurs renvoyées par le serveur l'emportent sur le brouillon
@@ -131,7 +136,7 @@
       if (!el.value && value) { el.value = value; restored = true; }
     });
 
-    var pending = fileInputs(form).map(function (input) {
+    var pending = (keepFiles ? fileInputs(form) : []).map(function (input) {
       var meta = saved.files[input.name];
       if (!meta || (input.files && input.files.length)) return Promise.resolve();
       return getFile(name + ':' + input.name).then(function (rec) {
@@ -160,6 +165,7 @@
     form.addEventListener('change', function (e) {
       var el = e.target;
       if (el.type === 'file') {
+        if (!keepFiles) { checkFile(el); return; }
         var key = name + ':' + el.name;
         if (el.files && el.files[0] && checkFile(el)) {
           saved.files[el.name] = { name: el.files[0].name };
@@ -171,6 +177,9 @@
         return;
       }
       saveTexts();
+    });
+    form.addEventListener('submit', function () {
+      try { window.sessionStorage.setItem(PREFIX + 'submitted', JSON.stringify({ name: name, path: window.location.pathname })); } catch (e) { /* ignoré */ }
     });
   }
 
@@ -194,7 +203,7 @@
     box.setAttribute('role', 'status');
     var text = document.createElement('span');
     text.style.flex = '1';
-    text.textContent = 'Votre saisie a été rétablie depuis cet appareil. Elle y reste 24 h au plus.';
+    text.textContent = 'Votre saisie a été rétablie depuis cet appareil. Elle y reste 24 h au plus.' + (form.dataset.draftFiles === 'none' ? ' Les fichiers ne sont pas conservés : sélectionnez-les à nouveau.' : '');
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn--secondary btn--sm';
@@ -213,6 +222,13 @@
 
   // ---------- Démarrage ----------
   function init() {
+    try {
+      var submitted = JSON.parse(window.sessionStorage.getItem(PREFIX + 'submitted') || 'null');
+      if (submitted) {
+        if (submitted.path !== window.location.pathname || !document.querySelector('form[data-draft="' + submitted.name + '"]')) clearDraft(submitted.name);
+        window.sessionStorage.removeItem(PREFIX + 'submitted');
+      }
+    } catch (e) { /* ignoré */ }
     // brouillon effacé quand l'envoi a réussi (message Django marqué data-clear-draft)
     document.querySelectorAll('[data-clear-draft]').forEach(function (el) { clearDraft(el.dataset.clearDraft); });
     document.querySelectorAll('form[data-draft]').forEach(initDraft);

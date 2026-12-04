@@ -13,20 +13,6 @@ Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-
 | APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans les informations du site. La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
 | Exploitation | Configurer et vérifier sur LWS les tâches planifiées (purge, levée de suspension, rappels, newsletter) et effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
 
-## P2 — Important après les blocages
-
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
-|---|---|---|
-| Mise en contact | Donner au Bureau une vue des demandes de contact, avec statut, filtres et éléments permettant de repérer un abus. | **Tu valides les informations utiles au Bureau.** Les rôles non autorisés ne voient pas ces données. |
-| R09 | Prévoir un renvoi dédié des emails d'accès échoués. | Le renvoi est possible, son échec est visible et il ne crée pas de nouveau compte. |
-| Publications et fichiers | Générer les miniatures des images publiques et prévoir leur régénération pour les fichiers existants, sans modifier les originaux importés. | Les cartes chargent une image adaptée ; les originaux et le manifeste des médias importés restent intacts. |
-| Formulaires | Réduire l'exposition des CV et diplômes conservés dans les brouillons du navigateur ; étendre la reprise de saisie aux formulaires longs où elle est utile. | **Tu valides la durée de conservation des pièces sensibles.** Le comportement est expliqué dans le formulaire. |
-| Documentation | Mettre `docs/workflow.md` à jour pour l'adhésion et les transactions ; corriger les routes et la connexion dans `docs/backoffice.md` ; relire les autres audits historiques pour éviter de reprendre un écart déjà résolu. | La documentation correspond aux parcours et aux URL actuels. |
-| Textes du site | Revoir la FAQ sur les sanctions, la recommandation des consultants et le règlement selon les règles actuelles. | **Tu valides les formulations métier.** La FAQ n'annonce pas de mécanisme abandonné ou absent. |
-| Routes | Vérifier les anciennes routes signalées comme mal formées (`gallery_update`, `photo_delete`, paiement bureau, `espace/articke/`) et corriger celles encore actives. | Les URL publiques et internes utiles sont cohérentes ; les liens existants sont testés. |
-| R11, R15 | Ajouter des tests de droits et de parcours aux corrections, puis vérifier les écrans principaux avec Django 5.2.20, version fixée dans `requirements.txt` pour le développement et la production. | Les tests utilisent une base séparée et ne modifient pas les données importées ; la production installe la même version Django. |
-| R13, contrôle final | À la fin du chantier, vérifier les 13 tables importées avec `scripts/verifier_donnees_importees.py check input/dev_data_baseline_20261204.json` et les 104 médias avec `input/dev_media_baseline_20261204.sha256`. | Aucune valeur métier importée ni aucun fichier d'origine n'a été altéré par les corrections ; tout écart est expliqué avant clôture. |
-
 ## P3 — Confort et dette technique
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |

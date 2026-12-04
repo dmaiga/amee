@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load thumbnails %}
 
 {% block title %}{{ article.titre }}{% endblock %}
 {% block meta_description %}{{ article.contenu|striptags|truncatechars:160 }}{% endblock %}
@@ -28,7 +29,7 @@
                 {% if article.image %}
                 <figure class="article-figure">
                     <a href="{{ article.image.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'image en grand">
-                        <img src="{{ article.image.url }}" alt="" class="article-figure__img">
+                        <img src="{{ article.image|thumb:640 }}" alt="" class="article-figure__img">
                     </a>
                 </figure>
                 {% endif %}
@@ -84,7 +85,7 @@
         <div class="bleed-carousel__track" id="articles-lies" tabindex="0" role="region" aria-label="Publications liées, défilement horizontal">
             {% for r in related %}
             <a href="{% url 'pub_article_detail' r.slug %}" class="card card--media publication-card bleed-carousel__slide">
-                {% if r.image %}<img src="{{ r.image.url }}" alt="" class="card__media" loading="lazy">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
+                {% if r.image %}<img src="{{ r.image|thumb:640 }}" alt="" class="card__media" loading="lazy">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
                 <span class="card__content">
                     <span class="news__item-meta">{{ r.get_type_display }} · {{ r.date_publication|date:"j F Y" }}</span>
                     <span class="h3">{{ r.titre }}</span>

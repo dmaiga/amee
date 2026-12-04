@@ -1,6 +1,7 @@
 from django.urls import path, include
 from .web_views import *
 from backoffice import views, web_views
+from django.views.generic import RedirectView
 
 urlpatterns = [
     # --- AUTHENTIFICATION & ACCÈS ---
@@ -9,9 +10,11 @@ urlpatterns = [
     # --- TRÉSORERIE (Source de vérité financière) ---
     path("tresorerie/dashboard/",web_views.enrolement_dashboard,name="bo_enrolement_dashboard"),
     
-    path("backoffice/tresorerie/paiement-bureau/",web_views.paiement_bureau,name="bo_paiement_bureau"  ),
+    path("tresorerie/paiement-bureau/",web_views.paiement_bureau,name="bo_paiement_bureau"),
+    path("backoffice/tresorerie/paiement-bureau/", RedirectView.as_view(pattern_name="bo_paiement_bureau", permanent=False)),
 
-    path( "backoffice/tresorerie/paiement-bureau/<int:organisation_id>/",web_views.paiement_bureau, name="bo_paiement_bureau_org"),
+    path("tresorerie/paiement-bureau/<int:organisation_id>/",web_views.paiement_bureau, name="bo_paiement_bureau_org"),
+    path("backoffice/tresorerie/paiement-bureau/<int:organisation_id>/", RedirectView.as_view(pattern_name="bo_paiement_bureau_org", permanent=False)),
 
     path("tresorerie/paiement/", enroulement_paiement, name="bo_enregistrer_paiement"),
     path("tresorerie/paiement/cotisation", tresorerie_paiement_simple, name="bo_paiement_simple"),
@@ -26,10 +29,12 @@ urlpatterns = [
     # --- ESPACE MEMBRES (Gestion administrative) ---
     path("membres/", membres_list, name="bo_membres"),
     path("membres/<int:user_id>/", membre_detail, name="bo_membre_detail"),
+    path("membres/<int:user_id>/renvoyer-acces/", web_views.renvoyer_acces_membre, name="bo_renvoyer_acces_membre"),
     # -------- CLIENTS ----------
     path("clients/", web_views.clients_list, name="clients_list"),
     path("clients/<int:pk>/",web_views.client_detail, name="client_detail"),
     path("clients/<int:pk>/valider/",web_views.valider_client,name="valider_client"),
+    path("clients/<int:pk>/renvoyer-acces/", web_views.renvoyer_acces_client, name="bo_renvoyer_acces_client"),
     path("clients/<int:pk>/refuser/",web_views.refuser_client,name="refuser_client"),
     path("clients/<int:pk>/suspendre/",web_views.suspendre_client,name="suspendre_client"),
 
@@ -42,6 +47,7 @@ urlpatterns = [
 
     # --- MISSIONS & COLLABORATIONS ---
     path("missions/", missions_list, name="bo_missions"),
+    path("demandes-contact/", web_views.demandes_contact_list, name="bo_demandes_contact"),
     path("missions/<int:mission_id>/", mission_detail, name="bo_mission_detail"),
     path("contacts/<int:contact_id>/demander-feedback/",demander_feedback,name="bo_demander_feedback"),
     # ---  ---
@@ -77,10 +83,12 @@ urlpatterns = [
     # ---  ---
     path('cms/galleries/', web_views.gallery_list, name='gallery_list'),
     path('cms/galleries/create/', web_views.gallery_create, name='gallery_create'),
-    path('<int:pk>/modifier/', web_views.gallery_update, name='gallery_update'),
+    path('cms/galleries/<int:pk>/modifier/', web_views.gallery_update, name='gallery_update'),
+    path('<int:pk>/modifier/', RedirectView.as_view(pattern_name='gallery_update', permanent=False)),
     path('cms/galleries/<int:pk>/', web_views.gallery_detail, name='gallery_detail'),
     path('cms/galleries/<int:pk>/delete/', web_views.gallery_delete, name='gallery_delete'),
-    path('photo/<int:pk>/supprimer/', web_views.gallery_photo_delete, name='photo_delete'),
+    path('cms/galleries/photo/<int:pk>/supprimer/', web_views.gallery_photo_delete, name='photo_delete'),
+    path('photo/<int:pk>/supprimer/', web_views.gallery_photo_delete),
     path('cms/galleries/image/<int:pk>/delete/', web_views.gallery_image_delete, name='gallery_image_delete'),
     path("parametres/", web_views.parametres_association, name="bo_parametres"),
     path("newsletter/", web_views.newsletter_abonnes, name="bo_newsletter"),

@@ -23,7 +23,8 @@
         </div>
     </div>
 
-    <form method="post" class="card bg-base-100 shadow-xl border border-base-300">
+    <form method="post" class="card bg-base-100 shadow-xl border border-base-300" data-draft="mission-proposee-{{ request.user.pk }}-{{ expert.pk }}" data-draft-files="none">
+        <p class="text-sm p-4">Votre saisie est conservée sur cet appareil pendant 24 h au plus. Effacez le brouillon sur un appareil partagé.</p>
         {% csrf_token %}
         
         <div class="card-body gap-6">

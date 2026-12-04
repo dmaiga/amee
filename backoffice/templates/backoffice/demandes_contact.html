@@ -1,0 +1,25 @@
+{% extends "backoffice/base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-6">Demandes de mise en contact</h1>
+<form method="get" class="flex flex-wrap gap-3 mb-6">
+  <label>Statut <select name="statut" class="select select-bordered">
+    <option value="">Tous</option>
+    {% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if statut_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}
+  </select></label>
+  <label>ID pourvoyeur <input name="pourvoyeur" value="{{ pourvoyeur_filtre }}" type="number" min="1" class="input input-bordered"></label>
+  <button class="btn btn-primary">Filtrer</button>
+</form>
+<div class="overflow-x-auto"><table class="table table-zebra">
+  <thead><tr><th>Date</th><th>Pourvoyeur</th><th>Consultant</th><th>Statut</th><th>Mission</th><th>Demandes du pourvoyeur</th><th>Message</th><th>Réponse</th></tr></thead>
+  <tbody>{% for demande in demandes %}<tr>
+    <td>{{ demande.cree_le|date:"d/m/Y H:i" }}</td>
+    <td>{{ demande.pourvoyeur }} ({{ demande.pourvoyeur_id }})</td>
+    <td>{{ demande.consultant }}</td>
+    <td>{{ demande.get_statut_display }}</td>
+    <td>{{ demande.mission|default:"—" }}</td>
+    <td>{{ demande.total_pourvoyeur }}</td>
+    <td>{{ demande.message|default:"—"|truncatechars:120 }}</td>
+    <td>{{ demande.repondu_le|date:"d/m/Y H:i"|default:"—" }}</td>
+  </tr>{% empty %}<tr><td colspan="8">Aucune demande.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% endblock %}

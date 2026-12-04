@@ -17,6 +17,12 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 | Bureau, roster, pourvoyeurs, missions, qualite, CMS | Oui | Oui | Oui |
 
 - Les comptes `CLIENT`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
+- Les demandes de mise en contact sont consultees sous `/backoffice/demandes-contact/` par le Bureau, COMPTA et SUPERADMIN : statut, pourvoyeur, consultant, mission, volume de demandes et message. Les autres roles recoivent une erreur 403.
+- Sur la fiche d'un pourvoyeur valide ou d'un membre actif, un bouton POST permet de renvoyer un lien de definition de mot de passe. Le resultat de l'envoi est affiche ; aucun nouveau compte n'est cree.
+
+Les images publiques des articles et galeries utilisent des miniatures WebP derivees (640 px pour les cartes, 96 px disponibles pour les petits formats). Elles sont creees au premier affichage ; `python manage.py regenerer_miniatures` les prepare en lot et `--force` les recalcule. Les fichiers originaux ne sont pas reecrits.
+
+Les formulaires longs du portail reprennent les champs texte pendant 24 h sur l'appareil. Les pieces jointes, notamment CV et diplomes, ne sont pas stockees dans le brouillon et doivent etre selectionnees a nouveau. Le formulaire l'indique a l'utilisateur.
 
 ## 2. Tableau de bord
 
@@ -45,11 +51,11 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 - `/backoffice/tresorerie/depense/`
   - saisie d'une depense (`SORTIE`).
 
-Routes complementaires de paiement bureau (attention au chemin effectif):
-- `/backoffice/backoffice/tresorerie/paiement-bureau/`
-- `/backoffice/backoffice/tresorerie/paiement-bureau/<organisation_id>/`
+Routes complementaires de paiement bureau:
+- `/backoffice/tresorerie/paiement-bureau/`
+- `/backoffice/tresorerie/paiement-bureau/<organisation_id>/`
 
-Note: ces deux routes contiennent un double segment `backoffice/` car elles sont deja inclues sous le prefixe `/backoffice/`.
+Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes.
 
 ## 4. Espace membres
 

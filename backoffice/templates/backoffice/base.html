@@ -62,6 +62,9 @@
 
         <!-- MAIN CONTENT -->
         <main class="p-6">
+            {% if messages %}
+              {% for message in messages %}<div role="alert" class="alert mb-4 {% if message.tags == 'error' %}alert-error{% else %}alert-info{% endif %}">{{ message }}</div>{% endfor %}
+            {% endif %}
             {% block content %}{% endblock %}
         </main>
     </div>
@@ -183,6 +186,7 @@
                         Suivi des missions
                     </a>
                 </li>
+                <li><a href="{% url 'bo_demandes_contact' %}"><i data-lucide="messages-square"></i> Demandes de contact</a></li>
 
                 <li>
 <a href="{% url 'bo_incidents' %}">

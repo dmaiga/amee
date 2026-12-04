@@ -27,7 +27,7 @@
         <div class="signup">
             <div class="card">
                 {% if user_type == "client" %}
-                <form method="post" class="stack" novalidate data-draft="client-registration">
+                <form method="post" class="stack" novalidate data-draft="client-registration" data-draft-files="none">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="client">
                     {% include "auth/_antiabus.html" %}
@@ -44,7 +44,7 @@
                     <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace pourvoyeur d'emploi</button></div>
                 </form>
                 {% else %}
-                <form method="post" class="stack" novalidate data-draft="member-registration">
+                <form method="post" class="stack" novalidate data-draft="member-registration" data-draft-files="none">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="member">
                     {% include "auth/_antiabus.html" %}

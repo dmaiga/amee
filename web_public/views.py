@@ -359,6 +359,18 @@ def render_contact(request, form):
         {
             "q": "Être membre donne-t-il accès au Roster des consultants ?",
             "a": "L'adhésion donne accès aux ressources internes et opportunités réservées. Cependant, l'inscription au Roster des consultants est un processus distinct soumis à la validation du Bureau, une fois l'adhésion et la cotisation enregistrées par la trésorerie."
+        },
+        {
+            "q": "Comment les consultants sont-ils recommandés ?",
+            "a": "Le Bureau peut marquer un profil déjà validé « Recommandé par l'AMEE » et retirer cette mention. Elle ne garantit ni mission ni contrat."
+        },
+        {
+            "q": "Comment sont traités les incidents concernant un consultant ?",
+            "a": "Un incident est examiné avant toute sanction. Selon les faits confirmés et l'historique, le Bureau peut décider d'une surveillance ou d'une suspension. Le consultant est informé et peut demander un réexamen."
+        },
+        {
+            "q": "Où consulter les règles du roster ?",
+            "a": "Le règlement du roster est disponible sur le site. Son acceptation est nécessaire pour déposer un dossier ; la date et la version acceptées sont enregistrées."
         }
     ]
 

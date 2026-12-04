@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load thumbnails %}
 {% load static %}
 
 {% block title %}Accueil{% endblock %}
@@ -59,7 +60,7 @@
         <div class="news">
             <a href="{% url 'pub_article_detail' featured_article.slug %}" class="news__featured">
                 {% if featured_article.image %}
-                <img src="{{ featured_article.image.url }}" alt="" class="news__image">
+                <img src="{{ featured_article.image|thumb:640 }}" alt="" class="news__image">
                 {% else %}
                 <div class="news__image" aria-hidden="true"></div>
                 {% endif %}
@@ -80,7 +81,7 @@
                     <li>
                         <a href="{% url 'pub_article_detail' article.slug %}" class="news__item">
                             {% if article.image %}
-                            <img src="{{ article.image.url }}" alt="" class="news__item-image" loading="lazy">
+                            <img src="{{ article.image|thumb:640 }}" alt="" class="news__item-image" loading="lazy">
                             {% else %}
                             <span class="news__item-image news__item-image--empty" aria-hidden="true"></span>
                             {% endif %}
@@ -150,7 +151,7 @@
             {% for gallery in featured_galleries %}
             <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media">
                 {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image.url }}" alt="" class="card__media" loading="lazy">
+                <img src="{{ gallery.cover_image|thumb:640 }}" alt="" class="card__media" loading="lazy">
                 {% else %}
                 <div class="card__media" aria-hidden="true"></div>
                 {% endif %}

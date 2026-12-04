@@ -29,7 +29,28 @@ from accounts.models import User
 from web_public.models import ParametresAssociation
 from roster.models import ConsultantProfile
 from missions.models import Mission,MissionApplication
-from interactions.models import ContactRequest
+from interactions.models import ContactRequest, DemandeContact
+
+
+@area_required("bureau")
+def demandes_contact_list(request):
+    """Suivi des sollicitations, accessible seulement aux rôles du Bureau."""
+    demandes = DemandeContact.objects.select_related("pourvoyeur", "consultant", "mission")
+    statut = request.GET.get("statut", "")
+    if statut in dict(DemandeContact.STATUT_CHOICES):
+        demandes = demandes.filter(statut=statut)
+    pourvoyeur = request.GET.get("pourvoyeur", "").strip()
+    if pourvoyeur.isdecimal():
+        demandes = demandes.filter(pourvoyeur_id=int(pourvoyeur))
+    demandes = demandes.annotate(
+        total_pourvoyeur=Count("pourvoyeur__demandes_contact_envoyees", distinct=True)
+    )[:200]
+    return render(request, "backoffice/demandes_contact.html", {
+        "demandes": demandes,
+        "statuts": DemandeContact.STATUT_CHOICES,
+        "statut_filtre": statut,
+        "pourvoyeur_filtre": pourvoyeur,
+    })
 from cms.models import Article, Resource, Opportunity
 
 from quality_control.models import Feedback,IncidentReview
@@ -745,6 +766,23 @@ def membre_detail(request, user_id):
         context
     )
 
+@require_POST
+@area_required("membres")
+def renvoyer_acces_membre(request, user_id):
+    membre = get_object_or_404(User.objects.select_related("membership"), pk=user_id)
+    if not hasattr(membre, "membership") or not membre.is_active:
+        messages.error(request, "Le compte membre doit être actif avant l'envoi d'un accès.")
+    elif send_password_setup_email(
+        membre,
+        subject="Accès à votre espace membre AMEE",
+        intro=f"Bonjour {membre.first_name or ''},\n\nVoici un nouveau lien pour définir votre mot de passe.",
+    ):
+        messages.success(request, "Un nouveau lien d'accès a été envoyé.")
+    else:
+        messages.error(request, "L'envoi du lien d'accès a échoué. Réessayez après vérification de la messagerie.")
+    return redirect("bo_membre_detail", user_id=user_id)
+
+
 @area_required("bureau")
 def clients_list(request):
 
@@ -888,6 +926,23 @@ def valider_client(request, pk):
             "Il peut utiliser « Mot de passe oublié » sur la page de connexion.",
         )
 
+    return redirect("client_detail", pk=pk)
+
+
+@require_POST
+@area_required("bureau")
+def renvoyer_acces_client(request, pk):
+    client = get_object_or_404(ClientProfile.objects.select_related("user"), pk=pk)
+    if not client.est_verifie or not client.user.is_active:
+        messages.error(request, "Le compte doit être validé avant l'envoi d'un accès.")
+    elif send_password_setup_email(
+        client.user,
+        subject="Accès à votre espace pourvoyeur d'emploi AMEE",
+        intro=f"Bonjour {client.nom_contact},\n\nVoici un nouveau lien pour définir votre mot de passe.",
+    ):
+        messages.success(request, "Un nouveau lien d'accès a été envoyé.")
+    else:
+        messages.error(request, "L'envoi du lien d'accès a échoué. Réessayez après vérification de la messagerie.")
     return redirect("client_detail", pk=pk)
 
 @require_POST

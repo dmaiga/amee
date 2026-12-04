@@ -41,6 +41,12 @@
                 <span class="opacity-60">Email :</span>
                 {{ client.email_pro }}
             </p>
+            {% if client.est_verifie %}
+            <form method="post" action="{% url 'bo_renvoyer_acces_client' client.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline btn-sm">Renvoyer le lien d'accès</button>
+            </form>
+            {% endif %}
 
             <p>
                 <span class="opacity-60">Téléphone :</span>

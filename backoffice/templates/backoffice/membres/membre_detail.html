@@ -29,6 +29,12 @@
         </h1>
 
         <p class="opacity-70 text-sm">{{ membre.email }}</p>
+        {% if membership and membre.is_active %}
+        <form method="post" action="{% url 'bo_renvoyer_acces_membre' membre.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline btn-sm">Renvoyer le lien d'accès</button>
+        </form>
+        {% endif %}
 
         <div class="mt-2 text-sm grid sm:grid-cols-2 gap-2">
             <p><b>Téléphone :</b> {{ membre.phone|default:"—" }}</p>

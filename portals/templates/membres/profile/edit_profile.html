@@ -6,11 +6,12 @@
 
 <h1 class="text-2xl font-bold">Modifier mon profil</h1>
 
-<form method="post"
+<form method="post" data-draft="profil-{{ request.user.pk }}" data-draft-files="none"
       enctype="multipart/form-data"
       class="card bg-base-100 shadow border border-base-300">
 
 {% csrf_token %}
+<p class="text-sm p-4">Votre saisie est conservée sur cet appareil pendant 24 h au plus. Les fichiers devront être sélectionnés à nouveau.</p>
 
 <div class="card-body space-y-6">
 

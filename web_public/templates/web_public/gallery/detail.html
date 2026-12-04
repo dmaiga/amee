@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load thumbnails %}
 
 {% block title %}{{ gallery.title }}{% endblock %}
 {% block meta_description %}{{ gallery.description|truncatechars:160 }}{% endblock %}
@@ -27,7 +28,7 @@
             {% for photo in photos %}
             <figure class="photo-grid__item">
                 <button type="button" class="photo-grid__button" data-index="{{ forloop.counter0 }}" data-src="{{ photo.image.url }}" aria-label="Agrandir la photo {{ forloop.counter }} sur {{ photos|length }}">
-                    <img src="{{ photo.image.url }}" alt="{{ gallery.title }}, photo {{ forloop.counter }}" loading="lazy">
+                    <img src="{{ photo.image|thumb:640 }}" alt="{{ gallery.title }}, photo {{ forloop.counter }}" loading="lazy">
                 </button>
                 <figcaption class="body-sm muted">Photo {{ forloop.counter }} / {{ photos|length }}</figcaption>
             </figure>
@@ -70,7 +71,7 @@
             {% for g in autres_galeries %}
             <a href="{% url 'public_gallery_detail' g.slug %}" class="gallery-tile bleed-carousel__slide">
                 {% if g.cover_image %}
-                <img src="{{ g.cover_image.url }}" alt="" class="gallery-tile__image" loading="lazy">
+                <img src="{{ g.cover_image|thumb:640 }}" alt="" class="gallery-tile__image" loading="lazy">
                 {% else %}
                 <div class="gallery-tile__image" aria-hidden="true"></div>
                 {% endif %}
