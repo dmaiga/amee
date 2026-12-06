@@ -89,7 +89,6 @@ class Command(BaseCommand):
                 "langues": "Français",
                 "domaines_expertise": "Environnement et développement durable",
                 "experience_geographique": "Bamako, Mali",
-                "eligibilite_validee": True,
                 "eligibilite_decision": "ELIGIBLE_OPTION1",
                 "eligibilite_decidee_le": now,
                 "date_validation": now,

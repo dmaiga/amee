@@ -61,6 +61,8 @@ class Command(BaseCommand):
             )
 
         admin = User.objects.filter(is_superuser=True).first()
+        if a_creer and admin is None:
+            raise CommandError("Un super administrateur est requis pour attribuer l'auteur des décisions. Aucune modification n'a été faite.")
 
         for nom_complet, email in MEMBRES:
 

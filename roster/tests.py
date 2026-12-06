@@ -14,6 +14,8 @@ PDF = b"%PDF-1.4 cv"
 
 
 def _profil(membre, statut="VALIDE", **extra):
+    # Compatibilité des anciennes fixtures : la validation est désormais dérivée du code décision.
+    extra.pop("eligibilite_validee", None)
     defaults = dict(
         titre_professionnel="Spécialiste EIES", resume_public="Dix ans d'évaluations.",
         domaines_expertise="Eau, Mines", langues="Français, Anglais", annees_experience_ees=10,
@@ -282,7 +284,11 @@ def test_validation_impossible_sans_decision_d_eligibilite(membre_actif, bureau)
 
 def test_decision_option_1_ou_2_permet_la_validation(membre_actif, bureau):
     profil = _profil(membre_actif, statut="SOUMIS")
-    profil.decider_eligibilite("ELIGIBLE_OPTION2", par=bureau, commentaire="Avis favorable du Conseil du 3/11")
+    profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Présenté au Conseil")
+    profil.decider_eligibilite(
+        "ELIGIBLE_OPTION2", par=bureau, commentaire="Avis favorable du Conseil",
+        date_decision=timezone.localdate(), auteur_decision="Conseil d'administration",
+    )
     profil.refresh_from_db()
     assert profil.eligibilite_validee and profil.eligibilite_decidee_par == bureau
     profil.valider(validateur=bureau)
@@ -309,7 +315,10 @@ def test_non_eligible_refuse_la_candidature_avec_le_commentaire(membre_actif, bu
 def test_les_decisions_sont_tracees(membre_actif, bureau):
     profil = _profil(membre_actif, statut="SOUMIS")
     profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Au Conseil")
-    profil.decider_eligibilite("ELIGIBLE_OPTION2", par=bureau, commentaire="Accord du Conseil")
+    profil.decider_eligibilite(
+        "ELIGIBLE_OPTION2", par=bureau, commentaire="Accord du Conseil",
+        date_decision=timezone.localdate(), auteur_decision="Conseil d'administration",
+    )
     historique = list(profil.decisions_eligibilite.values_list("decision", flat=True))
     assert historique == ["ELIGIBLE_OPTION2", "SOUMIS_CONSEIL"]  # la plus récente d'abord
 

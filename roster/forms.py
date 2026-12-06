@@ -268,8 +268,7 @@ class ConsultantApplicationForm(ModelForm):
         profil.dernier_rappel_le = None
 
         # Diplômes ou expérience modifiés: le Bureau doit décider à nouveau de l'éligibilité.
-        if set(self.changed_data) & set(self.CHAMPS_ELIGIBILITE) and profil.eligibilite_decision != "NON_EVALUEE":
-            profil.reinitialiser_eligibilite()
+        champs_eligibilite_modifies = set(self.changed_data) & set(self.CHAMPS_ELIGIBILITE)
 
         # Choix de publication: facultatif, sans effet sur la validation.
         profil.definir_publication(self.cleaned_data.get("publier_profil", False), enregistrer=False)
@@ -277,10 +276,23 @@ class ConsultantApplicationForm(ModelForm):
         if commit:
             profil.full_clean()
             profil.save()
+            if champs_eligibilite_modifies and profil.eligibilite_decision != "NON_EVALUEE":
+                libelles = [self.fields[nom].label for nom in self.CHAMPS_ELIGIBILITE if nom in champs_eligibilite_modifies]
+                motif = "Réévaluation demandée après modification par le consultant : " + ", ".join(libelles)
+                profil.reinitialiser_eligibilite(motif=motif, par=user)
             if soumettre and profil.statut != "SOUMIS":
                 from workflow.transitions import transition_status
                 transition_status(profil, "SOUMIS", actor=user, reason="Soumission du profil consultant")
         return profil
+
+
+class DecisionEligibiliteForm(forms.Form):
+    decision = forms.ChoiceField(choices=[
+        choix for choix in ConsultantProfile.ELIGIBILITE_DECISION if choix[0] != "NON_EVALUEE"
+    ])
+    commentaire = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}))
+    date_decision = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    auteur_decision = forms.CharField(required=False, max_length=255)
 
 
 class ConsultantDisponibiliteForm(ModelForm):

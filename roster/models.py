@@ -5,9 +5,6 @@ from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from django.core.exceptions import ValidationError
-from django.db import models
-from django.conf import settings
-from django.utils import timezone
 
 from portals.models import Notification
 from roster import eligibilite
@@ -200,8 +197,6 @@ class ConsultantProfile(models.Model):
     # VALIDATION BUREAU
     # ==========================
 
-    eligibilite_validee = models.BooleanField(default=False)
-
     notes_interne_bureau = models.TextField(blank=True)
 
     valide_par = models.ForeignKey(
@@ -216,6 +211,7 @@ class ConsultantProfile(models.Model):
 
     motif_refus = models.TextField(null=True, blank=True)
     motif_reexamen = models.TextField(null=True, blank=True)
+    motif_reexamen_eligibilite = models.TextField(blank=True)
 
     est_disponible = models.BooleanField(default=True)
 
@@ -276,41 +272,112 @@ class ConsultantProfile(models.Model):
             self.annees_experience_ees,
         )
 
-    @transaction.atomic
-    def decider_eligibilite(self, decision, par, commentaire=""):
-        """Décision du Bureau sur l'éligibilité, tracée. « Non éligible » refuse la candidature.
+    @property
+    def eligibilite_validee(self):
+        """Compatibilité d'affichage: l'éligibilité validée découle de la décision."""
+        return self.eligibilite_decision in ("ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2")
 
-        La discussion du Conseil se fait hors du système; seule sa trace (date, décision,
-        commentaire) est conservée ici.
+    @property
+    def choix_decision_eligibilite(self):
+        choix = dict(self.ELIGIBILITE_DECISION)
+        if self.eligibilite_decision == "NON_EVALUEE":
+            codes = ("ELIGIBLE_OPTION1", "SOUMIS_CONSEIL", "NON_ELIGIBLE")
+        elif self.eligibilite_decision == "SOUMIS_CONSEIL":
+            codes = ("ELIGIBLE_OPTION2", "NON_ELIGIBLE")
+        else:
+            codes = ()
+        return [(code, choix[code]) for code in codes]
+
+    @transaction.atomic
+    def decider_eligibilite(
+        self, decision, par, commentaire="", *, date_decision=None, auteur_decision=""
+    ):
+        """Enregistre une décision selon le cycle d'éligibilité et garde son auteur/date/motif.
+
+        Après `SOUMIS_CONSEIL`, seul un résultat du Conseil est recevable. `par` est
+        l'utilisateur habilité qui consigne la décision; `auteur_decision` nomme l'auteur
+        collectif ou la résolution du Conseil.
         """
         decisions = dict(self.ELIGIBILITE_DECISION)
         if decision not in decisions or decision == "NON_EVALUEE":
             raise ValidationError("Décision d'éligibilité inconnue.")
-        if decision in ("NON_ELIGIBLE", "SOUMIS_CONSEIL") and not commentaire.strip():
-            raise ValidationError("Un commentaire est obligatoire pour cette décision.")
+        if not par:
+            raise ValidationError("L'auteur de l'enregistrement de la décision est obligatoire.")
 
-        self.eligibilite_decision = decision
+        ancienne = self.eligibilite_decision
+        if decision == ancienne:
+            raise ValidationError("Cette décision est déjà enregistrée.")
+        organe = "CONSEIL" if ancienne == "SOUMIS_CONSEIL" else "BUREAU"
+        if decision == "ELIGIBLE_OPTION2" and organe != "CONSEIL":
+            raise ValidationError("L'option 2 doit suivre une décision de soumission au Conseil.")
+        if ancienne == "SOUMIS_CONSEIL" and decision not in ("ELIGIBLE_OPTION2", "NON_ELIGIBLE"):
+            raise ValidationError("Le Conseil doit rendre une décision d'éligibilité.")
+        if decision in ("NON_ELIGIBLE", "SOUMIS_CONSEIL") and not commentaire.strip():
+            raise ValidationError("Un motif est obligatoire pour cette décision.")
+        if organe == "CONSEIL":
+            if not date_decision:
+                raise ValidationError("La date de la décision du Conseil est obligatoire.")
+            if date_decision > timezone.localdate():
+                raise ValidationError("La date de décision du Conseil ne peut pas être future.")
+            if not auteur_decision.strip():
+                raise ValidationError("L'auteur ou la résolution du Conseil est obligatoire.")
+            if not commentaire.strip():
+                raise ValidationError("Le motif de la décision du Conseil est obligatoire.")
+        else:
+            date_decision = timezone.localdate()
+            auteur_decision = ""
+
+        from workflow.transitions import transition_status
+        transition_status(
+            self, decision, actor=par, reason=commentaire.strip() or "Décision d'éligibilité",
+            field_name="eligibilite_decision",
+        )
         self.eligibilite_decidee_le = timezone.now()
         self.eligibilite_decidee_par = par
-        self.eligibilite_validee = decision in ("ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2")
+        self.motif_reexamen_eligibilite = ""
         self.save(update_fields=[
-            "eligibilite_decision", "eligibilite_decidee_le", "eligibilite_decidee_par", "eligibilite_validee",
+            "eligibilite_decidee_le", "eligibilite_decidee_par",
+            "motif_reexamen_eligibilite",
         ])
 
         DecisionEligibilite.objects.create(
             profil=self, decision=decision, commentaire=commentaire.strip(), decide_par=par,
             evaluation=self.evaluation_eligibilite.resultat,
+            organe_decision=organe,
+            date_decision=date_decision or timezone.localdate(),
+            auteur_decision=auteur_decision.strip(),
         )
 
         if decision == "NON_ELIGIBLE" and self.statut in ("SOUMIS", "BROUILLON"):
             self.refuser(validateur=par, motif=commentaire.strip())
 
-    def reinitialiser_eligibilite(self):
-        """Les données d'éligibilité ont changé: le Bureau doit décider à nouveau."""
-        self.eligibilite_decision = "NON_EVALUEE"
+    @transaction.atomic
+    def reinitialiser_eligibilite(self, motif, par):
+        """Réouvre l'évaluation après modification des pièces, sans effacer l'historique."""
+        motif = (motif or "").strip()
+        if not motif:
+            raise ValidationError("Le motif de réévaluation est obligatoire.")
+        if self.eligibilite_decision == "NON_EVALUEE":
+            return False
+
+        from workflow.transitions import transition_status
+        transition_status(
+            self, "NON_EVALUEE", actor=par, reason=motif,
+            field_name="eligibilite_decision",
+        )
         self.eligibilite_decidee_le = None
         self.eligibilite_decidee_par = None
-        self.eligibilite_validee = False
+        self.motif_reexamen_eligibilite = motif
+        self.save(update_fields=[
+            "eligibilite_decidee_le", "eligibilite_decidee_par",
+            "motif_reexamen_eligibilite",
+        ])
+        DecisionEligibilite.objects.create(
+            profil=self, decision="NON_EVALUEE", commentaire=motif,
+            evaluation=self.evaluation_eligibilite.resultat,
+            organe_decision="CONSULTANT", decide_par=par,
+        )
+        return True
 
     def blocages_eligibilite(self):
         if self.eligibilite_decision in ("ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2"):
@@ -479,6 +546,14 @@ class DecisionEligibilite(models.Model):
     )
     decision = models.CharField(max_length=20, choices=ConsultantProfile.ELIGIBILITE_DECISION)
     commentaire = models.TextField(blank=True)
+    ORGANE_CHOICES = (
+        ("BUREAU", "Bureau"),
+        ("CONSEIL", "Conseil"),
+        ("CONSULTANT", "Réévaluation demandée par le consultant"),
+    )
+    organe_decision = models.CharField(max_length=20, choices=ORGANE_CHOICES, default="BUREAU")
+    date_decision = models.DateField(null=True, blank=True)
+    auteur_decision = models.CharField(max_length=255, blank=True)
     evaluation = models.CharField(
         max_length=20, blank=True,
         help_text="Résultat du calcul automatique au moment de la décision.",

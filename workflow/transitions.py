@@ -40,10 +40,17 @@ TRANSITIONS = {
         "REFUSE": {"EN_ATTENTE"},
     },
     ("roster", "consultantprofile", "statut"): {
-        "BROUILLON": {"SOUMIS"},
+        "BROUILLON": {"SOUMIS", "REFUSE"},
         "SOUMIS": {"VALIDE", "REFUSE"},
         "VALIDE": {"SOUMIS"},
         "REFUSE": {"SOUMIS"},
+    },
+    ("roster", "consultantprofile", "eligibilite_decision"): {
+        "NON_EVALUEE": {"ELIGIBLE_OPTION1", "SOUMIS_CONSEIL", "NON_ELIGIBLE"},
+        "ELIGIBLE_OPTION1": {"NON_EVALUEE"},
+        "SOUMIS_CONSEIL": {"ELIGIBLE_OPTION2", "NON_ELIGIBLE", "NON_EVALUEE"},
+        "ELIGIBLE_OPTION2": {"NON_EVALUEE"},
+        "NON_ELIGIBLE": {"NON_EVALUEE"},
     },
     ("web_public", "abonnenewsletter", "statut"): {
         "EN_ATTENTE": {"CONFIRME", "DESABONNE"},

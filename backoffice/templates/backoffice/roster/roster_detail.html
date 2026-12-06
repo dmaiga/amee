@@ -121,7 +121,7 @@
 {% if profil.eligibilite_decidee_le %}<span class="opacity-60">({{ profil.eligibilite_decidee_le|date:"d/m/Y" }}{% if profil.eligibilite_decidee_par %} par {{ profil.eligibilite_decidee_par.get_full_name|default:profil.eligibilite_decidee_par.email }}{% endif %})</span>{% endif %}</p>
 </div>
 
-{% if profil.statut == "SOUMIS" or profil.statut == "VALIDE" %}
+{% if choix_decision and profil.statut != "REFUSE" %}
 <form method="post" action="{% url 'bo_roster_eligibilite' profil.id %}" class="space-y-3 mt-3">
 {% csrf_token %}
 <select name="decision" class="select select-bordered select-sm w-full" required>
@@ -129,8 +129,10 @@
 {% for valeur, libelle in choix_decision %}<option value="{{ valeur }}"{% if valeur == profil.eligibilite_decision %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
 </select>
 <textarea name="commentaire" rows="2" class="textarea textarea-bordered w-full text-sm"
-placeholder="Commentaire (obligatoire pour « Soumis au Conseil » et « Non éligible »; garde la trace de la décision du Conseil)"></textarea>
-<p class="text-xs opacity-60">L'option 2 et le passage devant le Conseil se discutent hors de la plateforme; ici, on garde la décision, sa date et son commentaire. « Non éligible » refuse la candidature avec ce commentaire comme motif.</p>
+placeholder="Motif (obligatoire pour une décision du Conseil, une soumission au Conseil ou un refus)"></textarea>
+<label class="form-control"><span class="label-text text-xs">Date de décision du Conseil (requise après « Soumis au Conseil »)</span><input type="date" name="date_decision" class="input input-bordered input-sm"></label>
+<label class="form-control"><span class="label-text text-xs">Auteur ou référence de la décision du Conseil</span><input type="text" name="auteur_decision" maxlength="255" class="input input-bordered input-sm" placeholder="Ex. Conseil d’administration du 12/11"></label>
+<p class="text-xs opacity-60">L’option 2 ne peut être retenue qu’après « Soumis au Conseil ». L’auteur connecté qui enregistre la décision est historisé; date, auteur/référence et motif de la décision du Conseil sont conservés.</p>
 <button class="btn btn-primary btn-sm">Enregistrer la décision</button>
 </form>
 {% endif %}
@@ -140,8 +142,8 @@ placeholder="Commentaire (obligatoire pour « Soumis au Conseil » et « Non él
 <p class="text-xs font-bold opacity-60 mb-1">Historique des décisions d'éligibilité</p>
 <ul class="text-sm space-y-1">
 {% for d in decisions_eligibilite %}
-<li>{{ d.decide_le|date:"d/m/Y" }} · {{ d.get_decision_display }}{% if d.commentaire %} : {{ d.commentaire }}{% endif %}
-<span class="opacity-60">({{ d.decide_par.get_full_name|default:d.decide_par.email }})</span></li>
+<li>{% if d.organe_decision == "CONSEIL" %}Conseil{% if d.date_decision %} du {{ d.date_decision|date:"d/m/Y" }}{% else %} (date historique non renseignée){% endif %}{% if d.auteur_decision %} · {{ d.auteur_decision }}{% else %} · auteur historique non renseigné{% endif %}{% elif d.organe_decision == "CONSULTANT" %}Réévaluation{% else %}Bureau{% endif %} · {{ d.get_decision_display }}{% if d.commentaire %} : {{ d.commentaire }}{% endif %}
+<span class="opacity-60">(enregistré le {{ d.decide_le|date:"d/m/Y H:i" }}{% if d.decide_par %} par {{ d.decide_par.get_full_name|default:d.decide_par.email }}{% endif %})</span></li>
 {% endfor %}
 </ul>
 </div>

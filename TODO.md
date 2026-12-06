@@ -54,13 +54,15 @@ Références : [cadrage des parcours](docs/parcours/tableaux-de-bord-p4-cadrage.
 Cadrage détaillé et questions d’architecture : [convention-etat-transitions-p4.md](docs/parcours/convention-etat-transitions-p4.md). Cette étape précède la validation multi-rôle pour éviter de figer les écrans sur un cycle de vie incomplet.
 
 - [x] Inventorier les valeurs de la base locale accessible; aucun état hors choix observé sur cet échantillon. Refaire l’inventaire sur la base de production ou sauvegarde représentative avant déploiement.
-- [ ] Compléter la matrice des transitions, rôles, préconditions, effets, destinations, terminaux et réouvertures pour l’éligibilité et les décisions de Conseil.
+- [x] Définir le graphe d’éligibilité distinct du profil : option 1/refus/soumission au Conseil, puis résultat Conseil option 2 ou non-éligible; imposer date, auteur/référence, motif et opérateur au résultat Conseil.
+- [x] Réserver la saisie au rôle Bureau; le Conseil étant hors plateforme, conserver son auteur/résolution en texte et enregistrer le compte Bureau qui consigne la décision.
 - [x] Garder les statuts propres à leur modèle, relier candidature et invitation par FK lors d’une sélection, retirer le booléen de collaboration redondant et garder expiration d’adhésion comme condition calculée.
-- [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents et paiements. La décision d’éligibilité conserve son registre spécialisé et doit être auditée comme cycle distinct.
+- [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents, paiements et éligibilité; les décisions passées restent consultables et les réévaluations sont journalisées.
 - [x] Rendre `seed_members_be` idempotente et sans email : ignorer intégralement les comptes existants, créer atomiquement les comptes absents et passer par les services de paiement, d’éligibilité et de transition.
-- [ ] Confirmer les permissions aux frontières de chaque action; les créations initiales ne sont pas des transitions.
+- [ ] Confirmer les permissions aux frontières des autres transitions; les créations initiales ne sont pas des transitions.
 - [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
 - [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes pour tous les statuts; afficher le nouvel état `MISSION_CLOTUREE` dans les parcours concernés.
+- [ ] Vérifier sur données représentatives la cohérence de `eligibilite_validee` avant sa suppression; la migration arrête le déploiement en cas de divergence.
 - [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
 
 ### Étape 7 — Contexte multi-rôle et validation UX

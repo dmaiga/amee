@@ -28,6 +28,7 @@ from backoffice.permissions.roster import can_manage_roster
 from accounts.models import User
 from web_public.models import ParametresAssociation
 from roster.models import ConsultantProfile
+from roster.forms import DecisionEligibiliteForm
 from missions.models import Mission,MissionApplication
 from interactions.models import ContactRequest, DemandeContact
 
@@ -172,7 +173,7 @@ def dashboard(request):
 
     roster_soumis = ConsultantProfile.objects.filter(statut="SOUMIS")
     roster_a_examiner = roster_soumis.filter(
-        Q(eligibilite_decision="NON_EVALUEE") | Q(motif_reexamen__gt="")
+        Q(eligibilite_decision="NON_EVALUEE") | Q(motif_reexamen_eligibilite__gt="")
     ).count()
     roster_conseil = roster_soumis.filter(eligibilite_decision="SOUMIS_CONSEIL").count()
     eligibles = roster_soumis.filter(eligibilite_decision__in=["ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2"])
@@ -1115,7 +1116,7 @@ def roster_detail(request, profil_id):
             "blocages_paiement": profil.blocages(),
             "evaluation": profil.evaluation_eligibilite,
             "decisions_eligibilite": profil.decisions_eligibilite.select_related("decide_par"),
-            "choix_decision": [c for c in ConsultantProfile.ELIGIBILITE_DECISION if c[0] != "NON_EVALUEE"],
+            "choix_decision": profil.choix_decision_eligibilite,
         }
     )
 
@@ -1127,11 +1128,20 @@ def roster_eligibilite(request, profil_id):
 
     profil = get_object_or_404(ConsultantProfile, pk=profil_id)
 
+    form = DecisionEligibiliteForm(request.POST)
+    if not form.is_valid():
+        for erreurs in form.errors.values():
+            for erreur in erreurs:
+                messages.error(request, erreur)
+        return redirect("bo_roster_detail", profil_id=profil.id)
+
     try:
         profil.decider_eligibilite(
-            request.POST.get("decision", ""),
+            form.cleaned_data["decision"],
             par=request.user,
-            commentaire=request.POST.get("commentaire", ""),
+            commentaire=form.cleaned_data["commentaire"],
+            date_decision=form.cleaned_data["date_decision"],
+            auteur_decision=form.cleaned_data["auteur_decision"],
         )
     except ValidationError as erreur:
         for message in erreur.messages:

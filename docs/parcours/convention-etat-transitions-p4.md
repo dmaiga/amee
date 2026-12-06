@@ -17,7 +17,7 @@ Chaque parcours devrait avoir une source de vérité et un graphe de transitions
 | `ContactRequest` — invitation / collaboration de mission | `ENVOYE`, `MISSION_CONFIRME`, `MISSION_TERMINEE`, `SANS_SUITE`, `REFUSE` | `est_collaboration_validee` est maintenant une propriété calculée depuis les deux états de collaboration; l’ancien booléen est retiré. Les transitions sont historisées. |
 | `DemandeContact` — accès direct aux coordonnées | `EN_ATTENTE`, `ACCEPTEE`, `REFUSEE`, `RETIREE` | `ACCEPTEE` accorde l’accès; `RETIREE` révoque cet accès. Clarifier les transitions autorisées, la nouvelle demande après refus/retrait et le sens terminal de chaque état. Ce parcours ne crée pas une collaboration de mission. |
 | `Membership` | `EN_ATTENTE`, `VALIDE`, `REFUSE` | Une adhésion `VALIDE` peut expirer sans changement de statut. L’accès membre actif est une condition calculée du statut et de la date d’expiration; ne pas ajouter un pseudo-statut `EXPIREE` sans définir ses conséquences et sa source de vérité. |
-| `ConsultantProfile` + `eligibilite_decision` | Profil : `BROUILLON`, `SOUMIS`, `VALIDE`, `REFUSE`; éligibilité : `NON_EVALUEE`, `ELIGIBLE_OPTION1`, `ELIGIBLE_OPTION2`, `SOUMIS_CONSEIL`, `NON_ELIGIBLE` | Deux axes de décision coexistent, avec `eligibilite_validee`, `motif_reexamen` et dates associées. Définir les combinaisons permises et l’ordre entre examen d’éligibilité, adhésion et validation finale du profil. |
+| `ConsultantProfile` + `eligibilite_decision` | Profil : `BROUILLON`, `SOUMIS`, `VALIDE`, `REFUSE`; éligibilité : `NON_EVALUEE`, `ELIGIBLE_OPTION1`, `ELIGIBLE_OPTION2`, `SOUMIS_CONSEIL`, `NON_ELIGIBLE` | Les deux cycles restent distincts. `eligibilite_validee` est dérivé de la décision. `SOUMIS_CONSEIL` n’est pas une décision finale; le résultat du Conseil est consigné avec auteur/référence, date de séance, motif et opérateur qui l’enregistre. |
 | `IncidentReview` | `OUVERT`, `ENQUETE`, `ANALYSE`, `CLOTURE` | Définir les transitions et les champs obligatoires à la clôture (`date_cloture`, décision, rapport) ainsi que le lien avec une éventuelle sanction et une décision du Conseil. |
 | `Transaction` | `BROUILLON`, `VALIDEE`, `ANNULEE` | `appliquee_le` protège l’application d’un paiement contre un double effet; les ajustements référencent la transaction. Préciser l’immutabilité d’une transaction validée, les annulations et les corrections comptables sans écraser l’historique. |
 | `ClientProfile.statut_onboarding` | `EMAIL_A_CONFIRMER`, `AUTO`, `EN_ATTENTE`, `VALIDE`, `REFUSE`, `SUSPENDU` | L’historique est désormais journalisé par transition; refus reste terminal et suspension ne se confond pas avec `User.is_active`. |
@@ -32,6 +32,11 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 ## Réalisé dans cette étape
 
 - Graphe explicite et historique commun pour mission, candidature, invitation/collaboration, demande directe, incident, transaction, adhésion, profil roster, inscription client, qualité du compte et newsletter.
+- Cycle d’éligibilité distinct du statut de validation du profil : Bureau → option 1, non-éligible ou soumission au Conseil; après soumission, seul le Conseil peut donner l’option 2 ou déclarer le dossier non-éligible.
+- Les décisions du Conseil conservent l’organe, la date de séance, l’auteur/référence, le motif, l’heure d’enregistrement et l’utilisateur qui a consigné la décision. Les anciennes décisions option 2 sont identifiées comme Conseil, sans inventer leur date ou leur auteur manquants.
+- Seuls les comptes autorisés dans l’espace Bureau peuvent enregistrer une décision; le compte `decide_par` identifie l’opérateur. Le Conseil n’a pas de rôle d’accès distinct dans l’application, donc son auteur réel est saisi comme auteur/référence de résolution.
+- Une modification des pièces qui déterminent l’éligibilité remet la décision à `NON_EVALUEE`, journalise l’acteur et les champs modifiés, et conserve les décisions précédentes.
+- `eligibilite_validee` devient une propriété calculée; la migration s’arrête si le booléen historique contredit la décision.
 - Clôture atomique d’une mission : collaborations confirmées terminées, invitations envoyées closes sans suite et candidatures en attente closes sans décision.
 - Lien `ContactRequest.application` pour relier les invitations générées depuis une candidature; les anciennes lignes restent nulles faute de preuve d’origine.
 - Retrait du booléen persistant `est_collaboration_validee`; le KPI filtre désormais directement les états de collaboration.
@@ -45,6 +50,7 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 | Modèle | Transitions autorisées | Terminal / effet |
 |---|---|---|
 | `Mission` | `BROUILLON → ACTIVE/ANNULEE`; `ACTIVE → TERMINEE/ANNULEE` | `TERMINEE` et `ANNULEE` ne se réouvrent pas implicitement. |
+| `ConsultantProfile.eligibilite_decision` | `NON_EVALUEE → ELIGIBLE_OPTION1/SOUMIS_CONSEIL/NON_ELIGIBLE`; `SOUMIS_CONSEIL → ELIGIBLE_OPTION2/NON_ELIGIBLE`; chaque décision finale → `NON_EVALUEE` seulement après modification des données d’éligibilité | Option 2 est interdite sans soumission au Conseil. Un résultat du Conseil exige auteur/référence, date, motif et opérateur; un changement de pièces est historisé comme réévaluation, il ne supprime pas l’ancienne décision. |
 | `MissionApplication` | `EN_ATTENTE → RETENU/REFUSE/MISSION_CLOTUREE` | La clôture sans décision ne remplace pas une décision déjà prise. |
 | `ContactRequest` | `ENVOYE → MISSION_CONFIRME/SANS_SUITE/REFUSE`; `MISSION_CONFIRME → MISSION_TERMINEE` | Confirmation accorde l’accès de contact; fin d’un contact ne clôt pas une autre mission. |
 | `DemandeContact` | `EN_ATTENTE → ACCEPTEE/REFUSEE/RETIREE`; `ACCEPTEE → RETIREE` | Retrait révoque l’accès; une nouvelle demande est un nouveau dossier. |
@@ -77,6 +83,6 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 - Les statuts restent propres à chaque modèle, avec un service commun de transitions; les candidatures retenues restent des dossiers séparés reliés par FK à leur invitation lorsqu’elle est créée.
 - Une adhésion valide peut expirer par date sans statut `EXPIREE`; la prochaine décision porte sur la réactivation et le renouvellement, pas sur une nouvelle phase artificielle.
 - Une transaction validée reste immuable et toute correction passe par un ajustement/contrepassation lié à l’originale.
-- Raccorder les décisions d’éligibilité à un graphe et à un historique générique ou documenter formellement `DecisionEligibilite` comme registre de vérité; vérifier la réinitialisation après changement de pièces.
+- Vérifier sur une sauvegarde représentative que `eligibilite_validee` correspond toujours au code de décision; la migration interrompt le déploiement si elle détecte une contradiction.
 - Auditer les écritures directes restantes hors vues métier et vérifier les permissions aux frontières de chaque action avant validation complète.
 - Inventorier la base de production ou une sauvegarde représentative, vérifier les valeurs non mappées et confirmer le plan de migration avant déploiement. Aucune migration de production n’a été exécutée.
