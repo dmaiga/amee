@@ -17,6 +17,7 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 | Bureau, roster, pourvoyeurs, missions, qualite, CMS | Oui | Oui | Oui |
 
 - Les comptes `CLIENT`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
+- La page `/backoffice/tresorerie/audit/` et les instantanes d'audit sur le detail d'une transaction sont reserves au role `SUPERADMIN` (et au superuser systeme). La COMPTA peut enregistrer et supprimer une ecriture, mais ne peut pas consulter ces traces.
 - Les demandes de mise en contact sont consultees sous `/backoffice/demandes-contact/` par le Bureau, COMPTA et SUPERADMIN : statut, pourvoyeur, consultant, mission, volume de demandes et message. Les autres roles recoivent une erreur 403.
 - Sur la fiche d'un pourvoyeur valide ou d'un membre actif, un bouton POST permet de renvoyer un lien de definition de mot de passe. Le resultat de l'envoi est affiche ; aucun nouveau compte n'est cree.
 
@@ -48,6 +49,10 @@ Les formulaires longs du portail reprennent les champs texte pendant 24 h sur l'
   - liste des transactions + filtres + soldes.
 - `/backoffice/tresorerie/transactions/<transaction_id>/`
   - detail transaction.
+- `/backoffice/tresorerie/transactions/<transaction_id>/supprimer/` (`POST`)
+  - suppression d'une ecriture erronnee par la COMPTA ou le SUPERADMIN; l'audit conserve un instantane. Si l'ecriture est une cotisation, la periode de cotisation qu'elle a creee est cloturee.
+- `/backoffice/tresorerie/audit/`
+  - historique des creations, validations, suppressions et clotures de periode; SUPERADMIN seulement.
 - `/backoffice/tresorerie/depense/`
   - saisie d'une depense (`SORTIE`).
 
@@ -60,21 +65,32 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 ## 4. Espace membres
 
 - `/backoffice/membres/`
-  - liste reseau AMEE + clients externes
-  - filtre optionnel par role.
+  - liste des fiches d'adhesion `Membership` (les clients se gerent dans l'espace clients ci-dessous).
+  - filtre par statut d'adhesion.
 - `/backoffice/membres/<user_id>/`
-  - detail membre, adhesion, derniere transaction, statut roster.
+  - detail membre, adhesion, periodes d'adhesion, derniere transaction et statut roster.
 
-## 5. Espace roster
+## 5. Clients / pourvoyeurs
+
+- `/backoffice/clients/` : liste des profils clients, avec filtres de verification.
+- `/backoffice/clients/<pk>/` : fiche du client, missions et collaborations.
+- `/backoffice/clients/<pk>/valider/` : action de validation historique; une inscription publique est deja activee par la confirmation de l'email.
+- `/backoffice/clients/<pk>/renvoyer-acces/` (`POST`) : renvoi du lien de definition du mot de passe.
+- `/backoffice/clients/<pk>/refuser/` : refus du profil.
+- `/backoffice/clients/<pk>/suspendre/` (`POST`) : suspension ou reactivation par le Bureau.
+
+## 6. Espace roster
 
 - `/backoffice/roster/`
-  - liste des profils consultants, filtres par statut et par domaine d'expertise parmi les 20 choix du formulaire consultant ; accessible au Bureau et à COMPTA.
+  - liste des profils consultants, filtre par statut et par domaine d'expertise; affiche les modifications recentes et des signaux non bloquants sur les termes libres « Autre ».
 - `/backoffice/roster/<profil_id>/`
-  - detail d'un profil.
+  - detail d'un profil et historique des modifications apres validation.
 - `/backoffice/roster/<profil_id>/decision/` (`POST`)
   - action `valider` ou `refuser` (motif requis en cas de refus).
+- `/backoffice/roster/<profil_id>/demander-verification/` (`POST`)
+  - suspend la visibilite d'un profil valide et demande une nouvelle verification complete avec motif.
 
-## 6. Missions et suivi
+## 7. Missions et suivi
 
 - `/backoffice/missions/`
   - liste missions avec compteur d'incidents signales.
@@ -83,18 +99,20 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 - `/backoffice/contacts/<contact_id>/demander-feedback/`
   - declenche l'email de demande de feedback si mission terminee.
 
-## 7. Qualite et incidents
+## 8. Qualite et incidents
 
 - `/backoffice/qualite/incidents/`
   - liste des incidents.
 - `/backoffice/qualite/feedback/<feedback_id>/`
   - detail feedback client.
+- `/backoffice/qualite/sanctions/` et `/backoffice/qualite/sanctions/<signalement_id>/`
+  - liste des sanctions et traitement d'un signalement.
 - `/backoffice/qualite/incidents/<incident_id>/affecter/`
   - affectation de l'enqueteur.
 - `/backoffice/qualite/incidents/<incident_id>/statuer/`
   - cloture incident et creation eventuelle d'un signalement.
 
-## 8. CMS interne
+## 9. CMS interne
 
 - Dashboard:
   - `/backoffice/cms/`
@@ -114,7 +132,7 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
   - `/backoffice/cms/opportunities/<opportunity_id>/`
   - `/backoffice/cms/opportunities/<opportunity_id>/edit/`
 
-## 9. Organisations
+## 10. Organisations
 
 - `/backoffice/organisations/`
   - liste avec derniere cotisation calculee.
@@ -125,7 +143,7 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 - `/backoffice/organisations/<organisation_id>/edit/`
   - edition organisation, puis redirection vers paiement bureau.
 
-## 10. Fichiers de reference
+## 11. Fichiers de reference
 
 - Routes web: `backoffice/urls.py`
 - Vues web: `backoffice/web_views.py`

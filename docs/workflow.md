@@ -8,20 +8,20 @@ Objectif: faciliter la mise en relation entre pourvoyeurs d'emploi et consultant
 
 ## 1. Inscription utilisateur
 
-Un utilisateur cree un compte sur la plateforme.
+Un utilisateur cree un compte sur la plateforme et confirme son adresse email pour activer son compte.
 
-Selon son usage, il obtient un compte `CLIENT` (pourvoyeur d'emploi) ou `MEMBER` (membre AMEE). `CONSULTANT` designe un membre valide dans le roster. L'inscription et la confirmation de l'email ne valident pas a elles seules l'adhesion ou le roster.
+Selon son usage, il obtient un compte `CLIENT` (pourvoyeur d'emploi) ou `MEMBER` (membre AMEE). La confirmation email valide egalement le profil client et ouvre son espace, sans approbation prealable du Bureau. Pour un membre, elle n'active pas l'adhesion: l'examen du dossier et une cotisation valide restent necessaires. `CONSULTANT` designe un membre dont le profil a ete valide dans le roster.
 
 ---
 
 ## 2. Adhesion (pilotee par la tresorerie)
 
-L'adhesion est une operation comptable portee par une `Transaction`:
+L'adhesion est une operation comptable portee par une `Transaction`, regroupee dans une `PaymentOperation` idempotente:
 - `type_transaction=ENTREE`
 - `categorie=ADHESION`
 - `statut=BROUILLON` puis validation en `VALIDEE`
 
-La validation passe par `tresorerie.services.valider_transaction`, qui applique les effets une seule fois. Pour une entree `ADHESION`, le service retrouve ou cree le compte via `email_payeur` si aucun membre n'est rattache, cree la fiche `Membership`, attribue un identifiant membre et envoie un lien de definition de mot de passe au nouveau membre si l'envoi est demande. La transaction conserve son rattachement au compte. Un envoi en echec est journalise ; la validation comptable n'est pas annulee pour autant.
+La validation passe par `tresorerie.services.valider_transaction`, qui applique les effets une seule fois. Pour une entree `ADHESION`, le service retrouve ou cree le compte via `email_payeur` si aucun membre n'est rattache, cree la fiche `Membership`, attribue un identifiant membre et envoie un lien de definition de mot de passe au nouveau membre si l'envoi est demande. Cette ecriture ne cree pas de periode de cotisation. La transaction conserve son rattachement au compte. Un envoi en echec est journalise ; la validation comptable n'est pas annulee pour autant.
 
 ---
 
@@ -29,22 +29,20 @@ La validation passe par `tresorerie.services.valider_transaction`, qui applique 
 
 La cotisation est egalement une `Transaction` (`categorie=COTISATION`).
 
-Au passage `BROUILLON -> VALIDEE`:
-- la fiche `Membership` passe au statut `VALIDE` ;
-- la date d'expiration est prolongee de 365 jours depuis la date d'expiration future, ou depuis la date du jour si elle est echue.
+Au passage `BROUILLON -> VALIDEE`, le service cree une `MembershipPeriod` unique pour cette transaction. La periode dure 365 jours et commence au lendemain de la derniere periode valide encore en cours, ou a la date du jour si aucune periode valide ne couvre aujourd'hui. L'acces membre depend de la presence d'une periode `VALIDE` en cours lorsque des periodes existent. Les champs `date_activation` et `date_expiration` sont conserves comme projection de compatibilite.
 
-Une cotisation validee avant l'adhesion peut creer la fiche `Membership`; la validation ulterieure de l'adhesion ne doit pas ajouter une seconde annee. Les paiements des organisations utilisent les categories `ENROLEMENT_ORG` et `COTISATION_ORG`.
+La suppression d'une transaction de cotisation cloture la periode qu'elle a emise (`ANNULEE`) et met a jour les dates de compatibilite. Le comptable peut ensuite saisir une nouvelle cotisation. Le snapshot de la transaction supprimee et la cloture sont inscrits dans l'application d'audit, consultable uniquement par le SUPERADMIN; la COMPTA peut supprimer l'ecriture sans consulter cet audit. Les paiements des organisations utilisent les categories `ENROLEMENT_ORG` et `COTISATION_ORG`.
 
 ---
 
 ## 4. Enrolement roster (consultant)
 
-Le membre soumet son profil expert.
+Le membre soumet son profil consultant, choisit ses expertises et langues, puis renseigne les secteurs et zones depuis le catalogue ou dans les champs libres « Autre ».
 
 Le Bureau AMEE:
 - valide ou refuse la candidature
 
-Si valide, le profil est accessible dans le roster aux pourvoyeurs connectes et actifs, sous reserve d'une adhesion en cours, de la disponibilite et de l'absence de sanction bloquante. Le nom et la photo avant mise en contact dependent d'un choix facultatif du consultant.
+La validation complete est faite une fois. Ensuite, le consultant peut modifier librement son profil sans revalidation automatique. Le Bureau voit la date, l'auteur et l'historique des changements; s'il constate un probleme, il peut suspendre la visibilite et demander une nouvelle verification complete avec motif. Si le profil est valide, il est accessible aux pourvoyeurs connectes sous reserve d'une adhesion active, de la disponibilite et de l'absence de sanction bloquante. Le nom et la photo avant mise en contact dependent d'un choix facultatif du consultant.
 
 ---
 
@@ -66,6 +64,8 @@ La mission represente un besoin, pas un contrat.
 Le client selectionne un consultant disponible.
 
 La recherche dans le roster enregistre une `DemandeContact`, avec une mission facultative. Le consultant peut accepter, refuser ou retirer ensuite l'acces. Ses coordonnees professionnelles et son CV partageable sont accessibles au pourvoyeur concerne seulement apres son acceptation. Le Bureau suit les demandes dans `/backoffice/demandes-contact/`. Une invitation ou candidature liee a une mission utilise aussi le modele distinct `ContactRequest` pour le suivi de cette mission.
+
+La recherche client combine le texte (titre, presentation, expertise, secteur et valeurs libres « Autre »), le filtre par secteur catalogue, la localisation, les collaborations precedentes et les recommandations AMEE. Les filtres de texte ne rendent le nom recherchable que si le consultant a autorise sa publication ou si le client a deja acces a son profil.
 
 AMEE agit uniquement comme facilitateur.
 
