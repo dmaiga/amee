@@ -203,7 +203,7 @@
     box.setAttribute('role', 'status');
     var text = document.createElement('span');
     text.style.flex = '1';
-    text.textContent = 'Votre saisie a été rétablie depuis cet appareil. Elle y reste 24 h au plus.' + (form.dataset.draftFiles === 'none' ? ' Les fichiers ne sont pas conservés : sélectionnez-les à nouveau.' : '');
+    text.textContent = 'Un brouillon non envoyé a été repris depuis cet appareil. Il expire après 24 h sans modification et est supprimé après l’envoi réussi du formulaire.' + (form.dataset.draftFiles === 'none' ? ' Les fichiers ne sont pas conservés : sélectionnez-les à nouveau.' : '');
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn--secondary btn--sm';

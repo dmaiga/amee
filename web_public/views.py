@@ -365,7 +365,11 @@ def contact_view(request):
             if raison:
                 # Réponse identique à un envoi normal, sans email.
                 antiabus.journaliser_blocage(request, "contact", raison)
-                messages.success(request, "Votre message a été transmis avec succès.")
+                messages.success(
+                    request,
+                    "Votre message a été transmis avec succès.",
+                    extra_tags="contact",
+                )
                 return redirect("contact")
 
             antiabus.enregistrer_soumission(request, "contact", data["email"])
@@ -384,7 +388,11 @@ def contact_view(request):
                 messages.error(request, "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.")
                 return render_contact(request, form)
 
-            messages.success(request, "Votre message a été transmis avec succès.")
+            messages.success(
+                request,
+                "Votre message a été transmis avec succès.",
+                extra_tags="contact",
+            )
             return redirect("contact")
 
     return render_contact(request, form)

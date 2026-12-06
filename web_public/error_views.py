@@ -81,7 +81,7 @@ def csrf_failure(request, reason=""):
         request, 403,
         title="Votre session a expiré",
         message="Pour votre sécurité, le formulaire n'a pas été envoyé car la page est restée ouverte trop longtemps.",
-        hint="Rechargez la page et recommencez. Si vous remplissiez un formulaire d'inscription, votre saisie est conservée sur cet appareil.",
+        hint="Rechargez la page et recommencez. Si le formulaire n'a pas été envoyé, un brouillon peut être récupéré sur cet appareil pendant 24 h.",
         csrf=True,
     )
 
