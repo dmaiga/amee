@@ -229,6 +229,7 @@
         var showing = input.type === 'password';
         input.type = showing ? 'text' : 'password';
         button.setAttribute('aria-label', showing ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        button.setAttribute('aria-pressed', showing ? 'true' : 'false');
         var showIcon = button.querySelector('[data-password-icon="show"]');
         var hideIcon = button.querySelector('[data-password-icon="hide"]');
         if (showIcon) showIcon.hidden = showing;

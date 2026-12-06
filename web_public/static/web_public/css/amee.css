@@ -654,6 +654,7 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 .password-toggle:hover { color: var(--ink); background: var(--surface-sunken); }
 .password-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .password-toggle svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.password-toggle [hidden] { display: none !important; }
 
 /* ---------- Newsletter ---------- */
 .newsletter { display: flex; flex-direction: column; gap: var(--space-5); }
