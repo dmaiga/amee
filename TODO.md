@@ -2,7 +2,7 @@
 
 ## P4 — Implémentation des parcours et reprise des écrans
 
-Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux-de-bord-p4-cadrage.md). Les décisions et corrections déjà réalisées (navigation, droits de Finance/Administration, tiroir du backoffice, contrôle du mot de passe, historique d’adhésion dans Mon profil et cohérence des indicateurs) sont retirées de cette liste. Le travail restant couvre les trois tableaux de bord et les écrans de parcours qui les alimentent.
+Références : [cadrage des parcours](docs/parcours/tableaux-de-bord-p4-cadrage.md) et [revue des statuts/transitions](docs/parcours/convention-etat-transitions-p4.md). Les décisions et corrections déjà réalisées (navigation, droits de Finance/Administration, tiroir du backoffice, contrôle du mot de passe, historique d’adhésion dans Mon profil et cohérence des indicateurs) sont retirées de cette liste. Le travail restant couvre les écrans de parcours et la cohérence de leurs cycles de vie.
 
 **Règle de reprise pour chaque étape :** remplacer les blocs anciens ou redondants qui brouillent le parcours; ne laisser à l’écran qu’une version révisée cohérente, avec une prochaine action et sa destination claires.
 
@@ -49,8 +49,21 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 - [x] Faire afficher la prochaine étape et ramener après les actions vers le bon détail (mission, invitation ou collaboration); séparer les filtres des candidatures, contacts de mission et demandes directes.
 - [x] À la clôture d’une mission, terminer ses collaborations actives sans écrire un statut inexistant dans les candidatures; conserver la fin de mission dans `Mission.statut`.
 
-### Étape 6 — Contexte multi-rôle et validation
+### Étape 6 — Revue des statuts et contrats de transition
+
+Cadrage détaillé et questions d’architecture : [convention-etat-transitions-p4.md](docs/parcours/convention-etat-transitions-p4.md). Cette étape précède la validation multi-rôle pour éviter de figer les écrans sur un cycle de vie incomplet.
+
+- [ ] Inventorier les valeurs réellement présentes en base, y compris les valeurs historiques hors des choix déclarés; confirmer la correspondance avant toute migration.
+- [ ] Définir pour chaque modèle un graphe complet des transitions, rôles, préconditions, effets, destinations, états terminaux et règles de réouverture.
+- [ ] Arbitrer la source de vérité et la relation explicite entre candidature, invitation de mission et collaboration; revoir les statuts/attributs redondants ou dérivés.
+- [ ] Définir les transitions et l’historique de décision pour adhésion, roster/éligibilité, demandes directes, incidents/sanctions, paiement et publication.
+- [ ] Centraliser les transitions dans des commandes/services métier; imposer permissions et préconditions côté serveur, POST/CSRF et atomicité.
+- [ ] Définir une migration exhaustive pour toute correction de statut, avec audit des valeurs non mappées et vérification des valeurs restantes.
+- [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes sur les graphes décidés; aucun état ne doit rester sans destination ni responsable.
+- [ ] Valider les transitions permises et interdites, les répétitions, les rôles non habilités, les migrations et l’absence d’états orphelins.
+
+### Étape 7 — Contexte multi-rôle et validation UX
 
 - [ ] Pour une personne active au Bureau et membre-consultant, ouvrir le backoffice Bureau par défaut après connexion et fournir un passage évident vers l’espace personnel.
 - [ ] Rendre le changement d’espace perceptible par le libellé et le code couleur de l’en-tête; conserver des tableaux de bord et tâches distincts.
-- [ ] Vérifier les trois tableaux sur mobile et bureau, les liens de chaque compteur/action et la visibilité selon les rôles; faire valider les parcours avant clôture.
+- [ ] Après l’étape 6, vérifier les trois tableaux sur mobile et bureau, les liens de chaque compteur/action et la visibilité selon les rôles; faire valider les parcours avant clôture.

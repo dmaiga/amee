@@ -1,6 +1,6 @@
 # Cadrage des tableaux de bord — P4
 
-**Statut : étapes 1 à 5 réalisées au 2026-12-06; étape 6 à venir.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
+**Statut : étapes 1 à 5 réalisées au 2026-12-06; nouvelle étape 6 ajoutée avant la validation multi-rôle.** Cette étape cadre les statuts, sources de vérité, transitions et historiques; son inventaire est dans [la revue des statuts et transitions](convention-etat-transitions-p4.md). La validation multi-rôle devient l’étape 7.
 
 ## Objectif commun
 
@@ -139,6 +139,12 @@ Les destinations Bureau incluent le tableau des membres, le roster, les incident
 - **Règle d’adhésion appliquée :** `Membership.est_actif` et `Membership.est_membre_actif` renvoient maintenant tous deux vrai uniquement si le statut est `VALIDE` et la date d’expiration est valide; les contrôles d’accès membre et indicateurs concernés s’alignent dessus.
 - **Modèle à respecter pour les candidatures :** leurs seuls statuts sont `EN_ATTENTE`, `RETENU`, `REFUSE`; la fin d’une mission est portée séparément par `Mission.statut`.
 
+## Suite P4 — Contrat des statuts avant validation multi-rôle
+
+La clôture d’une mission a révélé qu’une ancienne écriture `MissionApplication.TERMINEE` créait une valeur étrangère aux choix du modèle; elle a été remplacée par la fin de `Mission` et une migration des valeurs historiques. La candidature, l’invitation et la collaboration restent aujourd’hui rapprochées implicitement par mission et consultant. Ces corrections ponctuelles confirment la nécessité de formaliser les graphes de transition et les relations avant la validation finale.
+
+L’étape 6 du [TODO P4](../../TODO.md) fait donc une revue des cycles de vie avant l’étape 7. La convention proposée est de garder les états spécifiques à chaque modèle, avec un contrat commun sur les transitions, les rôles, les effets, l’historique, les migrations et la prochaine destination. La revue inclut aussi l’adhésion et son expiration, le roster et l’éligibilité, les demandes directes, incidents/sanctions, les paiements et la publication.
+
 ## Proposition par espace
 
 ### 1. Pourvoyeur : « Mes consultants et mes collaborations »
@@ -240,4 +246,4 @@ Ordre approuvé : alertes/litiges et réaction rapide d’abord, communications 
 
 ## Prochaine étape proposée
 
-Prochaine étape : implémenter les tableaux de bord dans l’ordre proposé par le découpage du [`TODO.md`](../../TODO.md), puis vérifier que chaque état, compteur et bouton mène à des données cohérentes.
+Avant la validation multi-rôle, réaliser l’étape 6 du [`TODO.md`](../../TODO.md) : arrêter le contrat des statuts et transitions à partir de l’inventaire de [la revue dédiée](convention-etat-transitions-p4.md), décider des liens explicites entre les entités et migrer les valeurs historiques. La validation UX et multi-rôle devient l’étape 7.
