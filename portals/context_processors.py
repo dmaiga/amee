@@ -5,7 +5,6 @@ from django.utils import timezone
 from datetime import timedelta
 
 from portals.models import Notification
-from amee.access import has_area_access
 
 from interactions.models import ContactRequest
 from django.utils import timezone
@@ -53,8 +52,6 @@ def portal_state(request):
         "portal_badge_label": badge_label,
         "portal_badge_color": badge_color,
         "member_profile": member_profile,
-        "peut_acceder_bureau": has_area_access(user, "tableau_de_bord"),
-        "peut_acceder_espace_membre": bool(adhesion and adhesion.est_membre_actif),
     }
 
 

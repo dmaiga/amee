@@ -56,19 +56,8 @@
             <div class="flex-1 lg:hidden">
                 <label for="drawer-toggle" class="btn btn-ghost btn-square"><i class="fa-solid fa-bars"></i></label>
             </div>
-            <div class="flex-1 px-2 min-w-0">
-                <span class="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-primary">
-                    <span class="w-2 h-2 rounded-full bg-primary"></span>Espace personnel
-                </span>
-                <div class="hidden lg:block font-semibold text-slate-800">{% block page_title %}{% endblock %}</div>
-            </div>
-
+            <div class="hidden lg:block flex-1"></div>
             <div class="flex-none gap-3 flex items-center">
-                {% if peut_acceder_bureau %}
-                <a href="{% url 'bo_dashboard' %}" class="btn btn-success btn-sm gap-2" aria-label="Passer à l’espace Bureau">
-                    <i class="fa-solid fa-building-shield"></i><span class="text-[11px] sm:text-sm">Espace Bureau</span>
-                </a>
-                {% endif %}
                 <div class="dropdown dropdown-end">
                     <button class="btn btn-ghost btn-circle btn-sm">
                         <div class="indicator">
@@ -127,6 +116,9 @@
         <aside class="member-sidebar bg-white border-r flex flex-col h-full">
             <div class="h-16 flex items-center px-5 border-b">
                 <span class="text-xl font-bold">AMEE<span class="text-primary">.</span></span>
+                <span class="ml-auto max-w-28 text-right text-[10px] leading-tight tracking-wide text-slate-500">
+                    Espace<br>membre-consultant
+                </span>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4">
@@ -179,7 +171,7 @@
 
     <a href="{% url 'bo_dashboard' %}" class="nav-link">
         <i class="fa-solid fa-shield-halved w-5 text-center"></i>
-        Panel Admin
+        Espace Bureau
     </a>
 </div>
 {% endif %}

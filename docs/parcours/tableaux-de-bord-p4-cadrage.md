@@ -1,6 +1,6 @@
 # Cadrage des tableaux de bord — P4
 
-**Statut : étapes 1 à 5 réalisées au 2026-12-06; nouvelle étape 6 ajoutée avant la validation multi-rôle.** Cette étape cadre les statuts, sources de vérité, transitions et historiques; son inventaire est dans [la revue des statuts et transitions](convention-etat-transitions-p4.md). La validation multi-rôle devient l’étape 7.
+**Statut : étapes 1 à 7 réalisées et validées au 2026-12-06.** Les états, sources de vérité, transitions et historiques sont détaillés dans [la revue des statuts et transitions](convention-etat-transitions-p4.md).
 
 ## Objectif commun
 
@@ -143,7 +143,7 @@ Les destinations Bureau incluent le tableau des membres, le roster, les incident
 
 La clôture d’une mission ferme les invitations sans réponse et les candidatures encore en attente; les collaborations confirmées deviennent terminées. La candidature reste distincte de l’invitation, liée explicitement par FK lorsqu’elle vient d’une candidature retenue. Les anciens contacts ne sont pas reliés rétroactivement faute de preuve suffisante.
 
-L’étape 6 du [TODO P4](../../TODO.md) fait donc une revue des cycles de vie avant l’étape 7. La convention proposée est de garder les états spécifiques à chaque modèle, avec un contrat commun sur les transitions, les rôles, les effets, l’historique, les migrations et la prochaine destination. La revue inclut aussi l’adhésion et son expiration, le roster et l’éligibilité, les demandes directes, incidents/sanctions, les paiements et la publication.
+La revue des cycles de vie et la validation multi-rôle ont été réalisées. La convention retenue garde les états spécifiques à chaque modèle, avec un contrat commun sur les transitions, les rôles, les effets, l’historique, les migrations et la prochaine destination. Elle couvre l’adhésion et son expiration, le roster et l’éligibilité, les demandes directes, incidents/sanctions, les paiements et la publication.
 
 ## Proposition par espace
 
@@ -244,6 +244,6 @@ Quand une personne du Bureau ouvre son espace membre-consultant ou l’inverse, 
 
 Ordre approuvé : alertes/litiges et réaction rapide d’abord, communications et accès rapides ensuite, décisions d’adhésion et de roster après. Les maquettes annotées ci-dessus suivent cet ordre.
 
-## Prochaine étape proposée
+## Suite du projet
 
-Avant la validation multi-rôle, réaliser l’étape 6 du [`TODO.md`](../../TODO.md) : arrêter le contrat des statuts et transitions à partir de l’inventaire de [la revue dédiée](convention-etat-transitions-p4.md), décider des liens explicites entre les entités et migrer les valeurs historiques. La validation UX et multi-rôle devient l’étape 7.
+La reprise des profils, formulaires et modèles constitue le prochain lot; son périmètre est maintenu dans [le registre des écarts restants](../audit/suivi-ecarts-restants.md).

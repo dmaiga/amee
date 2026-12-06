@@ -50,11 +50,6 @@
                 </div>
             </div>
             <div class="flex items-center gap-2">
-                {% if peut_acceder_espace_membre %}
-                <a href="{% url 'portal_dashboard' %}" class="btn btn-outline btn-sm border-primary text-primary gap-2" title="Passer à l’espace membre-consultant">
-                    <i data-lucide="user-round"></i><span class="hidden md:inline">Espace personnel</span>
-                </a>
-                {% endif %}
                 <div class="flex items-center gap-2 bg-base-200 px-2 sm:px-3 py-1 rounded-full border border-base-300">
                     <div class="text-right hidden sm:block">
                         <div class="text-[10px] uppercase opacity-60">{{ request.user.get_role_display }}</div>

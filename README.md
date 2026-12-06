@@ -59,7 +59,7 @@ Documentation detaillee:
 
 - `docs/backoffice.md`
 - `backoffice/management/README.md` — catalogue central des commandes de gestion du projet.
-- `TODO.md` — prochaines tâches UX à revoir.
+- `TODO.md` — état de clôture de la reprise P4; les prochains travaux sont dans `docs/audit/suivi-ecarts-restants.md`.
 
 ---
 
