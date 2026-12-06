@@ -4,6 +4,8 @@
 
 Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux-de-bord-p4-cadrage.md). Les décisions et corrections déjà réalisées (navigation, droits de Finance/Administration, tiroir du backoffice, contrôle du mot de passe, historique d’adhésion dans Mon profil et cohérence des indicateurs) sont retirées de cette liste. Le travail restant couvre les trois tableaux de bord et les écrans de parcours qui les alimentent.
 
+**Règle de reprise pour chaque étape :** remplacer les blocs anciens ou redondants qui brouillent le parcours; ne laisser à l’écran qu’une version révisée cohérente, avec une prochaine action et sa destination claires.
+
 ### Étape 1 — Cadrer les états et données des tableaux de bord
 
 - [x] Cartographier les statuts, rôles attendus, actions et destinations dans le [cadrage P4](docs/parcours/tableaux-de-bord-p4-cadrage.md); séparer missions, candidatures, demandes directes et collaborations.
@@ -24,6 +26,7 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 3 — Membre-consultant : adhésion, activité et nouveautés
 
+- [ ] Au fil de la reprise, retirer les anciens compteurs, alertes et blocs d’activité qui répètent les mêmes tâches ou masquent le parcours révisé.
 - [ ] Faire ressortir si la cotisation est à jour et la date utile avant toute échéance; expliquer l’impact réel sur les accès et fournir la prochaine action.
 - [ ] Regrouper les demandes de collaboration à traiter et permettre de confirmer qu’aucune réponse n’est attendue.
 - [ ] Montrer séparément le statut du roster et sa prochaine étape; ne pas confondre adhésion active et validation consultant.
@@ -31,6 +34,7 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 4 — Bureau : réaction rapide et communication
 
+- [ ] Supprimer ou regrouper les panneaux hérités qui concurrencent les alertes prioritaires; conserver une seule entrée par action et un accès clair aux listes complètes.
 - [ ] Construire le haut du tableau de bord autour des incidents/litiges/réexamens qui exigent une action rapide, avec accès direct aux dossiers.
 - [ ] Placer ensuite communications, activité récente et raccourcis vers les fonctions utilisées par le Bureau.
 - [ ] Ajouter les décisions d’adhésion et de roster, puis les dossiers qui attendent COMPTA, le membre ou le Conseil.
@@ -39,6 +43,7 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 5 — Relier les écrans de parcours
 
+- [ ] Retirer les anciens raccourcis, statuts ou messages qui se contredisent avec les parcours révisés lorsqu’ils sont remplacés.
 - [ ] Ajouter au Bureau une vue de suivi des demandes directes de mise en contact et des abus signalés, avec filtres et droits adaptés.
 - [ ] Relier les états des candidatures aux missions, demandes de contact et collaborations pour que le pourvoyeur et le consultant retrouvent la même progression depuis leurs espaces respectifs.
 - [ ] Vérifier que les parcours de décision (adhésion, roster, contact, collaboration) affichent la prochaine étape attendue et reviennent au bon espace après l’action.
