@@ -36,10 +36,12 @@ Proposition de données, recherche et gouvernance consignée dans [données rép
 
 ### Étape 4 — Livrer une proposition d’architecture et de parcours
 
-- [ ] Proposer l’agencement des formulaires membre et consultant, les champs obligatoires/facultatifs, les validations et la prochaine action par état.
-- [ ] Proposer les modèles et relations cibles pour les champs répétables, les expertises et le suivi des paiements/historiques.
-- [ ] Décrire les règles de migration et de reprise des données existantes, la compatibilité des écrans et les contrôles d’intégrité nécessaires.
-- [ ] Présenter les compromis, les risques de sources de vérité concurrentes et la séquence de réalisation; ne lancer aucune migration à cette étape.
+Proposition d’architecture, parcours et reprise consignée dans [architecture cible et parcours — lot 4](docs/parcours/architecture-parcours-p4.md).
+
+- [x] Proposer l’agencement des formulaires membre et consultant, les champs obligatoires/facultatifs, les validations et la prochaine action par état.
+- [x] Proposer les modèles et relations cibles pour les champs répétables, les expertises et le suivi des paiements/historiques.
+- [x] Décrire les règles de migration et de reprise des données existantes, la compatibilité des écrans et les contrôles d’intégrité nécessaires.
+- [x] Présenter les compromis, les risques de sources de vérité concurrentes et la séquence de réalisation; ne lancer aucune migration à cette étape.
 
 ### Étape 5 — Faire valider avant l’implémentation
 
