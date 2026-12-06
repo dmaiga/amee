@@ -1,13 +1,14 @@
 # Proposition d'arborescence de navigation — P4
 
-**Statut : proposition à relire et modifier.** Elle part des parcours validés, des vues actuelles et de tes consignes. La navigation sera intégrée seulement après validation de cette arborescence.
+**Statut : ébauche révisée le 2026-12-06 selon les décisions du TODO.** La navigation reste à intégrer dans l'application.
 
 ## Décisions de structure intégrées
 
 - Mettre **Accueil** en premier, puis **Contenus et communication**, car le CMS est l'espace backoffice le plus utilisé.
 - Placer **Adhésions** avant **Membres**. Les dossiers d'adhésion sont l'endroit des actions de validation; les dossiers des membres déjà enregistrés servent surtout à consulter et modifier leurs informations, sans action directe.
 - Faire suivre ces rubriques de **Pourvoyeurs** et **Consultants** : j'interprète « venant après adhésion » comme cet ordre dans le menu. Si tu voulais dire autre chose, tu peux corriger cette ligne.
-- Réserver **Comptabilité** à COMPTA et SUPERADMIN, et **Administration** à SUPERADMIN. BUREAU et COMPTA gardent les mêmes vues et les mêmes actions dans les autres rubriques.
+- Afficher **Finance** à COMPTA et SUPERADMIN seulement. SUPERADMIN conserve son accès à la trésorerie sous cette rubrique; **Administration** et les paramètres du site restent réservés à SUPERADMIN.
+- Revoir les tableaux de bord des trois espaces selon leurs tâches. Les chiffres de synthèse restent visibles; le lien ou bouton **Détail** vers Finance est réservé aux rôles autorisés.
 - Employer des libellés courants et simples; l'équipe s'habituera au vocabulaire proposé.
 
 ## Principes
@@ -17,14 +18,15 @@
 - Afficher les groupes et les entrées selon le rôle et l'étape du parcours.
 - Montrer une seule entrée pertinente lorsqu'un membre devient consultant; ajouter les fonctions consultant à son espace existant au lieu de créer un second compte ou un second espace.
 - Placer les compteurs sur les tâches qui attendent une action : adhésions, dossiers roster, candidatures, sollicitations, paiements et retours.
-- Un lien masqué n'est pas une protection d'accès : le serveur doit aussi refuser les actions non autorisées.
+- Un lien **Détail** masqué n'est pas une protection d'accès : le serveur doit aussi refuser les actions non autorisées.
 
 ## 1. Backoffice
 
 ### Proposition de menu
 
 - **Accueil**
-  - Tableau de bord — priorités et compteurs adaptés au rôle.
+  - Tableau de bord adapté au rôle et aux prochaines actions, avec les indicateurs de synthèse prévus.
+  - Le bouton/lien **Détail** des indicateurs financiers mène à Finance et apparaît uniquement à COMPTA et SUPERADMIN.
 - **Contenus et communication** *(rubrique prioritaire après l'accueil)*
   - Articles et actualités
   - Opportunités
@@ -50,7 +52,7 @@
   - Retours de mission
 - **Gouvernance**
   - Mandats et composition du Bureau
-- **Comptabilité** *(COMPTA et SUPERADMIN)*
+- **Finance** *(COMPTA et SUPERADMIN seulement)*
   - Paiements d'adhésion et cotisations
   - Paiements des organisations
   - Transactions
@@ -65,29 +67,36 @@
 
 | Groupe | BUREAU | COMPTA | SUPERADMIN |
 |---|---|---|---|
-| Accueil | Vue métier | Même vue et mêmes actions métier | Vue globale |
+| Accueil | File métier et prochaines actions; chiffres de synthèse visibles, sans lien **Détail** Finance | File métier et prochaines actions; chiffres visibles et lien **Détail** Finance | Vue de pilotage; chiffres visibles et liens **Détail** vers Finance et Administration |
 | Contenus et communication | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
 | Adhésions et membres | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
 | Pourvoyeurs | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
 | Consultants, missions et contacts | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
 | Qualité | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
 | Gouvernance | Mêmes vues et actions | Mêmes vues et actions | Tous les accès |
-| Comptabilité | Masqué | Accès | Accès |
+| Finance | Masqué | Accès complet | Accès complet, dont trésorerie |
 | Administration | Masqué | Masqué | Accès exclusif |
 
 ### Organisation du travail dans le backoffice
 
-Le tableau de bord mène d'abord aux éléments à traiter. Une adhésion acceptée passe ensuite à COMPTA pour le paiement; le dossier ne mélange pas examen de l'adhésion et opération comptable. Les membres dont l'adhésion est active restent accessibles dans l'annuaire pour consultation ou modification. Les dossiers consultant restent dans la file commune BUREAU/COMPTA, avec leur état d'éligibilité et, si nécessaire, leur transmission au Conseil. Le compte client s'ouvre après confirmation de l'email; le BUREAU ou la COMPTA peut ensuite le désactiver selon les règles communes.
+Le tableau de bord du backoffice mène d'abord aux éléments à traiter : dossiers d'adhésion, candidatures consultant, demandes et contenus à publier. Les chiffres de synthèse, y compris les indicateurs financiers déjà prévus, restent affichés aux rôles concernés. Seul le lien ou bouton **Détail**, qui ouvre les opérations et informations financières, est masqué à BUREAU et aux rôles sans habilitation Finance; il est visible pour COMPTA et SUPERADMIN. Le serveur doit aussi protéger la destination. Une adhésion acceptée passe ensuite à COMPTA pour le paiement; l'examen métier et l'opération comptable restent distincts. Les membres actifs restent accessibles dans l'annuaire. Le compte pourvoyeur s'ouvre après confirmation de l'email; BUREAU ou COMPTA peut ensuite le désactiver selon les règles communes.
+
+### Révision UI du menu latéral
+
+- Réduire la largeur du menu et sa densité visuelle : ajuster la taille des libellés et des icônes, l'espacement vertical et horizontal, ainsi que l'épaisseur des icônes et des séparateurs.
+- Appliquer ces règles de taille et d'espacement à la navigation générale des espaces pourvoyeur, membre et consultant, afin d'obtenir une présentation cohérente et lisible.
+- Réserver au backoffice (BUREAU, COMPTA et SUPERADMIN) un tiroir latéral rétractable en mode icônes uniquement, avec états `is-drawer-close` et `is-drawer-open` ou un modèle responsive équivalent. En mode ouvert, afficher icône et libellé; en mode fermé, afficher les icônes avec des libellés accessibles (infobulle et nom accessible). Sur petit écran, le tiroir s'ouvre au-dessus du contenu et se referme après navigation.
+- Ne pas appliquer le tiroir rétractable propre au backoffice à l'espace pourvoyeur ni aux espaces membre et consultant; ceux-ci gardent une navigation adaptée à leur propre interface.
 
 ## 2. Espace membre et consultant
 
 Le membre et le consultant utilisent le même espace. L'interface montre les fonctions consultant quand le roster est validé et propose la candidature avant cette promotion.
 
 - **Accueil**
-  - Tableau de bord et prochaine action
+  - Tableau de bord : état de l'adhésion, prochaine action et accès rapides aux dossiers en cours
 - **Mon compte**
-  - Profil personnel
-  - Adhésion et cotisation
+  - Mon profil, avec coordonnées et bloc **Adhésion et cotisation**
+  - Depuis le bloc : statut expliqué, montants dus ou réglés, historique des paiements et prochaine action (payer, compléter une information ou contacter l'AMEE)
 - **Ressources AMEE**
   - Ressources
   - Actualités
@@ -103,12 +112,14 @@ Le membre et le consultant utilisent le même espace. L'interface montre les fon
   - Mes missions
   - Évaluations
 
-Le menu conserve ses entrées principales avant et après la promotion; le groupe « Activité consultant » apparaît après validation. Les formulaires peuvent rester accessibles depuis le dossier de parcours, plutôt que multiplier les liens dans la navigation.
+Le menu conserve ses entrées principales avant et après la promotion; le groupe « Activité consultant » apparaît après validation. L'entrée séparée **Adhésion** est retirée si le bloc Mon profil donne accès aux mêmes informations et actions. L'accès au statut et à l'historique des paiements est une destination consultable depuis ce bloc, pas un simple badge. Sur la page de connexion, les champs mot de passe proposent afficher/masquer; le même contrôle est prévu pour la définition et la réinitialisation du mot de passe. Il ne révèle que la saisie en cours.
+
+La page membre-consultant elle-même est à faire évoluer pour accueillir ce bloc, le suivi détaillé des paiements et les prochaines actions sans créer une entrée de menu supplémentaire.
 
 ## 3. Espace pourvoyeur d'emploi / client
 
 - **Accueil**
-  - Tableau de bord avec actions en attente et activités récentes
+  - Tableau de bord centré sur les actions en attente et activités récentes : missions, candidatures reçues, demandes de contact, collaborations, documents et retours
 - **Missions**
   - Mes missions
   - Créer une mission *(action principale visible)*
@@ -127,12 +138,12 @@ Le menu conserve ses entrées principales avant et après la promotion; le group
 
 Depuis le profil d'un consultant, le client peut envoyer une demande générale ou la rattacher à une mission. La visibilité des coordonnées et du CV suit les choix du consultant et son acceptation de la demande.
 
-## 4. Point à relire
+## 4. Suite de conception
 
-J'ai intégré tes réponses : COMPTA a les mêmes vues et actions que BUREAU dans les rubriques métier, avec la comptabilité réservée à COMPTA; les paramètres du site sont dans Administration pour SUPERADMIN; les candidatures client ont leur propre entrée; « Trouver un consultant » est visible comme action importante.
+Cette ébauche intègre les décisions : Finance est visible pour COMPTA et SUPERADMIN; les paramètres du site sont placés dans Administration pour SUPERADMIN; les tableaux de bord sont révisés pour le pourvoyeur, le membre-consultant et le Bureau; le mot de passe peut être affiché/masqué dans les formulaires; les informations d'adhésion sont intégrées à Mon profil avec le détail des paiements et une prochaine action; la page membre-consultant évolue en conséquence. Les candidatures client ont leur entrée propre et « Trouver un consultant » reste une action importante.
 
 L'ordre des rubriques après Adhésions reste une proposition de départ; on pourra l'ajuster au fil de l'usage.
 
 ## Note de vérification technique
 
-Le menu actuel du backoffice affiche les mêmes liens à tous les rôles, alors que certaines pages refusent ensuite l'accès. La matrice actuelle accorde déjà à BUREAU et COMPTA les mêmes vues/actions dans les zones métier; SUPERADMIN a aussi accès à la trésorerie. La proposition conserve cet accès et réserve l'administration à SUPERADMIN. Il faudra aligner les liens visibles et les permissions serveur pendant l'implémentation.
+La navigation visible et les permissions serveur doivent être alignées pendant l'implémentation. Les chiffres financiers de synthèse restent affichés sur le tableau de bord; le bouton ou lien **Détail** est affiché uniquement aux rôles autorisés à Finance (COMPTA et SUPERADMIN). Cette ébauche décrit la cible UX et ne modifie pas encore les écrans ni les droits du code.

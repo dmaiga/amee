@@ -12,6 +12,15 @@
 <link rel="stylesheet" href="{% static 'theme/css/app.css' %}">
 <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
 <script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
+<style>
+    .client-sidebar { width: 16rem; }
+    .client-sidebar.menu { gap: .2rem; }
+    .client-sidebar a { min-height: 2.65rem; gap: .75rem; padding: .6rem .75rem; font-size: .875rem; font-weight: 500; }
+    .client-sidebar a svg { width: 1.15rem; height: 1.15rem; flex: none; stroke-width: 1.8; }
+    .client-sidebar .client-brand { margin-bottom: 1.25rem; }
+    .client-sidebar .client-section-label { font-size: .65rem; letter-spacing: .09em; }
+    @media (max-width: 1023px) { .client-sidebar { width: min(16rem, 86vw); } }
+</style>
 
 </head>
 
@@ -227,10 +236,10 @@ Aucune notification
 <label for="my-drawer-2" aria-label="close sidebar" class="drawer-overlay"></label>
 
 
-<ul class="menu p-4 w-80 min-h-full bg-base-100 text-base-content flex flex-col">
+<ul class="menu client-sidebar p-3 min-h-full bg-base-100 text-base-content flex flex-col">
 
 
-<li class="mb-8">
+<li class="client-brand">
     <a href="{% url 'client-dashboard' %}" class="flex items-center gap-3">
 
         {% if request.user.client_profile.logo %}
@@ -255,7 +264,7 @@ Aucune notification
 </li>
 
 
-<p class="text-xs font-semibold opacity-50 px-4 mb-2 uppercase">
+<p class="client-section-label text-xs font-semibold opacity-50 px-3 mb-2 uppercase">
 
 Menu Principal
 
@@ -269,7 +278,7 @@ Menu Principal
 
 <i data-lucide="layout-dashboard"></i>
 
-Dashboard
+Tableau de bord
 
 </a>
 
@@ -306,7 +315,7 @@ Missions
 
 <i data-lucide="search"></i>
 
-Expert
+Trouver un consultant
 
 </a>
 
@@ -333,7 +342,7 @@ Collaborations
 <div class="divider"></div>
 
 
-<p class="text-xs font-semibold opacity-50 px-4 mb-2 uppercase">
+<p class="client-section-label text-xs font-semibold opacity-50 px-3 mb-2 uppercase">
 
 Qualité & Compte
 

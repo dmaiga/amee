@@ -1413,6 +1413,11 @@ def member_profile(request):
 
     consultant_profile = getattr(request.user, "profil_roster", None)
     membership = getattr(request.user, "membership", None)
+    paiements = Transaction.objects.filter(
+        membre=request.user,
+        statut="VALIDEE",
+        categorie__in=["ADHESION", "COTISATION"],
+    ).order_by("-date_transaction")
    
     return render(
         request,
@@ -1421,6 +1426,12 @@ def member_profile(request):
             "user": request.user,
             "consultant_profile": consultant_profile,
             "membership": membership,
+            "paiements": paiements,
+            "expiration_proche": bool(
+                membership and membership.date_expiration
+                and membership.date_expiration <= timezone.now().date() + timedelta(days=30)
+                and membership.date_expiration >= timezone.now().date()
+            ),
         }
     )
 

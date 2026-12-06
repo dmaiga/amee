@@ -222,6 +222,17 @@
 
   // ---------- Démarrage ----------
   function init() {
+    document.querySelectorAll('[data-password-toggle]').forEach(function (button) {
+      var input = document.getElementById(button.getAttribute('aria-controls'));
+      if (!input || input.type !== 'password') return;
+      button.addEventListener('click', function () {
+        var showing = input.type === 'password';
+        input.type = showing ? 'text' : 'password';
+        button.textContent = showing ? 'Masquer' : 'Afficher';
+        button.setAttribute('aria-label', showing ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+        input.focus();
+      });
+    });
     try {
       var submitted = JSON.parse(window.sessionStorage.getItem(PREFIX + 'submitted') || 'null');
       if (submitted) {

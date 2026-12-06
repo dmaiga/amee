@@ -71,7 +71,9 @@
                     <div class="text-4xl font-black">{{ solde }} FCFA</div>
                     <div class="text-sm mt-2 opacity-80">+{{ entrees_mois }} FCFA encaissés (30j)</div>
                 </div>
+                {% if request.user.role == 'COMPTA' or request.user.role == 'SUPERADMIN' or request.user.is_superuser %}
                 <a href="{% url 'bo_transactions' %}" class="btn btn-sm btn-outline btn-secondary border-primary-content text-primary-content">Détails</a>
+                {% endif %}
             </div>
         </div>
     </div>

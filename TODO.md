@@ -4,13 +4,14 @@
 
 ### Backoffice
 
-- [ ] Repenser la disposition et l'accès aux éléments du backoffice : l'organisation actuelle demande un vrai travail UX. Revoir les rubriques, leur ordre, les libellés et les accès par rôle en partant des tâches réelles.
-- [ ] Rendre la rubrique **Finance** conditionnelle et l'afficher uniquement à COMPTA. **À concilier avec la décision précédente :** SUPERADMIN conserve l'accès à la trésorerie; déterminer comment cet accès est présenté si la rubrique de navigation est réservée à COMPTA.
-- [ ] Revoir le tableau de bord : retirer les détails « Trésorerie globale », « 1 592 000 FCFA » et « +0 FCFA encaissés (30 j) » s'ils ne sont pas exploitables. Au minimum, ne pas exposer les montants aux rôles qui n'ont pas accès à la comptabilité.
-- [ ] Retirer **Paramètres du site** du groupe Organisation et Membres et le placer dans **Administration**, réservé à SUPERADMIN.
+- [x] Ébaucher la nouvelle disposition et les accès du backoffice dans [`navigation-p4-proposition.md`](docs/parcours/navigation-p4-proposition.md) : rubriques, ordre, libellés et visibilité selon les tâches et les rôles.
+- [x] Décider que **Finance** est visible à COMPTA et SUPERADMIN seulement; SUPERADMIN conserve son accès à la trésorerie dans cette rubrique.
+- [x] Proposer la révision des tableaux de bord du Bureau, du pourvoyeur et du membre-consultant. Les chiffres de synthèse restent visibles; réserver le bouton/lien **Détail** de Finance à COMPTA et SUPERADMIN.
+- [x] Ajouter à l'ébauche la révision UI des navigations et le tiroir rétractable en icônes, spécifique au backoffice.
+- [x] Placer **Paramètres du site** dans **Administration**, réservé à SUPERADMIN.
 
 ### Espace membre/consultant
 
-- [ ] Ajouter un contrôle afficher/masquer au champ de saisie du mot de passe (connexion, définition et réinitialisation). Cela révèle uniquement ce qui est saisi dans le formulaire, jamais le mot de passe enregistré.
-- [ ] Intégrer les informations d'adhésion dans **Mon profil** et retirer l'entrée séparée **Adhésion** si toutes les informations utiles s'y trouvent.
-- [ ] Depuis le bloc d'adhésion du profil, donner accès au statut et à l'historique des paiements; ne pas faire du statut un simple badge sans prochaine action ou détail utile.
+- [x] Prévoir un contrôle afficher/masquer du mot de passe sur la page de connexion, de définition et de réinitialisation; seule la saisie présente dans le formulaire est révélée.
+- [x] Proposer l'intégration des informations d'adhésion dans **Mon profil** et le retrait de l'entrée séparée **Adhésion** si le bloc reprend toutes les informations et actions utiles.
+- [x] Prévoir depuis le bloc d'adhésion l'accès au statut expliqué, à l'historique des paiements et à une prochaine action; faire évoluer la page membre-consultant pour accueillir ce suivi.

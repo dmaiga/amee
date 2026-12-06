@@ -2163,7 +2163,7 @@ class ParametresForm(forms.ModelForm):
             champ.widget.attrs["class"] = classe
 
 
-@area_required("bureau")
+@area_required("administration")
 def parametres_association(request):
     parametres = ParametresAssociation.charger()
     form = ParametresForm(request.POST or None, instance=parametres)

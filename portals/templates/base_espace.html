@@ -19,13 +19,19 @@
         .nav-link {
             display: flex;
             align-items: center;
-            gap: 12px;
-            padding: 10px 16px;
+            gap: 10px;
+            padding: 9px 12px;
             border-radius: 8px;
             color: #64748b;
             transition: all 0.2s;
-            margin-bottom: 4px;
+            margin-bottom: 2px;
+            font-size: 13px;
+            font-weight: 500;
         }
+
+        .member-sidebar { width: 15.5rem; }
+        .member-sidebar .nav-link i { width: 18px; font-size: 14px; }
+        .member-sidebar .nav-section { font-size: 10px; letter-spacing: .09em; margin-bottom: 8px; }
 
         .nav-link:hover {
             background-color: #f1f5f9;
@@ -110,22 +116,21 @@
 
     <div class="drawer-side z-40">
         <label for="drawer-toggle" class="drawer-overlay"></label>
-        <aside class="w-64 bg-white border-r flex flex-col h-full">
-            <div class="h-16 flex items-center px-6 border-b">
+        <aside class="member-sidebar bg-white border-r flex flex-col h-full">
+            <div class="h-16 flex items-center px-5 border-b">
                 <span class="text-xl font-bold">AMEE<span class="text-primary">.</span></span>
             </div>
 
             <div class="flex-1 overflow-y-auto p-4">
                 <nav class="space-y-6">
                     <div>
-                        <p class="text-xs font-bold opacity-40 uppercase px-4 mb-3 tracking-wider">Général</p>
-                        <a href="{% url 'portal_dashboard' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Dashboard</a>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Général</p>
+                        <a href="{% url 'portal_dashboard' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
                         <a href="{% url 'member_profile' %}" class="nav-link"><i class="fa-solid fa-user w-5 text-center"></i> Mon profil</a>
-                        <a href="{% url 'membership_detail' %}" class="nav-link"><i class="fa-solid fa-id-card w-5 text-center"></i> Adhésion</a>
                     </div>
 
                     <div>
-                        <p class="text-xs font-bold opacity-40 uppercase px-4 mb-3 tracking-wider">Espace travail</p>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Espace travail</p>
                         <a href="{% url 'resources_list' %}" class="nav-link">
                             <i class="fa-solid fa-folder w-5 text-center"></i> Ressources
                             {% if cms_new_resources %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_resources }}</span>{% endif %}
@@ -143,7 +148,7 @@
 
                     {% if est_consultant_valide %}
                     <div>
-                        <p class="text-xs font-bold opacity-40 uppercase px-4 mb-3 tracking-wider">Consultant</p>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Consultant</p>
                         <a href="{% url 'sollicitations_list' %}" class="nav-link">
                             <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
                             {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
@@ -160,7 +165,7 @@
                     {% endif %}
 {% if request.user.est_membre_bureau_actif %}
 <div>
-    <p class="text-xs font-bold opacity-40 uppercase px-4 mb-3 tracking-wider">
+    <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">
         Administration
     </p>
 

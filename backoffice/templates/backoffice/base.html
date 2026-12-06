@@ -1,266 +1,145 @@
 {% load static %}
 <!DOCTYPE html>
 <html lang="fr" data-theme="amee">
-
 <head>
     {% include "web_public/components/favicon.html" %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AMEE Backoffice | {% block title %}{% endblock %}</title>
-
     <link rel="stylesheet" href="{% static 'theme/css/app.css' %}">
     <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
     <script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
+    <style>
+        .backoffice-shell .drawer-side aside { width: 17rem; transition: width .2s ease; }
+        .backoffice-menu { gap: .15rem; }
+        .backoffice-menu a { min-height: 2.45rem; gap: .8rem; padding: .55rem .75rem; font-size: .875rem; font-weight: 500; }
+        .backoffice-menu a svg { width: 1.1rem; height: 1.1rem; flex: none; stroke-width: 1.8; }
+        .backoffice-menu .menu-title { padding: .8rem .75rem .25rem; font-size: .65rem; letter-spacing: .1em; }
+        .backoffice-shell.is-drawer-close .drawer-side aside { width: 4.5rem; }
+        .backoffice-shell.is-drawer-close .drawer-brand-text,
+        .backoffice-shell.is-drawer-close .backoffice-menu .menu-title,
+        .backoffice-shell.is-drawer-close .backoffice-menu .nav-label,
+        .backoffice-shell.is-drawer-close .backoffice-menu .nav-badge,
+        .backoffice-shell.is-drawer-close .sidebar-footer-label { display: none; }
+        .backoffice-shell.is-drawer-close .backoffice-menu { padding-inline: .55rem; }
+        .backoffice-shell.is-drawer-close .backoffice-menu a { justify-content: center; padding-inline: .5rem; }
+        .backoffice-shell.is-drawer-close .backoffice-menu a svg { width: 1.25rem; height: 1.25rem; }
+        .backoffice-shell.is-drawer-close .sidebar-footer a { justify-content: center; padding-inline: .5rem; }
+        @media (max-width: 1023px) {
+            .backoffice-shell .drawer-side aside { width: min(17rem, 86vw); }
+            .backoffice-shell.is-drawer-close .drawer-side aside { width: min(17rem, 86vw); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .backoffice-shell .drawer-side aside { transition: none; }
+        }
+    </style>
 </head>
-
 <body class="bg-base-200 min-h-screen font-sans text-base-content">
-
-<div class="drawer lg:drawer-open">
+<div class="drawer lg:drawer-open backoffice-shell is-drawer-open" id="backoffice-shell">
     <input id="drawer-toggle" type="checkbox" class="drawer-toggle" />
-
-    <!-- ================= CONTENU ================= -->
-    <div class="drawer-content flex flex-col">
-
-        <!-- NAVBAR -->
-        <div class="navbar bg-base-100 border-b border-base-300 px-4 sticky top-0 z-30">
-
-            <div class="flex-none lg:hidden">
-                <label for="drawer-toggle" class="btn btn-ghost btn-square text-xl">☰</label>
+    <div class="drawer-content flex flex-col min-w-0">
+        <header class="navbar bg-base-100 border-b border-base-300 px-3 sm:px-4 sticky top-0 z-30 min-h-14">
+            <div class="flex-none flex items-center gap-1">
+                <label for="drawer-toggle" class="btn btn-ghost btn-square lg:hidden" aria-label="Ouvrir le menu"><i data-lucide="menu"></i></label>
+                <button type="button" id="sidebar-collapse-toggle" class="btn btn-ghost btn-square hidden lg:inline-flex" aria-label="Réduire le menu" aria-expanded="true" title="Réduire le menu"><i data-lucide="panel-left-close"></i></button>
             </div>
-
-            <div class="flex-1 px-2">
-                <span class="text-xs uppercase tracking-widest opacity-50 font-bold">
-                    {% block page_context %}Plateforme de Gestion AMEE{% endblock %}
-                </span>
+            <div class="flex-1 px-2 min-w-0">
+                <span class="text-xs uppercase tracking-wider opacity-60 font-semibold">{% block page_context %}Plateforme de Gestion AMEE{% endblock %}</span>
             </div>
-
-            <div class="flex items-center gap-3">
-
-                <!-- PROFIL -->
-                <div class="flex items-center gap-3 bg-base-200 px-3 py-1 rounded-full border border-base-300">
+            <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2 bg-base-200 px-2 sm:px-3 py-1 rounded-full border border-base-300">
                     <div class="text-right hidden sm:block">
-                        <div class="text-[10px] uppercase opacity-60">
-                            {{ request.user.get_role_display }}
-                        </div>
-                        <div class="text-xs font-semibold">
-                            {{ request.user.email|truncatechars:20 }}
-                        </div>
+                        <div class="text-[10px] uppercase opacity-60">{{ request.user.get_role_display }}</div>
+                        <div class="text-xs font-semibold">{{ request.user.email|truncatechars:20 }}</div>
                     </div>
-                    <div class="avatar placeholder">
-                        <div class="bg-neutral text-neutral-content rounded-full w-8">
-                            <span class="text-xs">
-                                {{ request.user.email|slice:":2"|upper }}
-                            </span>
-                        </div>
-                    </div>
+                    <div class="avatar placeholder"><div class="bg-neutral text-neutral-content rounded-full w-8"><span class="text-xs">{{ request.user.email|slice:":2"|upper }}</span></div></div>
                 </div>
-
             </div>
-        </div>
-
-
-
-        <!-- MAIN CONTENT -->
-        <main class="p-6">
-            {% if messages %}
-              {% for message in messages %}<div role="alert" class="alert mb-4 {% if message.tags == 'error' %}alert-error{% else %}alert-info{% endif %}">{{ message }}</div>{% endfor %}
-            {% endif %}
+        </header>
+        <main class="p-4 sm:p-6 min-w-0">
+            {% if messages %}{% for message in messages %}<div role="alert" class="alert mb-4 {% if message.tags == 'error' %}alert-error{% else %}alert-info{% endif %}">{{ message }}</div>{% endfor %}{% endif %}
             {% block content %}{% endblock %}
         </main>
     </div>
 
-    <!-- ================= SIDEBAR ================= -->
-    <div class="drawer-side">
-        <label for="drawer-toggle" class="drawer-overlay"></label>
+    <div class="drawer-side z-40">
+        <label for="drawer-toggle" class="drawer-overlay" aria-label="Fermer le menu"></label>
+        <aside class="min-h-full bg-base-100 border-r border-base-300 flex flex-col">
+            <a href="{% url 'bo_dashboard' %}" class="px-4 py-4 border-b border-base-300 flex items-center gap-3 min-h-16" title="AMEE — Accueil">
+                <span class="w-9 h-9 shrink-0 bg-success rounded-lg flex items-center justify-center text-white font-bold text-xl">A</span>
+                <span class="drawer-brand-text"><span class="block font-bold text-base leading-tight">AMEE</span><span class="block text-xs opacity-60">Backoffice</span></span>
+            </a>
+            <ul class="menu backoffice-menu p-3 flex-1 overflow-y-auto">
+                <li><a href="{% url 'bo_dashboard' %}" title="Tableau de bord"><i data-lucide="layout-dashboard"></i><span class="nav-label">Tableau de bord</span></a></li>
 
-        <aside class="w-72 min-h-full bg-base-100 border-r border-base-300 flex flex-col">
+                <li class="menu-title"><span>CONTENUS ET COMMUNICATION</span></li>
+                <li><a href="{% url 'bo_cms_dashboard' %}" title="Articles, ressources et opportunités"><i data-lucide="newspaper"></i><span class="nav-label">Contenus et publications</span></a></li>
+                <li><a href="{% url 'bo_newsletter' %}" title="Newsletter"><i data-lucide="mail"></i><span class="nav-label">Newsletter</span></a></li>
 
-            <!-- LOGO -->
-            <div class="p-6 border-b border-base-300">
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 bg-success rounded-lg flex items-center justify-center text-white font-bold text-xl">A</div>
-                    <div>
-                        <div class="font-bold text-lg">AMEE</div>
-                        <div class="text-xs opacity-60">Backoffice v1.0</div>
-                    </div>
-                </div>
-            </div>
+                <li class="menu-title"><span>ADHÉSIONS ET MEMBRES</span></li>
+                <li><a href="{% url 'bo_membres' %}" title="Membres AMEE"><i data-lucide="users"></i><span class="nav-label">Membres AMEE</span>{% if bo_new_members > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_new_members }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'bo_organisations_list' %}" title="Bureaux membres"><i data-lucide="building-2"></i><span class="nav-label">Bureaux membres</span></a></li>
+                <li><a href="{% url 'clients_list' %}" title="Pourvoyeurs d'emploi"><i data-lucide="briefcase-business"></i><span class="nav-label">Pourvoyeurs d'emploi</span>{% if bo_new_clients > 0 %}<span class="badge badge-error badge-sm ml-auto nav-badge">{{ bo_new_clients }}</span>{% endif %}</a></li>
 
-            <!-- MENU -->
-            <ul class="menu p-4 flex-1 space-y-1 overflow-y-auto">
+                <li class="menu-title"><span>CONSULTANTS ET MISSIONS</span></li>
+                <li><a href="{% url 'bo_roster' %}" title="Dossiers consultants"><i data-lucide="clipboard-check"></i><span class="nav-label">Dossiers consultants</span>{% if bo_new_roster > 0 %}<span class="badge badge-info badge-sm ml-auto nav-badge">{{ bo_new_roster }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Missions</span></a></li>
+                <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes de contact"><i data-lucide="messages-square"></i><span class="nav-label">Demandes de contact</span></a></li>
 
-                <!-- DASHBOARD -->
-                <li>
-                    <a href="{% url 'bo_dashboard' %}">
-                        <i data-lucide="layout-dashboard"></i>
-                        Tableau de bord
-                    </a>
-                </li>
+                <li class="menu-title"><span>QUALITÉ</span></li>
+                <li><a href="{% url 'bo_incidents' %}" title="Incidents"><i data-lucide="shield-alert"></i><span class="nav-label">Incidents</span>{% if bo_open_incidents > 0 %}<span class="badge badge-error badge-sm ml-auto nav-badge">{{ bo_open_incidents }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'bo_sanctions' %}" title="Sanctions"><i data-lucide="shield-ban"></i><span class="nav-label">Sanctions</span></a></li>
 
-                <!-- FINANCE -->
-                <li class="menu-title mt-4"><span>FINANCE</span></li>
+                <li class="menu-title"><span>GOUVERNANCE</span></li>
+                <li><a href="{% url 'mandat_list' %}" title="Mandats"><i data-lucide="landmark"></i><span class="nav-label">Mandats</span></a></li>
+                <li><a href="{% url 'boardrole_list' %}" title="Fonctions du Bureau"><i data-lucide="badge-check"></i><span class="nav-label">Fonctions du Bureau</span></a></li>
 
-                <li>
-                    <a href="{% url 'bo_enrolement_dashboard' %}">
-                        <i data-lucide="wallet"></i>
-                        Paiements membres
-                    </a>
-                </li>
+                {% if request.user.role == 'COMPTA' or request.user.role == 'SUPERADMIN' or request.user.is_superuser %}
+                <li class="menu-title"><span>FINANCE</span></li>
+                <li><a href="{% url 'bo_enrolement_dashboard' %}" title="Paiements membres"><i data-lucide="wallet"></i><span class="nav-label">Paiements membres</span></a></li>
+                <li><a href="{% url 'bo_transactions' %}" title="Transactions et dépenses"><i data-lucide="chart-no-axes-combined"></i><span class="nav-label">Transactions et dépenses</span></a></li>
+                {% endif %}
 
-                <li>
-                    <a href="{% url 'bo_transactions' %}">
-                        <i data-lucide="line-chart"></i>
-                        Transactions & Dépenses
-                    </a>
-                </li>
-
-                <!-- ORGANISATION -->
-                <li class="menu-title mt-4"><span>ORGANISATION & MEMBRES</span></li>
-
-                <li>
-                    <a href="{% url 'bo_organisations_list' %}">
-                        <i data-lucide="building-2"></i>
-                        Bureaux membres
-                    </a>
-                </li>
-
-                <li>
-<a href="{% url 'bo_newsletter' %}">
-    <i data-lucide="mail"></i>
-    Newsletter
-</a>
-</li>
-
-<li>
-<a href="{% url 'bo_parametres' %}">
-    <i data-lucide="settings"></i>
-    Paramètres du site
-</a>
-</li>
-
-<li>
-<a href="{% url 'clients_list' %}">
-    <i data-lucide="briefcase"></i>
-    Pourvoyeurs d'emploi
-
-    {% if bo_new_clients > 0 %}
-        <span class="badge badge-error badge-sm ml-auto">
-            {{ bo_new_clients }}
-        </span>
-    {% endif %}
-</a>
-                </li>
-
-                <li>
-<a href="{% url 'bo_membres' %}">
-    <i data-lucide="users"></i>
-    Membres AMEE
-
-    {% if bo_new_members > 0 %}
-        <span class="badge badge-warning badge-sm ml-auto">
-            {{ bo_new_members }}
-        </span>
-    {% endif %}
-</a>
-                </li>
-
-                <!-- ROSTER -->
-                <li class="menu-title mt-4"><span>ROSTER & MISSIONS</span></li>
-
-                <li>
-<a href="{% url 'bo_roster' %}">
-    <i data-lucide="clipboard-check"></i>
-    Dossiers experts
-
-    {% if bo_new_roster > 0 %}
-        <span class="badge badge-info badge-sm ml-auto">
-            {{ bo_new_roster }}
-        </span>
-    {% endif %}
-</a>
-                </li>
-
-                <li>
-                    <a href="{% url 'bo_missions' %}">
-                        <i data-lucide="handshake"></i>
-                        Suivi des missions
-                    </a>
-                </li>
-                <li><a href="{% url 'bo_demandes_contact' %}"><i data-lucide="messages-square"></i> Demandes de contact</a></li>
-
-                <li>
-<a href="{% url 'bo_incidents' %}">
-    <i data-lucide="shield-alert"></i>
-    Journal des incidents
-
-    {% if bo_open_incidents > 0 %}
-        <span class="badge badge-error badge-sm ml-auto">
-            {{ bo_open_incidents }}
-        </span>
-    {% endif %}
-</a>
-                </li>
-
-                <li>
-                    <a href="{% url 'bo_sanctions' %}">
-                        <i data-lucide="shield-alert"></i>
-                        Sanctions
-                    </a>
-                </li>
-
-                <!-- COMMUNICATION -->
-                <li class="menu-title mt-4"><span>COMMUNICATION</span></li>
-
-                <li>
-                    <a href="{% url 'bo_cms_dashboard' %}">
-                        <i data-lucide="newspaper"></i>
-                        CMS & Publications
-                    </a>
-                </li>
-
-                <!-- GOUVERNANCE -->
-                <li class="menu-title mt-4"><span>GOUVERNANCE</span></li>
-
-                <li>
-                    <a href="{% url 'mandat_list' %}">
-                        <i data-lucide="landmark"></i>
-                        Mandat en cours
-                    </a>
-                </li>
-
-                <li>
-                    <a href="{% url 'boardrole_list' %}">
-                        <i data-lucide="badge-check"></i>
-                        Fonctions du bureau
-                    </a>
-                </li>
-
+                {% if request.user.role == 'SUPERADMIN' or request.user.is_superuser %}
+                <li class="menu-title"><span>ADMINISTRATION</span></li>
+                <li><a href="{% url 'bo_parametres' %}" title="Paramètres du site"><i data-lucide="settings"></i><span class="nav-label">Paramètres du site</span></a></li>
+                {% endif %}
             </ul>
-
-            <!-- FOOTER ACTIONS -->
-            <div class="p-4 border-t border-base-300 space-y-2">
-
-                <a href="{% url 'portal_dashboard' %}"
-                   class="btn btn-outline btn-primary w-full gap-2">
-                    <i data-lucide="arrow-left-circle"></i>
-                    Retour à l’Espace Personnel
-                </a>
-
-                <a href="{% url 'logout' %}"
-                   class="btn btn-outline btn-error w-full gap-2">
-                    <i data-lucide="log-out"></i>
-                    Déconnexion
-                </a>
-
+            <div class="sidebar-footer p-3 border-t border-base-300 space-y-1">
+                <a href="{% url 'portal_dashboard' %}" class="btn btn-ghost btn-sm w-full justify-start gap-3" title="Retour à l'espace personnel"><i data-lucide="arrow-left-circle"></i><span class="sidebar-footer-label">Espace personnel</span></a>
+                <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm w-full justify-start gap-3 text-error" title="Déconnexion"><i data-lucide="log-out"></i><span class="sidebar-footer-label">Déconnexion</span></a>
             </div>
-
         </aside>
     </div>
 </div>
-
 <script>
     lucide.createIcons();
+    (() => {
+        const shell = document.getElementById('backoffice-shell');
+        const toggle = document.getElementById('sidebar-collapse-toggle');
+        const storageKey = 'amee-backoffice-drawer';
+        if (!shell || !toggle) return;
+        if (localStorage.getItem(storageKey) === 'closed') shell.classList.replace('is-drawer-open', 'is-drawer-close');
+        const sync = () => {
+            const closed = shell.classList.contains('is-drawer-close');
+            toggle.setAttribute('aria-expanded', String(!closed));
+            toggle.setAttribute('aria-label', closed ? 'Développer le menu' : 'Réduire le menu');
+            toggle.title = closed ? 'Développer le menu' : 'Réduire le menu';
+            toggle.innerHTML = `<i data-lucide="${closed ? 'panel-left-open' : 'panel-left-close'}"></i>`;
+            lucide.createIcons();
+        };
+        toggle.addEventListener('click', () => {
+            const closing = !shell.classList.contains('is-drawer-close');
+            shell.classList.toggle('is-drawer-close', closing);
+            shell.classList.toggle('is-drawer-open', !closing);
+            localStorage.setItem(storageKey, closing ? 'closed' : 'open');
+            sync();
+        });
+        document.querySelectorAll('.backoffice-menu a').forEach(link => {
+            if (link.href === window.location.href) link.classList.add('active');
+        });
+        sync();
+    })();
 </script>
-
 </body>
 </html>

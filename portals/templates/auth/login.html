@@ -28,7 +28,10 @@
                             <label for="login-password" class="field__label">Mot de passe</label>
                             <a href="{% url 'password_reset' %}" class="body-sm">Mot de passe oublié ?</a>
                         </div>
-                        <input id="login-password" type="password" name="password" class="input" autocomplete="current-password" required>
+                        <div class="password-input-row">
+                            <input id="login-password" type="password" name="password" class="input" autocomplete="current-password" required>
+                            <button type="button" class="btn btn--secondary btn--sm" data-password-toggle aria-controls="login-password" aria-label="Afficher le mot de passe">Afficher</button>
+                        </div>
                     </div>
                     <button type="submit" class="btn btn--primary btn--lg btn--full">Se connecter</button>
                 </form>

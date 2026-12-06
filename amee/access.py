@@ -16,6 +16,7 @@ SUPERADMIN = "SUPERADMIN"
 AREAS = {
     "tableau_de_bord": {SUPERADMIN, BUREAU, COMPTA},
     "tresorerie": {SUPERADMIN, COMPTA},
+    "administration": {SUPERADMIN},
     "membres": {SUPERADMIN, BUREAU, COMPTA},
     "bureau": {SUPERADMIN, BUREAU, COMPTA},
 }

@@ -559,8 +559,8 @@ def test_modifier_les_parametres_change_le_site(client):
     from accounts.models import User
     from web_public.models import ParametresAssociation
 
-    bureau = User.objects.create_user(email="b@test.ml", password="x", role="BUREAU")
-    client.force_login(bureau)
+    admin = User.objects.create_user(email="admin@test.ml", password="x", role="SUPERADMIN")
+    client.force_login(admin)
     params = ParametresAssociation.charger()
     donnees = {
         "adresse": "Nouveau siège\nBamako", "telephone": "70 00 00 00", "telephone_href": "+22370000000",
@@ -584,6 +584,11 @@ def test_parametres_reserves_au_bureau(client):
     from accounts.models import User
 
     assert client.get(reverse("bo_parametres")).status_code == 302
+    client.force_login(User.objects.create_user(email="bureau-param@test.ml", password="x", role="BUREAU"))
+    assert client.get(reverse("bo_parametres")).status_code == 403
+    client.force_login(User.objects.create_user(email="admin-param@test.ml", password="x", role="SUPERADMIN"))
+    assert client.get(reverse("bo_parametres")).status_code == 200
+    client.logout()
     client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="CLIENT"))
     assert client.get(reverse("bo_parametres")).status_code == 403
 
@@ -592,7 +597,7 @@ def test_parametres_reserves_au_bureau(client):
 def test_parametres_refuse_un_tarif_negatif(client):
     from accounts.models import User
 
-    client.force_login(User.objects.create_user(email="b2@test.ml", password="x", role="BUREAU"))
+    client.force_login(User.objects.create_user(email="admin2@test.ml", password="x", role="SUPERADMIN"))
     reponse = client.post(reverse("bo_parametres"), {
         "adresse": "x", "telephone": "1", "telephone_href": "+1", "email": "a@b.ml", "linkedin": "",
         "recepisse": "", "date_creation": "2016-10-12", "frais_adhesion": "-5", "cotisation_annuelle": "1",
