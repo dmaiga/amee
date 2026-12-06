@@ -68,6 +68,7 @@ Cadrage détaillé et questions d’architecture : [convention-etat-transitions-
 
 ### Étape 7 — Contexte multi-rôle et validation UX
 
-- [ ] Pour une personne active au Bureau et membre-consultant, ouvrir le backoffice Bureau par défaut après connexion et fournir un passage évident vers l’espace personnel.
-- [ ] Rendre le changement d’espace perceptible par le libellé et le code couleur de l’en-tête; conserver des tableaux de bord et tâches distincts.
-- [ ] Après l’étape 6, vérifier les trois tableaux sur mobile et bureau, les liens de chaque compteur/action et la visibilité selon les rôles; faire valider les parcours avant clôture.
+- [x] Pour une personne ayant un mandat Bureau actif et une adhésion active, ouvrir le backoffice Bureau par défaut après connexion; conserver le passage vers l’espace membre-consultant.
+- [x] Rendre le changement d’espace perceptible par un libellé et une couleur dédiée dans les en-têtes, sur ordinateur et mobile; garder tableaux de bord et tâches distincts.
+- [x] Relire les trois tableaux de bord : liens des compteurs/actions, visibilité selon les rôles et adaptation des tableaux/listes au mobile.
+- [ ] Faire valider les parcours multi-rôle et les trois tableaux de bord avant clôture de l’étape.

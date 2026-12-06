@@ -210,9 +210,13 @@ class User(AbstractUser):
         if not mandat_actif:
             return False
     
+        adhesion = getattr(self, "membership", None)
+        if not adhesion or not adhesion.est_membre_actif:
+            return False
+
         return BoardMembership.objects.filter(
             mandat=mandat_actif,
-            membership__user=self
+            membership=adhesion,
         ).exists()
 
 

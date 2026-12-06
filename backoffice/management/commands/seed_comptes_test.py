@@ -6,9 +6,10 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
+from cms.models import BoardMembership, BoardRole, Mandat
 from memberships.models import Membership
 from portals.models import ClientProfile
-from roster.models import ConsultantProfile
+from roster.models import ConsultantProfile, DecisionEligibilite
 
 
 PASSWORD_TEST = "test1234"
@@ -66,7 +67,9 @@ class Command(BaseCommand):
             user.save()
             utilisateurs[role] = user
 
-        for role in ("MEMBER", "CONSULTANT"):
+        admin = utilisateurs["SUPERADMIN"]
+
+        for role in ("BUREAU", "MEMBER", "CONSULTANT"):
             Membership.objects.update_or_create(
                 user=utilisateurs[role],
                 defaults={
@@ -77,28 +80,87 @@ class Command(BaseCommand):
                 },
             )
 
-        ConsultantProfile.objects.update_or_create(
-            user=utilisateurs["CONSULTANT"],
-            defaults={
-                "statut": "VALIDE",
-                "titre_professionnel": "Consultante de test",
-                "resume_public": "Profil local de test pour vérifier les parcours consultant.",
-                "niveau_seniorite": "CONFIRME",
-                "annees_experience_ees": 5,
-                "secteurs_experience": "Environnement, social",
-                "langues": "Français",
-                "domaines_expertise": "Environnement et développement durable",
-                "experience_geographique": "Bamako, Mali",
-                "eligibilite_decision": "ELIGIBLE_OPTION1",
-                "eligibilite_decidee_le": now,
-                "date_validation": now,
-                "statut_professionnel": "OUVERT",
-                "publication_publique": True,
-                "publication_acceptee_le": now,
-            },
+        consultant_defaults = {
+            "statut": "VALIDE",
+            "titre_professionnel": "Consultante de test",
+            "resume_public": "Profil local de test pour vérifier les parcours consultant.",
+            "niveau_seniorite": "CONFIRME",
+            "annees_experience_ees": 5,
+            "secteurs_experience": "Environnement, social",
+            "langues": "Français",
+            "domaines_expertise": "Environnement et développement durable",
+            "experience_geographique": "Bamako, Mali",
+            "date_validation": now,
+            "valide_par": admin,
+            "statut_professionnel": "OUVERT",
+            "publication_publique": True,
+            "publication_acceptee_le": now,
+        }
+        # Le compte Bureau fictif cumule les espaces pour vérifier le parcours
+        # membre-consultant ↔ backoffice. Le seed reste strictement local.
+        for role in ("BUREAU", "CONSULTANT"):
+            profil, _ = ConsultantProfile.objects.update_or_create(
+                user=utilisateurs[role],
+                defaults=consultant_defaults,
+            )
+            if profil.eligibilite_decision != "ELIGIBLE_OPTION1":
+                if profil.eligibilite_decision != "NON_EVALUEE":
+                    profil.reinitialiser_eligibilite(
+                        "Réinitialisation du profil fictif local", par=admin,
+                    )
+                profil.decider_eligibilite(
+                    "ELIGIBLE_OPTION1",
+                    par=admin,
+                    commentaire="Profil fictif local de test",
+                )
+            if not profil.eligibilite_decidee_le or not profil.eligibilite_decidee_par_id:
+                profil.eligibilite_decidee_le = now
+                profil.eligibilite_decidee_par = admin
+                profil.save(update_fields=["eligibilite_decidee_le", "eligibilite_decidee_par"])
+            if not profil.decisions_eligibilite.exists():
+                DecisionEligibilite.objects.create(
+                    profil=profil,
+                    decision=profil.eligibilite_decision,
+                    commentaire="Profil fictif local de test",
+                    evaluation=profil.evaluation_eligibilite.resultat,
+                    organe_decision="BUREAU",
+                    date_decision=today,
+                    decide_par=admin,
+                )
+
+        mandat = Mandat.objects.filter(actif=True).first()
+        if mandat is None:
+            mandat = Mandat.objects.create(
+                nom="Mandat de test local",
+                date_debut=today,
+                date_fin=today + timedelta(days=365),
+                actif=True,
+            )
+
+        adhesion_bureau = utilisateurs["BUREAU"].membership
+        suffixe = 1
+        while True:
+            titre_role_test = (
+                "Accès de test multi-espace"
+                if suffixe == 1
+                else f"Accès de test multi-espace {suffixe}"
+            )
+            role_bureau_test, _ = BoardRole.objects.get_or_create(
+                titre=titre_role_test,
+                defaults={"ordre": 9000 + suffixe, "actif": True},
+            )
+            affectation = BoardMembership.objects.filter(
+                mandat=mandat, role=role_bureau_test,
+            ).first()
+            if affectation is None or affectation.membership_id == adhesion_bureau.pk:
+                break
+            suffixe += 1
+        BoardMembership.objects.get_or_create(
+            membership=adhesion_bureau,
+            mandat=mandat,
+            role=role_bureau_test,
         )
 
-        admin = utilisateurs["SUPERADMIN"]
         ClientProfile.objects.update_or_create(
             user=utilisateurs["CLIENT"],
             defaults={
@@ -118,4 +180,9 @@ class Command(BaseCommand):
         for username, email, role, *_ in COMPTES_TEST:
             self.stdout.write(f"  {username:12} {email:28} {role}")
         self.stdout.write(f"Mot de passe commun : {PASSWORD_TEST}")
-        self.stdout.write("Aucun email n'a été envoyé; aucun contenu de démonstration n'a été créé.")
+        self.stdout.write(
+            "Le compte bureau teste aussi le parcours membre-consultant et son mandat fictif local."
+        )
+        self.stdout.write(
+            "Aucun email n'a été envoyé; aucune mission ni contenu éditorial CMS n'a été créé."
+        )

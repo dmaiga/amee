@@ -348,6 +348,11 @@ def redirect_user_by_role(user):
     """
     Fonction utilitaire pour centraliser la logique de redirection
     """
+    # Un membre-consultant qui siège aussi au Bureau arrive d'abord sur
+    # son espace de travail administratif. Il garde un raccourci vers son portail.
+    if has_area_access(user, "tableau_de_bord"):
+        return redirect("bo_dashboard")
+
     # 1. Le client va sur son interface dédiée
     if user.role == "CLIENT":
         return redirect("client-dashboard")
@@ -360,10 +365,6 @@ def redirect_user_by_role(user):
     # 2 bis. Le candidat à l'adhésion va dans son espace limité
     if user.role == "VISITEUR":
         return redirect("adhesion_dossier")
-
-    # 3. Le Staff (Admin, Compta, etc.) va vers le Backoffice
-    if has_area_access(user, "tableau_de_bord"):
-        return redirect("bo_dashboard")
 
     # Fallback par défaut
     return redirect("login")

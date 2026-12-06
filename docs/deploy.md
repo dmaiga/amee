@@ -79,7 +79,7 @@ Les commandes de données fictives `seed_clients`, `seed_missions` et `seed_cms`
 python manage.py seed_comptes_test
 ```
 
-Le seed refuse de s'exécuter avec `DEBUG=False` ou si la base de données n'est pas hébergée localement. Il n'envoie aucun email et ne crée pas de missions ni de contenu CMS. Les comptes se connectent avec leur email, et partagent le mot de passe `test1234` :
+Le seed refuse de s'exécuter avec `DEBUG=False` ou si la base de données n'est pas hébergée localement. Il n'envoie aucun email et ne crée pas de missions ni de contenu éditorial CMS. Le compte `bureau` reçoit aussi une adhésion et un profil consultant actifs, ainsi qu'une fonction fictive sur le mandat actif, pour vérifier les passages entre les deux espaces. Chaque exécution répare ces données fictives manquantes. Les comptes se connectent avec leur email, et partagent le mot de passe `test1234` :
 
 | Nom d'utilisateur | Email de connexion | Rôle |
 |---|---|---|
