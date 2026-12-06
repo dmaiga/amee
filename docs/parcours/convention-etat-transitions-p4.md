@@ -36,7 +36,7 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 - Les décisions du Conseil conservent l’organe, la date de séance, l’auteur/référence, le motif, l’heure d’enregistrement et l’utilisateur qui a consigné la décision. Les anciennes décisions option 2 sont identifiées comme Conseil, sans inventer leur date ou leur auteur manquants.
 - Seuls les comptes autorisés dans l’espace Bureau peuvent enregistrer une décision; le compte `decide_par` identifie l’opérateur. Le Conseil n’a pas de rôle d’accès distinct dans l’application, donc son auteur réel est saisi comme auteur/référence de résolution.
 - Une modification des pièces qui déterminent l’éligibilité remet la décision à `NON_EVALUEE`, journalise l’acteur et les champs modifiés, et conserve les décisions précédentes.
-- `eligibilite_validee` devient une propriété calculée; la migration s’arrête si le booléen historique contredit la décision.
+- `eligibilite_validee` devient une propriété calculée; la migration réaligne le booléen historique depuis `eligibilite_decision` avant de le supprimer, y compris en cas de divergence.
 - Clôture atomique d’une mission : collaborations confirmées terminées, invitations envoyées closes sans suite et candidatures en attente closes sans décision.
 - Lien `ContactRequest.application` pour relier les invitations générées depuis une candidature; les anciennes lignes restent nulles faute de preuve d’origine.
 - Retrait du booléen persistant `est_collaboration_validee`; le KPI filtre désormais directement les états de collaboration.
@@ -83,6 +83,6 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 - Les statuts restent propres à chaque modèle, avec un service commun de transitions; les candidatures retenues restent des dossiers séparés reliés par FK à leur invitation lorsqu’elle est créée.
 - Une adhésion valide peut expirer par date sans statut `EXPIREE`; la prochaine décision porte sur la réactivation et le renouvellement, pas sur une nouvelle phase artificielle.
 - Une transaction validée reste immuable et toute correction passe par un ajustement/contrepassation lié à l’originale.
-- Vérifier sur une sauvegarde représentative que `eligibilite_validee` correspond toujours au code de décision; la migration interrompt le déploiement si elle détecte une contradiction.
+- La migration réaligne automatiquement `eligibilite_validee` depuis le code de décision avant de retirer le booléen; une sauvegarde reste recommandée avant le déploiement.
 - Auditer les écritures directes restantes hors vues métier et vérifier les permissions aux frontières de chaque action avant validation complète.
 - Inventorier la base de production ou une sauvegarde représentative, vérifier les valeurs non mappées et confirmer le plan de migration avant déploiement. Aucune migration de production n’a été exécutée.

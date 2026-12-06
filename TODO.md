@@ -63,7 +63,8 @@ Cadrage détaillé et questions d’architecture : [convention-etat-transitions-
 - [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
 - [x] Afficher et filtrer `MISSION_CLOTUREE` dans le suivi pourvoyeur, le détail de mission et le suivi consultant; empêcher de proposer une invitation après clôture.
 - [ ] Terminer la revue écran par écran des compteurs, filtres, libellés, notifications et prochaines étapes pour les autres cycles.
-- [ ] Vérifier sur données représentatives la cohérence de `eligibilite_validee` avant sa suppression; la migration arrête le déploiement en cas de divergence.
+- [x] Faire de `eligibilite_decision` la source de vérité : la migration réaligne automatiquement `eligibilite_validee` avant de supprimer le booléen redondant.
+- [ ] Refaire l’inventaire sur une sauvegarde de production avant déploiement; la migration n’a été appliquée qu’à la base locale.
 - [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
 
 ### Étape 7 — Contexte multi-rôle et validation UX
