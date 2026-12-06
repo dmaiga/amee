@@ -6,6 +6,13 @@
 ⚠️ Incidents signalés
 </h1>
 
+<nav class="flex flex-wrap gap-2 mb-5" aria-label="Filtrer les incidents par statut">
+    <a href="{% url 'bo_incidents' %}" class="btn btn-sm {% if not statut_filtre %}btn-primary{% else %}btn-outline{% endif %}">Tous</a>
+    {% for code, label in statuts %}
+    <a href="{% url 'bo_incidents' %}?statut={{ code }}" class="btn btn-sm {% if statut_filtre == code %}btn-primary{% else %}btn-outline{% endif %}">{{ label }}</a>
+    {% endfor %}
+</nav>
+
 <table class="table table-zebra">
 
 <thead>

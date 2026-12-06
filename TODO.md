@@ -34,12 +34,12 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 4 — Bureau : réaction rapide et communication
 
-- [ ] Supprimer ou regrouper les panneaux hérités qui concurrencent les alertes prioritaires; conserver une seule entrée par action et un accès clair aux listes complètes.
-- [ ] Construire le haut du tableau de bord autour des incidents/litiges/réexamens qui exigent une action rapide, avec accès direct aux dossiers.
-- [ ] Placer ensuite communications, activité récente et raccourcis vers les fonctions utilisées par le Bureau.
-- [ ] Ajouter les décisions d’adhésion et de roster, puis les dossiers qui attendent COMPTA, le membre ou le Conseil.
-- [ ] Indiquer le rôle/service attendu quand il est connu; ne jamais afficher le nom d’une personne assignée dans le tableau de bord.
-- [ ] Maintenir les chiffres de synthèse financiers visibles; réserver le bouton **Détails** et l’accès aux opérations à COMPTA et SUPERADMIN.
+- [x] Supprimer ou regrouper les panneaux hérités qui concurrencent les alertes prioritaires; conserver une seule entrée par action et un accès clair aux listes complètes.
+- [x] Construire le haut du tableau de bord autour des incidents/litiges/réexamens qui exigent une action rapide, avec accès direct aux dossiers.
+- [x] Placer ensuite communications, activité récente et raccourcis vers les fonctions utilisées par le Bureau.
+- [x] Ajouter les décisions d’adhésion et de roster, puis les dossiers qui attendent COMPTA, le membre ou le Conseil; garder un libellé neutre pour les adhésions si le service attendu n’est pas modélisé.
+- [x] Indiquer le rôle/service attendu quand il est connu; ne jamais afficher le nom d’une personne assignée dans le tableau de bord.
+- [x] Maintenir les chiffres de synthèse financiers visibles; réserver le bouton **Détails** et l’accès aux opérations à COMPTA et SUPERADMIN.
 
 ### Étape 5 — Relier les écrans de parcours
 

@@ -138,49 +138,83 @@ User = get_user_model()
 @area_required("tableau_de_bord")
 def dashboard(request):
     now = timezone.now()
-    trente_jours_ago = now - timezone.timedelta(days=30)
+    today = timezone.localdate()
+    thirty_days_ago = now - timedelta(days=30)
 
-    # --- 👥 Membres & Roster ---
-    membres_actifs = Membership.objects.filter(
-        statut="VALIDE",
-        date_expiration__gte=now.date(),
-    ).count()
+    membres_actifs = Membership.objects.filter(statut="VALIDE", date_expiration__gte=today).count()
     consultants = ConsultantProfile.objects.filter(statut="VALIDE").count()
-    roster_attente = ConsultantProfile.objects.filter(statut="SOUMIS").count()
-    
-    # Nouveau : Taux de conversion (Membres -> Consultants)
-    taux_conversion = 0
-    if membres_actifs > 0:
-        taux_conversion = round((consultants / membres_actifs) * 100, 1)
+    adhesions_en_attente = Membership.objects.filter(statut="EN_ATTENTE").count()
 
-    # --- 💰 Trésorerie ---
+    incidents_ouverts = IncidentReview.objects.filter(statut="OUVERT").count()
+    incidents_suivi = IncidentReview.objects.filter(statut__in=["ENQUETE", "ANALYSE"]).count()
+    incidents_recents = (
+        IncidentReview.objects.filter(statut__in=["OUVERT", "ENQUETE", "ANALYSE"])
+        .select_related("contact_request__mission")
+        .annotate(
+            priorite=Case(
+                When(statut="OUVERT", then=Value(0)),
+                When(statut="ENQUETE", then=Value(1)),
+                default=Value(2),
+                output_field=IntegerField(),
+            )
+        )
+        .order_by("priorite", "-cree_le")[:5]
+    )
+
+    roster_soumis = ConsultantProfile.objects.filter(statut="SOUMIS")
+    roster_a_examiner = roster_soumis.filter(
+        Q(eligibilite_decision="NON_EVALUEE") | Q(motif_reexamen__gt="")
+    ).count()
+    roster_conseil = roster_soumis.filter(eligibilite_decision="SOUMIS_CONSEIL").count()
+    eligibles = roster_soumis.filter(eligibilite_decision__in=["ELIGIBLE_OPTION1", "ELIGIBLE_OPTION2"])
+    roster_tresorerie = eligibles.filter(
+        Q(user__id_membre_association__isnull=True)
+        | Q(user__membership__isnull=True)
+        | ~Q(user__membership__statut="VALIDE")
+        | Q(user__membership__date_expiration__isnull=True)
+        | Q(user__membership__date_expiration__lt=today)
+    ).count()
+    roster_a_valider = eligibles.filter(
+        user__id_membre_association__isnull=False,
+        user__membership__statut="VALIDE",
+        user__membership__date_expiration__gte=today,
+    ).count()
+
+    # Les agrégats restent visibles au Bureau; l'accès aux lignes financières est restreint.
     solde = TresorerieService.get_solde()
-    # Entrées du mois dernier pour voir la tendance
     entrees_mois = Transaction.objects.filter(
-        type_transaction="ENTREE", 
+        type_transaction="ENTREE",
         statut="VALIDEE",
-        date_transaction__gte=trente_jours_ago
+        date_transaction__gte=thirty_days_ago,
     ).aggregate(Sum('montant'))['montant__sum'] or 0
-
-    # --- 🤝 Missions & Qualité ---
     missions_ouvertes = Mission.objects.filter(statut="ACTIVE").count()
     total_contacts = ContactRequest.objects.filter(
         statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"]
     ).count()
-    
-    # Nouveau : Alertes Incidents non résolus
-    incidents_critiques = IncidentReview.objects.filter(statut="OUVERT").count()
+
+    communications = Article.objects.filter(publie=True).order_by("-date_publication")[:4]
+    activite_recente = Notification.objects.filter(user=request.user).order_by("-created_at")[:5]
+    peut_voir_finance = request.user.is_superuser or request.user.role in {"COMPTA", "SUPERADMIN"}
 
     context = {
+        "today": today,
         "membres_actifs": membres_actifs,
         "consultants": consultants,
-        "roster_attente": roster_attente,
-        "taux_conversion": taux_conversion,
+        "adhesions_en_attente": adhesions_en_attente,
+        "incidents_ouverts": incidents_ouverts,
+        "incidents_suivi": incidents_suivi,
+        "incidents_recents": incidents_recents,
+        "roster_a_examiner": roster_a_examiner,
+        "roster_conseil": roster_conseil,
+        "roster_tresorerie": roster_tresorerie,
+        "roster_a_valider": roster_a_valider,
         "missions_ouvertes": missions_ouvertes,
         "total_contacts": total_contacts,
         "solde": solde,
         "entrees_mois": entrees_mois,
-        "incidents_critiques": incidents_critiques,
+        "communications": communications,
+        "activite_recente": activite_recente,
+        "peut_voir_finance": peut_voir_finance,
     }
     return render(request, "backoffice/dashboard.html", context)
 
@@ -1291,11 +1325,14 @@ def incidents_list(request):
         )
         .order_by("-cree_le")
     )
+    statut = request.GET.get("statut", "")
+    if statut in dict(IncidentReview.STATUTS):
+        incidents = incidents.filter(statut=statut)
 
     return render(
         request,
         "backoffice/qualites/incidents_list.html",
-        {"incidents": incidents}
+        {"incidents": incidents, "statuts": IncidentReview.STATUTS, "statut_filtre": statut}
     )
 
 @area_required("bureau")

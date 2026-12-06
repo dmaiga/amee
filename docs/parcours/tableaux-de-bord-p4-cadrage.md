@@ -1,6 +1,6 @@
 # Cadrage des tableaux de bord — P4
 
-**Statut : cadrage UX mis à jour après les réponses et l’accord du 2026-12-06.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
+**Statut : étapes 1 à 4 réalisées au 2026-12-06; étape 5 à venir.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
 
 ## Objectif commun
 
@@ -34,10 +34,12 @@ Les indicateurs de volume restent utiles quand ils conduisent vers une liste ou 
 
 ### Bureau
 
-- L’accueil montre des agrégats : adhésions actives, profils roster validés, dossiers roster soumis, incidents ouverts, missions et trésorerie. Les compteurs d’adhésions actives, de missions actives et de collaborations effectives ont été corrigés pour compter les statuts correspondants.
-- Le chiffre financier et le lien **Détails** sont dissociés par rôle depuis la dernière modification : les chiffres restent visibles, le lien est réservé aux profils Finance.
-- Les agrégats ne donnent pas systématiquement une liste des dossiers qui attendent une décision, le motif du blocage ou l’étape suivante.
-- L’action métier du Bureau et l’opération financière de COMPTA sont distinctes dans les parcours, mais le tableau de bord les présente encore côte à côte.
+- Le haut du tableau de bord présente les nouveaux incidents, les incidents en suivi et les dossiers roster à examiner, avec des liens vers les listes.
+- Les adhésions en attente, les validations roster finales, les dossiers Conseil et ceux en attente de trésorerie sont séparés en files et renvoient vers les listes membres ou roster.
+- Les adhésions en attente gardent un libellé neutre : le modèle ne permet pas toujours d’identifier si la prochaine étape revient au Bureau ou à COMPTA.
+- Les communications publiées, l’activité personnelle récente et les raccourcis Bureau suivent les files de décision.
+- Les repères d’activité (adhésions actives, profils validés, missions/collaborations) et les agrégats financiers restent en bas de page. Le lien **Détails** est affiché seulement pour COMPTA et SUPERADMIN.
+- Les listes d’incidents acceptent un filtre par statut; le tableau de bord n’affiche aucun nom de personne assignée.
 - **Écart corrigé à l’étape 1 :** le tableau de bord filtrait `Mission.statut="OUVERTE"`, valeur absente des choix du modèle. Il compte maintenant les missions `ACTIVE`.
 
 ## Référentiel état → rôle attendu → action
@@ -80,13 +82,24 @@ Un élément ne devient « à faire » que si une action appartient au rôle cou
 
 | Source et état | Rôle attendu / interprétation | Destination actuelle | Règle d’affichage proposée |
 |---|---|---|---|
-| `Membership`: `EN_ATTENTE` | Bureau doit examiner | Liste membres et dossier membre | Compter dans « Adhésions à examiner » seulement si la liste permet de filtrer cette file. |
-| `ConsultantProfile`: `SOUMIS` | Bureau doit examiner/valider | Liste et détail du roster | Compter dans les dossiers à décider. |
+| `Membership`: `EN_ATTENTE` | Étape en cours; service attendu pas toujours modélisé | Liste membres filtrée par statut | Libellé neutre « Adhésions en attente d’étape »; ne pas imputer automatiquement la tâche au Bureau. |
+| `ConsultantProfile`: `SOUMIS` + décision `NON_EVALUEE` ou motif de réexamen | Bureau doit examiner | Liste et détail du roster soumis | Compter parmi les dossiers à examiner/réexaminer. |
+| `ConsultantProfile`: `SOUMIS` + éligible + adhésion active | Bureau doit terminer la validation du profil | Liste et détail du roster soumis | File « Validation finale Bureau ». |
+| `ConsultantProfile`: décision `SOUMIS_CONSEIL` | Conseil attendu | Liste et détail du roster soumis | File d’attente du Conseil, sans nom assigné. |
+| `ConsultantProfile`: éligible + adhésion absente ou inactive | COMPTA / trésorerie attendue pour l’adhésion | Liste roster; puis circuit membres/trésorerie | Suivi séparé de la décision Bureau. |
 | `IncidentReview`: `OUVERT`, `ENQUETE`, `ANALYSE` | Bureau ou rôle habilité suit l’incident | Liste des incidents | Distinguer « nouveau » (`OUVERT`) d’un suivi en cours; seul un incident ouvert n’est pas l’ensemble des dossiers actifs. |
 | `DemandeContact`: tout statut | Bureau consulte le suivi, notamment les abus | Vue des demandes de contact | Compteur/liste filtrée avec visibilité selon les droits; ne montrer aucun nom assigné sur l’accueil. |
 | Paiements / transactions | COMPTA, SUPERADMIN | Espace Finance | Les chiffres de synthèse restent visibles selon la décision; seul **Détails** mène à Finance et est réservé aux rôles habilités. |
 
-Les destinations Bureau existantes incluent le tableau des membres, le roster, les incidents et les demandes de contact. Le tableau de bord actuel ne fournit pas encore les listes filtrées par état comme des files « à traiter »; les maquettes doivent pointer vers ces listes ou cette fonction doit être ajoutée dans la reprise.
+Les destinations Bureau incluent le tableau des membres, le roster, les incidents, les demandes de contact, les actualités et la newsletter. Le tableau de bord révisé pointe vers ces destinations; les filtres de statut sont pris en charge pour les membres, le roster et les incidents.
+
+### Avancement de l’étape 4 — Bureau
+
+- Remplacement des panneaux de compteurs historiques par une hiérarchie « priorités → décisions et attentes → communications/activité/raccourcis → repères ».
+- Les dossiers incidents actifs et les sous-files roster ont des compteurs contextualisés et des destinations directes.
+- Les communications publiées et les notifications récentes du compte courant sont regroupées sur l’accueil.
+- L’agrégat financier reste visible à tous les profils autorisés au tableau de bord; **Détails** reste réservé à COMPTA et SUPERADMIN.
+- Les listes complètes existent derrière les raccourcis. Le suivi fin des demandes directes et signalements reste planifié à l’étape 5.
 
 ## Règles communes de délai et de relance
 

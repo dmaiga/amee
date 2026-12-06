@@ -1,104 +1,127 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
-<div class="bg-base-100 shadow rounded-xl mb-10">
-    <div class="p-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-8">
+    <div>
+        <p class="text-sm font-semibold uppercase tracking-wider text-primary">Espace Bureau</p>
+        <h1 class="text-3xl font-bold tracking-tight">Décisions et suivi</h1>
+        <p class="mt-1 text-sm opacity-70">Les dossiers actifs et les prochaines étapes à traiter.</p>
+    </div>
+    <p class="text-sm opacity-60">{{ today|date:"d F Y" }}</p>
+</div>
 
-        <!-- TITRE -->
+<section class="mb-8" aria-labelledby="priorites-title">
+    <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>
-            <h1 class="text-3xl font-extrabold tracking-tight">
-                Tableau de bord de Gouvernance
-            </h1>
-            <p class="text-sm opacity-60 mt-1">
-                Vue synthétique des opérations, qualité et performance organisationnelle
-            </p>
+            <h2 id="priorites-title" class="text-xl font-bold">À traiter en priorité</h2>
+            <p class="text-sm opacity-65">Incidents signalés et dossiers qui nécessitent une reprise.</p>
         </div>
-
-        <!-- DATE -->
-        <div class="flex items-center gap-2 bg-base-200 px-4 py-2 rounded-lg">
-            <svg xmlns="http://www.w3.org/2000/svg"
-                 class="w-5 h-5 opacity-60"
-                 fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                      d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-            </svg>
-
-            <span class="font-medium">
-                {{ today|date:"d F Y" }}
-            </span>
-        </div>
-
+        <a class="link link-primary text-sm" href="{% url 'bo_incidents' %}">Tous les incidents →</a>
     </div>
-</div>
-<div class="mb-10">
-    <h2 class="text-sm font-bold uppercase tracking-widest text-gray-500 mb-4">👥 Capital Humain & Roster</h2>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        
-        <div class="stat bg-base-100 shadow-sm border-l-4 border-success rounded-lg">
-            <div class="stat-title">Adhésions actives</div>
-            <div class="stat-value text-success">{{ membres_actifs }}</div>
-            <div class="stat-desc">Cotisations à jour</div>
-        </div>
-
-        <div class="stat bg-base-100 shadow-sm rounded-lg">
-            <div class="stat-title text-primary">Profils roster validés</div>
-            <div class="stat-value">{{ consultants }}</div>
-            <div class="stat-desc">Taux de conversion : {{ taux_conversion }}%</div>
-        </div>
-
-        <div class="stat bg-base-100 shadow-sm rounded-lg">
-            <div class="stat-title text-warning">Dossiers roster soumis</div>
-            <div class="stat-value text-warning">{{ roster_attente }}</div>
-            <div class="stat-desc">En attente de validation Bureau</div>
-        </div>
-
-        <div class="stat bg-base-100 shadow-sm rounded-lg border-l-4 border-error">
-            <div class="stat-title text-error font-bold">Incidents ouverts</div>
-            <div class="stat-value text-error">{{ incidents_critiques }}</div>
-            <div class="stat-desc">Incidents non traités</div>
-        </div>
-
+    <div class="grid gap-4 lg:grid-cols-3">
+        <a href="{% url 'bo_incidents' %}?statut=OUVERT" class="card bg-base-100 border border-warning/40 shadow-sm hover:shadow-md">
+            <div class="card-body p-5">
+                <div class="flex items-center justify-between gap-3"><h3 class="font-semibold">Nouveaux incidents</h3><span class="badge badge-warning">Action rapide</span></div>
+                <p class="text-3xl font-bold">{{ incidents_ouverts }}</p>
+                <span class="text-sm opacity-65">Ouvrir les signalements →</span>
+            </div>
+        </a>
+        <a href="{% url 'bo_incidents' %}" class="card bg-base-100 border border-base-300 shadow-sm hover:shadow-md">
+            <div class="card-body p-5">
+                <h3 class="font-semibold">Incidents en cours</h3>
+                <p class="text-3xl font-bold">{{ incidents_suivi }}</p>
+                <span class="text-sm opacity-65">Enquête ou analyse · Voir le suivi →</span>
+            </div>
+        </a>
+        <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="card bg-base-100 border border-base-300 shadow-sm hover:shadow-md">
+            <div class="card-body p-5">
+                <h3 class="font-semibold">Réexamens et évaluations</h3>
+                <p class="text-3xl font-bold">{{ roster_a_examiner }}</p>
+                <span class="text-sm opacity-65">Dossiers soumis à reprendre par le Bureau →</span>
+            </div>
+        </a>
     </div>
-</div>
+    <div class="card bg-base-100 border border-base-300 shadow-sm mt-4">
+        <div class="card-body p-5">
+            <div class="flex items-center justify-between gap-3"><h3 class="font-semibold">Dossiers incidents récents</h3><a class="link link-primary text-sm" href="{% url 'bo_incidents' %}">Ouvrir la liste →</a></div>
+            <ul class="divide-y divide-base-300">
+                {% for incident in incidents_recents %}
+                <li class="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div><p class="font-medium">{{ incident.contact_request.mission.titre|default:"Mission sans titre" }}</p><p class="text-xs opacity-60">{{ incident.get_statut_display }} · {{ incident.cree_le|date:"d/m/Y" }}</p></div>
+                    <a class="btn btn-xs btn-outline" href="{% url 'bo_mission_detail' incident.contact_request.mission.id %}">Ouvrir le dossier</a>
+                </li>
+                {% empty %}<li class="py-3 text-sm opacity-60">Aucun incident actif.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</section>
 
-<div class="grid lg:grid-cols-2 gap-8">
-    
-    <div class="card bg-primary text-primary-content shadow-xl">
+<section class="grid gap-6 xl:grid-cols-3 mb-8">
+    <div class="card bg-base-100 border border-base-300 shadow-sm xl:col-span-2">
         <div class="card-body">
-            <h2 class="card-title opacity-80 uppercase text-xs">Trésorerie Globale</h2>
-            <div class="flex justify-between items-end">
-                <div>
-                    <div class="text-4xl font-black">{{ solde }} FCFA</div>
-                    <div class="text-sm mt-2 opacity-80">+{{ entrees_mois }} FCFA encaissés (30j)</div>
-                </div>
-                {% if request.user.role == 'COMPTA' or request.user.role == 'SUPERADMIN' or request.user.is_superuser %}
-                <a href="{% url 'bo_transactions' %}" class="btn btn-sm btn-outline btn-secondary border-primary-content text-primary-content">Détails</a>
-                {% endif %}
+            <div class="flex flex-wrap items-end justify-between gap-3">
+                <div><h2 class="card-title">Décisions et dossiers en attente</h2><p class="text-sm opacity-65">Chaque compteur mène à la liste des dossiers concernés.</p></div>
+                <a class="btn btn-sm btn-outline" href="{% url 'bo_roster' %}?statut=SOUMIS">Ouvrir les dossiers soumis</a>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-2 mt-3">
+                <a href="{% url 'bo_membres' %}?statut=EN_ATTENTE" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
+                    <p class="text-sm opacity-70">Adhésions en attente d’étape</p><p class="text-2xl font-bold">{{ adhesions_en_attente }}</p><p class="text-xs opacity-60">Le circuit actuel ne précise pas toujours le service en attente.</p>
+                </a>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
+                    <p class="text-sm opacity-70">Validation finale Bureau</p><p class="text-2xl font-bold">{{ roster_a_valider }}</p><p class="text-xs opacity-60">Éligibilité accordée et adhésion active.</p>
+                </a>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
+                    <p class="text-sm opacity-70">En attente du Conseil</p><p class="text-2xl font-bold">{{ roster_conseil }}</p><p class="text-xs opacity-60">Prochaine étape : Conseil.</p>
+                </a>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
+                    <p class="text-sm opacity-70">En attente de la trésorerie</p><p class="text-2xl font-bold">{{ roster_tresorerie }}</p><p class="text-xs opacity-60">Éligibilité accordée; adhésion à finaliser.</p>
+                </a>
             </div>
         </div>
     </div>
-
-    <div class="card bg-base-100 shadow-xl border border-base-200">
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
         <div class="card-body">
-            <h2 class="card-title text-gray-500 uppercase text-xs">Missions et collaborations</h2>
-            <div class="grid grid-cols-2 gap-4 mt-2">
-                <div>
-                    <div class="text-2xl font-bold">{{ missions_ouvertes }}</div>
-                    <div class="text-xs opacity-60">Missions Ouvertes</div>
-                </div>
-                <div>
-                    <div class="text-2xl font-bold text-primary">{{ total_contacts }}</div>
-                    <div class="text-xs opacity-60">Collaborations confirmées ou terminées</div>
-                </div>
-            </div>
-            <div class="card-actions justify-end mt-4">
-                <a href="{% url 'bo_missions' %}" class="link link-primary text-sm">Voir le journal des missions →</a>
+            <h2 class="card-title">Raccourcis Bureau</h2>
+            <div class="flex flex-col items-start gap-3 mt-2">
+                <a class="link link-primary" href="{% url 'bo_cms_dashboard' %}">Gérer les communications →</a>
+                <a class="link link-primary" href="{% url 'bo_demandes_contact' %}">Suivre les demandes de contact →</a>
+                <a class="link link-primary" href="{% url 'bo_missions' %}">Journal des missions →</a>
+                <a class="link link-primary" href="{% url 'bo_membres' %}">Gestion des membres →</a>
             </div>
         </div>
     </div>
+</section>
 
-</div>
+<section class="grid gap-6 lg:grid-cols-2 mb-8">
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+        <div class="card-body">
+            <div class="flex items-center justify-between gap-3"><div><h2 class="card-title">Communications récentes</h2><p class="text-sm opacity-65">Actualités publiées sur la plateforme.</p></div><a class="link link-primary text-sm" href="{% url 'bo_article_create' %}">Créer →</a></div>
+            <ul class="divide-y divide-base-300 mt-2">
+                {% for article in communications %}
+                <li class="py-3"><a class="font-medium hover:underline" href="{% url 'bo_article_detail' article.id %}">{{ article.titre }}</a><p class="text-xs opacity-60">{{ article.get_type_display }}{% if article.date_publication %} · {{ article.date_publication|date:"d/m/Y" }}{% endif %}</p></li>
+                {% empty %}<li class="py-3 text-sm opacity-60">Aucune communication publiée pour le moment.</li>{% endfor %}
+            </ul>
+            <div class="card-actions"><a class="btn btn-sm btn-outline" href="{% url 'bo_newsletter' %}">Gérer la newsletter</a></div>
+        </div>
+    </div>
+    <div class="card bg-base-100 border border-base-300 shadow-sm">
+        <div class="card-body">
+            <h2 class="card-title">Activité récente</h2><p class="text-sm opacity-65">Notifications de votre compte Bureau.</p>
+            <ul class="divide-y divide-base-300 mt-2">
+                {% for item in activite_recente %}<li class="py-3"><p class="text-sm">{{ item.message }}</p><p class="mt-1 text-xs opacity-60">{{ item.created_at|date:"d/m/Y H:i" }}</p></li>
+                {% empty %}<li class="py-3 text-sm opacity-60">Aucune activité récente.</li>{% endfor %}
+            </ul>
+        </div>
+    </div>
+</section>
 
-
-
+<section aria-labelledby="reperes-title">
+    <h2 id="reperes-title" class="text-sm font-bold uppercase tracking-wider opacity-60 mb-3">Repères de l’activité</h2>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Adhésions actives</div><div class="stat-value text-2xl">{{ membres_actifs }}</div></div>
+        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Profils roster validés</div><div class="stat-value text-2xl">{{ consultants }}</div></div>
+        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Missions actives</div><div class="stat-value text-2xl">{{ missions_ouvertes }}</div><div class="stat-desc">{{ total_contacts }} collaborations confirmées ou terminées</div></div>
+        <div class="stat rounded-xl bg-primary text-primary-content shadow-sm"><div class="stat-title text-primary-content/70">Trésorerie</div><div class="stat-value text-2xl">{{ solde }} FCFA</div><div class="stat-desc text-primary-content/70">+{{ entrees_mois }} FCFA encaissés sur 30 jours</div>{% if peut_voir_finance %}<div class="stat-actions"><a href="{% url 'bo_transactions' %}" class="btn btn-xs btn-outline text-primary-content">Détails</a></div>{% endif %}</div>
+    </div>
+</section>
 {% endblock %}
