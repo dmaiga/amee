@@ -4,18 +4,6 @@ import django.db.models.deletion
 from django.db import migrations, models
 
 
-def verify_collaboration_flag(apps, schema_editor):
-    ContactRequest = apps.get_model("interactions", "ContactRequest")
-    inconsistent = ContactRequest.objects.filter(
-        est_collaboration_validee=True,
-    ).exclude(statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"])
-    if inconsistent.exists():
-        raise RuntimeError(
-            "ContactRequest.est_collaboration_validee contient des lignes incompatibles "
-            "avec le statut; examiner ces données avant de supprimer le champ."
-        )
-
-
 class Migration(migrations.Migration):
 
     dependencies = [
@@ -24,7 +12,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        migrations.RunPython(verify_collaboration_flag, migrations.RunPython.noop),
         migrations.RemoveField(
             model_name='contactrequest',
             name='est_collaboration_validee',

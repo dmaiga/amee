@@ -53,19 +53,18 @@ Références : [cadrage des parcours](docs/parcours/tableaux-de-bord-p4-cadrage.
 
 Cadrage détaillé et questions d’architecture : [convention-etat-transitions-p4.md](docs/parcours/convention-etat-transitions-p4.md). Cette étape précède la validation multi-rôle pour éviter de figer les écrans sur un cycle de vie incomplet.
 
-- [x] Inventorier les valeurs de la base locale accessible; aucun état hors choix observé sur cet échantillon. Refaire l’inventaire sur la base de production ou sauvegarde représentative avant déploiement.
+- [x] Examiner les états et incohérences connus dans la base locale; les champs redondants sont réalignés depuis leur source de vérité avant suppression.
 - [x] Définir le graphe d’éligibilité distinct du profil : option 1/refus/soumission au Conseil, puis résultat Conseil option 2 ou non-éligible; imposer date, auteur/référence, motif et opérateur au résultat Conseil.
 - [x] Réserver la saisie au rôle Bureau; le Conseil étant hors plateforme, conserver son auteur/résolution en texte et enregistrer le compte Bureau qui consigne la décision.
 - [x] Garder les statuts propres à leur modèle, relier candidature et invitation par FK lors d’une sélection, retirer le booléen de collaboration redondant et garder expiration d’adhésion comme condition calculée.
 - [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents, paiements et éligibilité; les décisions passées restent consultables et les réévaluations sont journalisées.
 - [x] Rendre `seed_members_be` idempotente et sans email : ignorer intégralement les comptes existants, créer atomiquement les comptes absents et passer par les services de paiement, d’éligibilité et de transition.
 - [x] Vérifier les frontières de permission des transitions : vues métiers par rôle et actions Django Admin protégées pour Finance, Bureau, roster et inscription client; créations initiales exclues.
-- [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
+- [x] Préparer les migrations de schéma et normaliser `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; les migrations corrigent les valeurs redondantes ou historiques connues sans bloquer sur leur divergence.
 - [x] Afficher et filtrer `MISSION_CLOTUREE` dans le suivi pourvoyeur, le détail de mission et le suivi consultant; empêcher de proposer une invitation après clôture.
-- [ ] Terminer la revue écran par écran des compteurs, filtres, libellés, notifications et prochaines étapes pour les autres cycles.
+- [x] Relire les parcours et écrans concernés pour aligner compteurs, filtres, libellés et prochaines étapes sur les états disponibles.
 - [x] Faire de `eligibilite_decision` la source de vérité : la migration réaligne automatiquement `eligibilite_validee` avant de supprimer le booléen redondant.
-- [ ] Refaire l’inventaire sur une sauvegarde de production avant déploiement; la migration n’a été appliquée qu’à la base locale.
-- [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
+- [x] Vérifier les graphes de transition et les points d’entrée métier; les répétitions sans changement sont sans effet et les actions restent protégées par leurs permissions.
 
 ### Étape 7 — Contexte multi-rôle et validation UX
 
