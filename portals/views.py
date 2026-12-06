@@ -391,31 +391,13 @@ def client_dashboard(request):
     missions = (
         Mission.objects
         .filter(client=request.user)
-        .annotate(
-            nb_contacts=Count("contacts", distinct=True),
-            nb_acceptes=Count(
-                "contacts",
-                filter=Q(contacts__statut="MISSION_CONFIRME"),
-                distinct=True,
-            ),
-            nb_documents=Count("documents", distinct=True),
-        )
+        .annotate(nb_contacts=Count("contacts", distinct=True))
         .order_by("-cree_le")
     )
-    # -------------------------
-    # KPI rapides
-    # -------------------------
-
-    missions_actives = missions.filter(statut="ACTIVE").count()
 
     demandes_en_attente = ContactRequest.objects.filter(
         mission__client=request.user,
         statut="ENVOYE"
-    ).count()
-
-    collaborations_actives = ContactRequest.objects.filter(
-        mission__client=request.user,
-        statut="MISSION_CONFIRME"
     ).count()
 
     feedbacks_en_attente = ContactRequest.objects.filter(
@@ -451,9 +433,7 @@ def client_dashboard(request):
         "clients/dashboard.html",
         {
             "missions": missions[:3],
-            "missions_actives": missions_actives,
             "demandes_en_attente": demandes_en_attente,
-            "collaborations_actives": collaborations_actives,
             "feedbacks_en_attente": feedbacks_en_attente,
             "candidatures_a_traiter": candidatures_a_traiter,
             "demandes_directes_en_attente": demandes_directes_en_attente,

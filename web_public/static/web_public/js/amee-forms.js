@@ -228,9 +228,11 @@
       button.addEventListener('click', function () {
         var showing = input.type === 'password';
         input.type = showing ? 'text' : 'password';
-        button.textContent = showing ? 'Masquer' : 'Afficher';
         button.setAttribute('aria-label', showing ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
-        input.focus();
+        var showIcon = button.querySelector('[data-password-icon="show"]');
+        var hideIcon = button.querySelector('[data-password-icon="hide"]');
+        if (showIcon) showIcon.hidden = showing;
+        if (hideIcon) hideIcon.hidden = !showing;
       });
     });
     try {
