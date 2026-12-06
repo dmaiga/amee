@@ -30,7 +30,7 @@
                 </div>
 
                 <div class="flex-1">
-                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Statut</span></label>
+                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Statut de mise en relation liée à une mission</span></label>
                     <select name="statut" class="select select-bordered w-full font-medium">
                         <option value="">Tous les statuts</option>
                         <option value="ENVOYE" {% if selected_statut == "ENVOYE" %}selected{% endif %}>Demande envoyée</option>
@@ -56,6 +56,7 @@
                     <tr class="text-xs uppercase opacity-60">
                         <th>Expert</th>
                         <th>Mission</th>
+                        <th>Disponibilité déclarée</th>
                         <th class="text-center">Statut</th>
                         <th class="text-right">Actions</th>
                     </tr>
@@ -88,6 +89,10 @@
                             </div>
                         </td>
 
+                        <td class="text-sm">
+                            {{ contact.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}
+                        </td>
+
                         <td class="text-center">
                             {% if contact.statut == "ENVOYE" %}
                                 <div class="badge badge-warning badge-outline font-bold py-3 px-4">EN ATTENTE</div>
@@ -106,13 +111,13 @@
                             <div class="flex justify-end gap-2">
                                 
                                 {% if contact.statut == "ENVOYE" %}
-                                    <div class="tooltip" data-tip="{% if contact.date_derniere_relance %}Dernière relance : {{ contact.date_derniere_relance|timesince }}{% else %}Envoyer un rappel{% endif %}">
-                                        <a href="{% url 'relancer_consultant' contact.pk %}" 
-                                           class="btn btn-sm {% if contact.date_derniere_relance %}btn-ghost opacity-40 btn-disabled{% else %}btn-warning btn-outline{% endif %} gap-2">
+                                    <form method="post" action="{% url 'relancer_consultant' contact.pk %}">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm gap-2 {% if contact.relance_disponible %}btn-warning btn-outline{% else %}btn-ghost{% endif %}" {% if not contact.relance_disponible %}disabled title="Disponible 48 h après la dernière relance"{% endif %}>
                                             <i data-lucide="bell-ring" class="w-4 h-4"></i>
                                             Relancer
-                                        </a>
-                                    </div>
+                                        </button>
+                                    </form>
                                 {% endif %}
 
                                 {% if contact.statut == "MISSION_TERMINEE" %}
@@ -138,7 +143,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="4" class="text-center py-20 opacity-40 italic">
+                        <td colspan="5" class="text-center py-20 opacity-40 italic">
                             <div class="flex flex-col items-center gap-2">
                                 <i data-lucide="inbox" class="w-12 h-12 opacity-10"></i>
                                 <p>Aucune collaboration trouvée pour ces critères.</p>
@@ -152,18 +157,18 @@
         </div>
     </div>
     
-<div class="card bg-base-100 shadow-sm border border-base-200 mt-6">
+<div id="candidatures" class="card bg-base-100 shadow-sm border border-base-200 mt-6">
 
 <div class="card-body">
 
-<h2 class="text-xl font-bold mb-4">
-Collaborations (missions publiques)
-</h2>
+<h2 class="text-xl font-bold mb-1">Candidatures aux missions publiques</h2>
+<p class="text-sm opacity-60 mb-4">Examinez les profils et choisissez la suite à donner à chaque candidature.</p>
 
 <table class="table">
 <thead>
 <tr>
-<th>Expert</th>
+<th>Consultant</th>
+<th>Disponibilité déclarée</th>
 <th>Mission</th>
 <th>Statut</th>
 <th></th>
@@ -176,10 +181,11 @@ Collaborations (missions publiques)
 
 <tr>
 <td>{{ app.consultant.get_full_name }}</td>
+<td>{{ app.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</td>
 
 <td>{{ app.mission.titre }}</td>
 
-<td>{{ app.mission.statut }}</td>
+<td>{% if app.statut == "EN_ATTENTE" %}À examiner{% elif app.statut == "RETENU" %}Retenu{% else %}Refusé{% endif %}</td>
 
 <td>
 <div class="flex justify-end gap-2">
@@ -188,6 +194,9 @@ Collaborations (missions publiques)
    class="btn btn-xs btn-ghost">
    Mission
 </a>
+{% if app.statut == "EN_ATTENTE" %}
+<a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-xs btn-primary">Examiner</a>
+{% endif %}
 
  
 </div>
@@ -198,8 +207,8 @@ Collaborations (missions publiques)
 {% empty %}
 
 <tr>
-<td colspan="4" class="opacity-40 text-center py-6">
-Aucune collaboration issue des missions publiques.
+<td colspan="5" class="opacity-40 text-center py-6">
+Aucune candidature reçue.
 </td>
 </tr>
 
@@ -210,6 +219,25 @@ Aucune collaboration issue des missions publiques.
 
 </div>
 </div>
+
+<div id="demandes-directes" class="card bg-base-100 shadow-sm border border-base-200 mt-6">
+<div class="card-body">
+<h2 class="text-xl font-bold mb-1">Demandes directes de contact</h2>
+<p class="text-sm opacity-60 mb-4">Les coordonnées du consultant sont accessibles après acceptation de la demande.</p>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Consultant</th><th>Disponibilité déclarée</th><th>Objet</th><th>État de la demande</th><th>Envoyée le</th></tr></thead>
+<tbody>
+{% for demande in demandes_directes %}
+<tr>
+<td>{% if demande.statut == "ACCEPTEE" %}{{ demande.consultant.get_full_name }}{% else %}Consultant du roster{% endif %}</td>
+<td>{{ demande.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</td>
+<td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Prise de contact{% endif %}</td>
+<td>{% if demande.statut == "EN_ATTENTE" %}<span class="badge badge-warning badge-outline">En attente du consultant</span>{% elif demande.statut == "ACCEPTEE" %}<span class="badge badge-success">Acceptée</span>{% elif demande.statut == "REFUSEE" %}<span class="badge badge-ghost">Refusée</span>{% else %}<span class="badge badge-neutral">Accès retiré</span>{% endif %}</td>
+<td>{{ demande.cree_le|date:"d/m/Y" }}</td>
+</tr>
+{% empty %}<tr><td colspan="5" class="opacity-40 text-center py-6">Aucune demande directe de contact.</td></tr>{% endfor %}
+</tbody></table></div>
+</div></div>
 
 </div>
 

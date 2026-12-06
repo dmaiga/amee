@@ -16,15 +16,39 @@
         </a>
     </div>
 
-    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4">
+    <section class="card bg-base-100 border border-base-200 shadow-sm">
+        <div class="card-body p-4 md:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                    <h2 class="card-title text-lg">À suivre</h2>
+                    <p class="text-sm opacity-60">Les réponses attendues et l’état de vos échanges.</p>
+                </div>
+                <a href="{% url 'client_collaborations' %}" class="btn btn-sm btn-ghost">Voir toutes les demandes</a>
+            </div>
+            <div class="grid md:grid-cols-3 gap-3 mt-2">
+                <a href="{% url 'client_collaborations' %}?statut=ENVOYE" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
+                    <div class="text-sm font-semibold">Réponse à une mise en relation</div>
+                    <div class="text-2xl font-bold text-warning">{{ demandes_en_attente }}</div>
+                    <div class="text-xs opacity-60">Demandes liées à une mission, en attente du consultant</div>
+                </a>
+                <a href="{% url 'client_collaborations' %}#candidatures" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
+                    <div class="text-sm font-semibold">Candidatures à examiner</div>
+                    <div class="text-2xl font-bold text-primary">{{ candidatures_a_traiter }}</div>
+                    <div class="text-xs opacity-60">Candidatures reçues sur vos missions publiques</div>
+                </a>
+                <a href="{% url 'client_collaborations' %}#demandes-directes" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
+                    <div class="text-sm font-semibold">Demandes directes</div>
+                    <div class="text-2xl font-bold text-secondary">{{ demandes_directes_en_attente }}</div>
+                    <div class="text-xs opacity-60">Demandes de contact en attente de réponse</div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="grid grid-cols-2 xl:grid-cols-3 gap-3 md:gap-4">
         <div class="stat bg-base-100 shadow rounded-2xl border border-base-200 p-4">
             <div class="stat-title text-xs md:text-sm uppercase font-semibold">Missions actives</div>
             <div class="stat-value text-primary text-2xl">{{ missions_actives }}</div>
-        </div>
-
-        <div class="stat bg-base-100 shadow rounded-2xl border border-base-200 p-4">
-            <div class="stat-title text-xs md:text-sm uppercase font-semibold">En attente</div>
-            <div class="stat-value text-warning text-2xl">{{ demandes_en_attente }}</div>
         </div>
 
         <div class="stat bg-base-100 shadow rounded-2xl border border-base-200 p-4">
@@ -32,10 +56,11 @@
             <div class="stat-value text-success text-2xl">{{ collaborations_actives }}</div>
         </div>
 
-        <div class="stat bg-base-100 shadow rounded-2xl border border-base-200 p-4">
+        <a href="{% url 'client_collaborations' %}?statut=MISSION_TERMINEE" class="stat bg-base-100 shadow rounded-2xl border border-base-200 p-4 hover:border-primary/40">
             <div class="stat-title text-xs md:text-sm uppercase font-semibold">Feedbacks</div>
             <div class="stat-value text-error text-2xl">{{ feedbacks_en_attente }}</div>
-        </div>
+            <div class="stat-desc">Retours à transmettre</div>
+        </a>
     </div>
 
     <div class="card bg-base-100 shadow-sm border border-base-200">
@@ -51,6 +76,7 @@
                     <thead>
                         <tr class="bg-base-200">
                             <th>Consultant</th>
+                            <th>Disponibilité</th>
                             <th>Mission</th>
                             <th>Statut</th>
                             <th>Date</th>
@@ -60,10 +86,9 @@
                         {% for contact in derniers_contacts %}
                         <tr>
                             <td class="font-medium">{{ contact.consultant.get_full_name }}</td>
+                            <td>{{ contact.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</td>
                             <td>{{ contact.mission.titre }}</td>
                             <td>
-<td>
-
 <span class="badge badge-outline
 {% if contact.statut == 'MISSION_CONFIRME' %}
 badge-success
@@ -88,11 +113,10 @@ En attente de réponse
 </span>
 
 </td>
-                            </td>
                             <td class="opacity-70">{{ contact.cree_le|date:"d M Y" }}</td>
                         </tr>
                         {% empty %}
-                        <tr><td colspan="4" class="text-center py-8">Aucune activité</td></tr>
+                        <tr><td colspan="5" class="text-center py-8">Aucune activité</td></tr>
                         {% endfor %}
                     </tbody>
                 </table>
@@ -106,6 +130,7 @@ En attente de réponse
                         <span class="text-[10px] opacity-50">{{ contact.cree_le|date:"d/m/Y" }}</span>
                     </div>
                     <div class="text-xs mb-2">{{ contact.mission.titre }}</div>
+                    <div class="text-xs opacity-60 mb-2">Disponibilité : {{ contact.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</div>
 <div class="badge badge-sm badge-outline
 {% if contact.statut == 'MISSION_CONFIRME' %}
 badge-success
@@ -212,6 +237,28 @@ En attente de réponse
 </div>
 
 </div>
+
+{% if articles_recents %}
+<section class="card bg-base-100 shadow-sm border border-base-200">
+    <div class="card-body p-4 md:p-6">
+        <div class="flex items-center justify-between gap-3">
+            <div>
+                <h2 class="card-title text-lg">Nouveautés AMEE</h2>
+                <p class="text-sm opacity-60">Informations récentes utiles à votre activité.</p>
+            </div>
+            <a href="{% url 'article_list' %}" class="btn btn-sm btn-ghost">Toutes les actualités</a>
+        </div>
+        <div class="grid md:grid-cols-3 gap-3 mt-2">
+            {% for article in articles_recents %}
+            <div class="rounded-xl border border-base-200 p-4">
+                <div class="text-xs opacity-50">{{ article.get_type_display }} · {{ article.date_publication|date:"d/m/Y" }}</div>
+                <div class="font-semibold mt-1">{{ article.titre }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endif %}
 
 <script>
   lucide.createIcons();

@@ -424,11 +424,25 @@ def client_dashboard(request):
         feedback__isnull=True
     ).count()
 
+    articles_recents = Article.objects.filter(
+        publie=True,
+        date_publication__lte=timezone.now(),
+    ).order_by("-date_publication")[:3]
+
+    candidatures_a_traiter = MissionApplication.objects.filter(
+        mission__client=request.user,
+        statut="EN_ATTENTE",
+    ).count()
+    demandes_directes_en_attente = DemandeContact.objects.filter(
+        pourvoyeur=request.user,
+        statut="EN_ATTENTE",
+    ).count()
+
     # activité récente
     derniers_contacts = (
         ContactRequest.objects
         .filter(mission__client=request.user)
-        .select_related("mission", "consultant")
+        .select_related("mission", "consultant", "consultant__profil_roster")
         .order_by("-cree_le")[:5]
     )
 
@@ -441,7 +455,10 @@ def client_dashboard(request):
             "demandes_en_attente": demandes_en_attente,
             "collaborations_actives": collaborations_actives,
             "feedbacks_en_attente": feedbacks_en_attente,
+            "candidatures_a_traiter": candidatures_a_traiter,
+            "demandes_directes_en_attente": demandes_directes_en_attente,
             "derniers_contacts": derniers_contacts,
+            "articles_recents": articles_recents,
         },
     )
 
@@ -1018,16 +1035,36 @@ def client_collaborations(request):
     if statut:
         contacts = contacts.filter(statut=statut)
 
+    contacts = list(contacts)
+    maintenant = timezone.now()
+    intervalle_relance = timedelta(hours=48)
+    for contact in contacts:
+        contact.relance_disponible = (
+            contact.date_derniere_relance is None
+            or maintenant - contact.date_derniere_relance >= intervalle_relance
+        )
+
     applications = (
         MissionApplication.objects
         .filter(
             mission__client=request.user,
-            statut="RETENU",
         )
-        .select_related("mission", "consultant")
+        .select_related("mission", "consultant", "consultant__profil_roster")
+        .order_by("statut", "-cree_le")
     )
     if mission_id:
         applications = applications.filter(mission_id=mission_id)
+
+    demandes_directes = (
+        DemandeContact.objects
+        .filter(pourvoyeur=request.user)
+        .select_related("consultant", "consultant__profil_roster", "mission")
+        .order_by("statut", "-cree_le")
+    )
+    if mission_id:
+        demandes_directes = demandes_directes.filter(mission_id=mission_id)
+    if statut in {"EN_ATTENTE", "ACCEPTEE", "REFUSEE", "RETIREE"}:
+        demandes_directes = demandes_directes.filter(statut=statut)
 
     missions = request.user.missions.all().order_by("-cree_le")
 
@@ -1037,6 +1074,7 @@ def client_collaborations(request):
         {
             "contacts": contacts,
             "applications": applications,
+            "demandes_directes": demandes_directes,
             "missions": missions,
             "selected_mission": mission_id,
             "selected_statut": statut,
@@ -1045,6 +1083,7 @@ def client_collaborations(request):
 
 @login_required
 @portal_access_required("client")
+@require_POST
 def relancer_consultant(request, pk):
 
     contact = get_object_or_404(
@@ -1067,12 +1106,11 @@ def relancer_consultant(request, pk):
     if contact.date_derniere_relance:
 
         delta = timezone.now() - contact.date_derniere_relance
-        limite = 172800  # 48h en secondes
+        limite = timedelta(hours=48)
 
-        if delta.total_seconds() < limite:
+        if delta < limite:
 
-            reste = limite - delta.total_seconds()
-            heures_restantes = int(reste // 3600)
+            heures_restantes = max(1, int((limite - delta).total_seconds() // 3600))
 
             messages.warning(
                 request,

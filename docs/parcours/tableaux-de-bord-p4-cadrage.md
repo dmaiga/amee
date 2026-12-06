@@ -1,6 +1,6 @@
 # Cadrage des tableaux de bord — P4
 
-**Statut : cadrage UX mis à jour après les réponses et l’accord du 2026-12-06.** Ce document prépare la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi. Il décrit les constats et la cible proposée; les écrans de tableau de bord restent à implémenter.
+**Statut : cadrage UX mis à jour après les réponses et l’accord du 2026-12-06.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
 
 ## Objectif commun
 
@@ -19,8 +19,8 @@ Les indicateurs de volume restent utiles quand ils conduisent vers une liste ou 
 
 - L’accueil montre les missions, les mises en relation en attente, les collaborations confirmées et les retours attendus. Le KPI des missions actives compte maintenant uniquement `Mission.statut="ACTIVE"`.
 - Les activités récentes sont tirées de `ContactRequest`, qui relie une mission à un consultant.
-- Le modèle `MissionApplication` distingue les candidatures (`EN_ATTENTE`, `RETENU`, `REFUSE`), mais le tableau de bord consulté ne les compte ni ne les présente clairement.
-- Les demandes directes de contact (`DemandeContact`) ont leur propre modèle et ne semblent pas intégrées à ces compteurs.
+- Le tableau de bord met maintenant en avant les mises en relation en attente, les candidatures à examiner et les demandes directes en attente. La vue de suivi les présente dans des blocs séparés.
+- La vue de suivi affiche la disponibilité déclarée pour les consultants sollicités, l’état des candidatures et demandes directes, et une action d’examen pour les candidatures `EN_ATTENTE`.
 - Le raccourci « Nouvelle mission » est déjà visible. L’accueil ne décrit pas clairement la prochaine action par mission ni qui doit agir ensuite.
 
 ### Membre et consultant
@@ -51,9 +51,9 @@ Un élément ne devient « à faire » que si une action appartient au rôle cou
 | `Mission`: `BROUILLON` | Pourvoyeur; mission non publiée | Continuer ou publier la mission; détail de mission | À faire seulement si les brouillons sont accessibles/reprenables dans l’espace. |
 | `Mission`: `ACTIVE` | Mission publiée | Voir la mission; créer `MissionApplication` ou `ContactRequest` vers un consultant disponible | Compter comme mission active. |
 | `Mission`: `TERMINEE` / `ANNULEE` | Aucune action générale; un feedback peut rester attendu | Détail de mission ou feedback | Historique, sauf feedback explicitement attendu. |
-| `MissionApplication`: `EN_ATTENTE` | Pourvoyeur doit examiner la candidature | Détail de candidature / `application_update_status` | À faire; cette file n’est pas actuellement présentée sur l’accueil. La vue collaborations exclut aujourd’hui `EN_ATTENTE`. |
+| `MissionApplication`: `EN_ATTENTE` | Pourvoyeur doit examiner la candidature | Accueil → suivi des collaborations → détail de candidature | Présentée dans le compteur d’accueil et la liste des candidatures; action **Examiner**. |
 | `ContactRequest`: `ENVOYE` (créé par le pourvoyeur) | Consultant doit répondre; le pourvoyeur peut relancer sous les règles ci-dessous | Suivi des collaborations, détail de la mission ou relance | « En attente de réponse du consultant depuis… », pas « en retard ». |
-| `DemandeContact`: `EN_ATTENTE` | Consultant doit répondre à une demande directe | État visible actuellement depuis le profil consulté; aucune liste générale distincte n’est intégrée à l’accueil | Afficher comme réponse attendue; pas de bouton Relancer tant qu’aucune règle n’existe pour ce modèle. |
+| `DemandeContact`: `EN_ATTENTE` | Consultant doit répondre à une demande directe | Accueil → suivi des collaborations → demandes directes | Présentée comme réponse attendue; pas de bouton Relancer tant qu’aucune règle n’existe pour ce modèle. |
 | `ContactRequest`: `MISSION_CONFIRME` | Collaboration en cours | Détail mission / collaboration | Suivi, pas une tâche urgente par défaut. |
 | `ContactRequest`: `MISSION_TERMINEE` sans feedback | Pourvoyeur doit transmettre son retour | Formulaire feedback | À faire maintenant; retirer de la file après soumission. |
 
@@ -93,9 +93,14 @@ Les destinations Bureau existantes incluent le tableau des membres, le roster, l
 - Aucun délai officiel de réponse n’est défini pour les décisions du Bureau, les réponses des consultants ou celles des membres. L’interface peut afficher **« en attente depuis… »**, mais ne doit pas afficher **« en retard »** ni calculer une échéance fictive.
 - Pour le membre-consultant, remplacer la promesse « aucune action en retard » par un état vérifiable : **« X réponses à donner »** ou **« Aucune réponse ne vous attend »**. Cet indicateur ne concerne que les demandes réellement adressées au consultant.
 - Une `ContactRequest` au statut `ENVOYE` peut être relancée par le pourvoyeur. Le serveur autorise une première relance immédiatement et les suivantes au plus tôt 48 heures après la précédente. Aucun délai minimal initial n’est appliqué.
-- La liste actuelle désactive le bouton de relance dès qu’une première relance existe, même après 48 heures, alors que le serveur l’autorise à nouveau. Le traitement visuel devra être corrigé lors de l’implémentation du tableau pourvoyeur.
+- La liste réactive maintenant le bouton après 48 heures et l’action est envoyée en POST protégé par CSRF; le serveur conserve son contrôle d’intervalle.
 - Une `DemandeContact` directe ne possède pas de mécanisme de relance. Après refus/retrait, la création d’une nouvelle demande est bloquée pendant 30 jours; cette règle ne doit pas être confondue avec le rappel d’une `ContactRequest` liée à une mission.
-- Avant d’ajouter un bouton **Relancer** au tableau de bord, rendre cette action sûre et explicite : la route actuelle change l’état depuis un lien GET; elle devra être appelée par une action POST avec protection CSRF.
+- La relance est proposée uniquement pour `ContactRequest` en attente; aucun bouton n’est ajouté aux demandes directes.
+
+### Avancement de l’étape 2 — Pourvoyeur
+
+- **Implémenté :** bloc d’accueil « À suivre » avec compteurs distincts; disponibilité et états dans le suivi; candidatures, demandes directes et mises en relation séparées; action **Examiner** sur les candidatures en attente; actualités publiées en second plan.
+- **Implémenté :** relance en POST protégé par CSRF; le bouton redevient disponible 48 heures après la dernière relance.
 
 ## Décisions et corrections de l’étape 1
 

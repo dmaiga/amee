@@ -16,11 +16,11 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 2 — Pourvoyeur : consultants et collaborations
 
-- [ ] Recentrer l’accueil sur les consultants suivis, leur disponibilité déclarée, l’état des demandes/collaborations et les réponses attendues.
-- [ ] Séparer clairement candidature à une offre, demande directe de contact et collaboration acceptée; afficher une action directe par état.
-- [ ] Garder publication des missions, candidatures reçues et feedback accessibles dans un bloc secondaire.
-- [ ] Ajouter les nouveautés AMEE pertinentes en second plan si le contenu disponible est destiné aux pourvoyeurs.
-- [ ] Rendre le bouton de relance disponible après l’intervalle de 48 h, et appeler cette action en POST protégé CSRF au lieu du lien GET actuel.
+- [x] Recentrer l’accueil sur les consultants suivis, leur disponibilité déclarée, l’état des demandes/collaborations et les réponses attendues.
+- [x] Séparer clairement candidature à une offre, demande directe de contact et collaboration acceptée; afficher une action directe par état.
+- [x] Garder publication des missions, candidatures reçues et feedback accessibles dans un bloc secondaire.
+- [x] Ajouter les nouveautés AMEE publiées en second plan.
+- [x] Rendre le bouton de relance disponible après l’intervalle de 48 h, et appeler cette action en POST protégé CSRF au lieu du lien GET actuel.
 
 ### Étape 3 — Membre-consultant : adhésion, activité et nouveautés
 
