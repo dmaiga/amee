@@ -26,11 +26,13 @@ Cartographie et diagnostic consignés dans [paiements et historique — lot 2](d
 
 S’appuyer sur les constats du lot 1 : certifications/attestations ambiguës en texte libre, expertises et langues partiellement structurées, données de diplôme réparties entre adhésion et roster, ainsi que des champs de localisation difficiles à filtrer proprement.
 
-- [ ] Poser une base de données fiable, précise et exploitable par tous : aider le consultant à décrire son offre avec précision, permettre au client de faire de meilleures recherches et de meilleurs filtres, et définir le catalogue de données, ses définitions, sa qualité, sa provenance et sa gouvernance.
-- [ ] Examiner les certifications, expériences, expertises, langues et zones géographiques : distinguer les listes contrôlées des précisions libres.
-- [ ] Proposer des enregistrements liés pour les éléments répétables et vérifiables (par exemple, une certification par ligne) et un référentiel stable pour les expertises.
-- [ ] Définir comment ces données seront saisies, validées, documentées dans le catalogue, affichées au consultant et partagées au pourvoyeur selon les permissions et le consentement.
-- [ ] Définir quels changements affectent l’éligibilité, la validation du profil ou sa publication, et quels changements restent sans effet sur ces décisions.
+Proposition de données, recherche et gouvernance consignée dans [données répétables du profil consultant — lot 3](docs/parcours/proposition-donnees-repetables-p4.md).
+
+- [x] Poser une base de données fiable, précise et exploitable par tous : aider le consultant à décrire son offre avec précision, permettre au client de faire de meilleures recherches et de meilleurs filtres, et définir le catalogue de données, ses définitions, sa qualité, sa provenance et sa gouvernance.
+- [x] Examiner les certifications, expériences, expertises, langues et zones géographiques : distinguer les listes contrôlées des précisions libres.
+- [x] Proposer des enregistrements liés pour les éléments répétables et vérifiables (par exemple, une certification par ligne) et un référentiel stable pour les expertises.
+- [x] Définir comment ces données seront saisies, validées, documentées dans le catalogue, affichées au consultant et partagées au pourvoyeur selon les permissions et le consentement.
+- [x] Définir quels changements affectent l’éligibilité, la validation du profil ou sa publication, et quels changements restent sans effet sur ces décisions.
 
 ### Étape 4 — Livrer une proposition d’architecture et de parcours
 
