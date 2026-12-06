@@ -47,6 +47,7 @@
                         <option value="EN_ATTENTE" {% if selected_candidature_statut == "EN_ATTENTE" %}selected{% endif %}>À examiner</option>
                         <option value="RETENU" {% if selected_candidature_statut == "RETENU" %}selected{% endif %}>Retenu</option>
                         <option value="REFUSE" {% if selected_candidature_statut == "REFUSE" %}selected{% endif %}>Non retenu</option>
+                        <option value="MISSION_CLOTUREE" {% if selected_candidature_statut == "MISSION_CLOTUREE" %}selected{% endif %}>Mission clôturée sans décision</option>
                     </select>
                 </div>
 
@@ -210,6 +211,7 @@
 <td>
 {% if app.statut == "EN_ATTENTE" %}À examiner
 {% elif app.statut == "REFUSE" %}Candidature non retenue
+{% elif app.statut == "MISSION_CLOTUREE" %}Mission clôturée sans décision
 {% elif app.contact_request and app.contact_request.statut == "ENVOYE" %}Retenu · invitation envoyée
 {% elif app.contact_request and app.contact_request.statut == "MISSION_CONFIRME" %}Collaboration active
 {% elif app.contact_request and app.contact_request.statut == "MISSION_TERMINEE" %}Mission terminée
@@ -227,7 +229,7 @@
 </a>
 {% if app.statut == "EN_ATTENTE" %}
 <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-xs btn-primary">Examiner</a>
-{% elif app.statut == "RETENU" and not app.contact_request %}
+{% elif app.statut == "RETENU" and not app.contact_request and app.mission.statut != "TERMINEE" %}
 <form method="post" action="{% url 'request_contact_client' %}">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ app.mission_id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary">Envoyer l’invitation</button></form>
 {% endif %}
 

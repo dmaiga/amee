@@ -1067,7 +1067,7 @@ def client_collaborations(request):
     if mission_id:
         applications = applications.filter(mission_id=mission_id)
     candidature_statut = request.GET.get("candidature_statut", "")
-    if candidature_statut in {"EN_ATTENTE", "RETENU", "REFUSE"}:
+    if candidature_statut in {"EN_ATTENTE", "RETENU", "REFUSE", "MISSION_CLOTUREE"}:
         applications = applications.filter(statut=candidature_statut)
     applications = list(applications)
     consultant_ids = {application.consultant_id for application in applications}

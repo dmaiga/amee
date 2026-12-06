@@ -2,10 +2,26 @@ from django.contrib import admin
 from django.utils.html import format_html
 from .models import Transaction
 from .services import appliquer_transaction, valider_transaction
+from amee.access import has_area_access
 
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
+
+    def has_module_permission(self, request):
+        return has_area_access(request.user, "tresorerie") and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return has_area_access(request.user, "tresorerie") and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return has_area_access(request.user, "tresorerie") and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return has_area_access(request.user, "tresorerie") and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return has_area_access(request.user, "tresorerie") and super().has_delete_permission(request, obj)
 
     # ===============================
     # LIST DISPLAY

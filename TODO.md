@@ -59,9 +59,10 @@ Cadrage détaillé et questions d’architecture : [convention-etat-transitions-
 - [x] Garder les statuts propres à leur modèle, relier candidature et invitation par FK lors d’une sélection, retirer le booléen de collaboration redondant et garder expiration d’adhésion comme condition calculée.
 - [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents, paiements et éligibilité; les décisions passées restent consultables et les réévaluations sont journalisées.
 - [x] Rendre `seed_members_be` idempotente et sans email : ignorer intégralement les comptes existants, créer atomiquement les comptes absents et passer par les services de paiement, d’éligibilité et de transition.
-- [ ] Confirmer les permissions aux frontières des autres transitions; les créations initiales ne sont pas des transitions.
+- [x] Vérifier les frontières de permission des transitions : vues métiers par rôle et actions Django Admin protégées pour Finance, Bureau, roster et inscription client; créations initiales exclues.
 - [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
-- [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes pour tous les statuts; afficher le nouvel état `MISSION_CLOTUREE` dans les parcours concernés.
+- [x] Afficher et filtrer `MISSION_CLOTUREE` dans le suivi pourvoyeur, le détail de mission et le suivi consultant; empêcher de proposer une invitation après clôture.
+- [ ] Terminer la revue écran par écran des compteurs, filtres, libellés, notifications et prochaines étapes pour les autres cycles.
 - [ ] Vérifier sur données représentatives la cohérence de `eligibilite_validee` avant sa suppression; la migration arrête le déploiement en cas de divergence.
 - [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
 

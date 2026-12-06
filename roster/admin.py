@@ -2,9 +2,25 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.contrib import admin
 from roster.models import ConsultantProfile
+from amee.access import has_area_access
 
 @admin.register(ConsultantProfile)
 class ConsultantProfileAdmin(admin.ModelAdmin):
+
+    def has_module_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_delete_permission(request, obj)
 
     list_display = (
         "id",

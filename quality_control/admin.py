@@ -1,6 +1,26 @@
 from django.contrib import admin
 from quality_control.models import Feedback, Signalement,IncidentReview
 from django.utils.html import format_html
+from amee.access import has_area_access
+
+
+class BureauAdminMixin:
+    """Restreint les dossiers qualité aux rôles autorisés dans l'espace Bureau."""
+
+    def has_module_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_delete_permission(request, obj)
 
 
 
@@ -37,7 +57,7 @@ def passer_en_analyse(modeladmin, request, queryset):
 # =====================================================
 
 @admin.register(Feedback)
-class FeedbackAdmin(admin.ModelAdmin):
+class FeedbackAdmin(BureauAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "id",
@@ -75,7 +95,7 @@ class FeedbackAdmin(admin.ModelAdmin):
 # =====================================================
 
 @admin.register(Signalement)
-class SignalementAdmin(admin.ModelAdmin):
+class SignalementAdmin(BureauAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "id",
@@ -110,7 +130,7 @@ class SignalementAdmin(admin.ModelAdmin):
 # =====================================================
 
 @admin.register(IncidentReview)
-class IncidentReviewAdmin(admin.ModelAdmin):
+class IncidentReviewAdmin(BureauAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "id",
