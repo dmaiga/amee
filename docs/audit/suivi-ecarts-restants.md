@@ -17,8 +17,6 @@ Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
 |---|---|---|
-| robots.txt | Servir un `robots.txt` qui autorise le site public et exclut le backoffice, les espaces connectés, l'administration et `/media/` privé, et qui indique l'adresse du sitemap. | **Tu valides ce qui est indexable.** Aucune page privée n'est explorable. |
-| Sitemap | Générer un `sitemap.xml` (pages fixes, articles publiés, galeries publiées) avec `django.contrib.sitemaps`. Les brouillons n'y figurent pas. | Le sitemap ne liste que du contenu public et publié. |
 | SEO | Pour chaque page publique : titre et description propres, balises Open Graph (partage), URL canonique, `lang` et alternance FR/EN (`hreflang`), données structurées de l'organisation. | **Tu valides les textes de description.** Chaque page publique a un titre et une description uniques. |
 
 ## P4 — Refonte UX et design system (backoffice, espaces connectés, site public)

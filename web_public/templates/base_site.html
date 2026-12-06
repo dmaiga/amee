@@ -1,10 +1,38 @@
-{% load static %}<!DOCTYPE html>
-<html lang="fr">
+{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Accueil{% endblock %} | {{ site.name }}, {{ site.full_name }}</title>
+    {% block seo %}
+    <title>{% block title %}Accueil{% endblock %} | {{ site.name }}</title>
     <meta name="description" content="{% block meta_description %}{{ site.tagline }}{% endblock %}">
+    <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ site.full_name }}">
+    <meta property="og:title" content="{% block og_title %}{{ site.full_name }}{% endblock %}">
+    <meta property="og:description" content="{% block og_description %}{{ site.tagline }}{% endblock %}">
+    <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+    <meta property="og:locale" content="fr_ML">
+    <meta name="twitter:card" content="summary">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "{{ site.full_name|escapejs }}",
+      "alternateName": "{{ site.name|escapejs }}",
+      "url": "{{ request.scheme }}://{{ request.get_host }}",
+      "logo": "{{ request.scheme }}://{{ request.get_host }}{% static 'web_public/img/logo-amee.png' %}",
+      "email": "{{ site.email|escapejs }}",
+      "telephone": "{{ site.phone|escapejs }}",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "{{ site.address_lines|join:', '|escapejs }}",
+        "addressLocality": "Bamako",
+        "addressCountry": "ML"
+      }
+    }
+    </script>
+    {% endblock %}
     <meta name="theme-color" content="#174D3A">
     <link rel="preload" href="{% static 'web_public/fonts/public-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% include "web_public/components/favicon.html" %}

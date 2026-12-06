@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.core.mail import EmailMessage
 from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
@@ -28,6 +28,29 @@ from web_public import newsletter
 from web_public.forms import ContactForm, NewsletterForm
 
 logger = logging.getLogger(__name__)
+
+
+def robots_txt(request):
+    """Allow public pages while keeping authenticated and private paths out of crawlers."""
+    sitemap_url = f"{settings.SITE_URL.rstrip('/')}{reverse('sitemap')}"
+    content = (
+        "User-agent: *\n"
+        "Allow: /\n"
+        "Disallow: /admin/\n"
+        "Disallow: /backoffice/\n"
+        "Disallow: /portals/\n"
+        "Disallow: /login/\n"
+        "Disallow: /inscription/\n"
+        "Disallow: /candidature/\n"
+        "Disallow: /password-reset/\n"
+        "Disallow: /reset/\n"
+        "Disallow: /media/\n"
+        "Disallow: /fichiers/\n"
+        "Disallow: /web/newsletter/\n"
+        "Disallow: /web/roster/\n"
+        f"Sitemap: {sitemap_url}\n"
+    )
+    return HttpResponse(content, content_type="text/plain; charset=utf-8")
 
 
 def reglement_roster(request):

@@ -18,6 +18,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.templatetags.static import static as static_url
 from django.contrib import admin
+from django.contrib.sitemaps.views import sitemap
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
@@ -25,6 +26,10 @@ from django.views.generic import RedirectView
 from amee.private_files import private_file
 from portals.forms import CustomSetPasswordForm
 from portals.views import ReinitialisationLimitee, adhesion_dossier, confirmer_inscription, plateforme_login, register_view, renvoyer_confirmation
+from web_public.sitemaps import PublicSitemap, ArticleSitemap, GallerySitemap
+from web_public.views import robots_txt
+
+sitemaps = {"pages": PublicSitemap, "articles": ArticleSitemap, "galeries": GallerySitemap}
 
 handler400 = 'web_public.error_views.bad_request'
 handler403 = 'web_public.error_views.permission_denied'
@@ -32,6 +37,8 @@ handler404 = 'web_public.error_views.page_not_found'
 handler500 = 'web_public.error_views.server_error'
 
 urlpatterns = [
+    path('robots.txt', robots_txt, name='robots_txt'),
+    path('sitemap.xml', sitemap, {'sitemaps': sitemaps}, name='sitemap'),
     path('favicon.ico', RedirectView.as_view(url=static_url('web_public/img/favicon.ico'), permanent=True)),
     path('admin/', admin.site.urls),
     path('fichiers/<path:name>', private_file, name='private_file'),
