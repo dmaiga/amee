@@ -1,6 +1,6 @@
 {% load static %}
 <!DOCTYPE html>
-<html lang="fr" data-theme="business">
+<html lang="fr" data-theme="amee">
 
 <head>
     {% include "web_public/components/favicon.html" %}
@@ -8,12 +8,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AMEE Backoffice | {% block title %}{% endblock %}</title>
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.10/dist/full.min.css" rel="stylesheet" />
-    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="{% static 'theme/css/app.css' %}">
+    <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
+    <script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
 </head>
 
-<body class="bg-base-200 min-h-screen">
+<body class="bg-base-200 min-h-screen font-sans text-base-content">
 
 <div class="drawer lg:drawer-open">
     <input id="drawer-toggle" type="checkbox" class="drawer-toggle" />

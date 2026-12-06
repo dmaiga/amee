@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Public Sans";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("../../web_public/fonts/public-sans.woff2") format("woff2");
+}
+
+@layer base {
+  html {
+    font-family: "Public Sans", system-ui, sans-serif;
+  }
+
+  body {
+    color: #1c2923;
+  }
+}
+
+@layer components {
+  .amee-page-title {
+    @apply text-2xl font-semibold tracking-tight text-base-content md:text-3xl;
+  }
+
+  .amee-page-intro {
+    @apply mt-2 max-w-3xl text-base leading-relaxed text-base-content/75;
+  }
+
+  .amee-panel {
+    @apply rounded-xl border border-base-300 bg-base-100 p-5 shadow-sm md:p-6;
+  }
+
+  .amee-focusable {
+    @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
+  }
+}

@@ -61,4 +61,4 @@ Réserver la graisse 600 aux titres et à l'élément de navigation actif. Utili
 
 Examiner au minimum l'accueil, l'association, les publications (liste et article), l'adhésion et le contact sur téléphone et ordinateur. Vérifier les contenus longs, les retours à la ligne, le contraste réel, les liens, le focus clavier, le zoom du navigateur et les états de formulaire. Les changements de composants partagés doivent être vérifiés sur toutes ces pages. Le Roster est réservé à l'espace pourvoyeur depuis le 2026-12-04.
 
-Voir aussi [l'audit UI](audit/audit-ui-site-public.md) pour le constat initial et [l'estimation](audit/estimation-rattrapage-et-audit-ui.md) pour le chiffrage du chantier.
+Voir aussi [l'audit UI](../audit/audit-ui-site-public.md) pour le constat initial et [l'estimation](../audit/estimation-rattrapage-et-audit-ui.md) pour le chiffrage du chantier. La [charte des espaces connectés](charte-espaces-connectes.md) reprend les repères communs pour l'espace membre/consultant, l'espace client et le backoffice.

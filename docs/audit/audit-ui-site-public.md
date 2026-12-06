@@ -39,7 +39,7 @@ Cette estimation couvre le site public. Les espaces membres et le backoffice dem
 
 ## Suivi du 2026-12-04
 
-La reprise du site vitrine a été appliquée dans `amee.css`, `base_site.html` et la page du roster : police Public Sans unifiée, titres et chiffres moins massifs, navigation et libellés allégés, textes secondaires agrandis, lignes de lecture mieux limitées, liens textuels soulignés, bandeaux intérieurs simplifiés et introduction du roster raccourcie. Les règles sont décrites dans [la charte graphique](../charte-graphique-site-public.md).
+La reprise du site vitrine a été appliquée dans `amee.css`, `base_site.html` et la page du roster : police Public Sans unifiée, titres et chiffres moins massifs, navigation et libellés allégés, textes secondaires agrandis, lignes de lecture mieux limitées, liens textuels soulignés, bandeaux intérieurs simplifiés et introduction du roster raccourcie. Les règles sont décrites dans [la charte graphique](../charte-ui/charte-graphique-site-public.md).
 
 Vérification technique : `manage.py check` sans erreur et 72 tests de `web_public/tests.py` réussis avec une base SQLite temporaire. La revue visuelle sur navigateur reste à faire ; le serveur local n'a pas pu être démarré dans l'environnement d'exécution (`Operation not permitted`).
 
@@ -47,6 +47,6 @@ Vérification technique : `manage.py check` sans erreur et 72 tests de `web_publ
 
 ## Clôture du périmètre UI (2026-12-04)
 
-Les corrections prévues dans cet audit sont appliquées : hiérarchie typographique et lisibilité, navigation allégée, bandeaux quadrillés uniformes, miniatures dans le fil d'actualité, carrousels pleine largeur pour les autres albums et les articles liés, filtres d'actualité défilables horizontalement sur mobile et extraits « à la une » ramenés à 24 mots. La [charte graphique](../charte-graphique-site-public.md) décrit le système utilisé.
+Les corrections prévues dans cet audit sont appliquées : hiérarchie typographique et lisibilité, navigation allégée, bandeaux quadrillés uniformes, miniatures dans le fil d'actualité, carrousels pleine largeur pour les autres albums et les articles liés, filtres d'actualité défilables horizontalement sur mobile et extraits « à la une » ramenés à 24 mots. La [charte graphique](../charte-ui/charte-graphique-site-public.md) décrit le système utilisé.
 
 Contrôles réalisés : `manage.py check` sans erreur, syntaxe du script de carrousel valide et **74 tests du site public réussis** avec une base SQLite temporaire. Le présent audit de corrections est clos. Le rendu mobile et bureau n'a pas pu être inspecté dans un navigateur depuis cet environnement ; cette vérification visuelle reste à faire avant de qualifier la qualité finale du site ou d'autoriser sa mise en production.

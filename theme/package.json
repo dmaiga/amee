@@ -1,0 +1,18 @@
+{
+  "name": "amee-theme",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Ressources UI locales pour les espaces connectés AMEE",
+  "scripts": {
+    "build": "tailwindcss -c tailwind.config.cjs -i ./static_src/css/app.css -o ./static/theme/css/app.css --minify && node ./scripts/copy-vendors.mjs",
+    "watch": "tailwindcss -c tailwind.config.cjs -i ./static_src/css/app.css -o ./static/theme/css/app.css --watch"
+  },
+  "devDependencies": {
+    "@fortawesome/fontawesome-free": "6.5.1",
+    "autoprefixer": "10.4.20",
+    "daisyui": "4.12.10",
+    "lucide": "0.468.0",
+    "postcss": "8.5.33",
+    "tailwindcss": "3.4.17"
+  }
+}

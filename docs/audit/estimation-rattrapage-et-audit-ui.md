@@ -4,7 +4,7 @@ Date : 2026-12-04
 Périmètre : les six audits préexistants de `docs/audit/`, le code Django correspondant et la reprise du site public décrite dans [audit-ui-site-public.md](audit-ui-site-public.md).
 Unité : jour-personne (JP) de réalisation, incluant une vérification ciblée. Fourchettes indicatives, à affiner après validation des décisions du Bureau et examen du site sur navigateur.
 
-> Mise à jour du 2026-12-04 : la reprise typographique du site vitrine a été appliquée et une [charte graphique](../charte-graphique-site-public.md) a été créée. Le coût UI ci-dessous correspond à l'estimation initiale du chantier ; la vérification visuelle sur navigateur reste à réaliser.
+> Mise à jour du 2026-12-04 : la reprise typographique du site vitrine a été appliquée et une [charte graphique](../charte-ui/charte-graphique-site-public.md) a été créée. Le coût UI ci-dessous correspond à l'estimation initiale du chantier ; la vérification visuelle sur navigateur reste à réaliser.
 
 ## 1. Lecture du reste à faire
 

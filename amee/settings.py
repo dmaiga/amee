@@ -66,6 +66,7 @@ INSTALLED_APPS = [
     'django.contrib.sitemaps',
     
 
+    'theme.apps.ThemeConfig',
     'accounts',
     'memberships',
     'roster',
