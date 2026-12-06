@@ -608,20 +608,6 @@ def test_seed_membres_mixte_exige_le_mot_de_passe_pour_les_manquants(db):
     assert User.objects.get(email=MEMBRES[1][1]).check_password("Defaut-123")
 
 
-def test_seed_clients_avec_mot_de_passe(db, mailoutbox):
-    from django.core.management import call_command
-
-    call_command("seed_clients", "--password", "Defaut-123")
-    assert mailoutbox == []
-    assert User.objects.get(email="ecobank@demo.amee.test").check_password("Defaut-123")
-
-    clients = User.objects.filter(role="CLIENT")
-    assert clients.count() == 8
-    assert all(c.email.endswith("@demo.amee.test") for c in clients)
-    assert clients.filter(is_active=True).count() == 5  # validés
-    assert clients.filter(is_active=False).count() == 3  # en attente
-
-
 def test_createsuperuser_cree_un_superadmin(client, db):
     root = User.objects.create_superuser(email="root2@test.ml", password="mdp-de-test-123")
     assert root.role == "SUPERADMIN" and root.is_staff and root.is_superuser

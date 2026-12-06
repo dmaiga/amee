@@ -87,7 +87,7 @@ Priorite: P1 = a traiter avant la mise en production, P2 = important, P3 = confo
 
 **Vocabulaire (fait le 2026-11-02)**: le code garde « client » (role `CLIENT`, `ClientProfile`, URLs, templates). Seule l'interface change, avec un terme unique: **pourvoyeur d'emploi** (pluriel: pourvoyeurs d'emploi). Remplace « client », « employeur », « recruteur », « institution / recruteur » et « entreprises partenaires » dans les ecrans, emails, messages, libelles du backoffice et l'admin. Le libelle du role `CLIENT` est « Pourvoyeur d'emploi ». A garder pour les nouveaux textes. Le mot « candidat a l'adhesion » designe celui qui souhaite devenir membre (et non « expert », reserve aux membres du roster).
 
-**Lien**: les pourvoyeurs de demonstration (`seed_clients`) utilisent le domaine reserve `@demo.amee.test`; ils sont reperables pour une purge.
+**Suivi du 2026-12-06** : les commandes historiques de démonstration `seed_clients` et `seed_missions` ont été supprimées. Les comptes de test locaux sont centralisés dans `backoffice/management/commands/seed_comptes_test.py` et utilisent le domaine réservé `example.test`.
 
 ## 3. Formulaire de contact (P2)
 

@@ -16,7 +16,7 @@ Correction: un controle de role commun a tout le backoffice (middleware ou decor
 
 ### 2. Mot de passe `changeMe` en dur
 - `accounts/admin.py`: l'action de reinitialisation donne le meme mot de passe connu a tous les comptes.
-- `portals/management/commands/seed_clients.py`.
+- Mise à jour du 2026-12-06 : l'ancien seed de démonstration `portals/management/commands/seed_clients.py` a été supprimé; les comptes locaux de test sont dans `backoffice/management/commands/seed_comptes_test.py`, protégé par `DEBUG=True`.
 
 Correction: mot de passe aleatoire envoye par email, ou lien de reinitialisation Django.
 

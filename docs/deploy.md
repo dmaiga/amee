@@ -71,14 +71,26 @@ python manage.py seed_board_membership
 
 À la première visite, le site crée ses paramètres avec les valeurs d'origine (adresse Hamdallaye ACI 2000, 5 000 / 10 000 / 100 000 FCFA). Les vérifier et les ajuster dans le backoffice, menu « Paramètres du site » (rôle Bureau). **Attention :** ils changent l'affichage du site, pas les montants encaissés, que la trésorerie saisit à chaque paiement.
 
-### Ne jamais lancer en production
+### Comptes pour tester les interfaces (local uniquement)
 
-| Commande | Pourquoi |
-|---|---|
-| `seed_clients` | **Données de démonstration** (faux pourvoyeurs d'emploi en `@demo.amee.test`). |
-| `seed_missions` | **Données de démonstration** (fausses missions). |
+Les commandes de données fictives `seed_clients`, `seed_missions` et `seed_cms` ont été retirées. Pour ouvrir les interfaces avec des rôles de test, utiliser uniquement en développement local :
 
-Si elles ont été lancées par erreur, les comptes `@demo.amee.test` sont repérables pour une suppression.
+```bash
+python manage.py seed_comptes_test
+```
+
+Le seed refuse de s'exécuter avec `DEBUG=False` ou si la base de données n'est pas hébergée localement. Il n'envoie aucun email et ne crée pas de missions ni de contenu CMS. Les comptes se connectent avec leur email, et partagent le mot de passe `test1234` :
+
+| Nom d'utilisateur | Email de connexion | Rôle |
+|---|---|---|
+| `admin` | `admin@example.test` | SUPERADMIN |
+| `bureau` | `bureau@example.test` | BUREAU |
+| `compta` | `compta@example.test` | COMPTA |
+| `membre` | `membre@example.test` | MEMBER |
+| `consultant` | `consultant@example.test` | CONSULTANT |
+| `client` | `client@example.test` | CLIENT |
+
+Ces comptes et ce mot de passe commun ne doivent jamais être créés ni utilisés en production. Voir le [catalogue central des commandes Django](backoffice/management/README.md) pour la liste complète.
 
 ## 4. Mise à jour du code
 

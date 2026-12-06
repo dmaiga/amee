@@ -1,0 +1,31 @@
+# Commandes de gestion Django
+
+Toutes les commandes personnalisées du projet sont centralisées dans `backoffice/management/commands/`. Depuis la racine du dépôt, elles se lancent avec `python manage.py <commande>`; Django fournit aussi ses commandes intégrées (`migrate`, `runserver`, `collectstatic`, etc.).
+
+Pour afficher les arguments d'une commande : `python manage.py help <commande>`.
+
+## Comptes et données de départ
+
+| Commande | Usage | Précaution |
+|---|---|---|
+| `seed_comptes_test` | Crée les comptes locaux SUPERADMIN, BUREAU, COMPTA, MEMBER, CONSULTANT et CLIENT. | Base locale et `DEBUG=True` seulement. Tous ont le mot de passe `test1234`. Identifiants listés dans `help` et [docs/deploy.md](../../../docs/deploy.md). |
+| `seed_mandat` | Crée/active le mandat de départ. | Vérifier le mandat actif et son texte avant usage. |
+| `seed_board_roles` | Crée les fonctions du Bureau manquantes. | Ajoute les fonctions manquantes; ne supprime pas celles déjà présentes. |
+| `seed_members_be --password <mot-de-passe>` | Importe les membres prévus pour le Bureau et leurs adhésions/cotisations. | Données nominatives réelles. Le mot de passe est exigé seulement quand des comptes manquent; aucun email n'est envoyé. Ne pas réutiliser le mot de passe de test. |
+| `seed_board_membership` | Lie les membres du Bureau aux fonctions du mandat actif. | À exécuter après `seed_mandat`, `seed_board_roles` et `seed_members_be`. |
+
+Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS ont été supprimés. Ne pas les recréer dans l'application.
+
+## Maintenance et opérations
+
+| Commande | Usage | Précaution |
+|---|---|---|
+| `corriger_ids_membres [--dry-run]` | Attribue les identifiants `MEM-AAAA-NNN` manquants. | Utiliser `--dry-run` avant écriture. |
+| `regenerer_miniatures [--force]` | Prépare les miniatures WebP des images publiques. | `--force` remplace les miniatures dérivées; les originaux restent inchangés. |
+| `fichiers_prives [--dry-run]` | Déplace les fichiers privés hors de `media/` et optimise les images. | Commencer par `--dry-run`; opérations sur les fichiers stockés. |
+| `purger_inscriptions [--dry-run]` | Supprime certaines inscriptions abandonnées et purge le journal anti-abus. | Suppression en base; commencer par `--dry-run`. |
+| `lever_suspensions` | Lève les suspensions de consultant arrivées à échéance. | Peut rétablir la visibilité dans le roster et notifier la personne. |
+| `rappeler_mises_a_jour [--dry-run]` | Rappelle aux consultants de vérifier leur profil. | Envoie des emails sans `--dry-run`; commencer par une simulation. |
+| `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Envoie la newsletter aux abonnés confirmés. | Envoi externe; faire `--dry-run` avant le premier envoi. |
+
+Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy.md](../../../docs/deploy.md).

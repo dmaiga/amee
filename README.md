@@ -58,6 +58,8 @@ Le projet expose une interface backoffice serveur (templates Django):
 Documentation detaillee:
 
 - `docs/backoffice.md`
+- `backoffice/management/README.md` — catalogue central des commandes de gestion du projet.
+- `TODO.md` — prochaines tâches UX à revoir.
 
 ---
 
