@@ -1,0 +1,39 @@
+{% extends "backoffice/base.html" %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto space-y-6">
+  <header class="flex flex-wrap items-end justify-between gap-4">
+    <div>
+      <h1 class="text-2xl font-bold">Audit des opérations</h1>
+      <p class="text-sm opacity-70">Journal des créations, validations, suppressions et clôtures de périodes d’adhésion.</p>
+    </div>
+    <a class="btn btn-ghost btn-sm" href="{% url 'bo_transactions' %}">Retour aux transactions</a>
+  </header>
+
+  <form method="get" class="flex gap-2">
+    <input class="input input-bordered w-full max-w-md" type="search" name="q" value="{{ recherche }}" placeholder="ID, action, motif ou email du comptable">
+    <button class="btn btn-primary">Rechercher</button>
+  </form>
+
+  <div class="overflow-x-auto rounded-box border bg-base-100">
+    <table class="table table-zebra">
+      <thead><tr><th>Date</th><th>Action</th><th>Objet</th><th>Compte</th><th>Motif</th><th>Détails</th></tr></thead>
+      <tbody>
+      {% for event in evenements %}
+      <tr>
+        <td class="whitespace-nowrap">{{ event.cree_le|date:"d/m/Y H:i" }}</td>
+        <td>{{ event.get_domaine_display }} · {{ event.action }}</td>
+        <td>{{ event.objet_type }} #{{ event.objet_id }}{% if event.details.transaction_supprimee_id %}<br><span class="text-xs opacity-60">écriture #{{ event.details.transaction_supprimee_id }}</span>{% endif %}</td>
+        <td>{{ event.acteur.get_full_name|default:event.acteur.email|default:"Système" }}</td>
+        <td class="max-w-xs whitespace-normal">{{ event.motif|default:"—" }}</td>
+        <td><details><summary class="link cursor-pointer">Voir snapshot</summary><pre class="mt-2 max-w-xl whitespace-pre-wrap text-xs">{{ event.instantane }}</pre></details></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="py-10 text-center opacity-60">Aucun événement d’audit trouvé.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="text-xs opacity-60">Les 300 événements les plus récents au maximum sont affichés.</p>
+</div>
+{% endblock %}

@@ -115,7 +115,7 @@ class TransactionAdmin(admin.ModelAdmin):
 
     @admin.action(description="❌ Annuler les transactions (brouillons seulement)")
     def annuler_transactions(self, request, queryset):
-        # Une transaction validée a déjà eu ses effets: elle se corrige par un ajustement.
+        # Une transaction validée ne s’annule pas depuis l’admin; une suppression traçable passe par le backoffice.
         from workflow.transitions import transition_status
         for transaction in queryset.filter(statut="BROUILLON"):
             transition_status(transaction, "ANNULEE", actor=request.user, reason="Annulation comptable")

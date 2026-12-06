@@ -1,12 +1,13 @@
 #backoffice/web_views.py
 from urllib import request
+from collections import defaultdict
 from django import forms
 from django.shortcuts import render, redirect,get_object_or_404
 from django.contrib.auth import authenticate, login
 from django.views.decorators.http import require_POST
 from django.http import HttpResponseForbidden
 from django.contrib.auth.decorators import login_required
-from amee.access import area_required
+from amee.access import area_required, superadmin_required
 from amee.mailing import send_password_setup_email, set_unknown_password
 from django.utils import timezone
 from datetime import timedelta
@@ -26,7 +27,12 @@ from backoffice.permissions.roster import can_manage_roster
 
 from accounts.models import User
 from web_public.models import ParametresAssociation
-from roster.models import ConsultantProfile
+from roster.models import (
+    ConsultantProfile, ConsultantCertification, ConsultantExperience, ConsultantExpertise,
+    ConsultantLangue, ConsultantSecteur, ConsultantZoneGeographique,
+    ProfileDataHistory, RosterDecisionHistory,
+)
+from django.contrib.contenttypes.models import ContentType
 from roster.forms import DecisionEligibiliteForm
 from missions.models import Mission,MissionApplication
 from interactions.models import ContactRequest, DemandeContact
@@ -91,7 +97,7 @@ from datetime import timedelta
 from django.utils import timezone
 
 from tresorerie.services import TresorerieService
-from tresorerie.forms import TransactionAjustementForm
+from tresorerie.services import supprimer_transaction
 
 from django.contrib.auth import logout
 from django.contrib.auth import authenticate, login
@@ -720,64 +726,57 @@ def transaction_detail(request, transaction_id):
         pk=transaction_id
     )
 
+    from audit.models import AuditEvent
+    audit_events = AuditEvent.objects.none()
+    if request.user.is_superuser or request.user.role == "SUPERADMIN":
+        audit_events = AuditEvent.objects.filter(
+            domaine="TRESORERIE",
+            objet_type="tresorerie.transaction",
+            objet_id=str(transaction.pk),
+        ).select_related("acteur")
+
     return render(
         request,
         "backoffice/tresorerie/transaction_detail.html",
-        {"transaction": transaction}
+        {"transaction": transaction, "audit_events": audit_events}
     )
 
+
+@superadmin_required
+def audit_transactions(request):
+    from audit.models import AuditEvent
+
+    evenements = AuditEvent.objects.filter(
+        domaine__in=("TRESORERIE", "ADHESION"),
+    ).select_related("acteur")
+    recherche = request.GET.get("q", "").strip()
+    if recherche:
+        evenements = evenements.filter(
+            Q(objet_id__icontains=recherche)
+            | Q(action__icontains=recherche)
+            | Q(motif__icontains=recherche)
+            | Q(acteur__email__icontains=recherche)
+        )
+    return render(request, "backoffice/tresorerie/audit.html", {
+        "evenements": evenements.order_by("-cree_le", "-pk")[:300],
+        "recherche": recherche,
+    })
+
+@require_POST
 @area_required("tresorerie")
-def transaction_ajuster(request, transaction_id):
-    nom_session = f"ajustement_transaction_{transaction_id}"
-    token = _cle_paiement(request, nom_session)
-    if request.method == "POST" and not token:
-        messages.warning(request, "Ce formulaire d’ajustement a déjà été traité ou a expiré.")
-        return redirect("bo_transaction_detail", transaction_id=transaction_id)
-
-    transaction = get_object_or_404(Transaction, pk=transaction_id)
-
-    if transaction.statut != "VALIDEE":
-        messages.error(request, "Seules les transactions validées peuvent être ajustées.")
-        return redirect("transaction_detail", transaction_id=transaction.id)
-
-    form = TransactionAjustementForm(request.POST or None)
-
-    if form.is_valid():
-        donnees = form.cleaned_data
-        try:
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": donnees["type_transaction"],
-                    "categorie": transaction.categorie,
-                    "montant": donnees["montant"],
-                    "description": donnees["description"],
-                    "membre": transaction.membre,
-                    "email_payeur": transaction.email_payeur,
-                    "organization": transaction.organization,
-                    "transaction_reference": transaction,
-                    "est_ajustement": True,
-                },
-                cle_idempotence=token,
-            )
-        except ValueError as exc:
-            _consommer_cle_paiement(request, nom_session, token)
-            messages.error(request, str(exc))
-            return redirect("bo_transaction_detail", transaction_id=transaction.id)
-
-        _consommer_cle_paiement(request, nom_session, token)
-        messages.success(request, "Ajustement appliqué.")
-        return redirect("bo_transaction_detail", transaction_id=transaction.id)
-
-    return render(
+def transaction_supprimer(request, transaction_id):
+    motif = request.POST.get("motif", "").strip()
+    try:
+        evenement = supprimer_transaction(transaction_id, acteur=request.user, motif=motif)
+    except Transaction.DoesNotExist:
+        messages.error(request, "Cette écriture n’existe plus.")
+        return redirect("bo_transactions")
+    messages.success(
         request,
-        "backoffice/tresorerie/transaction_ajustement_form.html",
-        {
-            "form": form,
-            "transaction": transaction,
-            "paiement_token": token,
-        }
+        f"Écriture supprimée. La trace d’audit #{evenement.pk} a été conservée. "
+        "Si elle portait un abonnement, sa période a été clôturée.",
     )
+    return redirect("bo_transactions")
 #-----------------------------
 #
 #-----------------------------
@@ -1110,9 +1109,11 @@ def roster_list(request):
         .select_related(
             "user",
             "user__membership",
+            "profil_modifie_par",
             "user__organization",
         )
     )
+    profils = profils.order_by("-profil_modifie_le", "-id")
 
     if statut:
         profils = profils.filter(statut=statut)
@@ -1126,7 +1127,7 @@ def roster_list(request):
             default=Value(2),
             output_field=IntegerField(),
         )
-    ).order_by("ordre_statut", "-id")
+    ).order_by("ordre_statut", "-profil_modifie_le", "-id")
 
     if domaine:
         profils = [profil for profil in profils if domaine in (profil.mots_cles or [])]
@@ -1139,6 +1140,31 @@ def roster_list(request):
         "statuts": ConsultantProfile._meta.get_field("statut").choices,
         "today": timezone.now().date(),
     }
+
+    termes_frequents = defaultdict(set)
+    profils_avec_autre = 0
+    for profil_catalogue in ConsultantProfile.objects.filter(statut="VALIDE").only(
+        "id", "secteurs_autres", "zones_autres"
+    ).iterator():
+        a_des_valeurs = False
+        for type_terme, valeur in (
+            ("Secteur", profil_catalogue.secteurs_autres),
+            ("Zone", profil_catalogue.zones_autres),
+        ):
+            for ligne in valeur.splitlines():
+                libelle = " ".join(ligne.split())
+                if libelle:
+                    a_des_valeurs = True
+                    termes_frequents[(type_terme, libelle.casefold(), libelle)].add(profil_catalogue.pk)
+        profils_avec_autre += int(a_des_valeurs)
+    context["profils_avec_autres_catalogues"] = profils_avec_autre
+    context["termes_autres_frequents"] = [
+        {"type": cle[0], "libelle": cle[2], "nombre_profils": len(ids)}
+        for cle, ids in sorted(
+            termes_frequents.items(),
+            key=lambda entree: (-len(entree[1]), entree[0][0], entree[0][2].casefold()),
+        )[:8]
+    ]
 
     return render(
         request,
@@ -1154,10 +1180,51 @@ def roster_detail(request, profil_id):
         .select_related(
             "user",
             "user__membership",
+            "profil_modifie_par",
         )
         .prefetch_related("historique"),
         pk=profil_id
     )
+
+    type_profil = ContentType.objects.get_for_model(ConsultantProfile)
+    types_declarations = (
+        ConsultantExpertise, ConsultantLangue, ConsultantSecteur,
+        ConsultantZoneGeographique, ConsultantCertification, ConsultantExperience,
+    )
+    objets_par_type = {
+        ContentType.objects.get_for_model(modele).pk: list(
+            modele.objects.filter(profil=profil).values_list("pk", flat=True)
+        )
+        for modele in types_declarations
+    }
+    filtre_historique = Q(content_type=type_profil, object_id=profil.pk)
+    for type_id, ids in objets_par_type.items():
+        if ids:
+            filtre_historique |= Q(content_type_id=type_id, object_id__in=ids)
+    modifications_profil = ProfileDataHistory.objects.filter(
+        filtre_historique,
+        evenement__in=("MODIFICATION_PROFIL", "CREATION_DECLARATION", "MODIFICATION_DECLARATION"),
+    )
+    if profil.date_validation:
+        modifications_profil = modifications_profil.filter(cree_le__gte=profil.date_validation)
+    else:
+        modifications_profil = modifications_profil.none()
+    modifications_profil = modifications_profil.select_related("acteur", "content_type").order_by("-cree_le")[:30]
+    for modification in modifications_profil:
+        apres = modification.etat_apres or {}
+        avant = modification.etat_avant or {}
+        cles = [
+            cle for cle, valeur in apres.items()
+            if cle in avant and avant[cle] != valeur
+            and cle not in {"mis_a_jour_le", "profil_modifie_le", "profil_modifie_par"}
+        ]
+        modification.champs_modifies = [
+            str(ConsultantProfile._meta.get_field(cle).verbose_name)
+            if cle in {champ.name for champ in ConsultantProfile._meta.concrete_fields}
+            else cle
+            for cle in cles
+        ]
+        modification.objet_libelle = modification.content_type.model.replace("consultant", "").replace("_", " ").title()
 
     return render(
         request,
@@ -1168,6 +1235,7 @@ def roster_detail(request, profil_id):
             "evaluation": profil.evaluation_eligibilite,
             "decisions_eligibilite": profil.decisions_eligibilite.select_related("decide_par"),
             "choix_decision": profil.choix_decision_eligibilite,
+            "modifications_profil": modifications_profil,
         }
     )
 
@@ -1256,6 +1324,33 @@ def roster_decision(request, profil_id):
         )
 
     return redirect("bo_roster_detail", profil_id=profil.id)
+
+
+@require_POST
+@area_required("bureau")
+def roster_demander_verification(request, profil_id):
+    """Suspend temporairement un profil validé et le remet en vérification à la demande du Bureau."""
+    profil = get_object_or_404(ConsultantProfile, pk=profil_id)
+    motif = request.POST.get("motif", "").strip()
+    if profil.statut != "VALIDE":
+        messages.error(request, "Seul un consultant actuellement validé peut être remis en vérification.")
+    elif not motif:
+        messages.error(request, "Indiquez pourquoi une nouvelle vérification est demandée.")
+    else:
+        from workflow.transitions import transition_status
+        ancien = profil.statut
+        transition_status(profil, "SOUMIS", actor=request.user, reason=motif)
+        profil.motif_reexamen = motif
+        profil.save(update_fields=["motif_reexamen"])
+        RosterDecisionHistory.objects.create(
+            profil=profil,
+            ancien_statut=ancien,
+            nouveau_statut="SOUMIS",
+            motif=motif,
+            decision_par=request.user,
+        )
+        messages.warning(request, "La visibilité du profil est suspendue; il est remis en vérification.")
+    return redirect("bo_roster_detail", profil_id=profil.pk)
 
 
 #-----------------------------

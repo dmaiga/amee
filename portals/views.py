@@ -42,7 +42,7 @@ from datetime import timedelta
 from accounts.models import User
 from portals.models import Notification
 from django.urls import reverse
-from roster.models import CatalogProposal, ConsultantCertification, ConsultantExperience, ConsultantProfile
+from roster.models import CatalogProposal, ConsultantCertification, ConsultantExperience, ConsultantProfile, SecteurActivite
 from roster import reglement
 from missions.models import Mission, MissionDocument,MissionApplication
  
@@ -800,20 +800,65 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         elif filtre == "recommandes":
             queryset = queryset.filter(recommande_amee=True)
 
+        recherche = self.request.GET.get("q", "").strip()
+        if recherche:
+            queryset = queryset.filter(
+                Q(titre_professionnel__icontains=recherche)
+                | Q(resume_public__icontains=recherche)
+                | Q(domaines_expertise__icontains=recherche)
+                | Q(domaines_autres__icontains=recherche)
+                | Q(secteurs_autres__icontains=recherche)
+                | Q(zones_autres__icontains=recherche)
+                | Q(expertises_structurees__partage_client=True,
+                    expertises_structurees__expertise__libelle__icontains=recherche)
+                | Q(expertises_structurees__partage_client=True,
+                    expertises_structurees__precision_libre__icontains=recherche)
+                | Q(secteurs_structurees__partage_client=True,
+                    secteurs_structurees__secteur__libelle__icontains=recherche)
+                | Q(publication_publique=True, user__first_name__icontains=recherche)
+                | Q(publication_publique=True, user__last_name__icontains=recherche)
+                | Q(acces_contact=True, user__first_name__icontains=recherche)
+                | Q(acces_contact=True, user__last_name__icontains=recherche)
+            ).distinct()
+
+        secteur = self.request.GET.get("secteur", "").strip()
+        if secteur:
+            queryset = queryset.filter(
+                secteurs_structurees__partage_client=True,
+                secteurs_structurees__secteur__code=secteur,
+            ).distinct()
+
         localisation = self.request.GET.get("localisation")
 
         if localisation:
             queryset = queryset.filter(
                 Q(user__pays_residence__icontains=localisation)
                 | Q(
-                    zones_structurees__etat_revue="VERIFIE",
                     zones_structurees__partage_client=True,
                     zones_structurees__zone__libelle__icontains=localisation,
                 )
+                | Q(zones_autres__icontains=localisation)
                 | Q(zones_structurees__isnull=True, experience_geographique__icontains=localisation)
             ).distinct()
 
         return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["secteurs_catalogue"] = SecteurActivite.objects.filter(est_actif=True).order_by("ordre", "libelle")
+        secteur_code = self.request.GET.get("secteur", "").strip()
+        context["secteur_selectionne"] = SecteurActivite.objects.filter(
+            code=secteur_code, est_actif=True
+        ).first() if secteur_code else None
+        context["nombre_experts"] = self.object_list.count()
+        context["filtres_actifs"] = [
+            valeur for valeur in (
+                self.request.GET.get("q", "").strip(),
+                self.request.GET.get("secteur", "").strip(),
+                self.request.GET.get("localisation", "").strip(),
+            ) if valeur
+        ]
+        return context
    
 class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
     
@@ -1602,18 +1647,6 @@ def roster_accepter_reglement(request):
     messages.success(request, "Votre acceptation du règlement a été enregistrée.")
     return redirect("roster_dashboard")
 
-@require_POST
-@login_required
-@portal_access_required("member")
-def roster_confirmer_a_jour(request):
-    """« Mon profil est à jour »: confirme le profil sans le modifier (donc sans revalidation)."""
-    profil = getattr(request.user, "profil_roster", None)
-    if profil and profil.statut == "VALIDE":
-        profil.confirmer_a_jour()
-        messages.success(request, "Merci. Votre profil est confirmé à jour.")
-    return redirect("roster_dashboard")
-
-
 @login_required
 @portal_access_required("member")
 def roster_evaluations(request):
@@ -1697,11 +1730,11 @@ def roster_profile(request):
     if request.method == "POST" and form.is_valid():
         form.save(request.user)
 
-        if form.revalidation_declenchee:
-            messages.warning(
+        if profil.date_validation:
+            messages.success(
                 request,
-                "Votre profil a été modifié: il repasse en validation par le Bureau "
-                "et n'est plus visible dans le roster jusqu'à la décision."
+                "Votre profil a été mis à jour. Le Bureau voit la date de modification; "
+                "votre statut et votre visibilité restent inchangés sauf décision du Bureau."
             )
         else:
             messages.success(
@@ -1747,8 +1780,8 @@ def roster_catalog_proposal(request):
 @portal_access_required("member")
 def roster_repetables(request):
     profil = get_object_or_404(ConsultantProfile, user=request.user)
-    certifications = profil.certifications_structurees.exclude(etat_revue="RETIRE")
-    experiences = profil.experiences_structurees.exclude(etat_revue="RETIRE")
+    certifications = profil.certifications_structurees.exclude(statut_declaration="RETIRE")
+    experiences = profil.experiences_structurees.exclude(statut_declaration="RETIRE")
     formset_certifications = ConsultantCertificationFormSet(
         request.POST or None,
         request.FILES or None,
@@ -1786,8 +1819,8 @@ def roster_repetables(request):
         "profil": profil,
         "formset_certifications": formset_certifications,
         "formset_experiences": formset_experiences,
-        "certifications_retirees": profil.certifications_structurees.filter(etat_revue="RETIRE"),
-        "experiences_retirees": profil.experiences_structurees.filter(etat_revue="RETIRE"),
+        "certifications_retirees": profil.certifications_structurees.filter(statut_declaration="RETIRE"),
+        "experiences_retirees": profil.experiences_structurees.filter(statut_declaration="RETIRE"),
     })
 
 # ===============

@@ -55,7 +55,8 @@
                     <p class="text-sm">Votre dossier consultant est en préparation.</p>
                     <div class="card-actions mt-auto"><a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">Continuer mon dossier</a></div>
                 {% elif profil_roster.statut == "SOUMIS" %}
-                    <p class="text-sm">Votre profil est en cours d’évaluation par l’AMEE. Vous serez informé lorsqu’une décision sera prise.</p>
+                    <p class="text-sm">Votre dossier est en cours de vérification par le Bureau. Vous serez informé lorsqu’une décision sera prise.</p>
+                    {% if profil_roster.motif_reexamen %}<p class="text-sm">Motif transmis par le Bureau : <strong>{{ profil_roster.motif_reexamen }}</strong></p>{% endif %}
                     {% if profil_roster.eligibilite_decision == "SOUMIS_CONSEIL" %}<p class="text-sm">L’étape actuelle relève du Conseil.</p>{% endif %}
                     <div class="card-actions mt-auto"><a href="{% url 'roster_dashboard' %}" class="btn btn-ghost btn-sm">Suivre mon dossier</a></div>
                 {% elif profil_roster.statut == "REFUSE" %}

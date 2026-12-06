@@ -52,39 +52,50 @@ Dossier d’arbitrage dans [décisions d’architecture — lot 5](docs/parcours
 
 ### Implémentation P4 — lots de réalisation
 
-- [ ] **I1 — Référentiels gouvernés et déclarations répétables** : en cours.
+- [x] **I1 — Référentiels gouvernés et déclarations répétables** : formulaires, historique et accès Bureau en place; aucune habilitation par groupes spécialisés.
   - [x] Ajouter les modèles de référentiels et de déclarations expertise/langue/secteur/géographie, avec codes stables et unicité par profil.
   - [x] Initialiser uniquement les codes expertise et langue déjà référencés; ne pas convertir les textes libres existants.
-  - [x] Ajouter les permissions séparées de gestion/revue, l’admin non destructif et l’historique avant/après des modifications de catalogue.
+  - [x] Ajouter l’admin non destructif et l’historique avant/après des modifications de catalogue.
   - [x] Relier les expertises et langues sélectionnées dans le formulaire consultant à leurs relations, avec niveau par expertise, historisation et retrait réversible.
-  - [x] Créer les groupes de permissions distincts pour gestion du catalogue, revue de propositions et revue de déclarations.
-  - [x] Donner au superadmin l’accès direct aux catalogues, aux propositions, aux déclarations et à l’historique, sans l’ajouter à un groupe.
+  - [x] Donner au Bureau et au superadmin l’accès aux catalogues, propositions, déclarations et historiques via leurs accès existants.
   - [x] Relier la décision des propositions à l’admin : acceptation avec création de terme, fusion, refus, motif obligatoire et historique.
-  - [x] Laisser les groupes spécialisés sans compte affecté, conformément à la consigne; le superadmin dispose d’un accès direct aux fonctions de gestion et de revue.
+  - [x] Supprimer les groupes spécialisés devenus inutiles; le superadmin conserve son accès direct.
   - [x] Ajouter le formulaire consultant de proposition d’un terme manquant, avec détection des doublons, suivi des propositions et décision historisée par le superadmin.
-- [ ] **I2 — Paiements et périodes d’adhésion** : en cours.
+- [x] **I2 — Paiements et périodes d’adhésion**.
   - [x] Ajouter `PaymentOperation`, relier chaque ligne de transaction à une opération, grouper les paiements composés et conserver les métadonnées de réception.
   - [x] Ajouter une clé d’idempotence avec empreinte des données; les rejouements identiques retournent l’opération existante et une clé réutilisée avec d’autres données est refusée.
   - [x] Rattacher chaque ancienne transaction à une opération de reprise individuelle; les anciennes paires ne sont pas regroupées sans preuve de leur lien.
   - [x] Émettre des `MembershipPeriod` à chaque cotisation et reprendre le dernier état date valide existant sans rejouer les anciens paiements.
   - [x] Afficher les périodes au membre et au Bureau; préserver `date_activation`/`date_expiration` comme projection compatible pendant la bascule.
-  - [x] Faire passer les parcours de caisse courants et les ajustements par le service atomique; collecter le moyen de paiement et la référence facultative.
+  - [x] Faire passer les parcours de caisse courants par le service atomique; collecter le moyen de paiement et la référence facultative.
   - [x] Retirer l’ancien service de paiement interne inutilisé afin de garder un seul chemin métier.
-  - [ ] Décider et implémenter les effets d’une contre-écriture sur une période d’adhésion; les ajustements restent traçables mais ne révoquent pas automatiquement l’accès.
-  - [ ] Appliquer les migrations sur la base locale et vérifier le rapprochement avant de basculer les écrans sur l’historique des périodes comme source unique.
-- [ ] **I3 — Reprise profil et formulaires structurés** : en cours.
-  - [x] Saisir secteurs et zones via leurs référentiels dans le formulaire consultant; historiser la déclaration, le retrait et la remise en revue.
+  - [x] Remplacer la correction par contre-écriture par la suppression d’une écriture erronée; conserver un instantané append-only dans l’application `audit`, consultable par le superadmin seulement.
+  - [x] Lorsqu’une écriture de cotisation est supprimée, clôturer sa période d’adhésion; une nouvelle cotisation peut ensuite être saisie normalement.
+  - [x] Appliquer les migrations `audit`, `memberships.0004` et roster `0017` à `0019` (application confirmée par l’utilisateur).
+- [x] **I3 — Reprise profil et formulaires structurés**.
+  - [x] Saisir secteurs et zones via leurs référentiels dans le formulaire consultant; historiser la déclaration et le retrait, sans revue par élément.
   - [x] Garder les anciennes valeurs texte en lecture de compatibilité, les signaler comme historiques et ne plus les réécrire depuis le formulaire.
-  - [x] Afficher côté client uniquement les nouvelles valeurs vérifiées et partagées; conserver temporairement l’affichage des profils encore uniquement historiques.
+  - [x] Afficher côté client les données actives et partagées, sous réserve de la validation globale du profil; conserver temporairement les profils encore uniquement historiques.
   - [x] Ajouter la recherche client par zone structurée et conserver le filtre de résidence; éviter les doublons de résultats.
-  - [ ] Alimenter les catalogues de secteurs et de zones avec des références gouvernées, puis rapprocher manuellement les anciennes valeurs ambiguës.
-- [ ] **I4 — Certifications et expériences** : modèles et parcours d’ajout/retrait livrés; revue historisée et partage client limités aux éléments vérifiés et consentis. Reste à appliquer la migration et valider le rapprochement en base.
+  - [x] Fournir un catalogue initial de secteurs et de zones, avec une saisie « Autre » multi-ligne pour les termes absents; rendre ces valeurs consultables et recherchables.
+  - [x] Garder les anciennes saisies telles quelles, sans rapprochement strict ni blocage du consultant.
+- [x] **I4 — Certifications et expériences** : modèles et parcours d’ajout/retrait livrés; modification libre après validation initiale, partage selon le choix du consultant. Migration `roster.0016` appliquée par l’utilisateur.
   - [x] Créer les modèles de certification et d’expérience avec dates contrôlées, pièces privées et retrait réversible.
-  - [x] Permettre au consultant de créer et modifier chaque élément séparément; toute modification repasse en revue.
+  - [x] Permettre au consultant de créer, modifier et retirer chaque élément séparément sans revue ligne par ligne.
   - [x] Conserver les anciennes certifications/attestations en texte historique sans les convertir automatiquement.
-  - [x] Ajouter la revue unitaire habilitée, avec motif obligatoire pour une demande de correction et historique avant/après.
-  - [x] N’afficher aux pourvoyeurs que les certifications non expirées et expériences vérifiées, avec consentement explicite; garder les justificatifs privés.
-  - [ ] Appliquer la migration et confirmer en base le stockage privé des preuves ainsi que l’accès aux nouvelles déclarations.
-- [ ] **I5 — Parcours membre et consultant** : prochaines actions par état, validations, historiques et états d’accès lisibles.
-- [ ] **I6 — Recherche et gouvernance opérationnelle** : filtres client, explication des correspondances, permission de gestionnaire et indicateurs de qualité.
-- [ ] **I7 — Migration et bascule** : reprise relançable, rapprochement, contrôle d’accès, observation et retrait différé des anciennes colonnes.
+  - [x] Enregistrer l’historique des changements et rendre leur date/auteur visibles au Bureau.
+  - [x] Permettre au Bureau de suspendre la visibilité et remettre le dossier complet en vérification avec motif.
+  - [x] Partager les certifications non expirées et expériences selon les choix du consultant; garder les justificatifs privés.
+- [x] **I5 — Parcours membre et consultant** : prochaines actions par état, validation initiale unique, modifications visibles du Bureau, réexamen explicite si nécessaire et états d’accès lisibles.
+  - [x] Retirer la confirmation périodique « Mon profil est à jour », ses rappels automatiques et ses emails.
+  - [x] Tracer les modifications du formulaire et des déclarations répétables avec date et auteur; les remonter dans la liste Bureau.
+  - [x] Permettre au Bureau de suspendre la visibilité et de redemander une vérification complète avec motif.
+  - [x] Garder une prochaine action explicite selon le statut d’adhésion et de candidature consultant.
+  - [x] Appliquer la migration `roster.0019` qui retire les champs de rappels périodiques supprimés (application confirmée par l’utilisateur).
+- [x] **I6 — Recherche et gouvernance opérationnelle** : filtres client, explication des correspondances, recherche avec les saisies « Autre », droits de gestion et indicateurs utiles de qualité.
+  - [x] Ajouter recherche texte, filtre secteur du catalogue et filtre localisation, y compris les valeurs libres « Autre ».
+  - [x] Expliquer les critères actifs et le nombre de profils retournés.
+  - [x] Ajouter des indicateurs non bloquants sur les termes libres fréquents pour guider les enrichissements de catalogue.
+- [x] **I7 — Migration et bascule** : reprise relançable, contrôle des écarts sans blocage automatique, accès, observation et retrait différé des anciennes colonnes.
+  - [x] Rendre la reprise du booléen historique d’éligibilité déterministe depuis la décision avant de supprimer le champ, sans échec bloquant sur les écarts.
+  - [x] Appliquer les migrations restantes (application confirmée par l’utilisateur); garder les colonnes métier historiques non nécessaires au fonctionnement, pour retrait ultérieur distinct.

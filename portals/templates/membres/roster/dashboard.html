@@ -76,8 +76,9 @@ Continuer mon dossier
 
 {% elif profil.statut == "SOUMIS" %}
 <div class="alert alert-warning">
-Votre candidature est en cours d’évaluation.
+Votre dossier est en cours de vérification par le Bureau.
 </div>
+{% if profil.motif_reexamen %}<p class="text-sm">Motif transmis par le Bureau : <strong>{{ profil.motif_reexamen }}</strong></p>{% endif %}
 {% if profil.eligibilite_decision == "SOUMIS_CONSEIL" %}
 <p class="text-sm">Votre dossier a été soumis au Conseil, qui décidera de son éligibilité.</p>
 {% elif profil.eligibilite_decision == "ELIGIBLE_OPTION1" or profil.eligibilite_decision == "ELIGIBLE_OPTION2" %}
@@ -111,21 +112,13 @@ Vous êtes consultant AMEE actif.
 </div>
 
 <div class="alert alert-warning text-sm">
-Modifier les informations de votre profil roster le remet en validation par le Bureau:
-il n'est plus visible dans le roster jusqu'à la décision. Votre disponibilité, elle,
-se change librement ci-dessous.
+Vous pouvez mettre à jour votre profil librement. Le Bureau voit les modifications et peut suspendre sa visibilité et demander une nouvelle vérification en cas de problème. Votre disponibilité se change librement ci-dessous.
 </div>
 
 <a href="{% url 'roster_profile' %}"
    class="btn btn-secondary">
 Modifier mon profil consultant
 </a>
-
-<form method="post" action="{% url 'roster_confirmer_a_jour' %}" class="flex items-center gap-3 flex-wrap">
-{% csrf_token %}
-<button class="btn btn-outline btn-sm">Mon profil est à jour</button>
-<span class="text-xs opacity-60">Dernière vérification : {{ profil.derniere_verification|date:"d/m/Y"|default:"—" }}. Confirmer ne modifie rien et ne demande pas de revalidation.</span>
-</form>
 
 <a href="{% url 'roster_evaluations' %}" class="btn btn-outline btn-sm">Mes évaluations (résumé anonymisé)</a>
 

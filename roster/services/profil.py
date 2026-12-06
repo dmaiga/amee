@@ -17,12 +17,12 @@ from roster.models import (
 
 def _retirer_declaration(declaration, *, acteur, motif):
     avant = _snapshot_instance(declaration)
-    declaration.etat_revue = "RETIRE"
+    declaration.statut_declaration = "RETIRE"
     declaration.partage_client = False
     declaration.declare_par = acteur
     declaration.declare_le = timezone.now()
     declaration.save(update_fields=[
-        "etat_revue", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
+        "statut_declaration", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
     ])
     ProfileDataHistory.enregistrer(
         declaration,
@@ -31,6 +31,7 @@ def _retirer_declaration(declaration, *, acteur, motif):
         motif=motif,
         etat_avant=avant,
     )
+    return True
 
 
 def _synchroniser_ligne(
@@ -49,7 +50,6 @@ def _synchroniser_ligne(
             profil=profil,
             **{champ_reference: terme},
             **champs_declares,
-            etat_revue="A_VERIFIER",
             origine="CONSULTANT",
             declare_par=acteur,
             partage_client=True,
@@ -59,26 +59,23 @@ def _synchroniser_ligne(
         ProfileDataHistory.enregistrer(
             relation, "CREATION_DECLARATION", acteur=acteur, motif=motif_creation
         )
-        return
+        return True
 
-    etait_retiree = relation.etat_revue == "RETIRE"
+    etait_retiree = relation.statut_declaration == "RETIRE"
     changes = etait_retiree or any(
         getattr(relation, champ) != valeur for champ, valeur in champs_declares.items()
     )
     if not changes:
-        return
+        return False
 
     avant = _snapshot_instance(relation)
     for champ, valeur in champs_declares.items():
         setattr(relation, champ, valeur)
-    relation.etat_revue = "A_VERIFIER"
     relation.origine = "CONSULTANT"
     relation.declare_par = acteur
     relation.declare_le = timezone.now()
-    relation.verifie_par = None
-    relation.verifie_le = None
-    relation.note_revue_interne = ""
     if etait_retiree:
+        relation.statut_declaration = "ACTIF"
         relation.partage_client = True
     relation.full_clean()
     relation.save()
@@ -86,6 +83,7 @@ def _synchroniser_ligne(
         relation, "MODIFICATION_DECLARATION", acteur=acteur,
         motif=motif_modification, etat_avant=avant,
     )
+    return True
 
 
 @transaction.atomic
@@ -99,6 +97,7 @@ def synchroniser_declarations_consultant(
         raise ValidationError("Les déclarations doivent être enregistrées par le consultant propriétaire.")
 
     ConsultantProfile.objects.select_for_update().get(pk=profil.pk)
+    changements = False
 
     expertises = list(expertises)
     langues = list(langues)
@@ -123,29 +122,29 @@ def synchroniser_declarations_consultant(
     relations_zones = ConsultantZoneGeographique.objects.filter(profil=profil).select_related("zone")
 
     for relation in relations_expertises:
-        if relation.expertise_id not in refs_expertises and relation.etat_revue != "RETIRE":
-            _retirer_declaration(
+        if relation.expertise_id not in refs_expertises and relation.statut_declaration != "RETIRE":
+            changements = _retirer_declaration(
                 relation, acteur=acteur,
                 motif="Le consultant a retiré cette expertise de son profil.",
-            )
+            ) or changements
     for relation in relations_langues:
-        if relation.langue_id not in refs_langues and relation.etat_revue != "RETIRE":
-            _retirer_declaration(
+        if relation.langue_id not in refs_langues and relation.statut_declaration != "RETIRE":
+            changements = _retirer_declaration(
                 relation, acteur=acteur,
                 motif="Le consultant a retiré cette langue de son profil.",
-            )
+            ) or changements
     for relation in relations_secteurs:
-        if relation.secteur_id not in refs_secteurs and relation.etat_revue != "RETIRE":
-            _retirer_declaration(
+        if relation.secteur_id not in refs_secteurs and relation.statut_declaration != "RETIRE":
+            changements = _retirer_declaration(
                 relation, acteur=acteur,
                 motif="Le consultant a retiré ce secteur de son profil.",
-            )
+            ) or changements
     for relation in relations_zones:
-        if relation.zone_id not in refs_zones and relation.etat_revue != "RETIRE":
-            _retirer_declaration(
+        if relation.zone_id not in refs_zones and relation.statut_declaration != "RETIRE":
+            changements = _retirer_declaration(
                 relation, acteur=acteur,
                 motif="Le consultant a retiré cette zone de son profil.",
-            )
+            ) or changements
 
     for ligne in expertises:
         term = ligne["expertise"]
@@ -153,7 +152,7 @@ def synchroniser_declarations_consultant(
             profil=profil, expertise=term
         ).exists():
             raise ValidationError("Une expertise retirée du catalogue ne peut pas être ajoutée.")
-        _synchroniser_ligne(
+        changements = _synchroniser_ligne(
             ConsultantExpertise,
             profil,
             "expertise",
@@ -165,13 +164,13 @@ def synchroniser_declarations_consultant(
             },
             "Déclaration depuis le formulaire consultant.",
             "Le consultant a modifié cette expertise.",
-        )
+        ) or changements
 
     for ligne in langues:
         term = ligne["langue"]
         if not term.est_actif and not ConsultantLangue.objects.filter(profil=profil, langue=term).exists():
             raise ValidationError("Une langue retirée du catalogue ne peut pas être ajoutée.")
-        _synchroniser_ligne(
+        changements = _synchroniser_ligne(
             ConsultantLangue,
             profil,
             "langue",
@@ -180,24 +179,35 @@ def synchroniser_declarations_consultant(
             {"niveau_declare": ligne["niveau_declare"]},
             "Déclaration depuis le formulaire consultant.",
             "Le consultant a modifié cette langue.",
-        )
+        ) or changements
 
     for terme in secteurs:
         if not terme.est_actif and not ConsultantSecteur.objects.filter(profil=profil, secteur=terme).exists():
             raise ValidationError("Un secteur retiré ne peut pas être ajouté au profil.")
-        _synchroniser_ligne(
+        changements = _synchroniser_ligne(
             ConsultantSecteur, profil, "secteur", terme, acteur, {},
             "Déclaration de secteur depuis le formulaire consultant.",
             "Le consultant a réactivé ce secteur dans son profil.",
-        )
+        ) or changements
 
     for terme in zones:
         if not terme.est_actif and not ConsultantZoneGeographique.objects.filter(profil=profil, zone=terme).exists():
             raise ValidationError("Une zone retirée ne peut pas être ajoutée au profil.")
-        _synchroniser_ligne(
+        changements = _synchroniser_ligne(
             ConsultantZoneGeographique, profil, "zone", terme, acteur, {},
             "Déclaration de zone depuis le formulaire consultant.",
             "Le consultant a réactivé cette zone dans son profil.",
+        ) or changements
+
+    if changements and profil.date_validation:
+        profil.profil_modifie_le = timezone.now()
+        profil.profil_modifie_par = acteur
+        profil.save(update_fields=["profil_modifie_le", "profil_modifie_par"])
+        ProfileDataHistory.enregistrer(
+            profil,
+            "MODIFICATION_PROFIL",
+            acteur=acteur,
+            motif="Le consultant a modifié ses expertises, langues, secteurs ou zones après validation.",
         )
 
 
@@ -229,13 +239,13 @@ def sauvegarder_formsets_declarations(profil, acteur, formsets):
                 instance = modele.objects.select_for_update().get(pk=identifiant.pk, profil=profil)
                 avant = _snapshot_declaration_repetable(instance)
                 if supprimer:
-                    if instance.etat_revue != "RETIRE":
-                        instance.etat_revue = "RETIRE"
+                    if instance.statut_declaration != "RETIRE":
+                        instance.statut_declaration = "RETIRE"
                         instance.partage_client = False
                         instance.declare_par = acteur
                         instance.declare_le = timezone.now()
                         instance.save(update_fields=[
-                            "etat_revue", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
+                            "statut_declaration", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
                         ])
                         _enregistrer_historique_repetable(
                             instance, "MODIFICATION_DECLARATION", acteur=acteur,
@@ -246,7 +256,6 @@ def sauvegarder_formsets_declarations(profil, acteur, formsets):
             else:
                 instance = form.save(commit=False)
                 instance.profil = profil
-                instance.etat_revue = "A_VERIFIER"
                 instance.origine = "CONSULTANT"
                 instance.declare_par = acteur
                 instance.declare_le = timezone.now()
@@ -265,22 +274,26 @@ def sauvegarder_formsets_declarations(profil, acteur, formsets):
 
             instance = form.save(commit=False)
             instance.profil = profil
-            instance.etat_revue = "A_VERIFIER"
             instance.origine = "CONSULTANT"
             instance.declare_par = acteur
             instance.declare_le = timezone.now()
-            instance.verifie_par = None
-            instance.verifie_le = None
-            instance.note_revue_interne = ""
             instance.full_clean()
             instance.save()
             form.save_m2m()
             _enregistrer_historique_repetable(
                 instance, "MODIFICATION_DECLARATION", acteur=acteur,
-                motif="Le consultant a modifié une ligne répétable; la revue doit être reprise.",
+                motif="Le consultant a modifié une ligne répétable.",
                 etat_avant=avant,
             )
             compte += 1
+    if compte and profil.date_validation:
+        profil.profil_modifie_le = timezone.now()
+        profil.profil_modifie_par = acteur
+        profil.save(update_fields=["profil_modifie_le", "profil_modifie_par"])
+        _enregistrer_historique_repetable(
+            profil, "MODIFICATION_PROFIL", acteur=acteur,
+            motif="Le consultant a modifié des certifications ou expériences après validation.",
+        )
     return compte
 
 

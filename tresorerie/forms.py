@@ -23,8 +23,6 @@ class PaymentMetadataMixin(forms.Form):
         required=False,
         widget=forms.TextInput(attrs={"class": INPUT}),
     )
-
-
 class EnrolementPaiementForm(PaymentMetadataMixin):
 
     OPERATION_CHOICES = (
@@ -188,33 +186,3 @@ class ActivationDigitaleForm(PaymentMetadataMixin):
             "rows": 3
         })
     )
-
-
-from django import forms
-from .models import Transaction
-from django import forms
-from .models import Transaction
-
-
-class TransactionAjustementForm(forms.ModelForm):
-    description = forms.CharField(
-        label="Motif de la correction",
-        min_length=8,
-        widget=forms.Textarea(attrs={"class": TEXTAREA, "rows": 3}),
-    )
-
-    class Meta:
-        model = Transaction
-        fields = [
-            "type_transaction",
-            "montant",
-            "description",
-        ]
-        widgets = {
-            "type_transaction": forms.Select(attrs={
-                "class": "select select-bordered w-full"
-            }),
-            "montant": forms.NumberInput(attrs={
-                "class": "input input-bordered w-full"
-            }),
-        }

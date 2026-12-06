@@ -155,7 +155,7 @@ class Membership(models.Model):
 class MembershipPeriod(models.Model):
     STATUT_CHOICES = (
         ("VALIDE", "Période valide"),
-        ("ANNULEE", "Période annulée par correction"),
+        ("ANNULEE", "Période clôturée après suppression d’une écriture"),
         ("CORRIGEE", "Période remplacée par correction"),
     )
     ORIGINE_CHOICES = (
@@ -170,7 +170,7 @@ class MembershipPeriod(models.Model):
     statut = models.CharField(max_length=12, choices=STATUT_CHOICES, default="VALIDE")
     origine = models.CharField(max_length=12, choices=ORIGINE_CHOICES, default="PAIEMENT")
     source_transaction = models.OneToOneField(
-        "tresorerie.Transaction", null=True, blank=True, on_delete=models.PROTECT,
+        "tresorerie.Transaction", null=True, blank=True, on_delete=models.SET_NULL,
         related_name="periode_adhesion_emise",
     )
     cree_par = models.ForeignKey(
@@ -189,8 +189,8 @@ class MembershipPeriod(models.Model):
         erreurs = {}
         if self.date_fin < self.date_debut:
             erreurs["date_fin"] = "La fin de période ne peut pas précéder son début."
-        if self.statut in {"ANNULEE", "CORRIGEE"} and not self.motif_correction.strip():
-            erreurs["motif_correction"] = "Une correction de période doit être motivée."
+        if self.statut == "CORRIGEE" and not self.motif_correction.strip():
+            erreurs["motif_correction"] = "Une période remplacée doit être motivée."
         if self.source_transaction_id and self.membership_id:
             transaction = self.source_transaction
             if transaction.categorie != "COTISATION" or transaction.membre_id != self.membership.user_id:

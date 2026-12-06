@@ -31,7 +31,6 @@ Modèle: `.env.example`. À renseigner en production:
 | `ANTIABUS_PROXY_DE_CONFIANCE` | `True` seulement derrière un proxy qui **écrase** `X-Forwarded-For` | Activé à tort, un robot peut falsifier son adresse IP et contourner les limites. Laisser `False` si le doute existe. |
 | `ANTIABUS_*` | Seuils anti-abus | Valeurs par défaut raisonnables (voir `.env.example`). |
 | `NEWSLETTER_LOT_MAX` | Envois maximum par passage de la newsletter | À régler selon la limite horaire de l'hébergeur. |
-| `RAPPEL_MISE_A_JOUR_MOIS`, `RAPPEL_INTERVALLE_JOURS`, `RAPPEL_MAX` | Rappels de mise à jour des profils | Valeurs par défaut: 6 mois, 30 jours, 3 rappels. |
 | `CONTACT_EMAIL` | Destinataire du formulaire de contact | Vide: l'email de l'association saisi dans « Paramètres du site ». |
 
 ## 3. Première installation
@@ -160,19 +159,6 @@ Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à 
 - Sans cette tâche, un consultant suspendu le reste après sa date de fin, sauf levée manuelle depuis « Sanctions » dans le backoffice.
 - Mêmes précautions que la purge: chemins absolus, `cd` avant la commande, dossier de logs.
 
-### Rappels de mise à jour des profils: **hebdomadaire**
-
-Rappelle aux consultants dont le profil n'a pas été vérifié depuis plus de 6 mois de le confirmer ou de le mettre à jour (notification et email). Renouvelé tous les 30 jours, 3 fois au plus.
-
-```cron
-# Tous les lundis à 08h00
-0 8 * * 1 cd /chemin/vers/amee && .venv/bin/python manage.py rappeler_mises_a_jour >> /var/log/amee/rappels.log 2>&1
-```
-
-**Attentions**
-- Premier passage en `--dry-run` : sur une base importée, tous les profils anciens seraient rappelés d'un coup. Les seuils se règlent avec `RAPPEL_MISE_A_JOUR_MOIS`, `RAPPEL_INTERVALLE_JOURS` et `RAPPEL_MAX` dans l'environnement.
-- Envoie de vrais emails : ne pas la lancer sur une base de démonstration reliée à un vrai SMTP.
-
 ### Envoi de la lettre d'information: **hebdomadaire ou mensuel**, au choix du Bureau
 
 Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés confirmés. **S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
@@ -200,7 +186,6 @@ Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessu
 | `fichiers_prives [--dry-run]` | Voir section 5 | Recompression irréversible. |
 | `purger_inscriptions [--dry-run]` | Voir section 6 | À planifier. |
 | `lever_suspensions` | Voir section 6 | À planifier. |
-| `rappeler_mises_a_jour [--dry-run]` | Voir section 6 | À planifier; envoie de vrais emails. |
 | `envoyer_newsletter [--dry-run] [--lot N] [--sujet ...]` | Voir section 6 | À planifier; envoie de vrais emails; limites de l'hébergeur. |
 
 ## 8. Après chaque déploiement: vérifications

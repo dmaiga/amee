@@ -4,6 +4,7 @@ import uuid
 
 from memberships.models import Membership
 from memberships.models import MembershipPeriod
+from audit.services import enregistrer_evenement
 from tresorerie.models import PaymentOperation, Transaction
 from django.utils import timezone
 from datetime import timedelta
@@ -35,6 +36,102 @@ def _empreinte_operation(acteur, lignes, metadata):
     }
     contenu = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
     return hashlib.sha256(contenu.encode("utf-8")).hexdigest()
+
+
+def _instantane_transaction(transaction):
+    operation = getattr(transaction, "operation", None)
+    return {
+        "id": transaction.pk,
+        "statut": transaction.statut,
+        "type": transaction.type_transaction,
+        "categorie": transaction.categorie,
+        "montant": str(transaction.montant),
+        "devise": "XOF",
+        "description": transaction.description,
+        "date_transaction": transaction.date_transaction.isoformat() if transaction.date_transaction else None,
+        "membre_id": transaction.membre_id,
+        "email_payeur": transaction.email_payeur,
+        "organization_id": transaction.organization_id,
+        "cree_par_id": transaction.cree_par_id,
+        "cree_le": transaction.cree_le.isoformat() if transaction.cree_le else None,
+        "appliquee_le": transaction.appliquee_le.isoformat() if transaction.appliquee_le else None,
+        "operation_id": transaction.operation_id,
+        "cle_idempotence": operation.cle_idempotence if operation else None,
+        "numero_ligne_operation": transaction.numero_ligne_operation,
+        "transaction_reference_id": transaction.transaction_reference_id,
+        "est_ajustement": transaction.est_ajustement,
+    }
+
+
+def _mettre_a_jour_projection_adhesion(membership):
+    derniere_periode = membership.periodes.filter(statut="VALIDE").order_by("-date_fin", "-pk").first()
+    if derniere_periode:
+        membership.date_activation = derniere_periode.date_debut
+        membership.date_expiration = derniere_periode.date_fin
+    else:
+        membership.date_activation = None
+        membership.date_expiration = None
+    membership.save(update_fields=["date_activation", "date_expiration"])
+
+
+def _supprimer_transaction_verrouillee(transaction, acteur, motif):
+    # Les anciennes contre-écritures liées sont retirées avec leur écriture source;
+    # chaque ligne conserve son instantané propre dans l’application d’audit.
+    enfants = list(transaction.ajustements.select_for_update().order_by("pk"))
+    for enfant in enfants:
+        _supprimer_transaction_verrouillee(enfant, acteur, motif)
+
+    periode = MembershipPeriod.objects.select_for_update().filter(source_transaction=transaction).first()
+    if periode:
+        instantane_periode = {
+            "id": periode.pk,
+            "membership_id": periode.membership_id,
+            "date_debut": periode.date_debut.isoformat(),
+            "date_fin": periode.date_fin.isoformat(),
+            "statut": periode.statut,
+            "origine": periode.origine,
+            "source_transaction_id": transaction.pk,
+        }
+        periode.statut = "ANNULEE"
+        periode.motif_correction = motif.strip() or "Période clôturée après suppression de son écriture comptable."
+        periode.save(update_fields=["statut", "motif_correction"])
+        enregistrer_evenement(
+            domaine="ADHESION",
+            action="PERIODE_CLOTUREE_SUPPRESSION_ECRITURE",
+            objet=periode,
+            instantane=instantane_periode,
+            acteur=acteur,
+            motif=motif,
+            details={"transaction_supprimee_id": transaction.pk},
+        )
+        membership = Membership.objects.select_for_update().get(pk=periode.membership_id)
+        _mettre_a_jour_projection_adhesion(membership)
+
+    operation_id = transaction.operation_id
+    instantane = _instantane_transaction(transaction)
+    event = enregistrer_evenement(
+        domaine="TRESORERIE",
+        action="TRANSACTION_SUPPRIMEE",
+        objet=transaction,
+        instantane=instantane,
+        acteur=acteur,
+        motif=motif,
+        details={"operation_id": operation_id},
+    )
+    transaction.delete()
+
+    if operation_id and not Transaction.objects.filter(operation_id=operation_id).exists():
+        PaymentOperation.objects.filter(pk=operation_id).update(statut="ANNULEE")
+    return event
+
+
+@db_transaction.atomic
+def supprimer_transaction(transaction_id, *, acteur, motif=""):
+    """Supprime une écriture erronée après l’avoir copiée dans le journal d’audit."""
+    transaction_obj = Transaction.objects.select_for_update().select_related(
+        "operation", "membre", "organization", "cree_par"
+    ).get(pk=transaction_id)
+    return _supprimer_transaction_verrouillee(transaction_obj, acteur, motif)
 
 
 # =====================================================
@@ -116,12 +213,24 @@ def appliquer_transaction(transaction, envoyer_email=True):
 def valider_transaction(transaction, par=None, envoyer_email=True):
     """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
     with db_transaction.atomic():
+        transaction = Transaction.objects.select_for_update().select_related("operation").get(pk=transaction.pk)
         if transaction.statut != "VALIDEE":
+            avant = _instantane_transaction(transaction)
             from workflow.transitions import transition_status
             transition_status(transaction, "VALIDEE", actor=par, reason="Validation comptable")
             if par is not None and not transaction.cree_par_id:
                 transaction.cree_par = par
                 transaction.save(update_fields=["cree_par"])
+            appliquee = appliquer_transaction(transaction, envoyer_email=envoyer_email)
+            enregistrer_evenement(
+                domaine="TRESORERIE",
+                action="TRANSACTION_VALIDEE",
+                objet=transaction,
+                instantane=_instantane_transaction(transaction),
+                acteur=par or transaction.cree_par,
+                details={"etat_avant": avant},
+            )
+            return appliquee
         return appliquer_transaction(transaction, envoyer_email=envoyer_email)
 
 
@@ -313,7 +422,10 @@ class TresorerieService:
             if not creee:
                 if operation.empreinte_requete != empreinte:
                     raise ValueError("Cette clé d’idempotence a déjà été utilisée avec des données différentes.")
-                return operation, list(operation.transactions.order_by("numero_ligne_operation", "pk"))
+                transactions_existantes = list(operation.transactions.order_by("numero_ligne_operation", "pk"))
+                if not transactions_existantes:
+                    raise ValueError("Cette opération a été supprimée; créez une nouvelle saisie avec une nouvelle clé.")
+                return operation, transactions_existantes
 
             transactions = []
             for numero, donnees in enumerate(lignes, start=1):
@@ -324,6 +436,14 @@ class TresorerieService:
                     statut="BROUILLON",
                     operation=operation,
                     numero_ligne_operation=numero,
+                )
+                enregistrer_evenement(
+                    domaine="TRESORERIE",
+                    action="TRANSACTION_CREEE",
+                    objet=transaction,
+                    instantane=_instantane_transaction(transaction),
+                    acteur=user,
+                    details={"operation_id": operation.pk, "numero_ligne": numero},
                 )
                 valider_transaction(transaction, par=user, envoyer_email=envoyer_email)
                 transactions.append(transaction)

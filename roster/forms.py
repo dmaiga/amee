@@ -10,10 +10,10 @@ from roster.models import (
     ConsultantProfile,
     ConsultantCertification,
     ConsultantExperience,
+    ProfileDataHistory,
+    _snapshot_instance,
     Expertise,
     Langue,
-    SecteurActivite,
-    ZoneGeographique,
     SecteurActivite,
     ZoneGeographique,
 )
@@ -98,7 +98,7 @@ class ConsultantCertificationForm(forms.ModelForm):
             "date_expiration": "Date d’expiration (facultatif)",
             "reference_verification": "Lien de vérification (facultatif)",
             "preuve": "Justificatif privé",
-            "partage_client": "Autoriser l’affichage de ce titre aux pourvoyeurs après vérification",
+            "partage_client": "Autoriser l’affichage de ce titre aux pourvoyeurs",
         }
 
     def __init__(self, *args, **kwargs):
@@ -142,7 +142,7 @@ class ConsultantExperienceForm(forms.ModelForm):
             "zones": "Zones concernées",
             "employeur_client_prive": "Employeur ou client (privé)",
             "preuve": "Pièce justificative privée (facultatif)",
-            "partage_client": "Autoriser le partage du résumé avec les pourvoyeurs après vérification",
+            "partage_client": "Autoriser le partage du résumé avec les pourvoyeurs",
         }
         help_texts = {
             "employeur_client_prive": "Cette information n’est jamais affichée aux pourvoyeurs.",
@@ -193,8 +193,8 @@ ConsultantExperienceFormSet = forms.modelformset_factory(
 class ConsultantApplicationForm(ModelForm):
     """Formulaire d'intégration au roster.
 
-    Tous ses champs relèvent du profil roster: les modifier remet un profil validé en
-    validation. La disponibilité se change à part (`ConsultantDisponibiliteForm`).
+    Les modifications ordinaires ne relancent pas la validation initiale du profil.
+    Le Bureau peut demander un réexamen explicite si un changement le justifie.
     """
 
     mots_cles = forms.MultipleChoiceField(
@@ -241,6 +241,8 @@ class ConsultantApplicationForm(ModelForm):
             "resume_public",
             "annees_experience_ees",
             "niveau_seniorite",
+            "secteurs_autres",
+            "zones_autres",
             "statut_professionnel",
             "domaines_autres",
             "langue_autre_nom",
@@ -307,17 +309,6 @@ class ConsultantApplicationForm(ModelForm):
     # VALIDATION METIER
     # ==================================================
  
-    # ==================================================
-    # ELIGIBILITE
-    # ==================================================
-    # Les contacts professionnels ne sont pas évalués par le Bureau: les changer ne remet pas en validation.
-    SANS_REVALIDATION = {"email_professionnel", "telephone_professionnel"}
-
-    CHAMPS_ELIGIBILITE = (
-        "diplome_principal_niveau", "diplome_principal_intitule", "diplome_principal_environnement",
-        "annee_diplome_principal", "autre_diplome_pertinent", "annee_autre_diplome", "annees_experience_ees",
-    )
-
     def _preremplir_depuis_l_adhesion(self):
         """Évite de redemander ce que le candidat a déjà déclaré à l'adhésion."""
         if self.instance.diplome_principal_niveau:
@@ -351,7 +342,7 @@ class ConsultantApplicationForm(ModelForm):
         for term in self.expertise_terms:
             relation = relation_par_code.get(term.code)
             if relation:
-                if relation.etat_revue != "RETIRE":
+                if relation.statut_declaration != "RETIRE":
                     initial_codes.append(term.code)
             elif term.code in codes_legacy:
                 initial_codes.append(term.code)
@@ -413,7 +404,7 @@ class ConsultantApplicationForm(ModelForm):
             champ = forms.ChoiceField(choices=choix, required=False, label=term.libelle)
             champ.widget.attrs["class"] = "select select-bordered w-full"
             if relation:
-                champ.initial = relation.niveau_declare if relation.etat_revue != "RETIRE" else ""
+                champ.initial = relation.niveau_declare if relation.statut_declaration != "RETIRE" else ""
             else:
                 champ.initial = niveaux.get(term.code, "")
             self.fields[f"langue_{term.code}"] = champ
@@ -431,7 +422,7 @@ class ConsultantApplicationForm(ModelForm):
             SecteurActivite.objects.filter(Q(est_actif=True) | Q(pk__in=ids_secteurs)).order_by("ordre", "libelle")
         )
         secteur_ids_selectionnes = [
-            relation.secteur_id for relation in relations_secteurs if relation.etat_revue != "RETIRE"
+            relation.secteur_id for relation in relations_secteurs if relation.statut_declaration != "RETIRE"
         ]
         self.fields["secteurs_structures"] = forms.ModelMultipleChoiceField(
             label="Secteurs d’expérience",
@@ -439,8 +430,11 @@ class ConsultantApplicationForm(ModelForm):
             required=False,
             initial=secteur_ids_selectionnes,
             widget=forms.CheckboxSelectMultiple,
-            help_text="Sélectionnez les secteurs du catalogue. Ils pourront être filtrés par les pourvoyeurs après revue.",
+            help_text="Sélectionnez les secteurs proposés, puis complétez avec « Autre » si un secteur manque.",
         )
+        self.fields["secteurs_autres"].label = "Autres secteurs (facultatif)"
+        self.fields["secteurs_autres"].widget = forms.Textarea(attrs={"rows": 2})
+        self.fields["secteurs_autres"].help_text = "Un secteur par ligne. Ces termes restent recherchables et pourront être normalisés plus tard."
 
         relations_zones = list(self.instance.zones_structurees.select_related("zone")) if self.instance.pk else []
         ids_zones = [relation.zone_id for relation in relations_zones]
@@ -448,7 +442,7 @@ class ConsultantApplicationForm(ModelForm):
             ZoneGeographique.objects.filter(Q(est_actif=True) | Q(pk__in=ids_zones)).order_by("ordre", "libelle")
         )
         zones_ids_selectionnees = [
-            relation.zone_id for relation in relations_zones if relation.etat_revue != "RETIRE"
+            relation.zone_id for relation in relations_zones if relation.statut_declaration != "RETIRE"
         ]
         self.fields["zones_structurees"] = forms.ModelMultipleChoiceField(
             label="Zones géographiques d’expérience",
@@ -456,8 +450,17 @@ class ConsultantApplicationForm(ModelForm):
             required=False,
             initial=zones_ids_selectionnees,
             widget=forms.CheckboxSelectMultiple,
-            help_text="Sélectionnez les pays, régions ou zones du catalogue; les zones inconnues peuvent être proposées.",
+            help_text="Sélectionnez les zones proposées, puis complétez avec « Autre » si une zone manque.",
         )
+        self.fields["zones_autres"].label = "Autres pays, régions ou zones (facultatif)"
+        self.fields["zones_autres"].widget = forms.Textarea(attrs={"rows": 2})
+        self.fields["zones_autres"].help_text = "Un pays, une région ou une zone par ligne. Ces termes restent recherchables."
+
+    def clean_secteurs_autres(self):
+        return "\n".join(dict.fromkeys(" ".join(ligne.split()) for ligne in self.cleaned_data.get("secteurs_autres", "").splitlines() if ligne.strip()))
+
+    def clean_zones_autres(self):
+        return "\n".join(dict.fromkeys(" ".join(ligne.split()) for ligne in self.cleaned_data.get("zones_autres", "").splitlines() if ligne.strip()))
 
     @property
     def champs_langues(self):
@@ -530,26 +533,17 @@ class ConsultantApplicationForm(ModelForm):
         return annees
 
     # ==================================================
-    # REVALIDATION
-    # ==================================================
-    @property
-    def modifie_le_profil_valide(self):
-        """Vrai si le profil est validé et que la soumission change au moins un champ roster."""
-        champs = set(self._meta.fields) | {"mots_cles"} | {
-            n for n in self.fields
-            if n.startswith(("langue_", "niveau_expertise_", "annees_expertise_"))
-        } | {"secteurs_structures", "zones_structurees"}
-        champs -= self.SANS_REVALIDATION
-        return self.instance.statut == "VALIDE" and bool(set(self.changed_data) & champs)
-
-    # ==================================================
     # SAVE
     # ==================================================
     @transaction.atomic
     def save(self, user, commit=True):
         profil = self.instance
         etait_valide = profil.statut == "VALIDE"
-        revalidation = self.modifie_le_profil_valide
+        modification_apres_validation = bool(profil.date_validation and self.has_changed())
+        etat_avant = {}
+        if modification_apres_validation and profil.pk:
+            profil_initial = ConsultantProfile.objects.get(pk=profil.pk)
+            etat_avant = _snapshot_instance(profil_initial)
 
         profil = super().save(commit=False)
         profil.user = user
@@ -583,27 +577,29 @@ class ConsultantApplicationForm(ModelForm):
             )[:500]
 
         # Un profil validé que l'on enregistre sans rien changer reste validé.
-        soumettre = not etait_valide or revalidation
-        if profil.reglement_version_acceptee != reglement.VERSION or revalidation or not etait_valide:
+        soumettre = not etait_valide
+        if profil.reglement_version_acceptee != reglement.VERSION or not etait_valide:
             profil.reglement_accepte_le = timezone.now()
             profil.reglement_version_acceptee = reglement.VERSION
-
-        self.revalidation_declenchee = etait_valide and revalidation
-
-        # Enregistrer le dossier vaut vérification: les rappels repartent de zéro.
-        profil.profil_verifie_le = timezone.now()
-        profil.nb_rappels = 0
-        profil.dernier_rappel_le = None
-
-        # Diplômes ou expérience modifiés: le Bureau doit décider à nouveau de l'éligibilité.
-        champs_eligibilite_modifies = set(self.changed_data) & set(self.CHAMPS_ELIGIBILITE)
 
         # Choix de publication: facultatif, sans effet sur la validation.
         profil.definir_publication(self.cleaned_data.get("publier_profil", False), enregistrer=False)
 
+        if modification_apres_validation:
+            profil.profil_modifie_le = timezone.now()
+            profil.profil_modifie_par = user
+
         if commit:
             profil.full_clean()
             profil.save()
+            if modification_apres_validation:
+                ProfileDataHistory.enregistrer(
+                    profil,
+                    "MODIFICATION_PROFIL",
+                    acteur=user,
+                    motif="Le consultant a modifié son profil après validation. Le statut reste inchangé.",
+                    etat_avant=etat_avant,
+                )
             expertise_lignes = [
                 {
                     "expertise": termes_expertise[code],
@@ -630,10 +626,6 @@ class ConsultantApplicationForm(ModelForm):
                 secteurs=secteurs,
                 zones=zones,
             )
-            if champs_eligibilite_modifies and profil.eligibilite_decision != "NON_EVALUEE":
-                libelles = [self.fields[nom].label for nom in self.CHAMPS_ELIGIBILITE if nom in champs_eligibilite_modifies]
-                motif = "Réévaluation demandée après modification par le consultant : " + ", ".join(libelles)
-                profil.reinitialiser_eligibilite(motif=motif, par=user)
             if soumettre and profil.statut != "SOUMIS":
                 from workflow.transitions import transition_status
                 transition_status(profil, "SOUMIS", actor=user, reason="Soumission du profil consultant")

@@ -164,7 +164,7 @@ Les profils deja valides avant ce lot n'ont pas de decision d'eligibilite: elle 
 | Types d'articles | `WEBINAIRE` et `CAMPAGNE` declares. |
 | Sanctions | Niveau calcule automatiquement par le compteur de 12 mois (1 avertissement/surveillance, 2 suspension de 1 a 3 mois avec date de fin, 3 suspension jusqu'a l'examen du Conseil). Le consultant est prevenu (notification et email) et voit sa situation dans son espace. Levee des suspensions echues par `lever_suspensions` (cron) ou a la main. Decision du Conseil (bannissement ou reintegration sous surveillance), mediation et formation: **hors systeme**, trace (date, decision, commentaire) dans « Sanctions ». Un suspendu redevient visible a la levee (`NORMAL`); apres un non-bannissement du Conseil, `SURVEILLANCE`. |
 | Resume des evaluations | Page « Mes evaluations » du consultant: note moyenne, repartition, part de missions sans incident et commentaires tires au hasard, **a partir de 10 evaluations seulement** (en dessous, aucun detail pour ne pas reconnaitre un pourvoyeur). Aucun nom, mission ni date. |
-| Rappels de mise a jour | `rappeler_mises_a_jour` (cron hebdomadaire): profil non verifie depuis 6 mois -> notification et email, renouveles tous les 30 jours, 3 fois au plus. « Mon profil est a jour » confirme sans revalidation; enregistrer le dossier remet le compteur a zero. |
+| Rappels de mise a jour | Supprimés selon l’arbitrage du 06/12/2026: le consultant tient librement son profil à jour après validation initiale; le Bureau voit les changements et peut demander un réexamen motivé. |
 
 ## Suivi - phase 4, structure d'inscription du roster et newsletter (2026-11-02)
 

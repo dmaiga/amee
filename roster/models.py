@@ -38,6 +38,11 @@ def _snapshot_instance(instance):
     return snapshot
 
 
+def _lignes_libres(valeur):
+    lignes = [" ".join(ligne.split()) for ligne in (valeur or "").splitlines()]
+    return [ligne for ligne in lignes if ligne]
+
+
 class ProfileDataHistory(models.Model):
     EVENT_CHOICES = (
         ("CREATION_CATALOGUE", "Création d’un terme"),
@@ -46,6 +51,7 @@ class ProfileDataHistory(models.Model):
         ("MODIFICATION_DECLARATION", "Modification d’une déclaration consultant"),
         ("REVUE_DECLARATION", "Revue d’une déclaration consultant"),
         ("DECISION_PROPOSITION", "Décision sur une proposition de terme"),
+        ("MODIFICATION_PROFIL", "Modification du profil consultant"),
     )
 
     content_type = models.ForeignKey(ContentType, on_delete=models.PROTECT)
@@ -206,11 +212,6 @@ class CatalogProposal(models.Model):
 
     class Meta:
         ordering = ("statut", "cree_le")
-        permissions = [
-            ("view_profile_catalog", "Peut consulter le catalogue des profils"),
-            ("manage_profile_catalog", "Peut gérer le catalogue des profils"),
-            ("review_catalog_proposals", "Peut examiner les propositions du catalogue"),
-        ]
 
     def clean(self):
         super().clean()
@@ -275,64 +276,26 @@ class CatalogProposal(models.Model):
         return self
 
 
-class EtatRevueMixin(models.Model):
-    ETAT_REVUE = (
-        ("A_VERIFIER", "À vérifier"),
-        ("VERIFIE", "Vérifié"),
-        ("A_CORRIGER", "À corriger"),
-        ("RETIRE", "Retiré par le consultant"),
-    )
+class ConsultantDeclarationMixin(models.Model):
+    """Provenance et retrait réversible; aucune revue individuelle n’est requise."""
+    ETAT_DECLARATION = (("ACTIF", "Actif"), ("RETIRE", "Retiré par le consultant"))
     ORIGINE_CHOICES = (
         ("CONSULTANT", "Déclaré par le consultant"),
         ("BUREAU", "Saisi par le Bureau"),
         ("IMPORT", "Repris depuis les données existantes"),
     )
 
-    etat_revue = models.CharField(max_length=16, choices=ETAT_REVUE, default="A_VERIFIER")
     origine = models.CharField(max_length=12, choices=ORIGINE_CHOICES, default="CONSULTANT")
     declare_le = models.DateTimeField(default=timezone.now)
     declare_par = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
-    verifie_le = models.DateTimeField(null=True, blank=True)
-    verifie_par = models.ForeignKey(
-        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
-    )
-    note_revue_interne = models.TextField(blank=True)
+    # Sert uniquement à distinguer une déclaration active d’une ligne retirée.
+    statut_declaration = models.CharField(max_length=16, choices=ETAT_DECLARATION, default="ACTIF")
 
     class Meta:
         abstract = True
 
-    def clean(self):
-        super().clean()
-        if self.etat_revue == "VERIFIE" and not (self.verifie_le and self.verifie_par_id):
-            raise ValidationError("Une donnée vérifiée doit conserver l’auteur et la date de vérification.")
-        if self.etat_revue == "A_CORRIGER" and not self.note_revue_interne.strip():
-            raise ValidationError({"note_revue_interne": "Indiquez ce qui doit être corrigé."})
-
-    @transaction.atomic
-    def examiner(self, etat, par, commentaire=""):
-        """Met à jour uniquement l’état de cette déclaration et conserve l’ancienne valeur."""
-        if etat not in {"VERIFIE", "A_CORRIGER"}:
-            raise ValidationError("État de revue inconnu.")
-        if not par:
-            raise ValidationError("Le réviseur doit être identifié.")
-        if etat == "A_CORRIGER" and not commentaire.strip():
-            raise ValidationError("Un motif est obligatoire pour demander une correction.")
-
-        verrouille = type(self).objects.select_for_update().get(pk=self.pk)
-        avant = _snapshot_instance(verrouille)
-        verrouille.etat_revue = etat
-        verrouille.verifie_par = par if etat == "VERIFIE" else None
-        verrouille.verifie_le = timezone.now() if etat == "VERIFIE" else None
-        verrouille.note_revue_interne = commentaire.strip()
-        verrouille.save(update_fields=["etat_revue", "verifie_par", "verifie_le", "note_revue_interne", "mis_a_jour_le"])
-        ProfileDataHistory.enregistrer(
-            verrouille, "REVUE_DECLARATION", acteur=par,
-            motif=commentaire.strip(), etat_avant=avant,
-        )
-        self.refresh_from_db()
-        return self
 
 # =====================================================
 # DOSSIER CONSULTANT AMEE (VALIDATION INTERNE)
@@ -403,11 +366,13 @@ class ConsultantProfile(models.Model):
 
     annees_experience_ees = models.PositiveIntegerField(null=True, blank=True)
     secteurs_experience = models.TextField(blank=True)
+    secteurs_autres = models.TextField(blank=True, help_text="Secteurs absents du catalogue, un par ligne.")
 
     langues = models.CharField(max_length=255, blank=True)
     
     domaines_expertise = models.CharField(max_length=500)
     experience_geographique = models.TextField(blank=True)
+    zones_autres = models.TextField(blank=True, help_text="Pays, régions ou zones absents du catalogue, un par ligne.")
     certifications = models.TextField(blank=True)
     attestations = models.TextField(
         blank=True,
@@ -436,7 +401,8 @@ class ConsultantProfile(models.Model):
 
     # ================= ELIGIBILITE =================
     # Données du formulaire d'intégration (cahier des charges): diplômes et années d'expérience.
-    # Ce sont des champs roster: les modifier remet un profil validé en validation.
+    # Données déclarées lors de la validation initiale; un changement ultérieur
+    # ne suspend pas automatiquement le profil. Le Bureau peut demander un réexamen.
     DIPLOME_NIVEAU = (
         ("LICENCE", "Licence"),
         ("MASTER", "Master"),
@@ -505,10 +471,12 @@ class ConsultantProfile(models.Model):
     publication_publique = models.BooleanField(default=False)
     publication_acceptee_le = models.DateTimeField(null=True, blank=True)
 
-    # Rappels périodiques: le consultant confirme que son profil est à jour (ou le modifie).
-    profil_verifie_le = models.DateTimeField(null=True, blank=True)
-    dernier_rappel_le = models.DateTimeField(null=True, blank=True)
-    nb_rappels = models.PositiveSmallIntegerField(default=0)
+    # Traçabilité des modifications depuis la validation; aucun rappel ou réexamen automatique.
+    profil_modifie_le = models.DateTimeField(null=True, blank=True)
+    profil_modifie_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="profils_consultant_modifies",
+    )
 
     # « Recommandé par l'AMEE »: désigné à la main par le Bureau (aucun calcul automatique).
     recommande_amee = models.BooleanField(default=False)
@@ -738,8 +706,6 @@ class ConsultantProfile(models.Model):
         transition_status(self, "VALIDE", actor=validateur, reason="Validation du profil consultant")
         self.valide_par = validateur
         self.date_validation = timezone.now()
-        self.profil_verifie_le = self.date_validation
-        self.nb_rappels = 0
         if not self.id_consultant:
             self.id_consultant = generer_id_consultant()
         self.save()
@@ -764,16 +730,13 @@ class ConsultantProfile(models.Model):
             decision_par=validateur
         )
 
-    def confirmer_a_jour(self):
-        """Le consultant a vérifié (ou modifié) son profil: le compte à rebours des rappels repart."""
-        self.profil_verifie_le = timezone.now()
-        self.nb_rappels = 0
-        self.dernier_rappel_le = None
-        self.save(update_fields=["profil_verifie_le", "nb_rappels", "dernier_rappel_le"])
-
     @property
-    def derniere_verification(self):
-        return self.profil_verifie_le or self.date_validation
+    def a_change_depuis_validation(self):
+        return bool(
+            self.statut in {"VALIDE", "SOUMIS"}
+            and self.profil_modifie_le and self.date_validation
+            and self.profil_modifie_le > self.date_validation
+        )
 
     def definir_publication(self, publie, enregistrer=True):
         """Choix du consultant : identité visible ou non des pourvoyeurs connectés."""
@@ -842,42 +805,48 @@ class ConsultantProfile(models.Model):
 
     @property
     def secteurs_pour_clients(self):
-        declarations = list(self.secteurs_structures.all())
-        if declarations:
-            return [
+        declarations = list(self.secteurs_structures.exclude(statut_declaration="RETIRE"))
+        selectionnes = [
                 declaration.secteur.libelle
                 for declaration in declarations
-                if declaration.etat_revue == "VERIFIE" and declaration.partage_client
+                if declaration.partage_client
             ]
-        return [self.secteurs_experience.strip()] if self.secteurs_experience.strip() else []
+        libres = _lignes_libres(self.secteurs_autres)
+        if not declarations and not libres and self.secteurs_experience.strip():
+            libres.extend(_lignes_libres(self.secteurs_experience))
+        return list(dict.fromkeys(selectionnes + libres))
 
     @property
     def zones_pour_clients(self):
-        declarations = list(self.zones_structurees.all())
-        if declarations:
-            return [
+        declarations = list(self.zones_structurees.exclude(statut_declaration="RETIRE"))
+        selectionnes = [
                 declaration.zone.libelle
                 for declaration in declarations
-                if declaration.etat_revue == "VERIFIE" and declaration.partage_client
+                if declaration.partage_client
             ]
-        return [self.experience_geographique.strip()] if self.experience_geographique.strip() else []
+        libres = _lignes_libres(self.zones_autres)
+        if not declarations and not libres and self.experience_geographique.strip():
+            libres.extend(_lignes_libres(self.experience_geographique))
+        return list(dict.fromkeys(selectionnes + libres))
 
     @property
     def certifications_pour_clients(self):
         return [
-            ligne for ligne in self.certifications_structurees.all()
-            if ligne.etat_revue == "VERIFIE" and ligne.partage_client and not ligne.est_expiree
+            ligne for ligne in self.certifications_structurees.filter(
+                statut_declaration="ACTIF", partage_client=True
+            ) if not ligne.est_expiree
         ]
 
     @property
     def experiences_pour_clients(self):
         return [
-            ligne for ligne in self.experiences_structurees.all()
-            if ligne.etat_revue == "VERIFIE" and ligne.partage_client
+            ligne for ligne in self.experiences_structurees.filter(
+                statut_declaration="ACTIF", partage_client=True
+            )
         ]
 
 
-class ConsultantExpertise(EtatRevueMixin):
+class ConsultantExpertise(ConsultantDeclarationMixin):
     NIVEAU_CHOICES = (
         ("INITIATION", "Initiation — notions ou formation en cours"),
         ("PRATIQUE", "Pratique — expérience avec accompagnement"),
@@ -901,12 +870,9 @@ class ConsultantExpertise(EtatRevueMixin):
         constraints = [
             models.UniqueConstraint(fields=("profil", "expertise"), name="uniq_consultant_expertise"),
         ]
-        permissions = [
-            ("review_consultant_profile_data", "Peut examiner les déclarations du profil consultant"),
-        ]
 
 
-class ConsultantSecteur(EtatRevueMixin):
+class ConsultantSecteur(ConsultantDeclarationMixin):
     profil = models.ForeignKey(
         ConsultantProfile, on_delete=models.CASCADE, related_name="secteurs_structures"
     )
@@ -923,7 +889,7 @@ class ConsultantSecteur(EtatRevueMixin):
         ]
 
 
-class ConsultantLangue(EtatRevueMixin):
+class ConsultantLangue(ConsultantDeclarationMixin):
     NIVEAU_CHOICES = (
         ("MATERNELLE", "Langue maternelle"),
         ("A1", "A1 — Débutant"),
@@ -950,7 +916,7 @@ class ConsultantLangue(EtatRevueMixin):
         ]
 
 
-class ConsultantZoneGeographique(EtatRevueMixin):
+class ConsultantZoneGeographique(ConsultantDeclarationMixin):
     profil = models.ForeignKey(
         ConsultantProfile, on_delete=models.CASCADE, related_name="zones_structurees"
     )
@@ -969,7 +935,7 @@ class ConsultantZoneGeographique(EtatRevueMixin):
         ]
 
 
-class ConsultantCertification(EtatRevueMixin):
+class ConsultantCertification(ConsultantDeclarationMixin):
     profil = models.ForeignKey(
         ConsultantProfile, on_delete=models.CASCADE, related_name="certifications_structurees"
     )
@@ -1003,7 +969,7 @@ class ConsultantCertification(EtatRevueMixin):
         return bool(self.date_expiration and self.date_expiration < timezone.localdate())
 
 
-class ConsultantExperience(EtatRevueMixin):
+class ConsultantExperience(ConsultantDeclarationMixin):
     profil = models.ForeignKey(
         ConsultantProfile, on_delete=models.CASCADE, related_name="experiences_structurees"
     )

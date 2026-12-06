@@ -5,13 +5,6 @@
 <h1 class="text-2xl font-semibold mb-6">
  Transaction #{{ transaction.id }}
 </h1>
-{% if transaction.statut == "VALIDEE" %}
-<a href="{% url 'transaction_ajuster' transaction.id %}"
-   class="btn btn-warning">
-   Ajuster
-</a>
-{% endif %}
-
 <div class="card bg-base-100 shadow">
 <div class="card-body">
 
@@ -59,6 +52,34 @@
 </div>
 {% endif %}
 {% endif %}
+
+{% if audit_events %}
+<section class="card bg-base-100 border mt-6">
+  <div class="card-body">
+    <h2 class="card-title text-base">Historique d’audit</h2>
+    <ul class="space-y-2 text-sm">
+      {% for event in audit_events %}
+      <li>{{ event.get_action_display|default:event.action }} · {{ event.cree_le|date:"d/m/Y H:i" }}{% if event.acteur %} · {{ event.acteur.get_full_name|default:event.acteur.email }}{% endif %}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
+<section class="card bg-error/5 border border-error/30 mt-6">
+  <div class="card-body">
+    <h2 class="card-title text-base text-error">Écriture erronée ?</h2>
+    <p class="text-sm">La suppression retire cette écriture du solde et conserve son instantané dans l’audit. Si elle a créé une période d’adhésion, cette période sera clôturée; une nouvelle cotisation pourra être saisie ensuite.</p>
+    <form method="post" action="{% url 'bo_transaction_supprimer' transaction.id %}" onsubmit="return confirm('Supprimer cette écriture du registre ? Une période d’adhésion liée sera clôturée et la suppression sera conservée dans l’audit.');" class="space-y-3">
+      {% csrf_token %}
+      <label class="form-control">
+        <span class="label-text">Motif (facultatif)</span>
+        <textarea name="motif" class="textarea textarea-bordered w-full" rows="2"></textarea>
+      </label>
+      <button class="btn btn-error btn-sm" type="submit">Supprimer l’écriture</button>
+    </form>
+  </div>
+</section>
 
 </div>
 </div>

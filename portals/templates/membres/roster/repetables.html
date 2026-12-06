@@ -5,7 +5,7 @@
   <header class="space-y-2">
     <a href="{% url 'roster_profile' %}" class="link link-hover text-sm">← Retour au profil consultant</a>
     <h1 class="text-2xl font-bold">Certifications et expériences</h1>
-    <p class="text-sm opacity-75">Chaque élément est enregistré séparément. Les justificatifs sont privés. Le partage d’un résumé ne devient effectif qu’après vérification.</p>
+    <p class="text-sm opacity-75">Chaque élément est enregistré séparément et peut être modifié librement. Les justificatifs restent privés; les choix de partage s’appliquent selon la publication du profil.</p>
   </header>
 
   {% if profil.certifications or profil.attestations %}
@@ -25,7 +25,7 @@
         {% if formset_certifications.non_form_errors %}<div class="alert alert-error">{{ formset_certifications.non_form_errors }}</div>{% endif %}
         {% for form in formset_certifications %}
         <fieldset class="rounded-xl border border-base-300 p-4 space-y-4">
-          <legend class="px-1 font-semibold">{% if form.instance.pk %}Certification{% else %}Ajouter une certification{% endif %}{% if form.instance.pk %} · {{ form.instance.get_etat_revue_display }}{% endif %}</legend>
+          <legend class="px-1 font-semibold">{% if form.instance.pk %}Certification{% else %}Ajouter une certification{% endif %}</legend>
           {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
           {% for field in form.visible_fields %}
           {% if field.name == "DELETE" %}
@@ -54,7 +54,7 @@
         {% if formset_experiences.non_form_errors %}<div class="alert alert-error">{{ formset_experiences.non_form_errors }}</div>{% endif %}
         {% for form in formset_experiences %}
         <fieldset class="rounded-xl border border-base-300 p-4 space-y-4">
-          <legend class="px-1 font-semibold">{% if form.instance.pk %}Expérience{% else %}Ajouter une expérience{% endif %}{% if form.instance.pk %} · {{ form.instance.get_etat_revue_display }}{% endif %}</legend>
+          <legend class="px-1 font-semibold">{% if form.instance.pk %}Expérience{% else %}Ajouter une expérience{% endif %}</legend>
           {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
           {% for field in form.visible_fields %}
           {% if field.name == "DELETE" %}
@@ -82,8 +82,8 @@
   {% if certifications_retirees or experiences_retirees %}
   <section class="space-y-3">
     <h2 class="text-lg font-semibold">Éléments retirés conservés à l’historique</h2>
-    {% for ligne in certifications_retirees %}<p class="rounded-lg border border-base-300 p-3 text-sm">Certification : {{ ligne.intitule }} — retirée</p>{% endfor %}
-    {% for ligne in experiences_retirees %}<p class="rounded-lg border border-base-300 p-3 text-sm">Expérience : {{ ligne.titre_role }} — retirée</p>{% endfor %}
+    {% for ligne in certifications_retirees %}<p class="rounded-lg border border-base-300 p-3 text-sm">Certification : {{ ligne.intitule }} — retirée le {{ ligne.mis_a_jour_le|date:"d/m/Y" }}</p>{% endfor %}
+    {% for ligne in experiences_retirees %}<p class="rounded-lg border border-base-300 p-3 text-sm">Expérience : {{ ligne.titre_role }} — retirée le {{ ligne.mis_a_jour_le|date:"d/m/Y" }}</p>{% endfor %}
   </section>
   {% endif %}
 </div>

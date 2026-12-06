@@ -9,6 +9,9 @@
     </div>
     
     <div class="flex flex-wrap gap-2">
+        {% if request.user.is_superuser or request.user.role == 'SUPERADMIN' %}
+        <a href="{% url 'bo_tresorerie_audit' %}" class="btn btn-ghost">Audit des opérations</a>
+        {% endif %}
         <a href="{% url 'bo_depense' %}" class="btn btn-outline btn-error">
              Nouvelle dépense
         </a>

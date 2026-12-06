@@ -55,6 +55,21 @@ def area_required(area):
     return decorator
 
 
+def superadmin_required(view):
+    """Limite une vue aux comptes du rôle SUPERADMIN (et superusers système)."""
+    @wraps(view)
+    def wrapper(request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            return redirect_to_login(request.get_full_path())
+        if not request.user.is_active or not getattr(request.user, "is_active_account", True):
+            raise PermissionDenied
+        if not (request.user.is_superuser or request.user.role == SUPERADMIN):
+            raise PermissionDenied
+        return view(request, *args, **kwargs)
+
+    return wrapper
+
+
 def is_staff_user(user):
     """Bureau, comptabilité ou administrateur système."""
     return any(has_area_access(user, area) for area in ("tableau_de_bord",))

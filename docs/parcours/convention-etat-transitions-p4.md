@@ -6,7 +6,7 @@
 
 Les statuts restent propres à chaque modèle : ils décrivent une phase métier et ne remplacent pas une permission, une échéance, une publication ou l’état d’un autre objet. Chaque parcours a une source de vérité et un graphe explicite. Les écritures passent par des commandes métier protégées côté serveur; les changements importants sont journalisés.
 
-Une transaction validée reste immuable et toute correction passe par un ajustement lié. L’expiration d’une adhésion valide est calculée depuis sa date. Les décisions d’éligibilité sont distinctes du statut de validation du profil. Les anciennes données redondantes sont réalignées depuis leur source de vérité avant retrait du champ.
+Une écriture validée erronée peut être supprimée par le comptable; son snapshot reste dans l’application d’audit. Si elle a produit une période d’adhésion, la période est clôturée avant qu’une nouvelle cotisation puisse être saisie. L’expiration d’une adhésion valide est calculée depuis sa période. Les décisions d’éligibilité sont distinctes du statut de validation du profil. Les anciennes données redondantes sont réalignées depuis leur source de vérité avant retrait du champ.
 
 ## Parcours couverts
 

@@ -67,7 +67,7 @@ Le formulaire d’adhésion est montré au compte `VISITEUR` uniquement en l’a
 | Coordonnées de contact | `email_professionnel`, `telephone_professionnel` | Facultatifs; le téléphone est normalisé au format international. Les coordonnées professionnelles ne sont partagées qu’après acceptation d’une mise en contact; en leur absence, l’application utilise le téléphone/email du compte. |
 | Disponibilité et accès au roster | `statut_professionnel`, `est_disponible` | Situation professionnelle à choix et visibilité/disponibilité séparées. L’accès effectif au roster exige aussi profil `VALIDE`, adhésion active et absence de blocage qualité. |
 | Publication d’identité | `publication_publique`, `publication_acceptee_le` | Choix facultatif et horodaté pour montrer nom, prénom et photo aux pourvoyeurs connectés; révocable. |
-| Règlement et suivi | `reglement_accepte_le`, `reglement_version_acceptee`, `profil_verifie_le`, `dernier_rappel_le`, `nb_rappels` | Acceptation de la version du règlement et cadence des rappels de mise à jour. |
+| Règlement et suivi | `reglement_accepte_le`, `reglement_version_acceptee`, `profil_modifie_le`, `profil_modifie_par` | Acceptation du règlement et traçabilité des changements après validation; aucune confirmation ou revalidation périodique. |
 | Identifiant et recommandation | `id_consultant`, `recommande_amee`, `recommande_le` | Identifiant attribué à la première validation; recommandation décidée par le Bureau. |
 | Interne / technique | `notes_interne_bureau`, `cree_le`, `mis_a_jour_le` | Notes de suivi Bureau et horodatages; les notes internes ne sont pas affichées au consultant/annuaire. |
 
@@ -83,6 +83,8 @@ Le formulaire d’adhésion est montré au compte `VISITEUR` uniquement en l’a
 | Décision Bureau | `DecisionEligibiliteForm` et commande `roster_eligibilite` / `roster_detail.html` | Le service `decider_eligibilite` contrôle le graphe; motif requis pour soumission au Conseil/refus; date, auteur/référence et motif requis pour une décision du Conseil. Les décisions et l’opérateur sont historisés. |
 
 Dans `ConsultantApplicationForm`, la modification d’un profil déjà validé provoque une resoumission pour les champs du dossier, mots-clés et langues, sauf `email_professionnel` et `telephone_professionnel`. Les changements de diplôme principal/secondaire et d’années d’expérience remettent aussi l’éligibilité à `NON_EVALUEE` avec historique. La disponibilité possède un formulaire séparé qui ne revalide pas. Le statut professionnel figure toutefois dans les deux formulaires : le même changement peut donc avoir un effet différent selon l’écran utilisé. La case de publication et l’acceptation du règlement ne sont pas dans la liste des champs qui déclenchent la revalidation du profil.
+
+**Mise à jour de la règle métier (06/12/2026) :** le constat ci-dessus décrit l’ancien comportement observé pendant l’inventaire. Il est remplacé par la règle validée ensuite : les modifications d’un profil approuvé ne le renvoient plus automatiquement en validation et ne réinitialisent plus son éligibilité. La date, l’auteur et l’historique des modifications sont visibles au Bureau; celui-ci peut suspendre la visibilité et demander une revue complète avec motif.
 
 ## 4. Affichage, recherche et permissions observés
 

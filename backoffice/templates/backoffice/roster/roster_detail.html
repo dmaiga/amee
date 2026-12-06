@@ -78,6 +78,43 @@
 
 </div>
 
+{% if profil.profil_modifie_le %}
+<div class="alert {% if profil.a_change_depuis_validation %}alert-warning{% else %}alert-info{% endif %} text-sm">
+  <div>
+  <p class="font-semibold">Profil modifié le {{ profil.profil_modifie_le|date:"d/m/Y H:i" }}{% if profil.profil_modifie_par %} par {{ profil.profil_modifie_par.get_full_name|default:profil.profil_modifie_par.email }}{% endif %}.</p>
+    {% if profil.a_change_depuis_validation %}<p>La validation reste active. Le Bureau peut consulter l’historique ci-dessous et demander une nouvelle vérification uniquement s’il constate un problème.</p>{% endif %}
+  </div>
+</div>
+{% endif %}
+
+{% if modifications_profil %}
+<section class="card bg-base-100 border">
+  <div class="card-body">
+    <h2 class="card-title text-base">Modifications du profil après validation</h2>
+    <ul class="space-y-2 text-sm">
+      {% for modification in modifications_profil %}
+      <li class="border-b border-base-200 pb-2">
+        <div class="flex flex-wrap items-center gap-x-2">
+          <span class="font-medium">{{ modification.get_evenement_display }}</span>
+          <span class="text-xs opacity-60">{{ modification.objet_libelle }}</span>
+          <span class="text-xs opacity-60">{{ modification.cree_le|date:"d/m/Y H:i" }}</span>
+          {% if modification.acteur %}<span class="text-xs opacity-60">par {{ modification.acteur.get_full_name|default:modification.acteur.email }}</span>{% endif %}
+        </div>
+        {% if modification.champs_modifies %}<p class="text-xs mt-1">Champs modifiés : {{ modification.champs_modifies|join:", " }}</p>{% endif %}
+        <details class="mt-1">
+          <summary class="link cursor-pointer text-xs">Consulter les valeurs enregistrées</summary>
+          <div class="grid md:grid-cols-2 gap-2 mt-2 text-xs">
+            <div><b>Avant</b><pre class="whitespace-pre-wrap">{{ modification.etat_avant }}</pre></div>
+            <div><b>Après</b><pre class="whitespace-pre-wrap">{{ modification.etat_apres }}</pre></div>
+          </div>
+        </details>
+      </li>
+      {% endfor %}
+    </ul>
+  </div>
+</section>
+{% endif %}
+
 
 <!-- ================= MAIN GRID ================= -->
 <div class="grid lg:grid-cols-3 gap-8">
@@ -230,7 +267,7 @@ Aucun dossier d’éligibilité enregistré.
 <label class="text-xs opacity-60">Secteurs</label>
 <ul class="space-y-1">
 {% for declaration in profil.secteurs_structures.all %}
-<li>{{ declaration.secteur.libelle }} <span class="badge badge-sm">{{ declaration.get_etat_revue_display }}</span>{% if declaration.note_revue_interne %}<p class="text-xs opacity-70">{{ declaration.note_revue_interne }}</p>{% endif %}</li>
+<li{% if declaration.statut_declaration == "RETIRE" %} class="opacity-50"{% endif %}>{{ declaration.secteur.libelle }}{% if declaration.statut_declaration == "RETIRE" %} <span class="badge badge-sm">Retiré le {{ declaration.mis_a_jour_le|date:"d/m/Y" }}</span>{% endif %}</li>
 {% empty %}<li>{{ profil.secteurs_experience|default:"Aucun secteur structuré" }}</li>
 {% endfor %}
 </ul>
@@ -240,7 +277,7 @@ Aucun dossier d’éligibilité enregistré.
 <label class="text-xs opacity-60">Zones géographiques</label>
 <ul class="space-y-1">
 {% for declaration in profil.zones_structurees.all %}
-<li>{{ declaration.zone.libelle }} <span class="badge badge-sm">{{ declaration.get_etat_revue_display }}</span>{% if declaration.note_revue_interne %}<p class="text-xs opacity-70">{{ declaration.note_revue_interne }}</p>{% endif %}</li>
+<li{% if declaration.statut_declaration == "RETIRE" %} class="opacity-50"{% endif %}>{{ declaration.zone.libelle }}{% if declaration.statut_declaration == "RETIRE" %} <span class="badge badge-sm">Retiré le {{ declaration.mis_a_jour_le|date:"d/m/Y" }}</span>{% endif %}</li>
 {% empty %}<li>{{ profil.experience_geographique|default:"Aucune zone structurée" }}</li>
 {% endfor %}
 </ul>
@@ -274,10 +311,9 @@ Aucun dossier d’éligibilité enregistré.
     <ul class="mt-2 space-y-2">
       {% for ligne in profil.certifications_structurees.all %}
       <li class="rounded-lg border p-3">
-        <strong>{{ ligne.intitule }}</strong> <span class="badge badge-sm">{{ ligne.get_etat_revue_display }}</span>
+        <strong>{{ ligne.intitule }}</strong>{% if ligne.statut_declaration == "RETIRE" %} <span class="badge badge-sm">Retiré le {{ ligne.mis_a_jour_le|date:"d/m/Y" }}</span>{% endif %}
         {% if ligne.organisme %}<p class="text-sm">{{ ligne.organisme }}</p>{% endif %}
         <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
-        {% if ligne.note_revue_interne %}<p class="mt-1 text-xs">Note de revue : {{ ligne.note_revue_interne }}</p>{% endif %}
       </li>
       {% empty %}<li class="text-sm opacity-70">Aucune certification structurée.</li>{% endfor %}
     </ul>
@@ -287,12 +323,11 @@ Aucun dossier d’éligibilité enregistré.
     <ul class="mt-2 space-y-2">
       {% for ligne in profil.experiences_structurees.all %}
       <li class="rounded-lg border p-3">
-        <strong>{{ ligne.titre_role }}</strong> <span class="badge badge-sm">{{ ligne.get_etat_revue_display }}</span>
+        <strong>{{ ligne.titre_role }}</strong>{% if ligne.statut_declaration == "RETIRE" %} <span class="badge badge-sm">Retiré le {{ ligne.mis_a_jour_le|date:"d/m/Y" }}</span>{% endif %}
         <p class="text-sm">{{ ligne.date_debut|date:"d/m/Y" }} – {{ ligne.date_fin|date:"d/m/Y"|default:"en cours" }}</p>
         <p class="text-sm">{{ ligne.employeur_client_prive|default:"Employeur/client non renseigné" }}</p>
         <p class="text-sm">Résumé partageable : {{ ligne.resume_partageable|default:"—"|linebreaksbr }}</p>
         <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
-        {% if ligne.note_revue_interne %}<p class="mt-1 text-xs">Note de revue : {{ ligne.note_revue_interne }}</p>{% endif %}
       </li>
       {% empty %}<li class="text-sm opacity-70">Aucune expérience structurée.</li>{% endfor %}
     </ul>
@@ -440,6 +475,14 @@ Statut actuel : <strong>{{ profil.get_statut_display }}</strong>
 {% endif %}
 
 {% if profil.statut == "VALIDE" %}
+<form method="post" action="{% url 'bo_roster_demander_verification' profil.id %}" class="mt-4 space-y-2">
+{% csrf_token %}
+<label class="form-control">
+  <span class="label-text text-sm">Si nécessaire, suspendre la visibilité et demander une nouvelle vérification</span>
+  <textarea name="motif" class="textarea textarea-bordered w-full" rows="3" required placeholder="Motif à transmettre au consultant"></textarea>
+</label>
+<button class="btn btn-warning btn-sm w-full" type="submit">Suspendre et demander vérification</button>
+</form>
 <form method="post" action="{% url 'bo_roster_recommander' profil.id %}" class="mt-3">
 {% csrf_token %}
 {% if profil.recommande_amee %}

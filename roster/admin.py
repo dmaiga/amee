@@ -30,18 +30,16 @@ class ProfileCatalogAdmin(admin.ModelAdmin):
     """Référentiels modifiables uniquement par le gestionnaire explicitement habilité."""
 
     def has_module_permission(self, request):
-        return request.user.is_superuser or request.user.has_perm("roster.manage_profile_catalog")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_superuser or request.user.has_perm("roster.view_profile_catalog") or request.user.has_perm(
-            "roster.manage_profile_catalog"
-        )
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_add_permission(self, request):
-        return request.user.is_superuser or request.user.has_perm("roster.manage_profile_catalog")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_change_permission(self, request, obj=None):
-        return request.user.is_superuser or request.user.has_perm("roster.manage_profile_catalog")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_delete_permission(self, request, obj=None):
         # Les codes sont dépréciés par est_actif=False; ils ne sont jamais supprimés.
@@ -103,10 +101,10 @@ class CatalogProposalAdmin(admin.ModelAdmin):
     readonly_fields = tuple(field.name for field in CatalogProposal._meta.fields)
 
     def has_module_permission(self, request):
-        return request.user.is_superuser or request.user.has_perm("roster.review_catalog_proposals")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_superuser or request.user.has_perm("roster.review_catalog_proposals")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_add_permission(self, request):
         # Les propositions viendront du formulaire consultant; l’admin ne crée pas de demande.
@@ -114,7 +112,7 @@ class CatalogProposalAdmin(admin.ModelAdmin):
 
     def has_change_permission(self, request, obj=None):
         # La modification brute reste désactivée; la décision passe par la vue dédiée et le service métier.
-        return request.user.is_superuser or request.user.has_perm("roster.review_catalog_proposals")
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_delete_permission(self, request, obj=None):
         return False
@@ -139,7 +137,7 @@ class CatalogProposalAdmin(admin.ModelAdmin):
 
     def decider_view(self, request, object_id):
         proposal = get_object_or_404(CatalogProposal, pk=object_id)
-        if not (request.user.is_superuser or request.user.has_perm("roster.review_catalog_proposals")):
+        if not (request.user.is_superuser or has_area_access(request.user, "bureau")):
             return self._forbidden(request)
 
         modeles = {
@@ -244,9 +242,6 @@ class ProfileDataHistoryAdmin(admin.ModelAdmin):
     def has_module_permission(self, request):
         return (
             request.user.is_superuser
-            or request.user.has_perm("roster.view_profile_catalog")
-            or request.user.has_perm("roster.manage_profile_catalog")
-            or request.user.has_perm("roster.review_catalog_proposals")
             or has_area_access(request.user, "bureau")
         )
 
@@ -257,17 +252,13 @@ class ProfileDataHistoryAdmin(admin.ModelAdmin):
         queryset = super().get_queryset(request)
         if request.user.is_superuser or has_area_access(request.user, "bureau"):
             return queryset
-        modeles_catalogue = ["expertise", "secteuractivite", "langue", "zonegeographique"]
-        if request.user.has_perm("roster.review_catalog_proposals"):
-            modeles_catalogue.append("catalogproposal")
-        if request.user.has_perm("roster.review_consultant_profile_data"):
-            modeles_catalogue.extend([
-                "consultantexpertise", "consultantlangue", "consultantsecteur", "consultantzonegeographique",
-                "consultantcertification", "consultantexperience",
-            ])
         return queryset.filter(
             content_type__app_label="roster",
-            content_type__model__in=modeles_catalogue,
+            content_type__model__in=[
+                "expertise", "secteuractivite", "langue", "zonegeographique", "catalogproposal",
+                "consultantprofile", "consultantexpertise", "consultantlangue", "consultantsecteur",
+                "consultantzonegeographique", "consultantcertification", "consultantexperience",
+            ],
         )
 
     def has_add_permission(self, request):
@@ -281,65 +272,13 @@ class ProfileDataHistoryAdmin(admin.ModelAdmin):
 
 
 class ConsultantDeclarationAdmin(admin.ModelAdmin):
-    """Déclarations en lecture seule avec décision de revue historisée."""
-
-    actions = None
-
-    def get_urls(self):
-        return [path("<path:object_id>/examiner/", self.admin_site.admin_view(self.examiner_view), name=f"roster_{self.model._meta.model_name}_examiner")] + super().get_urls()
-
-    def get_list_display(self, request):
-        return (*self.list_display, "lien_revue")
-
-    @admin.display(description="Revue")
-    def lien_revue(self, obj):
-        if obj.etat_revue == "RETIRE":
-            return "Retiré"
-        url = reverse(f"admin:roster_{self.model._meta.model_name}_examiner", args=(obj.pk,))
-        return format_html('<a class="button" href="{}">Examiner</a>', url)
-
-    def examiner_view(self, request, object_id):
-        if not (request.user.is_superuser or request.user.has_perm("roster.review_consultant_profile_data")):
-            from django.core.exceptions import PermissionDenied
-            raise PermissionDenied
-        declaration = get_object_or_404(self.model, pk=object_id)
-
-        class RevueForm(forms.Form):
-            etat = forms.ChoiceField(choices=(("VERIFIE", "Vérifier"), ("A_CORRIGER", "Demander une correction")))
-            commentaire = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 4}))
-
-            def clean(self):
-                cleaned = super().clean()
-                if cleaned.get("etat") == "A_CORRIGER" and not cleaned.get("commentaire", "").strip():
-                    self.add_error("commentaire", "Un motif est obligatoire pour demander une correction.")
-                return cleaned
-
-        form = RevueForm(request.POST or None)
-        if request.method == "POST" and form.is_valid():
-            try:
-                declaration.examiner(form.cleaned_data["etat"], request.user, form.cleaned_data["commentaire"])
-            except ValidationError as exc:
-                form.add_error(None, exc)
-            else:
-                self.message_user(request, "La revue a été enregistrée dans l’historique.", messages.SUCCESS)
-                return HttpResponseRedirect(reverse(f"admin:roster_{self.model._meta.model_name}_changelist"))
-
-        context = {
-            **self.admin_site.each_context(request), "opts": self.model._meta,
-            "title": f"Examiner la déclaration — {declaration}", "declaration": declaration, "form": form,
-            "changelist_url": reverse(f"admin:roster_{self.model._meta.model_name}_changelist"),
-        }
-        return render(request, "admin/roster/declaration/review.html", context)
+    """Consultation des déclarations; la revue se fait sur le dossier consultant entier."""
 
     def has_module_permission(self, request):
-        return request.user.is_superuser or has_area_access(request.user, "bureau") or request.user.has_perm(
-            "roster.review_consultant_profile_data"
-        )
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_view_permission(self, request, obj=None):
-        return request.user.is_superuser or has_area_access(request.user, "bureau") or request.user.has_perm(
-            "roster.review_consultant_profile_data"
-        )
+        return request.user.is_superuser or has_area_access(request.user, "bureau")
 
     def has_add_permission(self, request):
         return False
@@ -353,44 +292,44 @@ class ConsultantDeclarationAdmin(admin.ModelAdmin):
 
 @admin.register(ConsultantExpertise)
 class ConsultantExpertiseAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "expertise", "niveau_declare", "annees_experience", "etat_revue", "origine")
-    list_filter = ("etat_revue", "origine", "expertise")
+    list_display = ("profil", "expertise", "niveau_declare", "annees_experience", "origine")
+    list_filter = ("origine", "expertise")
     search_fields = ("profil__user__email", "expertise__code", "expertise__libelle")
 
 
 @admin.register(ConsultantSecteur)
 class ConsultantSecteurAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "secteur", "etat_revue", "origine")
-    list_filter = ("etat_revue", "origine", "secteur")
+    list_display = ("profil", "secteur", "origine", "partage_client")
+    list_filter = ("origine", "secteur", "partage_client")
     search_fields = ("profil__user__email", "secteur__code", "secteur__libelle")
 
 
 @admin.register(ConsultantLangue)
 class ConsultantLangueAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "langue", "niveau_declare", "etat_revue", "origine")
-    list_filter = ("etat_revue", "origine", "langue", "niveau_declare")
+    list_display = ("profil", "langue", "niveau_declare", "origine", "partage_client")
+    list_filter = ("origine", "langue", "niveau_declare", "partage_client")
     search_fields = ("profil__user__email", "langue__code", "langue__libelle")
 
 
 @admin.register(ConsultantZoneGeographique)
 class ConsultantZoneGeographiqueAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "zone", "etat_revue", "origine")
-    list_filter = ("etat_revue", "origine", "zone__type_zone")
+    list_display = ("profil", "zone", "origine", "partage_client")
+    list_filter = ("origine", "zone__type_zone", "partage_client")
     search_fields = ("profil__user__email", "zone__code", "zone__libelle")
 
 
 @admin.register(ConsultantCertification)
 class ConsultantCertificationAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "intitule", "organisme", "date_expiration", "etat_revue", "partage_client")
-    list_filter = ("etat_revue", "partage_client")
+    list_display = ("profil", "intitule", "organisme", "date_expiration", "partage_client")
+    list_filter = ("partage_client",)
     search_fields = ("profil__user__email", "intitule", "organisme", "domaine")
     readonly_fields = tuple(field.name for field in ConsultantCertification._meta.fields)
 
 
 @admin.register(ConsultantExperience)
 class ConsultantExperienceAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "titre_role", "date_debut", "date_fin", "etat_revue", "partage_client")
-    list_filter = ("etat_revue", "partage_client")
+    list_display = ("profil", "titre_role", "date_debut", "date_fin", "partage_client")
+    list_filter = ("partage_client",)
     search_fields = ("profil__user__email", "titre_role", "resume_partageable")
     readonly_fields = tuple(field.name for field in ConsultantExperience._meta.fields)
 

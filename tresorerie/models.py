@@ -5,8 +5,6 @@ from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
 from memberships.models import Membership
-from django.utils import timezone
-from datetime import timedelta
 
 
 class PaymentOperation(models.Model):

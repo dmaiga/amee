@@ -21,9 +21,10 @@ urlpatterns = [
     path("tresorerie/paiement/activation/<int:user_id>/", tresorerie_activation, name="bo_activation"),
     
     path("tresorerie/transactions/",transactions_list,name="bo_transactions"),
+    path("tresorerie/audit/", web_views.audit_transactions, name="bo_tresorerie_audit"),
     path("tresorerie/transactions/<int:transaction_id>/", transaction_detail, name="bo_transaction_detail"),
 
-    path( "tresorerie/transactions/<int:transaction_id>/ajuster/",transaction_ajuster,name="transaction_ajuster"),
+    path("tresorerie/transactions/<int:transaction_id>/supprimer/", transaction_supprimer, name="bo_transaction_supprimer"),
     path("tresorerie/depense/",tresorerie_depense,name="bo_depense"),
     
     # --- ESPACE MEMBRES (Gestion administrative) ---
@@ -42,6 +43,7 @@ urlpatterns = [
     path("roster/", roster_list, name="bo_roster"),
     path("roster/<int:profil_id>/", roster_detail, name="bo_roster_detail"),
     path("roster/<int:profil_id>/decision/", roster_decision, name="bo_roster_decision"),
+    path("roster/<int:profil_id>/demander-verification/", roster_demander_verification, name="bo_roster_demander_verification"),
     path("roster/<int:profil_id>/eligibilite/", roster_eligibilite, name="bo_roster_eligibilite"),
     path("roster/<int:profil_id>/recommander/", roster_recommander, name="bo_roster_recommander"),
 

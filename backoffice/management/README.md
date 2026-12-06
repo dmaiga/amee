@@ -25,7 +25,6 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 | `fichiers_prives [--dry-run]` | Déplace les fichiers privés hors de `media/` et optimise les images. | Commencer par `--dry-run`; opérations sur les fichiers stockés. |
 | `purger_inscriptions [--dry-run]` | Supprime certaines inscriptions abandonnées et purge le journal anti-abus. | Suppression en base; commencer par `--dry-run`. |
 | `lever_suspensions` | Lève les suspensions de consultant arrivées à échéance. | Peut rétablir la visibilité dans le roster et notifier la personne. |
-| `rappeler_mises_a_jour [--dry-run]` | Rappelle aux consultants de vérifier leur profil. | Envoie des emails sans `--dry-run`; commencer par une simulation. |
 | `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Envoie la newsletter aux abonnés confirmés. | Envoi externe; faire `--dry-run` avant le premier envoi. |
 
 Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy.md](../../../docs/deploy.md).

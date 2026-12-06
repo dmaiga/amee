@@ -11,6 +11,7 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 - Examiner les dossiers d'adhésion, accepter ou refuser et communiquer la décision.
 - Désactiver ou suspendre un compte client qui n'est pas aligné avec les valeurs de l'AMEE. L'approbation préalable du Bureau ne doit pas être une condition d'ouverture de l'espace client.
 - Examiner l'éligibilité au roster, décider si le dossier suit la voie du Conseil, puis valider ou refuser le profil.
+- Après validation, suivre les dates de modification; au besoin, suspendre la visibilité du consultant et demander une nouvelle vérification du dossier complet avec motif.
 - Publier et mettre à jour les articles, opportunités et galeries, ainsi que les contenus institutionnels autorisés.
 - Traiter les demandes, notifications et réexamens qui relèvent du Bureau.
 

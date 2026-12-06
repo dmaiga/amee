@@ -148,11 +148,17 @@
                     {% if form.secteur_terms %}
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.secteurs_structures }}</div>
                     {% else %}
-                    <p class="mt-2 text-sm opacity-70">Le catalogue des secteurs n’a pas encore d’entrée. Vous pouvez proposer un terme.</p>
+                    <p class="mt-2 text-sm opacity-70">Le catalogue est en cours de constitution. Vous pouvez saisir vos secteurs dans « Autres secteurs ».</p>
                     {% endif %}
                     {% for error in form.secteurs_structures.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    <label class="form-control mt-3">
+                        <span class="label-text mb-1">{{ form.secteurs_autres.label }}</span>
+                        {{ form.secteurs_autres }}
+                        <span class="text-xs opacity-70">{{ form.secteurs_autres.help_text }}</span>
+                        {% for error in form.secteurs_autres.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    </label>
                     {% if profil.secteurs_experience %}
-                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.secteurs_experience }}. Elle n’est pas utilisée dans les filtres; choisissez les entrées du catalogue ci-dessus pour structurer cette information.</span></div>
+                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.secteurs_experience }}. Elle reste consultable; vous pouvez la remplacer ou la préciser avec le catalogue et « Autres secteurs ».</span></div>
                     {% endif %}
                 </fieldset>
                 <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
@@ -161,11 +167,17 @@
                     {% if form.zone_terms %}
                     <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.zones_structurees }}</div>
                     {% else %}
-                    <p class="mt-2 text-sm opacity-70">Le catalogue des zones n’a pas encore d’entrée. Vous pouvez proposer un terme.</p>
+                    <p class="mt-2 text-sm opacity-70">Le catalogue est en cours de constitution. Vous pouvez saisir vos zones dans « Autres pays, régions ou zones ».</p>
                     {% endif %}
                     {% for error in form.zones_structurees.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    <label class="form-control mt-3">
+                        <span class="label-text mb-1">{{ form.zones_autres.label }}</span>
+                        {{ form.zones_autres }}
+                        <span class="text-xs opacity-70">{{ form.zones_autres.help_text }}</span>
+                        {% for error in form.zones_autres.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    </label>
                     {% if profil.experience_geographique %}
-                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle n’est pas utilisée dans les filtres; choisissez les zones du catalogue ci-dessus pour structurer cette information.</span></div>
+                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable; vous pouvez la remplacer ou la préciser avec le catalogue et « Autres zones ».</span></div>
                     {% endif %}
                 </fieldset>
                 <fieldset class="p-4 border rounded-xl space-y-3">
@@ -314,10 +326,10 @@
                 </div>
 
                 {% if profil.statut == "VALIDE" %}
-                <div class="alert alert-warning text-sm mt-4">
-                    Votre profil est validé. Modifier ces informations le remet en validation par le Bureau:
-                    il ne sera plus visible dans le roster jusqu'à la décision. Votre disponibilité se change à part,
-                    depuis votre espace consultant, sans revalidation.
+                <div class="alert alert-info text-sm mt-4">
+                    Votre validation reste acquise lorsque vous mettez votre profil à jour. Le Bureau voit la date de modification;
+                    s’il constate un problème, il peut suspendre la visibilité du profil et demander une nouvelle vérification.
+                    Votre disponibilité se change à part depuis votre espace consultant.
                 </div>
                 {% endif %}
 

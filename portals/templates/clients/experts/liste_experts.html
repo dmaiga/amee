@@ -22,7 +22,7 @@
 
     <div class="card bg-base-100 shadow-sm border border-base-200">
         <div class="card-body p-4">
-            <form method="get" class="flex flex-col md:flex-row gap-4">
+            <form method="get" class="flex flex-col lg:flex-row gap-4">
                 {% if request.GET.mission %}
                     <input type="hidden" name="mission" value="{{ request.GET.mission }}">
                 {% endif %}
@@ -37,6 +37,13 @@
                     <input type="text" name="localisation" value="{{ request.GET.localisation }}" placeholder="Localisation" class="input input-bordered w-full pl-10" />
                 </div>
 
+                <select name="secteur" class="select select-bordered max-w-xs" aria-label="Filtrer par secteur d’activité">
+                    <option value="">Tous les secteurs</option>
+                    {% for terme in secteurs_catalogue %}
+                    <option value="{{ terme.code }}" {% if request.GET.secteur == terme.code %}selected{% endif %}>{{ terme.libelle }}</option>
+                    {% endfor %}
+                </select>
+
                 <select name="filtre" class="select select-bordered font-medium">
                     <option value="">Tous les experts</option>
                     <option value="connus" {% if request.GET.filtre == "connus" %}selected{% endif %}>🤝 Déjà collaboré</option>
@@ -50,6 +57,17 @@
             </form>
         </div>
     </div>
+
+    {% if filtres_actifs %}
+    <p class="text-sm opacity-70">{{ nombre_experts }} résultat{{ nombre_experts|pluralize }} selon :
+        {% if request.GET.q %}<span class="badge badge-ghost">Texte : {{ request.GET.q }}</span>{% endif %}
+        {% if secteur_selectionne %}<span class="badge badge-ghost">Secteur : {{ secteur_selectionne.libelle }}</span>{% endif %}
+        {% if request.GET.localisation %}<span class="badge badge-ghost">Localisation : {{ request.GET.localisation }}</span>{% endif %}
+        Les termes libres « Autre » sont aussi recherchés.
+    </p>
+    {% else %}
+    <p class="text-sm opacity-60">{{ nombre_experts }} consultant{{ nombre_experts|pluralize }} visible{{ nombre_experts|pluralize }}. Les filtres portent sur les informations partagées dans leur profil.</p>
+    {% endif %}
 
 
 
