@@ -36,6 +36,7 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 - Lien `ContactRequest.application` pour relier les invitations générées depuis une candidature; les anciennes lignes restent nulles faute de preuve d’origine.
 - Retrait du booléen persistant `est_collaboration_validee`; le KPI filtre désormais directement les états de collaboration.
 - La migration refuse de supprimer ce booléen si une ligne historique le met à vrai hors des états de collaboration; ces cas doivent être examinés manuellement.
+- La commande `seed_members_be` ne modifie désormais aucun compte existant; ses créations de comptes absents sont atomiques et n’envoient pas d’email. Les décisions d’éligibilité passent par leur registre dédié.
 - Correction ciblée des valeurs historiques `Mission.statut="TERMINEE "` et `IncidentReview.statut="EN_ANALYSE"` par migration.
 - Les écrans admin ne permettent plus d’éditer directement les états de ces modèles.
 
@@ -77,5 +78,5 @@ Les clés de statut restent définies par modèle. `workflow.transition_status` 
 - Une adhésion valide peut expirer par date sans statut `EXPIREE`; la prochaine décision porte sur la réactivation et le renouvellement, pas sur une nouvelle phase artificielle.
 - Une transaction validée reste immuable et toute correction passe par un ajustement/contrepassation lié à l’originale.
 - Raccorder les décisions d’éligibilité à un graphe et à un historique générique ou documenter formellement `DecisionEligibilite` comme registre de vérité; vérifier la réinitialisation après changement de pièces.
-- Auditer les écritures directes restantes hors vues métier (notamment `seed_members_be`, qui force l’état du roster/adhésion) avant validation complète.
+- Auditer les écritures directes restantes hors vues métier et vérifier les permissions aux frontières de chaque action avant validation complète.
 - Inventorier la base de production ou une sauvegarde représentative, vérifier les valeurs non mappées et confirmer le plan de migration avant déploiement. Aucune migration de production n’a été exécutée.

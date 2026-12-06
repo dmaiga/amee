@@ -1,14 +1,10 @@
 from django.core.management.base import BaseCommand, CommandError
+from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
 from tresorerie.services import TresorerieService
-from memberships.models import Membership
 from roster.models import ConsultantProfile, generer_id_consultant
-from datetime import timedelta
-
 from django.utils import timezone
 
-from backoffice.management.commands.corriger_ids_membres import _date_adhesion
-from tresorerie.services import generate_member_id
 
 User = get_user_model()
 
@@ -37,10 +33,12 @@ MEMBRES = [
 
 
 class Command(BaseCommand):
+    """Crée les comptes absents; ne modifie aucun compte déjà présent."""
+
     help = (
         "Seed des membres du Bureau (aucun email n'est jamais envoyé). "
-        "Compte existant: seul l'identifiant membre est complété, rien d'autre n'est modifié "
-        "(mot de passe compris). Compte à créer: --password est obligatoire."
+        "Tout compte existant est ignoré sans aucune modification. "
+        "Compte à créer: --password est obligatoire."
     )
 
     def add_arguments(self, parser):
@@ -51,7 +49,9 @@ class Command(BaseCommand):
 
     def handle(self, *args, password=None, **kwargs):
 
-        existants = {u.email: u for u in User.objects.filter(email__in=[e for _, e in MEMBRES])}
+        existants = set(User.objects.filter(
+            email__in=[e for _, e in MEMBRES]
+        ).values_list("email", flat=True))
         a_creer = [email for _, email in MEMBRES if email not in existants]
 
         if a_creer and not password:
@@ -65,16 +65,10 @@ class Command(BaseCommand):
         for nom_complet, email in MEMBRES:
 
             # -------------------------
-            # COMPTE EXISTANT: idempotent, seul l'identifiant membre est complété
+            # COMPTE EXISTANT: aucune donnée liée au compte n'est modifiée
             # -------------------------
             if email in existants:
-                user = existants[email]
-                if user.id_membre_association:
-                    self.stdout.write(f" {nom_complet}: déjà en place")
-                else:
-                    user.id_membre_association = generate_member_id(year=_date_adhesion(user).year)
-                    user.save(update_fields=["id_membre_association"])
-                    self.stdout.write(self.style.SUCCESS(f" {nom_complet}: identifiant {user.id_membre_association}"))
+                self.stdout.write(f" {nom_complet}: compte déjà présent, ignoré sans modification")
                 continue
 
             # -------------------------
@@ -84,71 +78,78 @@ class Command(BaseCommand):
             first_name = parts[0]
             last_name = " ".join(parts[1:])
 
-            # -------------------------
-            # ADHESION
-            # -------------------------
-            TresorerieService.enregistrer_paiement(
-                user=admin,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "ADHESION",
-                    "montant": 5000,
-                    "email_payeur": email,
-                    "description": "Seed BE",
-                },
-                envoyer_email=False,
-            )
+            # Toute la création d'un nouveau compte est atomique. Si l'adresse
+            # apparaît entre le précontrôle et l'insertion, on la laisse intacte.
+            with transaction.atomic():
+                try:
+                    with transaction.atomic():
+                        user = User.objects.create(
+                            email=email,
+                            first_name=first_name,
+                            last_name=last_name,
+                            role="MEMBER",
+                        )
+                except IntegrityError:
+                    self.stdout.write(f" {nom_complet}: compte apparu entre-temps, ignoré")
+                    continue
 
-            user = User.objects.get(email=email)
+                # ADHESION — envoyer_email=False est conservé jusqu'aux effets
+                # de la transaction; ce seed n'envoie aucun courriel.
+                TresorerieService.enregistrer_paiement(
+                    user=admin,
+                    data={
+                        "type_transaction": "ENTREE",
+                        "categorie": "ADHESION",
+                        "montant": 5000,
+                        "membre": user,
+                        "description": "Seed BE",
+                    },
+                    envoyer_email=False,
+                )
 
-            user.first_name = first_name
-            user.last_name = last_name
-            user.set_password(password)
-            user.save()
+                # Le traitement d'adhésion peut poser un mot de passe inconnu;
+                # on définit celui fourni uniquement pour ce nouveau compte.
+                user.set_password(password)
+                user.save(update_fields=["password"])
 
-            # -------------------------
-            # COTISATION
-            # -------------------------
-            TresorerieService.enregistrer_paiement(
-                user=admin,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "COTISATION",
-                    "montant": 10000,
-                    "membre": user,
-                    "description": "Cotisation BE",
-                },
-                envoyer_email=False,
-            )
+                # COTISATION: le service valide l'adhésion et ses dates.
+                TresorerieService.enregistrer_paiement(
+                    user=admin,
+                    data={
+                        "type_transaction": "ENTREE",
+                        "categorie": "COTISATION",
+                        "montant": 10000,
+                        "membre": user,
+                        "description": "Cotisation BE",
+                    },
+                    envoyer_email=False,
+                )
 
-            # -------------------------
-            # OVERRIDE MEMBERSHIP
-            # -------------------------
-            membership = Membership.objects.get(user=user)
+                profil, _ = ConsultantProfile.objects.get_or_create(user=user)
+                profil.decider_eligibilite(
+                    "ELIGIBLE_OPTION1", par=admin,
+                    commentaire="Initialisation du compte seed BE",
+                )
+                profil.date_validation = timezone.now()
+                profil.valide_par = admin
+                if not profil.id_consultant:
+                    profil.id_consultant = generer_id_consultant()
+                profil.save()
 
-            membership.statut = "VALIDE"
-            membership.date_activation = timezone.now().date()
-            membership.date_expiration = timezone.now().date() + timedelta(days=365)
-            membership.save()
+                # Transitions auditées sans appeler valider(), qui crée une
+                # notification destinée à un compte utilisateur.
+                from workflow.transitions import transition_status
+                if profil.statut == "BROUILLON":
+                    transition_status(profil, "SOUMIS", actor=admin, reason="Initialisation seed BE")
+                if profil.statut == "SOUMIS":
+                    transition_status(profil, "VALIDE", actor=admin, reason="Validation seed BE")
+                elif profil.statut != "VALIDE":
+                    raise CommandError(
+                        f"État consultant inattendu pour le compte nouvellement créé {email}: {profil.statut}"
+                    )
 
-            # -------------------------
-            # CONSULTANT PROFILE (validé)
-            # -------------------------
-            profil, _ = ConsultantProfile.objects.get_or_create(user=user)
-            profil.statut = "VALIDE"
-            profil.eligibilite_validee = True
-            profil.eligibilite_decision = "ELIGIBLE_OPTION1"
-            profil.eligibilite_decidee_le = timezone.now()
-            profil.date_validation = timezone.now()
-            if not profil.id_consultant:
-                profil.id_consultant = generer_id_consultant()
-            profil.save()
-
-            # -------------------------
-            # ROLE FINAL
-            # -------------------------
-            user.role = "CONSULTANT"
-            user.save(update_fields=["role"])
+                user.role = "CONSULTANT"
+                user.save(update_fields=["role"])
 
             self.stdout.write(self.style.SUCCESS(f" {nom_complet} créé"))
 

@@ -57,7 +57,8 @@ Cadrage détaillé et questions d’architecture : [convention-etat-transitions-
 - [ ] Compléter la matrice des transitions, rôles, préconditions, effets, destinations, terminaux et réouvertures pour l’éligibilité et les décisions de Conseil.
 - [x] Garder les statuts propres à leur modèle, relier candidature et invitation par FK lors d’une sélection, retirer le booléen de collaboration redondant et garder expiration d’adhésion comme condition calculée.
 - [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents et paiements. La décision d’éligibilité conserve son registre spécialisé et doit être auditée comme cycle distinct.
-- [ ] Supprimer l’écriture directe restante de `seed_members_be` et confirmer les permissions aux frontières de chaque action; les créations initiales ne sont pas des transitions.
+- [x] Rendre `seed_members_be` idempotente et sans email : ignorer intégralement les comptes existants, créer atomiquement les comptes absents et passer par les services de paiement, d’éligibilité et de transition.
+- [ ] Confirmer les permissions aux frontières de chaque action; les créations initiales ne sont pas des transitions.
 - [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
 - [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes pour tous les statuts; afficher le nouvel état `MISSION_CLOTUREE` dans les parcours concernés.
 - [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
