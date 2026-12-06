@@ -1,7 +1,9 @@
 {% extends "base_site.html" %}
 
 {% block title %}{{ opp.titre }}{% endblock %}
-{% block meta_description %}{{ opp.description|striptags|truncatechars:160 }}{% endblock %}
+{% block meta_description %}{% firstof opp.description opp.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ opp.titre }} | Opportunité AMEE{% endblock %}
+{% block og_description %}{% firstof opp.description opp.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
 
 {% block content %}
 <section class="section">

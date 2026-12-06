@@ -11,6 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django.utils import timezone
+from django.utils import translation
 from django.core.paginator import Paginator
 from django.utils.html import strip_tags
 import random
@@ -108,18 +109,30 @@ def gallery_list(request):
     return render(request, 'web_public/gallery/list.html', {'galleries': galleries})
 
 def gallery_detail(request, slug):
-    gallery = get_object_or_404(Gallery, slug=slug, publie=True)
+    gallery = get_object_or_404(
+        Gallery.objects.filter(publie=True).filter(Q(slug_fr=slug) | Q(slug_en=slug))
+    )
+    language = "en" if (
+        gallery.title_en and gallery.slug_en and slug == gallery.slug_en
+        and slug != gallery.slug_fr
+    ) else "fr"
+    if slug == gallery.slug_en and language == "fr" and gallery.slug_fr:
+        return redirect("public_gallery_detail", slug=gallery.slug_fr, permanent=True)
     photos = list(gallery.photos.all().order_by('pk'))
     autres = (
         Gallery.objects.filter(publie=True).exclude(pk=gallery.pk)
         .order_by('-created_at')
         .prefetch_related('photos')[:8]
     )
-    return render(request, 'web_public/gallery/detail.html', {
-        'gallery': gallery,
-        'photos': photos,
-        'autres_galeries': autres,
-    })
+    request.LANGUAGE_CODE = language
+    with translation.override(language):
+        return render(request, 'web_public/gallery/detail.html', {
+            'gallery': gallery,
+            'photos': photos,
+            'autres_galeries': autres,
+            'seo_language': language,
+            'seo_og_locale': 'en_US' if language == 'en' else 'fr_ML',
+        })
 
 
 def about_association(request):
@@ -246,7 +259,15 @@ def publications(request):
 
 
 def article_detail(request, slug):
-    article = get_object_or_404(Article, slug=slug, publie=True)
+    article = get_object_or_404(
+        Article.objects.filter(publie=True).filter(Q(slug_fr=slug) | Q(slug_en=slug))
+    )
+    language = "en" if (
+        article.titre_en and article.contenu_en and article.slug_en
+        and slug == article.slug_en and slug != article.slug_fr
+    ) else "fr"
+    if slug == article.slug_en and language == "fr" and article.slug_fr:
+        return redirect("pub_article_detail", slug=article.slug_fr, permanent=True)
     # Une lecture par session et par article: un rafraîchissement ne gonfle pas le compteur.
     if request.method == "GET":
         deja_lus = request.session.get("articles_lus", [])
@@ -262,12 +283,16 @@ def article_detail(request, slug):
         .order_by('-date_publication')[:8]
     )
 
-    return render(request, 'web_public/publications/article_detail.html', {
-        'article': article,
-        'reading_minutes': max(1, round(mots / 200)),
-        'related': related,
-        'page_url': request.build_absolute_uri(),
-    })
+    request.LANGUAGE_CODE = language
+    with translation.override(language):
+        return render(request, 'web_public/publications/article_detail.html', {
+            'article': article,
+            'reading_minutes': max(1, round(mots / 200)),
+            'related': related,
+            'page_url': request.build_absolute_uri(),
+            'seo_language': language,
+            'seo_og_locale': 'en_US' if language == 'en' else 'fr_ML',
+        })
 
 def opportunity_detail(request, pk):
     # On vérifie que l'opportunité est bien publique

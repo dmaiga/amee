@@ -16,17 +16,16 @@ from django.utils.translation import gettext_lazy as _
 from django.db import models
 from django.contrib.auth import get_user_model
 from django.utils.text import slugify
-import uuid
 
 User = get_user_model()
 
 def generate_unique_slug(instance, title_field, slug_field):
-    MAX_SLUG_LENGTH = 255
+    max_slug_length = instance._meta.get_field(slug_field).max_length or 255
 
     title = getattr(instance, title_field)
     if title and not getattr(instance, slug_field):
 
-        base_slug = slugify(title)[:MAX_SLUG_LENGTH]
+        base_slug = slugify(title)[:max_slug_length]
         slug = base_slug
         counter = 1
 
@@ -36,7 +35,7 @@ def generate_unique_slug(instance, title_field, slug_field):
 
         while ModelClass.objects.filter(**filter_kwargs).exclude(pk=instance.pk).exists():
             suffix = f"-{counter}"
-            slug = f"{base_slug[:MAX_SLUG_LENGTH - len(suffix)]}{suffix}"
+            slug = f"{base_slug[:max_slug_length - len(suffix)]}{suffix}"
             filter_kwargs[slug_field] = slug
             counter += 1
 
@@ -299,15 +298,9 @@ class Gallery(models.Model):
         return self.title
 
     def save(self, *args, **kwargs):
-        # Génération automatique du slug si vide
-        if not self.slug:
-            base_slug = slugify(self.title)
-            unique_slug = base_slug
-            num = 1
-            while Gallery.objects.filter(slug=unique_slug).exists():
-                unique_slug = f"{base_slug}-{uuid.uuid4().hex[:4]}"
-                num += 1
-            self.slug = unique_slug
+        # Garder des URL distinctes pour les versions française et anglaise.
+        generate_unique_slug(self, 'title_fr', 'slug_fr')
+        generate_unique_slug(self, 'title_en', 'slug_en')
         
         # Si nouvelle galerie et created_by non défini
         if not self.pk and not self.created_by and hasattr(self, 'request_user'):
@@ -322,7 +315,7 @@ class Gallery(models.Model):
 
     def get_absolute_url(self):
         from django.urls import reverse
-        return reverse('gallery_detail', kwargs={'slug': self.slug})
+        return reverse('public_gallery_detail', kwargs={'slug': self.slug})
 
 class Photo(models.Model):
     gallery = models.ForeignKey(

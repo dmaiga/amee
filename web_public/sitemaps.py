@@ -34,7 +34,7 @@ class ArticleSitemap(Sitemap):
         return item.date_publication
 
     def location(self, item):
-        return reverse("pub_article_detail", kwargs={"slug": item.slug})
+        return reverse("pub_article_detail", kwargs={"slug": item.slug_fr})
 
 
 class GallerySitemap(Sitemap):
@@ -45,4 +45,4 @@ class GallerySitemap(Sitemap):
         return Gallery.objects.filter(publie=True)
 
     def location(self, item):
-        return reverse("public_gallery_detail", kwargs={"slug": item.slug})
+        return reverse("public_gallery_detail", kwargs={"slug": item.slug_fr})

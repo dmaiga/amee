@@ -2,7 +2,16 @@
 {% load thumbnails %}
 
 {% block title %}{{ gallery.title }}{% endblock %}
-{% block meta_description %}{{ gallery.description|truncatechars:160 }}{% endblock %}
+{% block html_lang %}{{ seo_language|default:'fr' }}{% endblock %}
+{% block og_locale %}{{ seo_og_locale|default:'fr_ML' }}{% endblock %}
+{% block hreflang %}
+{% if gallery.slug_fr %}<link rel="alternate" hreflang="fr" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_fr %}">{% endif %}
+{% if gallery.title_en and gallery.slug_en and gallery.slug_en != gallery.slug_fr %}<link rel="alternate" hreflang="en" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_en %}">{% endif %}
+{% if gallery.slug_fr %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_fr %}">{% endif %}
+{% endblock %}
+{% block og_title %}{{ gallery.title }} | Galerie AMEE{% endblock %}
+{% block meta_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
 
 {% block content %}
 <section class="section" style="padding-top: var(--space-6);">

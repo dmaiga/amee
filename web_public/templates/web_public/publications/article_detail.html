@@ -2,7 +2,17 @@
 {% load thumbnails %}
 
 {% block title %}{{ article.titre }}{% endblock %}
-{% block meta_description %}{{ article.contenu|striptags|truncatechars:160 }}{% endblock %}
+{% block html_lang %}{{ seo_language|default:'fr' }}{% endblock %}
+{% block og_locale %}{{ seo_og_locale|default:'fr_ML' }}{% endblock %}
+{% block hreflang %}
+{% if article.slug_fr %}<link rel="alternate" hreflang="fr" href="{{ request.scheme }}://{{ request.get_host }}{% url 'pub_article_detail' article.slug_fr %}">{% endif %}
+{% if article.titre_en and article.contenu_en and article.slug_en and article.slug_en != article.slug_fr %}<link rel="alternate" hreflang="en" href="{{ request.scheme }}://{{ request.get_host }}{% url 'pub_article_detail' article.slug_en %}">{% endif %}
+{% if article.slug_fr %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{% url 'pub_article_detail' article.slug_fr %}">{% endif %}
+{% endblock %}
+{% block meta_description %}{% firstof article.contenu article.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ article.titre }} | AMEE Mali{% endblock %}
+{% block og_description %}{% firstof article.contenu article.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_type %}article{% endblock %}
 
 {% block content %}
 <article class="section" style="padding-top: var(--space-6);">

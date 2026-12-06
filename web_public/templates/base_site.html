@@ -1,5 +1,5 @@
-{% load static i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'fr' }}">
+{% load static %}<!DOCTYPE html>
+<html lang="{% block html_lang %}fr{% endblock %}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,12 +7,15 @@
     <title>{% block title %}Accueil{% endblock %} | {{ site.name }}</title>
     <meta name="description" content="{% block meta_description %}{{ site.tagline }}{% endblock %}">
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:type" content="website">
+    {% block robots %}<meta name="robots" content="index,follow">{% endblock %}
+    {% block hreflang %}<link rel="alternate" hreflang="fr" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}"><link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">{% endblock %}
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
     <meta property="og:site_name" content="{{ site.full_name }}">
     <meta property="og:title" content="{% block og_title %}{{ site.full_name }}{% endblock %}">
     <meta property="og:description" content="{% block og_description %}{{ site.tagline }}{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
-    <meta property="og:locale" content="fr_ML">
+    <meta property="og:locale" content="{% block og_locale %}fr_ML{% endblock %}">
+    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'web_public/img/logo-amee.png' %}">
     <meta name="twitter:card" content="summary">
     <script type="application/ld+json">
     {

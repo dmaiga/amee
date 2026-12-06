@@ -1,7 +1,22 @@
+from django.utils import translation
+
 from .error_views import render_error
 
 # Codes déjà pris en charge par des gestionnaires dédiés (voir amee/urls.py).
 GERES = {400, 403, 404, 500}
+
+
+class FrenchPublicLanguageMiddleware:
+    """Use French as the public site's default; translated detail URLs select English explicitly."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if request.path.startswith("/web/"):
+            translation.activate("fr")
+            request.LANGUAGE_CODE = "fr"
+        return self.get_response(request)
 
 
 class ErrorPagesMiddleware:
