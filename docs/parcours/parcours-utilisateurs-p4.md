@@ -9,3 +9,5 @@ Ces fiches consignent les parcours utilisateurs validés avant la reprise des in
 - [Bureau et rôles associés](bureau-et-roles.md) — parcours validé; responsabilités du BUREAU, de la COMPTA et du SUPERADMIN.
 
 **Étape suivante du P4 :** proposer puis faire valider l'arborescence de navigation par métier à partir des parcours validés.
+
+Voir la [proposition d'arborescence](navigation-p4-proposition.md) à relire et modifier.
