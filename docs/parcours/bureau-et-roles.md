@@ -9,7 +9,7 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 ### BUREAU — décisions métier
 
 - Examiner les dossiers d'adhésion, accepter ou refuser et communiquer la décision.
-- Désactiver ou suspendre un compte client qui n'est pas aligné avec les valeurs de l'AMEE. L'approbation préalable du Bureau ne doit pas être une condition d'ouverture de l'espace client.
+- L'inscription client est activée après confirmation de l'adresse email, sans approbation préalable. Le Bureau peut ensuite désactiver ou suspendre un compte qui n'est pas aligné avec les valeurs de l'AMEE.
 - Examiner l'éligibilité au roster, décider si le dossier suit la voie du Conseil, puis valider ou refuser le profil.
 - Après validation, suivre les dates de modification; au besoin, suspendre la visibilité du consultant et demander une nouvelle vérification du dossier complet avec motif.
 - Publier et mettre à jour les articles, opportunités et galeries, ainsi que les contenus institutionnels autorisés.
@@ -19,13 +19,15 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 
 - Enregistrer et vérifier les frais d'adhésion et cotisations.
 - Activer ou renouveler l'adhésion lorsque les paiements requis sont validés.
+- Supprimer une écriture comptable erronée; si elle a ouvert une période d'adhésion, cette période est clôturée et une nouvelle cotisation peut être saisie.
 - Suivre les transactions, justificatifs, reçus et situations à régulariser.
-- Donner au Bureau une visibilité claire sur les paiements associés à un dossier sans mélanger décision métier et saisie comptable.
+- Donner au Bureau une visibilité claire sur les paiements associés à un dossier sans mélanger décision métier et saisie comptable. La COMPTA ne consulte pas la page d'audit ni les snapshots des écritures supprimées.
 
 ### SUPERADMIN — administration du service
 
 - Gérer les comptes internes, les rôles et les accès aux domaines du backoffice.
 - Résoudre les blocages d'accès ou incidents de compte qui ne relèvent pas d'une décision d'adhésion, de roster ou de comptabilité.
+- Consulter l'audit financier, y compris l'historique des écritures supprimées; cet accès est réservé au SUPERADMIN.
 - Préserver une trace des interventions et éviter d'utiliser les droits système pour contourner les étapes métier.
 
 ## Enchaînement de travail validé
@@ -38,7 +40,7 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 
 ## Décisions et orientations
 
-- **Validation des clients : pas d'approbation préalable du Bureau.** La confirmation de l'adresse email suffit pour ouvrir l'espace client. Le code actuel prévoit encore une validation préalable; ce contrôle devra donc être retiré du parcours d'activation. Le Bureau garde la possibilité de désactiver un compte qui n'est pas aligné avec les valeurs de l'AMEE.
+- **Activation des clients :** la confirmation de l'adresse email active le compte et ouvre l'espace client sans validation préalable du Bureau. Le Bureau conserve la possibilité de désactiver ou suspendre le compte ensuite.
 - **Adhésion : décision du Bureau, paiement traité par la COMPTA.** La COMPTA doit enregistrer et vérifier les paiements avant l'activation effective de l'adhésion.
 - **Roster : décision du Bureau selon les critères d'éligibilité.** Les dossiers qui relèvent de la voie du Conseil lui sont transmis; les autres sont traités par le Bureau.
 - **Preuves et enregistrement comptable :** les preuves de paiement (Orange Money, espèces ou virement bancaire) sont vérifiées hors plateforme et transmises à la COMPTA. Elle vérifie le paiement, puis saisit la transaction dans le système, qui comptabilise les recettes et dépenses utiles au suivi. Les justificatifs eux-mêmes ne sont pas téléversés dans l'application.

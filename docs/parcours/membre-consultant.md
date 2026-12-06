@@ -22,6 +22,7 @@ Le consultant n'est pas un persona séparé : c'est un membre dont la candidatur
 - **Proposition du roster après l'adhésion.** Une fois son adhésion terminée et son statut de membre actif confirmé, la personne se voit proposer la candidature au roster.
 - **Un seul persona, deux profils.** Le profil personnel du membre est distinct du profil consultant ajouté lors de la promotion au roster. La candidature consultant est validée une première fois; les modifications suivantes sont libres et visibles du Bureau, sans nouvelle validation automatique.
 - **Changements sans nouvelle validation.** Les coordonnées professionnelles, la disponibilité et le choix de visibilité peuvent être modifiés séparément sans relancer la validation du profil consultant.
+- **Catalogue et précisions libres.** Le consultant sélectionne les secteurs et zones du catalogue; si un terme manque, il peut le saisir dans « Autre ». Ces valeurs peuvent être trouvées par la recherche client et ne bloquent pas la mise à jour du profil.
 - **Publication et partage distincts.** Le membre choisit séparément s'il rend son nom et sa photo visibles. Ses coordonnées professionnelles et son CV partageable ne sont transmis qu'après acceptation d'une demande de contact.
 
 **Comportement cible :** les modifications du dossier après sa validation initiale n'en changent pas automatiquement le statut ni la décision d'éligibilité. Elles sont horodatées pour information du Bureau; celui-ci peut suspendre la publication et demander une nouvelle vérification complète avec motif.

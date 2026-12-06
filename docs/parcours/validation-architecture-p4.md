@@ -1,6 +1,6 @@
-# Décisions à valider avant implémentation — P4, lot 5
+# Décisions d’architecture — P4, lot 5
 
-Ce dossier transforme les propositions des lots 1–4 en décisions vérifiables. L’utilisateur a validé l’ensemble des recommandations sans réserve le 06/12/2026. L’implémentation P4 peut commencer selon les lots de réalisation suivis dans `TODO.md`.
+Ce dossier transforme les propositions des lots 1–4 en décisions vérifiables. L’utilisateur a validé l’ensemble des recommandations sans réserve le 06/12/2026. L’implémentation du lot « Profils, formulaires et modèles » est terminée; le chantier suivant est R12, listé dans [le suivi courant](../audit/suivi-ecarts-restants.md).
 
 ## Ajustement de décision demandé par l’équipe — 06/12/2026
 
@@ -64,10 +64,6 @@ Les contrôles automatisés correspondants seront spécifiés après validation 
 6. Reprise, filtres de l’annuaire, contrôle d’accès et indicateurs qualité; bascule puis retrait différé des champs historiques.
 
 Chaque lot d’implémentation précisera ses migrations, commandes de reprise relançables, services métier et critères de contrôle avant modification des données.
-
-## Réponse attendue pour clore le lot 5
-
-Une validation globale de la recommandation d’ensemble suffit. Pour les ajustements, indiquer le numéro et la règle souhaitée (par exemple : « je valide tout sauf 2, les remboursements doivent… »). Les points non explicitement confirmés ne seront pas codés comme des décisions métier acquises.
 
 ## Arbitrages de réalisation — 06/12/2026
 
