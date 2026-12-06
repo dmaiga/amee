@@ -1,6 +1,6 @@
 # Écarts restant à traiter
 
-Mis à jour le 2026-12-04. Ce fichier est la liste de travail courante. Il ne contient **que des tâches encore ouvertes**, classées par priorité. Les anciens audits décrivent l'historique et ne doivent pas être lus comme une nouvelle liste de tâches.
+Mis à jour le 2026-12-06. Ce fichier est la liste de travail courante. Il ne contient **que des tâches encore ouvertes**, classées par priorité. Les anciens audits décrivent l'historique et ne doivent pas être lus comme une nouvelle liste de tâches.
 
 Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-ecarts-roster.md](decisions-ecarts-roster.md), [dette-technique.md](dette-technique.md), [ecarts-cdc-roster.md](ecarts-cdc-roster.md), [ecarts-docs-code.md](ecarts-docs-code.md), puis les suivis plus récents de [registre-risques.md](registre-risques.md). Quand un ancien constat contredit un suivi récent ou une décision ultérieure, c'est la décision et le suivi récents qui déterminent la tâche restante.
 
@@ -12,12 +12,6 @@ Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-
 |---|---|---|
 | APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans les informations du site. La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
 | Exploitation | Configurer et vérifier sur LWS les tâches planifiées (purge, levée de suspension, rappels, newsletter) et effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
-
-## P2 — Référencement du site public
-
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
-|---|---|---|
-| SEO | Pour chaque page publique : titre et description propres, balises Open Graph (partage), URL canonique, `lang` et alternance FR/EN (`hreflang`), données structurées de l'organisation. | **Tu valides les textes de description.** Chaque page publique a un titre et une description uniques. |
 
 ## P4 — Refonte UX et design system (backoffice, espaces connectés, site public)
 
