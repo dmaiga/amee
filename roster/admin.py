@@ -23,6 +23,7 @@ class ConsultantProfileAdmin(admin.ModelAdmin):
         "est_disponible",
     )
     search_fields = ("user__email", "user__id_membre_association")
+    readonly_fields = ("statut",)
     actions = ["valider_candidature", "rejeter_candidature"]
 
     # -----------------------------

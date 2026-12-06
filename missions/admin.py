@@ -28,6 +28,8 @@ class MissionApplicationAdmin(admin.ModelAdmin):
 
     autocomplete_fields = ("mission", "consultant")
 
+    readonly_fields = ("statut",)
+
 class MissionDocumentInline(admin.TabularInline):
     """Permet d'ajouter/modifier des documents directement dans la fiche Mission."""
     model = MissionDocument
@@ -48,6 +50,7 @@ class MissionAdmin(admin.ModelAdmin):
     
     # Filtres latéraux
     list_filter = ('statut', 'domaine', 'cree_le')
+    readonly_fields = ('statut',)
     
     # Barre de recherche
     search_fields = ('titre', 'client__email', 'client__last_name', 'domaine')

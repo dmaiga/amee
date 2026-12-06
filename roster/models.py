@@ -1,5 +1,6 @@
 # roster/models.py
 from django.db import models
+from django.db import transaction
 from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
@@ -275,6 +276,7 @@ class ConsultantProfile(models.Model):
             self.annees_experience_ees,
         )
 
+    @transaction.atomic
     def decider_eligibilite(self, decision, par, commentaire=""):
         """Décision du Bureau sur l'éligibilité, tracée. « Non éligible » refuse la candidature.
 
@@ -333,6 +335,7 @@ class ConsultantProfile(models.Model):
             manques.append("La cotisation n'est pas à jour (aucune adhésion active enregistrée).")
         return manques
 
+    @transaction.atomic
     def valider(self, validateur):
 
         manques = self.blocages()
@@ -340,8 +343,8 @@ class ConsultantProfile(models.Model):
             raise ValidationError(manques)
 
         ancien = self.statut
-
-        self.statut = "VALIDE"
+        from workflow.transitions import transition_status
+        transition_status(self, "VALIDE", actor=validateur, reason="Validation du profil consultant")
         self.valide_par = validateur
         self.date_validation = timezone.now()
         self.profil_verifie_le = self.date_validation
@@ -398,11 +401,12 @@ class ConsultantProfile(models.Model):
         self.recommande_le = timezone.now() if recommande else None
         self.save(update_fields=["recommande_amee", "recommande_le"])
 
+    @transaction.atomic
     def refuser(self, validateur, motif=None):
 
         ancien = self.statut
-
-        self.statut = "REFUSE"
+        from workflow.transitions import transition_status
+        transition_status(self, "REFUSE", actor=validateur, reason=motif or "Refus du profil consultant")
         self.valide_par = validateur
         self.date_validation = timezone.now()
         self.motif_refus = motif
@@ -421,14 +425,15 @@ class ConsultantProfile(models.Model):
             decision_par=validateur
         )
 
+    @transaction.atomic
     def demander_reexamen(self, demandeur, motif):
     
         if self.statut != "REFUSE":
             raise ValueError("Réexamen non autorisé.")
     
         ancien = self.statut
-    
-        self.statut = "SOUMIS"
+        from workflow.transitions import transition_status
+        transition_status(self, "SOUMIS", actor=demandeur, reason="Demande de réexamen")
         self.motif_reexamen = motif
         self.motif_refus = None
         self.save()

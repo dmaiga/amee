@@ -120,6 +120,8 @@ Candidatures en suivi
 <span class="text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">Candidature envoyée · décision attendue</span>
 {% elif app.statut == "RETENU" and app.mission.statut == "TERMINEE" %}
 <span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Mission clôturée</span>
+{% elif app.statut == "MISSION_CLOTUREE" %}
+<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Mission clôturée · candidature sans décision</span>
 {% elif app.statut == "RETENU" %}
 <span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Retenu · prochaine étape du pourvoyeur</span>
 {% else %}
@@ -145,7 +147,7 @@ Pourvoyeur d'emploi :
 Depuis {{ app.cree_le|date:"d M Y" }}
 </span>
 
-<a href="{% url 'consultant_mission_detail' app.mission.id %}" class="btn btn-sm btn-outline">{% if app.statut == "EN_ATTENTE" %}Voir ma candidature{% elif app.statut == "REFUSE" %}Voir la décision{% else %}Voir le suivi{% endif %}</a>
+<a href="{% url 'consultant_mission_detail' app.mission.id %}" class="btn btn-sm btn-outline">{% if app.statut == "EN_ATTENTE" %}Voir ma candidature{% else %}Voir le suivi{% endif %}</a>
 
 </div>
 

@@ -294,7 +294,6 @@ def adhesion_dossier(request):
         if request.method == "POST" and form.is_valid():
             dossier = form.save(commit=False)
             dossier.user = user
-            dossier.statut = "EN_ATTENTE"
             dossier.save()
             messages.success(
                 request,
@@ -493,10 +492,14 @@ def mission_close(request, pk):
         return redirect("client_mission_detail", pk=pk)
 
     with transaction.atomic():
-        mission.statut = "TERMINEE"
-        mission.save(update_fields=["statut"])
+        from workflow.transitions import transition_status
+        transition_status(mission, "TERMINEE", actor=request.user, reason="Clôture par le pourvoyeur")
         for contact in mission.contacts.filter(statut="MISSION_CONFIRME"):
-            contact.terminer()
+            contact.terminer(par=request.user)
+        for contact in mission.contacts.filter(statut="ENVOYE"):
+            transition_status(contact, "SANS_SUITE", actor=request.user, reason="Mission clôturée")
+        for application in mission.applications.filter(statut="EN_ATTENTE"):
+            transition_status(application, "MISSION_CLOTUREE", actor=request.user, reason="Mission clôturée sans décision")
 
     messages.success(request, "Mission clôturée.")
 
@@ -633,6 +636,7 @@ class ClientMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
         context["applications_attente"] = [application for application in applications if application.statut == "EN_ATTENTE"]
         context["applications_retenues"] = [application for application in applications if application.statut == "RETENU"]
         context["applications_refusees"] = [application for application in applications if application.statut == "REFUSE"]
+        context["applications_cloturees"] = [application for application in applications if application.statut == "MISSION_CLOTUREE"]
         return context
 
     def get_queryset(self):
@@ -708,8 +712,11 @@ def application_update_status(request, pk, action):
         return redirect("client_mission_detail", pk=application.mission.pk)
 
     with transaction.atomic():
-        application.statut = "RETENU" if action == "retenu" else "REFUSE"
-        application.save(update_fields=["statut"])
+        from workflow.transitions import transition_status
+        transition_status(
+            application, "RETENU" if action == "retenu" else "REFUSE",
+            actor=request.user, reason="Décision sur candidature",
+        )
         if action == "retenu":
             contact, created = ContactRequest.objects.get_or_create(
                 mission=application.mission,
@@ -718,6 +725,7 @@ def application_update_status(request, pk, action):
                     "client": application.mission.client,
                     "initie_par": "CLIENT",
                     "message": "Votre candidature a été retenue. Veuillez répondre à cette invitation.",
+                    "application": application,
                 },
             )
             if created:
@@ -1956,9 +1964,9 @@ def sollicitation_detail(request, pk):
         action = request.POST.get("action")
 
         if action == "accept":
-            contact.statut = "MISSION_CONFIRME"
+            new_status = "MISSION_CONFIRME"
         elif action == "refuse":
-            contact.statut = "REFUSE"
+            new_status = "REFUSE"
         else:
             messages.error(request, "Action inconnue.")
             return redirect("sollicitations_list")
@@ -1974,7 +1982,8 @@ def sollicitation_detail(request, pk):
             url=reverse("client_mission_detail", args=[contact.mission.id])
         )
 
-        contact.save()
+        from workflow.transitions import transition_status
+        transition_status(contact, new_status, actor=request.user, reason="Réponse à l’invitation")
 
         messages.success(request, "Votre réponse a été enregistrée.")
         if action == "accept":

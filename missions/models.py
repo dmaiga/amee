@@ -134,6 +134,7 @@ class MissionApplication(models.Model):
         ("EN_ATTENTE", "En attente"),
         ("RETENU", "Retenu"),
         ("REFUSE", "Refusé"),
+        ("MISSION_CLOTUREE", "Mission clôturée sans décision"),
     )
     statut = models.CharField(
         max_length=20,

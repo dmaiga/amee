@@ -708,14 +708,13 @@ def transaction_ajuster(request, transaction_id):
 
         ajustement.transaction_reference = transaction
         ajustement.est_ajustement = True
-        ajustement.statut = "VALIDEE"
         ajustement.cree_par = request.user
 
         ajustement.save()
 
-        # ⚠️ Important : appliquer logique métier si ENTREE
-        from tresorerie.services import appliquer_transaction
-        appliquer_transaction(ajustement)
+        # La validation applique les effets métier et journalise la transition.
+        from tresorerie.services import valider_transaction
+        valider_transaction(ajustement, par=request.user)
 
         messages.success(request, "Ajustement appliqué.")
         return redirect("bo_transaction_detail", transaction_id=transaction.id)
@@ -789,7 +788,8 @@ def membre_detail(request, user_id):
         # ❌ REFUSER
         if action == "refuser":
 
-            membership.statut = "REFUSE"
+            from workflow.transitions import transition_status
+            transition_status(membership, "REFUSE", actor=request.user, reason="Adhésion refusée")
             membership.valide_par = request.user
             membership.motif_refus = request.POST.get("motif")
             membership.save()
@@ -873,7 +873,7 @@ def client_detail(request, pk):
     missions_stats = user.missions.aggregate(
         total=Count("id"),
         actives=Count("id", filter=Q(statut="ACTIVE")),
-        terminees=Count("id", filter=Q(statut="TERMINEE ")),
+        terminees=Count("id", filter=Q(statut="TERMINEE")),
     )
 
     # -------------------------
@@ -881,7 +881,7 @@ def client_detail(request, pk):
     # consultants uniques
     # -------------------------
     collaboration_stats = contacts.filter(
-        est_collaboration_validee=True
+        statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"]
     ).aggregate(
         consultants_uniques=Count("consultant", distinct=True),
         collaborations=Count("id"),
@@ -929,6 +929,7 @@ def client_detail(request, pk):
 
 
 @area_required("bureau")
+@transaction.atomic
 def valider_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
@@ -949,7 +950,8 @@ def valider_client(request, pk):
     # Validation profil
     # -----------------------------
     client.est_verifie = True
-    client.statut_onboarding = "VALIDE"
+    from workflow.transitions import transition_status
+    transition_status(client, "VALIDE", actor=request.user, reason="Pourvoyeur validé par le Bureau")
     client.valide_par = request.user
     client.save()
 
@@ -995,6 +997,7 @@ def renvoyer_acces_client(request, pk):
 
 @require_POST
 @area_required("bureau")
+@transaction.atomic
 def suspendre_client(request, pk):
     """Suspend un pourvoyeur d'emploi (abus signalé): son accès est coupé; la réactivation le rétablit."""
 
@@ -1003,24 +1006,30 @@ def suspendre_client(request, pk):
 
     if request.POST.get("action") == "reactiver":
         user.is_active = True
-        client.statut_onboarding = "VALIDE"
+        from workflow.transitions import transition_status
+        transition_status(client, "VALIDE", actor=request.user, reason="Compte réactivé par le Bureau")
         client.est_verifie = True
         messages.success(request, "Pourvoyeur d'emploi réactivé.")
     else:
         user.is_active = False
-        client.statut_onboarding = "SUSPENDU"
+        from workflow.transitions import transition_status
+        transition_status(client, "SUSPENDU", actor=request.user, reason="Compte suspendu par le Bureau")
         client.est_verifie = False
         messages.warning(request, "Pourvoyeur d'emploi suspendu: il ne peut plus se connecter.")
 
     user.save(update_fields=["is_active"])
-    client.save(update_fields=["statut_onboarding", "est_verifie"])
+    client.save(update_fields=["est_verifie"])
     return redirect("client_detail", pk=pk)
 
 
 @area_required("bureau")
+@transaction.atomic
 def refuser_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
+
+    from workflow.transitions import transition_status
+    transition_status(client, "REFUSE", actor=request.user, reason="Pourvoyeur refusé par le Bureau")
 
     client.user.is_active = False
     client.user.save()
@@ -1380,8 +1389,9 @@ def affecter_incident(request, incident_id):
 
         if form.is_valid():
             incident = form.save(commit=False)
-            incident.statut = "ENQUETE"
-            incident.save(update_fields=["enqueteur", "statut"])
+            incident.save(update_fields=["enqueteur"])
+            from workflow.transitions import transition_status
+            transition_status(incident, "ENQUETE", actor=request.user, reason="Enquêteur affecté")
 
             messages.success(request, "Incident affecté.")
             return redirect(
@@ -1428,8 +1438,8 @@ def statuer_incident(request, incident_id):
                     duree_mois=form.cleaned_data.get("duree_mois"),
                 )
             else:
-                incident.statut = "CLOTURE"
-                incident.save()
+                from workflow.transitions import transition_status
+                transition_status(incident, "CLOTURE", actor=request.user, reason="Décision sans suite")
 
             messages.success(request, "Incident clôturé.")
             return redirect(

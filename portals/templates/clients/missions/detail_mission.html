@@ -238,6 +238,21 @@ Cette mission est clôturée. Les candidatures sont fermées.
                             {% endfor %}
                         </div>
 
+                        <input type="radio" name="status_tabs" role="tab" class="tab font-semibold" aria-label="Clôturées sans décision ({{ applications_cloturees|length }})" />
+                        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
+                            {% for app in applications_cloturees %}
+                                <div class="flex items-center justify-between gap-4 p-3 border border-base-300 rounded-xl">
+                                    <span class="font-medium text-sm">{{ app.consultant.get_full_name }}</span>
+                                    <div class="flex items-center gap-3">
+                                        <span class="badge badge-ghost">Mission clôturée sans décision</span>
+                                        <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs">Voir</a>
+                                    </div>
+                                </div>
+                            {% empty %}
+                                <div class="text-center py-8 opacity-40">Aucune candidature clôturée sans décision.</div>
+                            {% endfor %}
+                        </div>
+
                     </div>
                 </div>
             </div>

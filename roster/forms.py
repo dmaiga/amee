@@ -1,4 +1,5 @@
 from django import forms
+from django.db import transaction
 from django.forms import ModelForm
 from roster import referentiel
 from roster import reglement
@@ -236,6 +237,7 @@ class ConsultantApplicationForm(ModelForm):
     # ==================================================
     # SAVE
     # ==================================================
+    @transaction.atomic
     def save(self, user, commit=True):
         profil = self.instance
         etait_valide = profil.statut == "VALIDE"
@@ -253,8 +255,7 @@ class ConsultantApplicationForm(ModelForm):
         )[:500]
 
         # Un profil validé que l'on enregistre sans rien changer reste validé.
-        if not etait_valide or revalidation:
-            profil.statut = "SOUMIS"
+        soumettre = not etait_valide or revalidation
         if profil.reglement_version_acceptee != reglement.VERSION or revalidation or not etait_valide:
             profil.reglement_accepte_le = timezone.now()
             profil.reglement_version_acceptee = reglement.VERSION
@@ -276,7 +277,9 @@ class ConsultantApplicationForm(ModelForm):
         if commit:
             profil.full_clean()
             profil.save()
-
+            if soumettre and profil.statut != "SOUMIS":
+                from workflow.transitions import transition_status
+                transition_status(profil, "SOUMIS", actor=user, reason="Soumission du profil consultant")
         return profil
 
 

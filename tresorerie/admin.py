@@ -75,7 +75,9 @@ class TransactionAdmin(admin.ModelAdmin):
     @admin.action(description="❌ Annuler les transactions (brouillons seulement)")
     def annuler_transactions(self, request, queryset):
         # Une transaction validée a déjà eu ses effets: elle se corrige par un ajustement.
-        queryset.filter(statut="BROUILLON").update(statut="ANNULEE")
+        from workflow.transitions import transition_status
+        for transaction in queryset.filter(statut="BROUILLON"):
+            transition_status(transaction, "ANNULEE", actor=request.user, reason="Annulation comptable")
 
     actions = [
         "valider_transactions",
@@ -100,8 +102,8 @@ class TransactionAdmin(admin.ModelAdmin):
                 "cree_par",
             )
 
-        # « cree_par » est renseigné automatiquement à l'enregistrement.
-        return ("cree_par",)
+        # Le statut passe uniquement par les actions de validation/annulation.
+        return ("statut", "cree_par", "cree_le", "appliquee_le", "transaction_reference")
 
     # ===============================
     # AUTO CREATEUR

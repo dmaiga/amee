@@ -53,14 +53,14 @@ Références : [cadrage des parcours](docs/parcours/tableaux-de-bord-p4-cadrage.
 
 Cadrage détaillé et questions d’architecture : [convention-etat-transitions-p4.md](docs/parcours/convention-etat-transitions-p4.md). Cette étape précède la validation multi-rôle pour éviter de figer les écrans sur un cycle de vie incomplet.
 
-- [ ] Inventorier les valeurs réellement présentes en base, y compris les valeurs historiques hors des choix déclarés; confirmer la correspondance avant toute migration.
-- [ ] Définir pour chaque modèle un graphe complet des transitions, rôles, préconditions, effets, destinations, états terminaux et règles de réouverture.
-- [ ] Arbitrer la source de vérité et la relation explicite entre candidature, invitation de mission et collaboration; revoir les statuts/attributs redondants ou dérivés.
-- [ ] Définir les transitions et l’historique de décision pour adhésion, roster/éligibilité, demandes directes, incidents/sanctions, paiement et publication.
-- [ ] Centraliser les transitions dans des commandes/services métier; imposer permissions et préconditions côté serveur, POST/CSRF et atomicité.
-- [ ] Définir une migration exhaustive pour toute correction de statut, avec audit des valeurs non mappées et vérification des valeurs restantes.
-- [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes sur les graphes décidés; aucun état ne doit rester sans destination ni responsable.
-- [ ] Valider les transitions permises et interdites, les répétitions, les rôles non habilités, les migrations et l’absence d’états orphelins.
+- [x] Inventorier les valeurs de la base locale accessible; aucun état hors choix observé sur cet échantillon. Refaire l’inventaire sur la base de production ou sauvegarde représentative avant déploiement.
+- [ ] Compléter la matrice des transitions, rôles, préconditions, effets, destinations, terminaux et réouvertures pour l’éligibilité et les décisions de Conseil.
+- [x] Garder les statuts propres à leur modèle, relier candidature et invitation par FK lors d’une sélection, retirer le booléen de collaboration redondant et garder expiration d’adhésion comme condition calculée.
+- [x] Raccorder l’historique et les commandes pour `ClientProfile.statut_onboarding`, `User.statut_qualite`, demandes directes, newsletter, adhésion, profil roster, incidents et paiements. La décision d’éligibilité conserve son registre spécialisé et doit être auditée comme cycle distinct.
+- [ ] Supprimer l’écriture directe restante de `seed_members_be` et confirmer les permissions aux frontières de chaque action; les créations initiales ne sont pas des transitions.
+- [x] Préparer les migrations de schéma et la normalisation exacte de `Mission.TERMINEE ` et `IncidentReview.EN_ANALYSE`; migration non appliquée en production. Contrôler les valeurs restantes sur données représentatives avant déploiement.
+- [ ] Aligner compteurs, filtres, libellés, notifications et prochaines étapes pour tous les statuts; afficher le nouvel état `MISSION_CLOTUREE` dans les parcours concernés.
+- [ ] Valider les transitions permises/interdites, répétitions, rôles non habilités, migrations et états orphelins; compléter après raccordement des modèles restants.
 
 ### Étape 7 — Contexte multi-rôle et validation UX
 

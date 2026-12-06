@@ -19,6 +19,7 @@ class MembershipAdmin(admin.ModelAdmin):
         'date_expiration',
         'valide_par',
         'cree_le',
+        'statut',
     )
 
     def has_add_permission(self, request):

@@ -80,6 +80,7 @@ INSTALLED_APPS = [
 
     'portals',
     'web_public',
+    'workflow',
 
 ]
 

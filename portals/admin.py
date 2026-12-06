@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.db import transaction
 from portals.models import ClientProfile
 from django.utils.html import format_html
     
@@ -97,8 +98,12 @@ class ClientProfileAdmin(admin.ModelAdmin):
     @admin.action(description="Valider les pourvoyeurs d'emploi sélectionnés")
     def valider_clients(self, request, queryset):
         for client in queryset:
-            client.est_verifie = True
-            client.statut_onboarding = "VALIDE"
-            client.user.is_active = True
-            client.user.save()
-            client.save()
+            with transaction.atomic():
+                client.est_verifie = True
+                from workflow.transitions import transition_status
+                transition_status(client, "VALIDE", actor=request.user, reason="Pourvoyeur validé par le Bureau")
+                client.user.is_active = True
+                client.user.save()
+                client.save()
+
+    readonly_fields = ("statut_onboarding",)

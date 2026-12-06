@@ -72,35 +72,39 @@ def _prevenir(signalement, message):
     )
 
 
+@transaction.atomic
 def appliquer(signalement):
     """Effets d'un nouveau signalement sur le consultant."""
     consultant = signalement.consultant
     maintenant = timezone.now()
 
     if signalement.niveau == 1:
-        consultant.statut_qualite = "SURVEILLANCE"
+        nouveau_statut = "SURVEILLANCE"
         message = ("Un signalement a été confirmé après enquête: votre profil est placé sous surveillance. "
                    "Il reste visible. Le Bureau vous contactera pour en discuter (médiation).")
     elif signalement.niveau == 2:
         signalement.date_debut = maintenant
         signalement.date_fin = ajouter_mois(maintenant, signalement.duree_mois)
         signalement.save(update_fields=["date_debut", "date_fin"])
-        consultant.statut_qualite = "SUSPENDU"
+        nouveau_statut = "SUSPENDU"
         message = (f"Un second signalement a été confirmé: votre profil est suspendu pour {signalement.duree_mois} mois, "
                    f"jusqu'au {signalement.date_fin:%d/%m/%Y}. Il n'apparaît plus dans le roster pendant cette période.")
     else:
         signalement.date_debut = maintenant
         signalement.save(update_fields=["date_debut"])
-        consultant.statut_qualite = "SUSPENDU"
+        nouveau_statut = "SUSPENDU"
         message = ("Un troisième signalement sur 12 mois a été confirmé: votre profil est suspendu en attendant "
                    "l'examen de votre situation par le Conseil, qui peut décider d'un bannissement du roster.")
 
+    from workflow.transitions import transition_status
+    transition_status(consultant, nouveau_statut, reason=f"Sanction niveau {signalement.niveau}")
     consultant.save()  # le signal de comptes met aussi le consultant indisponible
     _prevenir(signalement, message)
 
 
-def _rendre_visible(consultant, statut):
-    consultant.statut_qualite = statut
+def _rendre_visible(consultant, statut, reason="Fin de sanction"):
+    from workflow.transitions import transition_status
+    transition_status(consultant, statut, reason=reason)
     consultant.save()
     profil = getattr(consultant, "profil_roster", None)
     if profil and statut != "BANNI" and not profil.est_disponible:
@@ -117,7 +121,7 @@ def lever_suspension(signalement, automatique=False):
     signalement.save(update_fields=["levee_le"])
     consultant = signalement.consultant
     if consultant.statut_qualite == "SUSPENDU":
-        _rendre_visible(consultant, "NORMAL")
+        _rendre_visible(consultant, "NORMAL", reason="Suspension arrivée à échéance" if automatique else "Suspension levée")
         _prevenir(signalement, "Votre suspension est terminée: votre profil est de nouveau visible dans le roster.")
     return signalement
 
@@ -163,10 +167,11 @@ def enregistrer_decision_conseil(signalement, decision, date, commentaire):
 
     consultant = signalement.consultant
     if decision == "BANNISSEMENT":
-        consultant.statut_qualite = "BANNI"
+        from workflow.transitions import transition_status
+        transition_status(consultant, "BANNI", reason="Décision de bannissement du Conseil")
         consultant.save()
         _prevenir(signalement, "Après examen, le Conseil a décidé de votre bannissement du roster de l'AMEE.")
     else:
-        _rendre_visible(consultant, "SURVEILLANCE")
+        _rendre_visible(consultant, "SURVEILLANCE", reason="Décision de réintégration du Conseil")
         _prevenir(signalement, "Après examen, le Conseil n'a pas prononcé de bannissement: votre profil est de nouveau "
                                "visible, sous surveillance.")

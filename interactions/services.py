@@ -7,6 +7,7 @@ from datetime import timedelta
 
 from django.db.models import BooleanField, ExpressionWrapper, Exists, OuterRef, Q
 from django.utils import timezone
+from django.db import transaction
 
 from interactions.models import DemandeContact
 
@@ -39,6 +40,7 @@ def derniere_demande(pourvoyeur, consultant):
     return DemandeContact.objects.filter(pourvoyeur=pourvoyeur, consultant=consultant).first()
 
 
+@transaction.atomic
 def accorder_acces(pourvoyeur, consultant, mission=None):
     """Accès accordé d'office (mission confirmée): sans effet s'il existe déjà."""
     demande, creee = DemandeContact.objects.get_or_create(
@@ -48,9 +50,10 @@ def accorder_acces(pourvoyeur, consultant, mission=None):
         defaults={"statut": "ACCEPTEE", "mission": mission, "repondu_le": timezone.now()},
     )
     if not creee and demande.statut == "EN_ATTENTE":
-        demande.statut = "ACCEPTEE"
+        from workflow.transitions import transition_status
+        transition_status(demande, "ACCEPTEE", reason="Accès accordé après confirmation de mission")
         demande.repondu_le = timezone.now()
-        demande.save(update_fields=["statut", "repondu_le"])
+        demande.save(update_fields=["repondu_le"])
     return demande
 
 
@@ -88,19 +91,23 @@ def creer_demande(pourvoyeur, consultant, message="", mission=None):
     )
 
 
+@transaction.atomic
 def repondre(demande, accepte):
     if demande.statut != "EN_ATTENTE":
         raise DemandeImpossible("Cette demande a déjà reçu une réponse.")
-    demande.statut = "ACCEPTEE" if accepte else "REFUSEE"
+    from workflow.transitions import transition_status
+    transition_status(demande, "ACCEPTEE" if accepte else "REFUSEE", reason="Réponse du consultant")
     demande.repondu_le = timezone.now()
-    demande.save(update_fields=["statut", "repondu_le"])
+    demande.save(update_fields=["repondu_le"])
     return demande
 
 
+@transaction.atomic
 def retirer_acces(demande):
     if demande.statut != "ACCEPTEE":
         raise DemandeImpossible("Aucun accès à retirer.")
-    demande.statut = "RETIREE"
+    from workflow.transitions import transition_status
+    transition_status(demande, "RETIREE", reason="Accès retiré par le consultant")
     demande.repondu_le = timezone.now()
-    demande.save(update_fields=["statut", "repondu_le"])
+    demande.save(update_fields=["repondu_le"])
     return demande

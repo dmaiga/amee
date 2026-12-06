@@ -11,7 +11,6 @@ class ContactRequestAdmin(admin.ModelAdmin):
         "client",
         "consultant",
         "statut",
-        "est_collaboration_validee",
         "date_suivi_prevu",
         "suivi_effectue",
         "cree_le",
@@ -20,7 +19,6 @@ class ContactRequestAdmin(admin.ModelAdmin):
     list_filter = (
         "statut",
         "suivi_effectue",
-        "est_collaboration_validee",
         "cree_le",
     )
 
@@ -32,7 +30,7 @@ class ContactRequestAdmin(admin.ModelAdmin):
 
     readonly_fields = (
         "cree_le",
-        "est_collaboration_validee",
+        "statut",
     )
 
     ordering = ("-cree_le",)

@@ -1,6 +1,6 @@
 # Revue des statuts et transitions — P4
 
-**Statut : cadrage de l’étape 6, à arbitrer avant implémentation et avant la validation finale.** Cette revue vise à réduire les états impossibles, les étapes sans responsable clair et les divergences entre écrans, données et traitements.
+**Statut : implémentation partielle de l’étape 6.** Les règles communes et les transitions des parcours candidature, invitation/collaboration, clôture de mission, demande directe, incident et transaction sont en place. Les cycles d’adhésion, roster/éligibilité, compte, publication et newsletter restent à raccorder avant la validation finale.
 
 ## Recommandation
 
@@ -13,16 +13,42 @@ Chaque parcours devrait avoir une source de vérité et un graphe de transitions
 | Modèle / parcours | États actuels | Point de cohérence à examiner |
 |---|---|---|
 | `Mission` | `BROUILLON`, `ACTIVE`, `TERMINEE`, `ANNULEE` | `ACTIVE` ne garantit pas à elle seule la visibilité publique : `type_publication`, `publie_le` et `date_fin` interviennent aussi. Définir quelles dimensions déterminent le cycle de publication. |
-| `MissionApplication` | `EN_ATTENTE`, `RETENU`, `REFUSE` | La clôture appartient à `Mission`, pas à la candidature. Une écriture historique du statut inexistant `TERMINEE` a été corrigée par la migration `0003_normalize_closed_applications`. La sélection crée maintenant une invitation séparée, mais aucun lien FK n’unit candidature et invitation : le rapprochement se fait par mission + consultant. |
-| `ContactRequest` — invitation / collaboration de mission | `ENVOYE`, `MISSION_CONFIRME`, `MISSION_TERMINEE`, `SANS_SUITE`, `REFUSE` | Le même champ porte l’invitation, la confirmation de collaboration et sa fin. `est_collaboration_validee` recoupe en partie `MISSION_CONFIRME`. Arbitrer si ces concepts doivent rester dans un seul cycle ou devenir des dossiers explicitement liés. |
+| `MissionApplication` | `EN_ATTENTE`, `RETENU`, `REFUSE`, `MISSION_CLOTUREE` | Le nouveau terminal `MISSION_CLOTUREE` signifie qu’une candidature encore en attente n’a pas reçu de décision avant la clôture. `RETENU` reste consultable comme décision, et l’invitation est liée par FK quand elle est créée depuis cette candidature. Les anciennes invitations ne sont pas liées rétroactivement, car mission + consultant ne prouve pas leur origine. |
+| `ContactRequest` — invitation / collaboration de mission | `ENVOYE`, `MISSION_CONFIRME`, `MISSION_TERMINEE`, `SANS_SUITE`, `REFUSE` | `est_collaboration_validee` est maintenant une propriété calculée depuis les deux états de collaboration; l’ancien booléen est retiré. Les transitions sont historisées. |
 | `DemandeContact` — accès direct aux coordonnées | `EN_ATTENTE`, `ACCEPTEE`, `REFUSEE`, `RETIREE` | `ACCEPTEE` accorde l’accès; `RETIREE` révoque cet accès. Clarifier les transitions autorisées, la nouvelle demande après refus/retrait et le sens terminal de chaque état. Ce parcours ne crée pas une collaboration de mission. |
 | `Membership` | `EN_ATTENTE`, `VALIDE`, `REFUSE` | Une adhésion `VALIDE` peut expirer sans changement de statut. L’accès membre actif est une condition calculée du statut et de la date d’expiration; ne pas ajouter un pseudo-statut `EXPIREE` sans définir ses conséquences et sa source de vérité. |
 | `ConsultantProfile` + `eligibilite_decision` | Profil : `BROUILLON`, `SOUMIS`, `VALIDE`, `REFUSE`; éligibilité : `NON_EVALUEE`, `ELIGIBLE_OPTION1`, `ELIGIBLE_OPTION2`, `SOUMIS_CONSEIL`, `NON_ELIGIBLE` | Deux axes de décision coexistent, avec `eligibilite_validee`, `motif_reexamen` et dates associées. Définir les combinaisons permises et l’ordre entre examen d’éligibilité, adhésion et validation finale du profil. |
 | `IncidentReview` | `OUVERT`, `ENQUETE`, `ANALYSE`, `CLOTURE` | Définir les transitions et les champs obligatoires à la clôture (`date_cloture`, décision, rapport) ainsi que le lien avec une éventuelle sanction et une décision du Conseil. |
 | `Transaction` | `BROUILLON`, `VALIDEE`, `ANNULEE` | `appliquee_le` protège l’application d’un paiement contre un double effet; les ajustements référencent la transaction. Préciser l’immutabilité d’une transaction validée, les annulations et les corrections comptables sans écraser l’historique. |
+| `ClientProfile.statut_onboarding` | `EMAIL_A_CONFIRMER`, `AUTO`, `EN_ATTENTE`, `VALIDE`, `REFUSE`, `SUSPENDU` | L’historique est désormais journalisé par transition; refus reste terminal et suspension ne se confond pas avec `User.is_active`. |
+| `User.statut_qualite` | `NORMAL`, `SURVEILLANCE`, `SUSPENDU`, `BANNI` | Les sanctions, levées et décisions du Conseil passent par le graphe commun. La durée de suspension reste portée par `Signalement`. |
+| `AbonneNewsletter.statut` | `EN_ATTENTE`, `CONFIRME`, `DESABONNE` | Double confirmation et nouveau consentement sont historisés; un nouvel abonnement après désabonnement revient en attente. |
 | Inscription, compte et publication CMS | Plusieurs étapes sont calculées ou portées par booléens/dates (`EMAIL_A_CONFIRMER`, `DOSSIER_A_COMPLETER`, `publie`, `date_publication`) | Séparer phase de workflow et conditions de publication/accès; documenter les transitions sans créer des statuts redondants. |
 
-Les clés de statut sont aujourd’hui définies par modèle, mais leurs changements sont effectués depuis plusieurs vues, services et méthodes. La validation de choix au niveau du formulaire/modèle ne suffit pas à imposer un graphe de transitions, notamment lorsque des mises à jour directes sont utilisées. L’historique explicite existe pour des décisions du roster; sa couverture varie pour les autres parcours.
+La lecture de la base locale a relevé les valeurs suivantes dans les champs `statut*` non vides : `User.statut_qualite=NORMAL`, `Membership=VALIDE/EN_ATTENTE`, `ConsultantProfile=VALIDE`, `statut_professionnel=OUVERT`, `Transaction=VALIDEE`, `ClientProfile.statut_onboarding=VALIDE`. Les autres tables sondées ne contenaient aucune ligne. Aucun état hors choix n’a été observé dans cet échantillon. La base locale n’est pas accessible depuis la session courante; cette observation ne décrit pas la production et doit être répétée sur une sauvegarde représentative avant migration.
+
+Les clés de statut restent définies par modèle. `workflow.transition_status` valide le graphe, verrouille la ligne et écrit l’acteur, la date, l’ancien/nouvel état et le motif dans `StatusTransitionHistory`. Le changement de schéma et la normalisation de deux valeurs connues sont fournis par migrations. L’historique générique n’est pas encore raccordé à tous les cycles du tableau ci-dessus.
+
+## Réalisé dans cette étape
+
+- Graphe explicite et historique commun pour mission, candidature, invitation/collaboration, demande directe, incident, transaction, adhésion, profil roster, inscription client, qualité du compte et newsletter.
+- Clôture atomique d’une mission : collaborations confirmées terminées, invitations envoyées closes sans suite et candidatures en attente closes sans décision.
+- Lien `ContactRequest.application` pour relier les invitations générées depuis une candidature; les anciennes lignes restent nulles faute de preuve d’origine.
+- Retrait du booléen persistant `est_collaboration_validee`; le KPI filtre désormais directement les états de collaboration.
+- La migration refuse de supprimer ce booléen si une ligne historique le met à vrai hors des états de collaboration; ces cas doivent être examinés manuellement.
+- Correction ciblée des valeurs historiques `Mission.statut="TERMINEE "` et `IncidentReview.statut="EN_ANALYSE"` par migration.
+- Les écrans admin ne permettent plus d’éditer directement les états de ces modèles.
+
+## Contrat actuellement appliqué
+
+| Modèle | Transitions autorisées | Terminal / effet |
+|---|---|---|
+| `Mission` | `BROUILLON → ACTIVE/ANNULEE`; `ACTIVE → TERMINEE/ANNULEE` | `TERMINEE` et `ANNULEE` ne se réouvrent pas implicitement. |
+| `MissionApplication` | `EN_ATTENTE → RETENU/REFUSE/MISSION_CLOTUREE` | La clôture sans décision ne remplace pas une décision déjà prise. |
+| `ContactRequest` | `ENVOYE → MISSION_CONFIRME/SANS_SUITE/REFUSE`; `MISSION_CONFIRME → MISSION_TERMINEE` | Confirmation accorde l’accès de contact; fin d’un contact ne clôt pas une autre mission. |
+| `DemandeContact` | `EN_ATTENTE → ACCEPTEE/REFUSEE/RETIREE`; `ACCEPTEE → RETIREE` | Retrait révoque l’accès; une nouvelle demande est un nouveau dossier. |
+| `IncidentReview` | `OUVERT → ENQUETE/ANALYSE/CLOTURE`; `ENQUETE ↔ ANALYSE`; les deux vers `CLOTURE` | Une clôture est terminale; les champs de décision doivent être fournis par le processus de décision. |
+| `Transaction` | `BROUILLON → VALIDEE/ANNULEE` | Une transaction validée est immuable; toute correction passe par un ajustement lié. |
 
 ## Convention proposée
 
@@ -41,13 +67,15 @@ Les clés de statut sont aujourd’hui définies par modèle, mais leurs changem
 - Une matrice par modèle : clé et libellé, sens, état initial, transitions permises/interdites, rôle qui agit, préconditions, effets, destination suivante, terminalité et règle d’historique.
 - Un arbitrage d’architecture sur la relation entre `MissionApplication`, `ContactRequest` et collaboration, ainsi que sur les états séparés de `DemandeContact`.
 - Une vérification des états redondants ou dérivés (notamment `est_collaboration_validee`, `eligibilite_validee`, expiration d’adhésion et publication CMS) et une règle de source de vérité pour chacun.
-- Un plan de migrations des valeurs existantes, avec détection des valeurs inconnues avant toute modification irréversible.
+- Les migrations préparées incluent une garde contre la perte silencieuse du booléen incohérent. Elles ne remplacent pas l’audit des statuts inconnus sur les données déployées.
 - Un plan d’implémentation : commandes de transition, permissions, historique, notifications après commit, filtres et libellés des écrans concernés.
 - Des critères de validation couvrant chaque transition valide, refusant les transitions illégales, les répétitions d’action, les transitions sans rôle et les valeurs héritées; la validation doit confirmer qu’aucun état n’est orphelin ou sans prochaine étape définie.
 
-## Points à confirmer avant de coder
+## Décisions retenues et travaux encore ouverts
 
-- Garder les statuts propres à chaque modèle avec une convention commune (recommandé), ou chercher une taxonomie partagée de phases malgré les domaines différents?
-- Pour une candidature retenue, veut-on conserver un dossier de candidature séparé relié explicitement à l’invitation/collaboration, ou considérer la candidature terminée dès que l’invitation est créée?
-- Pour les adhésions, une expiration doit-elle rester une condition calculée sur une adhésion `VALIDE`, ou devenir une transition enregistrée avec relance/réactivation explicites?
-- Pour Finance, une transaction validée reste-t-elle immuable et toute correction passe-t-elle par un ajustement/contrepassation lié à l’originale?
+- Les statuts restent propres à chaque modèle, avec un service commun de transitions; les candidatures retenues restent des dossiers séparés reliés par FK à leur invitation lorsqu’elle est créée.
+- Une adhésion valide peut expirer par date sans statut `EXPIREE`; la prochaine décision porte sur la réactivation et le renouvellement, pas sur une nouvelle phase artificielle.
+- Une transaction validée reste immuable et toute correction passe par un ajustement/contrepassation lié à l’originale.
+- Raccorder les décisions d’éligibilité à un graphe et à un historique générique ou documenter formellement `DecisionEligibilite` comme registre de vérité; vérifier la réinitialisation après changement de pièces.
+- Auditer les écritures directes restantes hors vues métier (notamment `seed_members_be`, qui force l’état du roster/adhésion) avant validation complète.
+- Inventorier la base de production ou une sauvegarde représentative, vérifier les valeurs non mappées et confirmer le plan de migration avant déploiement. Aucune migration de production n’a été exécutée.

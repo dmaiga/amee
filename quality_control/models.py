@@ -92,8 +92,8 @@ class IncidentReview(models.Model):
         )
         sanctions.appliquer(signalement)
 
-        self.statut = "CLOTURE"
-        self.save()
+        from workflow.transitions import transition_status
+        transition_status(self, "CLOTURE", reason="Incident traité avec sanction")
 
         return signalement
 

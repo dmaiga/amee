@@ -27,7 +27,9 @@ def signalement_niveau_2(modeladmin, request, queryset):
 
 @admin.action(description="Passer en analyse")
 def passer_en_analyse(modeladmin, request, queryset):
-    queryset.update(statut="EN_ANALYSE")
+    from workflow.transitions import transition_status
+    for incident in queryset:
+        transition_status(incident, "ANALYSE", actor=request.user, reason="Analyse demandée")
 
 
 # =====================================================
@@ -138,6 +140,8 @@ class IncidentReviewAdmin(admin.ModelAdmin):
     )
 
     ordering = ("-cree_le",)
+
+    readonly_fields = ("statut", "date_cloture")
     actions = [
         passer_en_analyse,
         signalement_niveau_1,

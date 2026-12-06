@@ -85,13 +85,12 @@ def appliquer_transaction(transaction, envoyer_email=True):
 def valider_transaction(transaction, par=None, envoyer_email=True):
     """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
     with db_transaction.atomic():
-        if transaction.statut == "ANNULEE":
-            raise ValueError("Une transaction annulée ne peut pas être validée.")
         if transaction.statut != "VALIDEE":
-            transaction.statut = "VALIDEE"
+            from workflow.transitions import transition_status
+            transition_status(transaction, "VALIDEE", actor=par, reason="Validation comptable")
             if par is not None and not transaction.cree_par_id:
                 transaction.cree_par = par
-            transaction.save()
+                transaction.save(update_fields=["cree_par"])
         return appliquer_transaction(transaction, envoyer_email=envoyer_email)
 
 
@@ -154,8 +153,10 @@ def _appliquer_effets(transaction, envoyer_email=True):
         membership.date_activation = today
         membership.date_expiration = base_date + timedelta(days=365)
 
-        membership.statut = "VALIDE"
-    
+        if membership.statut != "VALIDE":
+            from workflow.transitions import transition_status
+            transition_status(membership, "VALIDE", reason="Cotisation validée par transaction")
+
         membership.save(
             update_fields=[
                 "date_activation",

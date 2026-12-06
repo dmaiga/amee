@@ -42,9 +42,9 @@ class ContactRequest(models.Model):
         related_name='contacts'
     )
 
-    est_collaboration_validee = models.BooleanField(
-        default=False,
-        help_text="Indique qu'une collaboration réelle a été confirmée"
+    application = models.OneToOneField(
+        "missions.MissionApplication", null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="contact_request",
     )
 
     message = models.TextField(blank=True, null=True)
@@ -85,17 +85,14 @@ class ContactRequest(models.Model):
         ]
         
     def save(self, *args, **kwargs):
-
-        if self.statut == 'MISSION_CONFIRME':
-            self.est_collaboration_validee = True
-
         super().save(*args, **kwargs)
-
-        # Le consultant a accepté la mission: le pourvoyeur a accès à ses coordonnées.
         if self.statut in ('MISSION_CONFIRME', 'MISSION_TERMINEE'):
             from interactions.services import accorder_acces
-
             accorder_acces(self.mission.client, self.consultant, mission=self.mission)
+
+    @property
+    def est_collaboration_validee(self):
+        return self.statut in ("MISSION_CONFIRME", "MISSION_TERMINEE")
 
     @property
     def etat_feedback(self):
@@ -111,16 +108,13 @@ class ContactRequest(models.Model):
     
         return "OK"
     
-    def terminer(self):
+    def terminer(self, par=None):
     
         if self.statut != "MISSION_CONFIRME":
             raise ValueError("Mission non active")
     
-        self.statut = "MISSION_TERMINEE"
-        self.save()
-    
-        self.mission.statut = "TERMINEE"
-        self.mission.save()
+        from workflow.transitions import transition_status
+        transition_status(self, "MISSION_TERMINEE", actor=par, reason="Clôture de mission")
         
         
 

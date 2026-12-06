@@ -8,6 +8,7 @@ import logging
 from datetime import timedelta
 
 from django.conf import settings
+from django.db import transaction
 from django.core.mail import EmailMessage, get_connection
 from django.urls import reverse
 from django.utils import timezone
@@ -35,6 +36,7 @@ def lien_desabonnement(abonne):
     return absolute_url(reverse("newsletter_desabonner", args=[abonne.jeton]))
 
 
+@transaction.atomic
 def demander_abonnement(email, langue="fr"):
     """Enregistre la demande. Renvoie l'abonné à qui envoyer l'email de confirmation, ou None
     (déjà confirmé, ou confirmation envoyée à l'instant): le visiteur ne voit jamais la différence."""
@@ -46,7 +48,8 @@ def demander_abonnement(email, langue="fr"):
         return None
 
     if abonne.statut == "DESABONNE":  # nouveau consentement, donc nouvelle confirmation
-        abonne.statut = "EN_ATTENTE"
+        from workflow.transitions import transition_status
+        transition_status(abonne, "EN_ATTENTE", reason="Nouveau consentement")
         abonne.desabonne_le = None
 
     if (not cree and abonne.confirmation_envoyee_le
@@ -80,24 +83,28 @@ def envoyer_confirmation(abonne):
     return True
 
 
+@transaction.atomic
 def confirmer(jeton):
     abonne = AbonneNewsletter.objects.filter(jeton=jeton).first()
     if abonne is None:
         return None
     if abonne.statut != "CONFIRME":
-        abonne.statut = "CONFIRME"
+        from workflow.transitions import transition_status
+        transition_status(abonne, "CONFIRME", reason="Confirmation par lien email")
         abonne.confirme_le = timezone.now()
         abonne.desabonne_le = None
         abonne.save()
     return abonne
 
 
+@transaction.atomic
 def desabonner(jeton):
     abonne = AbonneNewsletter.objects.filter(jeton=jeton).first()
     if abonne is None:
         return None
     if abonne.statut != "DESABONNE":
-        abonne.statut = "DESABONNE"
+        from workflow.transitions import transition_status
+        transition_status(abonne, "DESABONNE", reason="Désabonnement par lien")
         abonne.desabonne_le = timezone.now()
         abonne.save()
     return abonne

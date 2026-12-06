@@ -1,5 +1,6 @@
 """Confirmation d'inscription: lien à usage unique qui valide l'email et fait choisir le mot de passe."""
 from django.conf import settings
+from django.db import transaction
 from django.core import signing
 from django.urls import reverse
 from django.utils import timezone
@@ -64,6 +65,7 @@ def envoyer_confirmation(user):
     return send_mail_logged("Confirmez votre adresse email - AMEE", message, user.email)
 
 
+@transaction.atomic
 def activer_compte(user):
     """Appelé quand l'email est confirmé et le mot de passe choisi."""
     user.email_confirme_le = timezone.now()
@@ -74,6 +76,7 @@ def activer_compte(user):
         profil = getattr(user, "client_profile", None)
         if profil:
             # Fin du filtre par domaine: l'email confirmé suffit à ouvrir l'espace.
+            from workflow.transitions import transition_status
+            transition_status(profil, "VALIDE", reason="Email confirmé")
             profil.est_verifie = True
-            profil.statut_onboarding = "VALIDE"
-            profil.save(update_fields=["est_verifie", "statut_onboarding"])
+            profil.save(update_fields=["est_verifie"])
