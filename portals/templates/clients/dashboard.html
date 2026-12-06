@@ -30,12 +30,12 @@
                     <div class="text-2xl font-bold text-warning">{{ demandes_en_attente }}</div>
                     <div class="text-xs opacity-60">Le consultant doit répondre</div>
                 </a>
-                <a href="{% url 'client_collaborations' %}#candidatures" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
+                <a href="{% url 'client_collaborations' %}?candidature_statut=EN_ATTENTE#candidatures" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
                     <div class="text-sm font-semibold">Candidatures à examiner</div>
                     <div class="text-2xl font-bold text-primary">{{ candidatures_a_traiter }}</div>
                     <div class="text-xs opacity-60">Une décision est attendue de vous</div>
                 </a>
-                <a href="{% url 'client_collaborations' %}#demandes-directes" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
+                <a href="{% url 'client_collaborations' %}?demande_statut=EN_ATTENTE#demandes-directes" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
                     <div class="text-sm font-semibold">Demandes directes</div>
                     <div class="text-2xl font-bold text-secondary">{{ demandes_directes_en_attente }}</div>
                     <div class="text-xs opacity-60">Le consultant doit répondre</div>

@@ -10,8 +10,8 @@
         </a>
         <div class="flex gap-2">
             {% if application.statut == "EN_ATTENTE" %}
-                <a href="{% url 'application_update_status' application.id 'retenu' %}" class="btn btn-success btn-sm">Retenir</a>
-                <a href="{% url 'application_update_status' application.id 'refuse' %}" class="btn btn-error btn-sm">Refuser</a>
+                <form method="post" action="{% url 'application_update_status' application.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Retenir et inviter</button></form>
+                <form method="post" action="{% url 'application_update_status' application.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm">Refuser</button></form>
             {% else %}
                 <span class="badge badge-lg font-bold uppercase p-4">
                     {{ application.get_statut_display }}

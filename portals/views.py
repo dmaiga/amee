@@ -14,7 +14,7 @@ from django.core.exceptions import ValidationError
 from django.utils.timesince import timesince
 from django.contrib import messages
 
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 from django.contrib.auth import logout
 from django.contrib.auth import views as auth_views
 from django.conf import settings
@@ -479,6 +479,7 @@ class ClientMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateView):
     
 @login_required
 @portal_access_required("client")
+@require_POST
 def mission_close(request, pk):
 
     mission = get_object_or_404(
@@ -491,15 +492,11 @@ def mission_close(request, pk):
         messages.info(request, "Cette mission est déjà clôturée.")
         return redirect("client_mission_detail", pk=pk)
 
-    # clôture mission publique
-    mission.statut = "TERMINEE"
-    mission.save()
-
-    # clôture uniquement les applications retenues
-    MissionApplication.objects.filter(
-        mission=mission,
-        statut="RETENU"
-    ).update(statut="TERMINEE")
+    with transaction.atomic():
+        mission.statut = "TERMINEE"
+        mission.save(update_fields=["statut"])
+        for contact in mission.contacts.filter(statut="MISSION_CONFIRME"):
+            contact.terminer()
 
     messages.success(request, "Mission clôturée.")
 
@@ -609,10 +606,15 @@ class ClientMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
             reverse=True
         )
 
-        applications = mission.applications.select_related(
+        applications = list(mission.applications.select_related(
             "consultant",
             "consultant__membership"
-        )        
+        ))
+        contacts_by_consultant = {
+            contact.consultant_id: contact for contact in mission.contacts.select_related("consultant")
+        }
+        for application in applications:
+            application.contact_request = contacts_by_consultant.get(application.consultant_id)
         today = timezone.now().date()
 
         date_limite_cloture = None
@@ -627,10 +629,10 @@ class ClientMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
         context["mission_en_retard"] = mission_en_retard
         context["date_limite_cloture"] = date_limite_cloture
         context["applications"] = applications
-        context["applications_total"] = applications.count()       
-        context["applications_attente"] = applications.filter(statut="EN_ATTENTE")
-        context["applications_retenues"] = applications.filter(statut="RETENU")
-        context["applications_refusees"] = applications.filter(statut="REFUSE")
+        context["applications_total"] = len(applications)
+        context["applications_attente"] = [application for application in applications if application.statut == "EN_ATTENTE"]
+        context["applications_retenues"] = [application for application in applications if application.statut == "RETENU"]
+        context["applications_refusees"] = [application for application in applications if application.statut == "REFUSE"]
         return context
 
     def get_queryset(self):
@@ -689,6 +691,7 @@ def mission_add_document(request, mission_id):
 
 @login_required
 @portal_access_required("client")
+@require_POST
 def application_update_status(request, pk, action):
 
     application = get_object_or_404(
@@ -697,21 +700,42 @@ def application_update_status(request, pk, action):
         mission__client=request.user
     )
 
-    if action == "retenu":
-        application.statut = "RETENU"
-    
-    if action == "retenu":
+    if action not in {"retenu", "refuse"} or application.statut != "EN_ATTENTE":
+        messages.info(request, "Cette candidature a déjà reçu une décision.")
+        return redirect("client_mission_detail", pk=application.mission.pk)
+    if action == "retenu" and application.mission.statut != "ACTIVE":
+        messages.error(request, "Cette mission n’est plus active; la candidature ne peut pas être retenue.")
+        return redirect("client_mission_detail", pk=application.mission.pk)
 
-        Notification.objects.create(
-            user=application.consultant,
-            type="APPLICATION_ACCEPTED",
-            message=f"Vous avez été retenu pour la mission {application.mission.titre}",
-            url=reverse("consultant_mission_detail", args=[application.mission.id])
-        )
-    elif action == "refuse":
-        application.statut = "REFUSE"
+    with transaction.atomic():
+        application.statut = "RETENU" if action == "retenu" else "REFUSE"
+        application.save(update_fields=["statut"])
+        if action == "retenu":
+            contact, created = ContactRequest.objects.get_or_create(
+                mission=application.mission,
+                consultant=application.consultant,
+                defaults={
+                    "client": application.mission.client,
+                    "initie_par": "CLIENT",
+                    "message": "Votre candidature a été retenue. Veuillez répondre à cette invitation.",
+                },
+            )
+            if created:
+                Notification.objects.create(
+                    user=application.consultant,
+                    type="NEW_SOLLICITATION",
+                    message=f"Votre candidature a été retenue. Une invitation vous attend pour la mission « {application.mission.titre} ».",
+                    url=reverse("consultant_sollicitation_detail", args=[contact.pk]),
+                )
+        else:
+            Notification.objects.create(
+                user=application.consultant,
+                type="MISSION_APPLICATION",
+                message=f"Votre candidature à la mission « {application.mission.titre} » n’a pas été retenue.",
+                url=reverse("consultant_mission_detail", args=[application.mission.id]),
+            )
 
-    application.save()
+    messages.success(request, "La décision a été enregistrée.")
 
     return redirect("client_mission_detail", pk=application.mission.pk) 
 
@@ -1034,6 +1058,24 @@ def client_collaborations(request):
     )
     if mission_id:
         applications = applications.filter(mission_id=mission_id)
+    candidature_statut = request.GET.get("candidature_statut", "")
+    if candidature_statut in {"EN_ATTENTE", "RETENU", "REFUSE"}:
+        applications = applications.filter(statut=candidature_statut)
+    applications = list(applications)
+    consultant_ids = {application.consultant_id for application in applications}
+    mission_ids = {application.mission_id for application in applications}
+    contacts_by_pair = {
+        (contact.mission_id, contact.consultant_id): contact
+        for contact in ContactRequest.objects.filter(mission_id__in=mission_ids, consultant_id__in=consultant_ids)
+    }
+    for application in applications:
+        application.contact_request = contacts_by_pair.get((application.mission_id, application.consultant_id))
+    applications_by_pair = {
+        (application.mission_id, application.consultant_id): application for application in applications
+    }
+    for contact in contacts:
+        contact.application = applications_by_pair.get((contact.mission_id, contact.consultant_id))
+    applications = [application for application in applications if not application.contact_request]
 
     demandes_directes = (
         DemandeContact.objects
@@ -1043,8 +1085,9 @@ def client_collaborations(request):
     )
     if mission_id:
         demandes_directes = demandes_directes.filter(mission_id=mission_id)
-    if statut in {"EN_ATTENTE", "ACCEPTEE", "REFUSEE", "RETIREE"}:
-        demandes_directes = demandes_directes.filter(statut=statut)
+    demande_statut = request.GET.get("demande_statut", "")
+    if demande_statut in {"EN_ATTENTE", "ACCEPTEE", "REFUSEE", "RETIREE"}:
+        demandes_directes = demandes_directes.filter(statut=demande_statut)
 
     missions = request.user.missions.all().order_by("-cree_le")
 
@@ -1058,6 +1101,8 @@ def client_collaborations(request):
             "missions": missions,
             "selected_mission": mission_id,
             "selected_statut": statut,
+            "selected_demande_statut": demande_statut,
+            "selected_candidature_statut": candidature_statut,
         },
     )
 
@@ -1379,8 +1424,9 @@ class ConsultantMissionDetailView(
     context_object_name = "mission"
 
     def get_queryset(self):
-        today = timezone.now().date()
-        return Mission.objects.visibles()
+        visibles = Mission.objects.visibles().values("pk")
+        candidatures = Mission.objects.filter(applications__consultant=self.request.user).values("pk")
+        return Mission.objects.filter(Q(pk__in=visibles) | Q(pk__in=candidatures)).distinct()
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -1393,6 +1439,9 @@ class ConsultantMissionDetailView(
         ).first()
 
         context["application"] = application
+        context["contact_request"] = ContactRequest.objects.filter(
+            mission=mission, consultant=self.request.user
+        ).first()
         context["form"] = MissionApplicationForm()
 
         return context
@@ -1908,19 +1957,28 @@ def sollicitation_detail(request, pk):
 
         if action == "accept":
             contact.statut = "MISSION_CONFIRME"
-
         elif action == "refuse":
             contact.statut = "REFUSE"
+        else:
+            messages.error(request, "Action inconnue.")
+            return redirect("sollicitations_list")
 
         Notification.objects.create(
             user=contact.client,
             type="CONTACT_RESPONSE",
-            message=f"{request.user.get_full_name()} a répondu à votre demande.",
+            message=(
+                f"Votre invitation pour la mission « {contact.mission.titre} » a été acceptée."
+                if action == "accept"
+                else f"Votre invitation pour la mission « {contact.mission.titre} » a été déclinée."
+            ),
             url=reverse("client_mission_detail", args=[contact.mission.id])
         )
 
         contact.save()
 
+        messages.success(request, "Votre réponse a été enregistrée.")
+        if action == "accept":
+            return redirect("collaboration_mission_detail", pk=contact.pk)
         return redirect("sollicitations_list")
 
     return render(
@@ -1941,14 +1999,24 @@ def consultant_missions(request):
         .select_related("mission", "client")
     )
 
-    applications = (
+    applications = list(
         MissionApplication.objects
         .filter(
             consultant=request.user,
-            statut="RETENU",
         )
         .select_related("mission", "mission__client")
+        .order_by("-cree_le")
     )
+    contacts_by_mission = {
+        contact.mission_id: contact
+        for contact in ContactRequest.objects.filter(
+            consultant=request.user,
+            mission_id__in={application.mission_id for application in applications},
+        )
+    }
+    for application in applications:
+        application.contact_request = contacts_by_mission.get(application.mission_id)
+    applications = [application for application in applications if not application.contact_request]
 
     return render(
         request,

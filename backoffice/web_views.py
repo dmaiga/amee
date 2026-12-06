@@ -34,7 +34,7 @@ from interactions.models import ContactRequest, DemandeContact
 
 @area_required("bureau")
 def demandes_contact_list(request):
-    """Suivi des sollicitations, accessible seulement aux rôles du Bureau."""
+    """Suivi Bureau des demandes directes et signalements qualité."""
     demandes = DemandeContact.objects.select_related("pourvoyeur", "consultant", "mission")
     statut = request.GET.get("statut", "")
     if statut in dict(DemandeContact.STATUT_CHOICES):
@@ -42,14 +42,23 @@ def demandes_contact_list(request):
     pourvoyeur = request.GET.get("pourvoyeur", "").strip()
     if pourvoyeur.isdecimal():
         demandes = demandes.filter(pourvoyeur_id=int(pourvoyeur))
-    demandes = demandes.annotate(
-        total_pourvoyeur=Count("pourvoyeur__demandes_contact_envoyees", distinct=True)
-    )[:200]
+    demandes = demandes[:200]
+    incidents = (
+        IncidentReview.objects.select_related("contact_request__mission", "consultant", "feedback")
+        .order_by("-cree_le")
+    )
+    statut_incident = request.GET.get("statut_incident", "")
+    if statut_incident in dict(IncidentReview.STATUTS):
+        incidents = incidents.filter(statut=statut_incident)
+    incidents = incidents[:200]
     return render(request, "backoffice/demandes_contact.html", {
         "demandes": demandes,
         "statuts": DemandeContact.STATUT_CHOICES,
         "statut_filtre": statut,
         "pourvoyeur_filtre": pourvoyeur,
+        "incidents": incidents,
+        "statuts_incident": IncidentReview.STATUTS,
+        "statut_incident_filtre": statut_incident,
     })
 from cms.models import Article, Resource, Opportunity
 

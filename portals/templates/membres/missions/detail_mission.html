@@ -96,12 +96,20 @@
                 <p class="font-bold mb-1">Statut : {{ application.get_statut_display }}</p>
                 <p class="opacity-80">
                 {% if application.statut == "EN_ATTENTE" %}
-                   En attente de décision du pourvoyeur d'emploi.
+                    En attente de décision du pourvoyeur d'emploi.
                 {% elif application.statut == "RETENU" %}
-                    Profil validé ! Le pourvoyeur d'emploi a reçu vos coordonnées.
+                    {% if contact_request.statut == "ENVOYE" %}Votre candidature est retenue. Une invitation attend votre réponse; vos coordonnées seront partagées si vous l’acceptez.
+                    {% elif contact_request.statut == "MISSION_CONFIRME" %}Vous avez accepté l’invitation. La collaboration est active et les coordonnées sont partagées.
+                    {% elif contact_request.statut == "MISSION_TERMINEE" %}La collaboration est terminée.
+                    {% elif contact_request %}L’invitation liée à cette candidature est close : {{ contact_request.get_statut_display }}.
+                    {% elif mission.statut == "TERMINEE" %}La mission est clôturée; aucune invitation n’est en cours.{% else %}Votre candidature est retenue. La prochaine étape est l’envoi d’une invitation par le pourvoyeur.{% endif %}
+                {% elif application.statut == "REFUSE" %}
+                    Votre candidature n’a pas été retenue pour cette mission.
                 {% endif %}
                 </p>
             </div>
+            {% if contact_request and contact_request.statut == "ENVOYE" %}<a href="{% url 'consultant_sollicitation_detail' contact_request.id %}" class="btn btn-primary btn-sm w-full">Répondre à l’invitation</a>
+            {% elif contact_request and contact_request.statut == "MISSION_CONFIRME" or contact_request and contact_request.statut == "MISSION_TERMINEE" %}<a href="{% url 'collaboration_mission_detail' contact_request.id %}" class="btn btn-outline btn-sm w-full">Suivre la collaboration</a>{% endif %}
 
             <p class="text-[10px] text-slate-400 italic">Envoyé le {{ application.cree_le|date:"d/m/Y" }}</p>
         </div>

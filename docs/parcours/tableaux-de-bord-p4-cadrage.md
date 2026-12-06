@@ -1,6 +1,6 @@
 # Cadrage des tableaux de bord — P4
 
-**Statut : étapes 1 à 4 réalisées au 2026-12-06; étape 5 à venir.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
+**Statut : étapes 1 à 5 réalisées au 2026-12-06; étape 6 à venir.** Ce document décrit les constats, la cible et l’avancement de la reprise des tableaux de bord pour le Bureau, le membre-consultant et le pourvoyeur d’emploi.
 
 ## Objectif commun
 
@@ -54,7 +54,9 @@ Un élément ne devient « à faire » que si une action appartient au rôle cou
 | `Mission`: `ACTIVE` | Mission publiée | Voir la mission; créer `MissionApplication` ou `ContactRequest` vers un consultant disponible | Compter comme mission active. |
 | `Mission`: `TERMINEE` / `ANNULEE` | Aucune action générale; un feedback peut rester attendu | Détail de mission ou feedback | Historique, sauf feedback explicitement attendu. |
 | `MissionApplication`: `EN_ATTENTE` | Pourvoyeur doit examiner la candidature | Accueil → suivi des collaborations → détail de candidature | Présentée dans le compteur d’accueil et la liste des candidatures; action **Examiner**. |
+| `MissionApplication`: `RETENU` | Pourvoyeur a sélectionné le candidat; consultant doit répondre à l’invitation créée sur la même mission | Le pourvoyeur suit la demande dans son tableau des collaborations; le consultant répond dans ses invitations | La sélection crée une `ContactRequest` en attente; elle ne marque pas la collaboration active. |
 | `ContactRequest`: `ENVOYE` (créé par le pourvoyeur) | Consultant doit répondre; le pourvoyeur peut relancer sous les règles ci-dessous | Suivi des collaborations, détail de la mission ou relance | « En attente de réponse du consultant depuis… », pas « en retard ». |
+| `ContactRequest`: `MISSION_CONFIRME` | Consultant a accepté; collaboration active | Les deux espaces ouvrent le détail de collaboration | Distinguer l’invitation acceptée de la sélection d’une candidature. |
 | `DemandeContact`: `EN_ATTENTE` | Consultant doit répondre à une demande directe | Accueil → suivi des collaborations → demandes directes | Présentée comme réponse attendue; pas de bouton Relancer tant qu’aucune règle n’existe pour ce modèle. |
 | `ContactRequest`: `MISSION_CONFIRME` | Collaboration en cours | Détail mission / collaboration | Suivi, pas une tâche urgente par défaut. |
 | `ContactRequest`: `MISSION_TERMINEE` sans feedback | Pourvoyeur doit transmettre son retour | Formulaire feedback | À faire maintenant; retirer de la file après soumission. |
@@ -91,7 +93,7 @@ Un élément ne devient « à faire » que si une action appartient au rôle cou
 | `DemandeContact`: tout statut | Bureau consulte le suivi, notamment les abus | Vue des demandes de contact | Compteur/liste filtrée avec visibilité selon les droits; ne montrer aucun nom assigné sur l’accueil. |
 | Paiements / transactions | COMPTA, SUPERADMIN | Espace Finance | Les chiffres de synthèse restent visibles selon la décision; seul **Détails** mène à Finance et est réservé aux rôles habilités. |
 
-Les destinations Bureau incluent le tableau des membres, le roster, les incidents, les demandes de contact, les actualités et la newsletter. Le tableau de bord révisé pointe vers ces destinations; les filtres de statut sont pris en charge pour les membres, le roster et les incidents.
+Les destinations Bureau incluent le tableau des membres, le roster, les incidents, les demandes de contact, les actualités et la newsletter. Le tableau de bord révisé pointe vers ces destinations; les filtres de statut sont pris en charge pour les membres, le roster et les incidents. La page **Demandes et signalements** réunit les demandes directes et incidents avec des filtres indépendants et reste protégée par l’accès Bureau.
 
 ### Avancement de l’étape 4 — Bureau
 
@@ -99,7 +101,16 @@ Les destinations Bureau incluent le tableau des membres, le roster, les incident
 - Les dossiers incidents actifs et les sous-files roster ont des compteurs contextualisés et des destinations directes.
 - Les communications publiées et les notifications récentes du compte courant sont regroupées sur l’accueil.
 - L’agrégat financier reste visible à tous les profils autorisés au tableau de bord; **Détails** reste réservé à COMPTA et SUPERADMIN.
-- Les listes complètes existent derrière les raccourcis. Le suivi fin des demandes directes et signalements reste planifié à l’étape 5.
+- Les listes complètes existent derrière les raccourcis. Le suivi des demandes directes et des signalements est maintenant réuni dans une vue Bureau filtrable.
+
+### Avancement de l’étape 5 — Relier les écrans
+
+- **Implémenté :** retenir une candidature crée une invitation de mission `ContactRequest` en attente; l’acceptation par le consultant active la collaboration et partage les coordonnées selon le fonctionnement existant.
+- **Implémenté :** les candidatures, invitations, demandes directes d’accès aux coordonnées et collaborations affichent des statuts distincts, leurs prochaines étapes et des destinations adaptées. Les filtres client sont séparés par type de parcours.
+- **Implémenté :** les décisions de candidature sont envoyées en POST protégé CSRF; les liens consultant retournent vers le détail d’invitation ou de collaboration correspondant.
+- **Implémenté :** la clôture d’une mission clôture aussi ses collaborations actives; la candidature garde son statut `RETENU`, tandis que la fin reste portée par la mission et la mise en relation. Les anciennes candidatures `TERMINEE` sont normalisées vers `RETENU` par migration.
+- **Implémenté :** la page Bureau regroupe les demandes directes et les signalements d’incident, avec filtres indépendants et contrôle d’accès Bureau.
+- Les données de candidature et de mise en relation restent dans leurs modèles actuels et sont rapprochées par mission et consultant; l’étape n’ajoute pas de nouveau modèle.
 
 ## Règles communes de délai et de relance
 

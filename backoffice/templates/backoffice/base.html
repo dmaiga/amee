@@ -84,7 +84,7 @@
                 <li class="menu-title"><span>CONSULTANTS ET MISSIONS</span></li>
                 <li><a href="{% url 'bo_roster' %}" title="Dossiers consultants"><i data-lucide="clipboard-check"></i><span class="nav-label">Dossiers consultants</span>{% if bo_new_roster > 0 %}<span class="badge badge-info badge-sm ml-auto nav-badge">{{ bo_new_roster }}</span>{% endif %}</a></li>
                 <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Missions</span></a></li>
-                <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes de contact"><i data-lucide="messages-square"></i><span class="nav-label">Demandes de contact</span></a></li>
+                <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes et signalements"><i data-lucide="messages-square"></i><span class="nav-label">Demandes et signalements</span></a></li>
 
                 <li class="menu-title"><span>QUALITÉ</span></li>
                 <li><a href="{% url 'bo_incidents' %}" title="Incidents"><i data-lucide="shield-alert"></i><span class="nav-label">Incidents</span>{% if bo_open_incidents > 0 %}<span class="badge badge-error badge-sm ml-auto nav-badge">{{ bo_open_incidents }}</span>{% endif %}</a></li>

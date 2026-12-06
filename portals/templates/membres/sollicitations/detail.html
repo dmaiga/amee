@@ -82,14 +82,14 @@
                 <form method="post" class="space-y-3">
                     {% csrf_token %}
                     <button name="action" value="accept" class="btn btn-primary btn-block normal-case">
-                        Accepter la mission
+                        Accepter la mise en relation
                     </button>
                     <button name="action" value="refuse" class="btn btn-outline btn-error btn-block btn-sm normal-case border-slate-700">
                         Décliner l'invitation
                     </button>
                 </form>
                 <p class="text-[10px] text-slate-500 mt-4 text-center italic">
-                    En acceptant, vos coordonnées seront partagées avec le pourvoyeur d'emploi pour finaliser le contrat.
+                    En acceptant, la collaboration est activée et vos coordonnées sont partagées avec le pourvoyeur d'emploi.
                 </p>
             </div>
             {% else %}

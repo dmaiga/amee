@@ -43,10 +43,11 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 5 — Relier les écrans de parcours
 
-- [ ] Retirer les anciens raccourcis, statuts ou messages qui se contredisent avec les parcours révisés lorsqu’ils sont remplacés.
-- [ ] Ajouter au Bureau une vue de suivi des demandes directes de mise en contact et des abus signalés, avec filtres et droits adaptés.
-- [ ] Relier les états des candidatures aux missions, demandes de contact et collaborations pour que le pourvoyeur et le consultant retrouvent la même progression depuis leurs espaces respectifs.
-- [ ] Vérifier que les parcours de décision (adhésion, roster, contact, collaboration) affichent la prochaine étape attendue et reviennent au bon espace après l’action.
+- [x] Remplacer les libellés concurrents des deux actions consultant côté pourvoyeur afin de distinguer l’invitation de mission de l’accès direct aux coordonnées.
+- [x] Ajouter au Bureau une vue de suivi des demandes directes de mise en contact et des abus signalés, avec filtres indépendants et droits Bureau.
+- [x] Relier le statut retenu d’une candidature à la création d’une invitation de mission, puis distinguer invitation, acceptation et collaboration dans les espaces pourvoyeur et consultant.
+- [x] Faire afficher la prochaine étape et ramener après les actions vers le bon détail (mission, invitation ou collaboration); séparer les filtres des candidatures, contacts de mission et demandes directes.
+- [x] À la clôture d’une mission, terminer ses collaborations actives sans écrire un statut inexistant dans les candidatures; conserver la fin de mission dans `Mission.statut`.
 
 ### Étape 6 — Contexte multi-rôle et validation
 

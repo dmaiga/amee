@@ -52,12 +52,13 @@ Cette mission est clôturée. Les candidatures sont fermées.
     {% endif %}
 
     {% if mission.statut == "ACTIVE" %}
-    <a href="{% url 'mission_close' mission.id %}"
-       class="btn btn-outline btn-error gap-2"
-       onclick="return confirm('Clôturer cette mission ? Les candidatures seront fermées.')">
+    <form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cette mission et les collaborations actives ?')">
+       {% csrf_token %}
+       <button class="btn btn-outline btn-error gap-2">
         <i data-lucide="check-circle" class="w-5 h-5"></i>
         Clôturer
-    </a>
+       </button>
+    </form>
     {% endif %}
     
 
@@ -149,8 +150,8 @@ Cette mission est clôturée. Les candidatures sont fermées.
                                         </div>
                                         <div class="flex gap-2">
                                             <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-outline btn-sm">Profil</a>
-                                            <a href="{% url 'application_update_status' app.id 'retenu' %}" class="btn btn-success btn-sm">Retenir</a>
-                                            <a href="{% url 'application_update_status' app.id 'refuse' %}" class="btn btn-error btn-sm">Refuser</a>
+                                            <form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Retenir et inviter</button></form>
+                                            <form method="post" action="{% url 'application_update_status' app.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm">Refuser</button></form>
                                         </div>
                                     </div>
                                     {% if app.message %}
@@ -183,6 +184,9 @@ Cette mission est clôturée. Les candidatures sont fermées.
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <span class="badge badge-success">Retenu</span>
+                                        {% if app.contact_request %}
+                                            <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Collaboration active{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
+                                        {% else %}<form method="post" action="{% url 'request_contact_client' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary">Envoyer l’invitation</button></form>{% endif %}
                                         <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs underline">Voir profil</a>
                                     </div>
                                 </div>
@@ -268,12 +272,14 @@ Si la collaboration est terminée, vous pouvez clôturer la mission.
 
 </div>
 
-<a href="{% url 'mission_close' mission.id %}"
-class="btn btn-sm btn-primary">
+<form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cette mission et les collaborations actives ?')">
+{% csrf_token %}
+<button class="btn btn-sm btn-primary">
 
 Clôturer la mission
 
-</a>
+</button>
+</form>
 
 </div>
 
