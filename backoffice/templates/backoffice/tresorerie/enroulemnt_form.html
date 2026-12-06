@@ -148,6 +148,11 @@
     {{ form.description }}
 </div>
 
+<div class="grid md:grid-cols-2 gap-4">
+    <div><label class="label"><span class="label-text">Moyen de paiement</span></label>{{ form.mode_paiement }}</div>
+    <div><label class="label"><span class="label-text">Référence du reçu ou transfert</span></label>{{ form.reference_externe }}</div>
+</div>
+
             <!-- SUBMIT -->
             <div class="pt-4">
 <button id="submitBtn" class="btn btn-success w-full">

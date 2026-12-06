@@ -38,6 +38,28 @@
 
 <p><b>Statut :</b> {{ transaction.statut }}</p>
 
+{% if transaction.operation %}
+<hr>
+<h2 class="font-semibold">Opération de caisse #{{ transaction.operation_id }}</h2>
+<p><b>État de l’opération :</b> {{ transaction.operation.get_statut_display }}</p>
+<p><b>Reçue le :</b> {{ transaction.operation.date_reception|date:"d/m/Y H:i" }}</p>
+{% if transaction.operation.mode_paiement %}<p><b>Moyen de paiement :</b> {{ transaction.operation.get_mode_paiement_display }}</p>{% endif %}
+{% if transaction.operation.reference_externe %}<p><b>Référence externe :</b> {{ transaction.operation.reference_externe }}</p>{% endif %}
+{% if transaction.operation.transactions.count > 1 %}
+<div class="mt-3">
+  <b>Lignes de la même opération :</b>
+  <ul class="list-inside list-disc">
+    {% for ligne in transaction.operation.transactions.all %}
+    <li>
+      {% if ligne.pk == transaction.pk %}Cette ligne{% else %}<a class="link" href="{% url 'bo_transaction_detail' ligne.pk %}">Transaction #{{ ligne.pk }}</a>{% endif %}
+      — {{ ligne.get_categorie_display }} — {{ ligne.montant }} FCFA
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
 </div>
 </div>
 

@@ -6,6 +6,7 @@ from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from datetime import timedelta
+from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
     
 from django.utils.text import slugify
@@ -110,12 +111,18 @@ class Membership(models.Model):
     # ===============================
     @property
     def est_actif(self):
-        """Adhésion valide et non expirée; source commune pour les accès membre."""
-        return (
-            self.statut == "VALIDE"
-            and self.date_expiration is not None
-            and self.date_expiration >= timezone.now().date()
-        )
+        """Accès dérivé des périodes dès qu’elles existent; repli temporaire sur les anciennes dates."""
+        if self.statut != "VALIDE":
+            return False
+        aujourd_hui = timezone.now().date()
+        periodes = self.periodes.all()
+        if periodes.exists():
+            return periodes.filter(
+                statut="VALIDE",
+                date_debut__lte=aujourd_hui,
+                date_fin__gte=aujourd_hui,
+            ).exists()
+        return self.date_expiration is not None and self.date_expiration >= aujourd_hui
   
     @property
     def est_membre_actif(self):
@@ -143,4 +150,65 @@ class Membership(models.Model):
         ).order_by("-date_transaction").first()
     
         return transaction.cree_par if transaction else None
+
+
+class MembershipPeriod(models.Model):
+    STATUT_CHOICES = (
+        ("VALIDE", "Période valide"),
+        ("ANNULEE", "Période annulée par correction"),
+        ("CORRIGEE", "Période remplacée par correction"),
+    )
+    ORIGINE_CHOICES = (
+        ("PAIEMENT", "Émise par une cotisation"),
+        ("REPRISE", "Reprise des dates existantes"),
+        ("CORRECTION", "Correction manuelle auditée"),
+    )
+
+    membership = models.ForeignKey(Membership, on_delete=models.PROTECT, related_name="periodes")
+    date_debut = models.DateField()
+    date_fin = models.DateField()
+    statut = models.CharField(max_length=12, choices=STATUT_CHOICES, default="VALIDE")
+    origine = models.CharField(max_length=12, choices=ORIGINE_CHOICES, default="PAIEMENT")
+    source_transaction = models.OneToOneField(
+        "tresorerie.Transaction", null=True, blank=True, on_delete=models.PROTECT,
+        related_name="periode_adhesion_emise",
+    )
+    cree_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="periodes_adhesion_creees",
+    )
+    motif_correction = models.TextField(blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("date_debut", "pk")
+        indexes = [models.Index(fields=("membership", "statut", "date_debut", "date_fin"), name="membership_period_idx")]
+
+    def clean(self):
+        super().clean()
+        erreurs = {}
+        if self.date_fin < self.date_debut:
+            erreurs["date_fin"] = "La fin de période ne peut pas précéder son début."
+        if self.statut in {"ANNULEE", "CORRIGEE"} and not self.motif_correction.strip():
+            erreurs["motif_correction"] = "Une correction de période doit être motivée."
+        if self.source_transaction_id and self.membership_id:
+            transaction = self.source_transaction
+            if transaction.categorie != "COTISATION" or transaction.membre_id != self.membership.user_id:
+                erreurs["source_transaction"] = "La transaction doit être une cotisation du membre concerné."
+        if self.statut == "VALIDE" and self.membership_id and self.date_debut and self.date_fin:
+            chevauchement = type(self).objects.filter(
+                membership_id=self.membership_id,
+                statut="VALIDE",
+                date_debut__lte=self.date_fin,
+                date_fin__gte=self.date_debut,
+            )
+            if self.pk:
+                chevauchement = chevauchement.exclude(pk=self.pk)
+            if chevauchement.exists():
+                erreurs["date_debut"] = "Cette période chevauche déjà une autre période valide."
+        if erreurs:
+            raise ValidationError(erreurs)
+
+    def __str__(self):
+        return f"{self.membership.user} : {self.date_debut} – {self.date_fin}"
 

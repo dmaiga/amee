@@ -13,6 +13,7 @@
 <div class="card-body">
 
 {% csrf_token %}
+<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
 
 <label class="label">Catégorie</label>
 <select name="categorie" class="select select-bordered">
@@ -33,6 +34,20 @@
 <label class="label mt-3">Description</label>
 <textarea name="description"
           class="textarea textarea-bordered"></textarea>
+
+<label class="label mt-3">Moyen de paiement</label>
+<select name="mode_paiement" class="select select-bordered w-full">
+    <option value="">Non précisé</option>
+    <option value="ESPECES">Espèces</option>
+    <option value="VIREMENT">Virement</option>
+    <option value="MOBILE_MONEY">Mobile money</option>
+    <option value="CHEQUE">Chèque</option>
+    <option value="CARTE">Carte</option>
+    <option value="AUTRE">Autre</option>
+</select>
+
+<label class="label mt-3">Référence du reçu ou transfert</label>
+<input type="text" name="reference_externe" maxlength="120" class="input input-bordered w-full">
 
 <button class="btn btn-error mt-6">
     Enregistrer dépense

@@ -32,6 +32,20 @@ Expire le :
 </div>
 </div>
 
+{% if periodes %}
+<div class="card bg-base-100 shadow border border-base-300">
+<div class="card-body">
+<h2 class="card-title">Historique des périodes d’adhésion</h2>
+<div class="overflow-x-auto"><table class="table">
+<thead><tr><th>Du</th><th>Au</th><th>État</th></tr></thead>
+<tbody>{% for periode in periodes %}
+<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td></tr>
+{% endfor %}</tbody>
+</table></div>
+</div>
+</div>
+{% endif %}
+
 <!-- ================= RAPPEL ================= -->
 
 {% if expiration_proche %}

@@ -1,6 +1,7 @@
 from django import forms
 from django.contrib.auth import get_user_model
 from organizations.models import Organization
+from .models import PaymentOperation
 User = get_user_model()
 from django import forms
 
@@ -9,7 +10,22 @@ SELECT = "select select-bordered w-full"
 TEXTAREA = "textarea textarea-bordered w-full"
 
 
-class EnrolementPaiementForm(forms.Form):
+class PaymentMetadataMixin(forms.Form):
+    mode_paiement = forms.ChoiceField(
+        label="Moyen de paiement",
+        choices=[("", "Non précisé"), *PaymentOperation.MODE_CHOICES],
+        required=False,
+        widget=forms.Select(attrs={"class": SELECT}),
+    )
+    reference_externe = forms.CharField(
+        label="Référence du reçu ou du transfert",
+        max_length=120,
+        required=False,
+        widget=forms.TextInput(attrs={"class": INPUT}),
+    )
+
+
+class EnrolementPaiementForm(PaymentMetadataMixin):
 
     OPERATION_CHOICES = (
         ("FULL", "Adhésion + Cotisation"),
@@ -123,7 +139,7 @@ class EnrolementPaiementForm(forms.Form):
             "class": "file-input file-input-bordered w-full"
         })
 
-class PaiementSimpleForm(forms.Form):
+class PaiementSimpleForm(PaymentMetadataMixin):
 
     email = forms.EmailField(label="Email du membre")
 
@@ -147,7 +163,7 @@ class PaiementSimpleForm(forms.Form):
             "rows": 3
         })
 
-class ActivationDigitaleForm(forms.Form):
+class ActivationDigitaleForm(PaymentMetadataMixin):
 
     montant_adhesion = forms.DecimalField(
         min_value=0,
@@ -181,6 +197,11 @@ from .models import Transaction
 
 
 class TransactionAjustementForm(forms.ModelForm):
+    description = forms.CharField(
+        label="Motif de la correction",
+        min_length=8,
+        widget=forms.Textarea(attrs={"class": TEXTAREA, "rows": 3}),
+    )
 
     class Meta:
         model = Transaction
@@ -195,8 +216,5 @@ class TransactionAjustementForm(forms.ModelForm):
             }),
             "montant": forms.NumberInput(attrs={
                 "class": "input input-bordered w-full"
-            }),
-            "description": forms.Textarea(attrs={
-                "class": "textarea textarea-bordered w-full"
             }),
         }

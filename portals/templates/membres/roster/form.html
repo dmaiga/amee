@@ -105,9 +105,31 @@
                 <fieldset class="form-control w-full">
                     <legend class="label-text font-semibold mb-1">Domaines d’expertise principaux <span class="text-error">*</span></legend>
                     <p class="text-xs opacity-60 mb-2">{{ form.mots_cles.help_text }}</p>
-                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-1">
-                        {% for choix in form.mots_cles %}
-                        <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
+                    <p class="text-xs opacity-70 mb-3">Ces données professionnelles servent aux filtres des pourvoyeurs lorsque votre profil est actif. Votre nom et votre photo restent soumis à votre choix de publication.</p>
+                    {% if form.codes_expertises_legacy_inconnus %}
+                    <div class="alert alert-warning text-xs">Des anciens codes d’expertise ne sont pas encore rapprochés du catalogue. Ils sont conservés et ne sont pas utilisés dans les filtres.</div>
+                    {% endif %}
+                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
+                        {% for row in form.champs_expertises %}
+                        <div class="rounded-lg border border-base-300 p-3" data-expertise-row>
+                            <label class="flex items-center gap-2 text-sm font-medium">
+                                {{ row.champ.tag }} <span>{{ row.champ.choice_label }}</span>
+                            </label>
+                            {% if row.niveau %}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 {% if not row.champ.data.selected %}hidden{% endif %}" data-expertise-details>
+                                <label class="form-control">
+                                    <span class="label-text mb-1 italic text-xs">Niveau déclaré <span class="text-error">*</span></span>
+                                    {{ row.niveau }}
+                                    {% for e in row.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                                </label>
+                                <label class="form-control">
+                                    <span class="label-text mb-1 italic text-xs">Années d’expérience dans ce domaine</span>
+                                    {{ row.annees }}
+                                    {% for e in row.annees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
                         {% endfor %}
                     </div>
                     {% for e in form.mots_cles.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
@@ -115,17 +137,43 @@
                         <span class="label-text mb-1 italic text-xs">Autres domaines hors liste (facultatif)</span>
                         {{ form.domaines_autres }}
                     </label>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-base-200 p-3">
+                        <p class="text-sm">Un terme utile manque au référentiel ? Proposez-le pour examen.</p>
+                        <a href="{% url 'roster_catalog_proposal' %}" class="btn btn-outline btn-sm">Proposer un terme</a>
+                    </div>
                 </fieldset>
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1 italic text-xs">Secteurs d'expérience</span>
-                    {{ form.secteurs_experience }}
-                </label>
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1 italic text-xs">Couverture géographique</span>
-                    {{ form.experience_geographique }}
-                </label>
+                <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
+                    <legend class="label-text font-semibold px-1">Secteurs d’expérience</legend>
+                    <p class="text-xs opacity-70">{{ form.secteurs_structures.help_text }}</p>
+                    {% if form.secteur_terms %}
+                    <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.secteurs_structures }}</div>
+                    {% else %}
+                    <p class="mt-2 text-sm opacity-70">Le catalogue des secteurs n’a pas encore d’entrée. Vous pouvez proposer un terme.</p>
+                    {% endif %}
+                    {% for error in form.secteurs_structures.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    {% if profil.secteurs_experience %}
+                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.secteurs_experience }}. Elle n’est pas utilisée dans les filtres; choisissez les entrées du catalogue ci-dessus pour structurer cette information.</span></div>
+                    {% endif %}
+                </fieldset>
+                <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
+                    <legend class="label-text font-semibold px-1">Zones géographiques d’expérience</legend>
+                    <p class="text-xs opacity-70">{{ form.zones_structurees.help_text }}</p>
+                    {% if form.zone_terms %}
+                    <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.zones_structurees }}</div>
+                    {% else %}
+                    <p class="mt-2 text-sm opacity-70">Le catalogue des zones n’a pas encore d’entrée. Vous pouvez proposer un terme.</p>
+                    {% endif %}
+                    {% for error in form.zones_structurees.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
+                    {% if profil.experience_geographique %}
+                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle n’est pas utilisée dans les filtres; choisissez les zones du catalogue ci-dessus pour structurer cette information.</span></div>
+                    {% endif %}
+                </fieldset>
                 <fieldset class="p-4 border rounded-xl space-y-3">
                     <legend class="label-text font-semibold px-1">Langues de travail et niveau (CECRL) <span class="text-error">*</span></legend>
+                    <p class="text-xs opacity-70">Les langues sélectionnées servent à la recherche des pourvoyeurs. Une langue libre n’entre pas dans les filtres tant qu’elle n’est pas ajoutée au référentiel.</p>
+                    {% if form.niveaux_langues_non_references %}
+                    <div class="alert alert-warning text-xs">Des anciennes langues ne sont pas encore rapprochées du catalogue. Elles sont conservées et ne sont pas utilisées dans les filtres.</div>
+                    {% endif %}
                     <div class="grid md:grid-cols-2 gap-4">
                         {% for champ in form.champs_langues %}
                         <label class="form-control">
@@ -141,11 +189,15 @@
                         </label>
                     </div>
                 </fieldset>
-                <div class="grid md:grid-cols-2 gap-4">
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Certifications</span>
-                        {{ form.certifications }}
-                    </label>
+                <div class="rounded-lg border border-primary/30 bg-base-200 p-4 space-y-3">
+                    <div>
+                        <h3 class="font-semibold">Certifications et expériences détaillées</h3>
+                        <p class="text-sm opacity-70">Ajoutez chaque certification et mission séparément. Les justificatifs restent privés et les lignes modifiées passent en revue.</p>
+                    </div>
+                    {% if profil.certifications or profil.attestations %}
+                    <div class="alert alert-info text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.certifications }} {{ profil.attestations }}. Ces mentions restent historiques et ne sont pas importées automatiquement.</span></div>
+                    {% endif %}
+                    <a href="{% url 'roster_repetables' %}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Gérer certifications et expériences</a>
                 </div>
             </div>
         </div>
@@ -197,10 +249,9 @@
     {% endif %}
 </div>
 
-                <label class="form-control w-full">
-                    <span class="label-text font-bold mb-2">Attestations </span>
-                    {{ form.attestations }}
-                </label>
+                {% if profil.attestations or profil.certifications %}
+                <div class="alert alert-info text-sm">Les anciennes mentions de certification/attestation restent visibles comme historique. Ajoutez les nouveaux éléments dans l’espace dédié; ils ne seront pas transmis aux pourvoyeurs avant vérification et votre autorisation.</div>
+                {% endif %}
             </div>
         </div>
 
@@ -331,6 +382,15 @@
             document.getElementById('submit-btn').classList.add('hidden');
         }
     }
+
+    document.querySelectorAll("[data-expertise-row]").forEach((row) => {
+        const checkbox = row.querySelector('input[type="checkbox"]');
+        const details = row.querySelector("[data-expertise-details]");
+        if (!checkbox || !details) return;
+        checkbox.addEventListener("change", () => {
+            details.classList.toggle("hidden", !checkbox.checked);
+        });
+    });
 
     document.getElementById('next-btn').addEventListener('click', () => {
         if (currentStep < totalSteps) { currentStep++; updateStepper(); window.scrollTo(0,0); }

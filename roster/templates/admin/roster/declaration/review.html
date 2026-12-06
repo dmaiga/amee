@@ -1,0 +1,17 @@
+{% extends "admin/base_site.html" %}
+{% block content %}
+<div id="content-main">
+  <p><a href="{{ changelist_url }}">← Retour à la liste</a></p>
+  <h1>{{ title }}</h1>
+  <dl>
+    <dt>Profil</dt><dd>{{ declaration.profil }}</dd>
+    <dt>État actuel</dt><dd>{{ declaration.get_etat_revue_display }}</dd>
+    {% if declaration.note_revue_interne %}<dt>Dernière note</dt><dd>{{ declaration.note_revue_interne }}</dd>{% endif %}
+  </dl>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="submit-row"><input type="submit" value="Enregistrer la revue" class="default"></div>
+  </form>
+</div>
+{% endblock %}

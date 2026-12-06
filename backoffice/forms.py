@@ -2,6 +2,7 @@ from amee.uploads import DOCUMENT, UploadValidator
 from django import forms
 from cms.models import Article,Resource,Opportunity
 from organizations.models import Organization
+from tresorerie.forms import PaymentMetadataMixin
 from django.utils import timezone
 from accounts.models import User
 from quality_control.models import IncidentReview
@@ -561,7 +562,7 @@ class EnrolementOrganisationForm(forms.Form):
         return cleaned
 
 
-class CotisationOrganisationForm(forms.Form):
+class CotisationOrganisationForm(PaymentMetadataMixin):
 
     organization = forms.ModelChoiceField(
         queryset=Organization.objects.filter(est_affilie=True),

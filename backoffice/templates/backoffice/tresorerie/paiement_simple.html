@@ -12,6 +12,7 @@ Paiement de cotisation
 
 <form method="post" class="space-y-4">
 {% csrf_token %}
+<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
 
 <div>
 <label class="label">Email du membre</label>
@@ -26,6 +27,11 @@ Paiement de cotisation
 <div>
 <label class="label">Description</label>
 {{ form.description }}
+</div>
+
+<div class="grid gap-4 md:grid-cols-2">
+<label class="form-control"><span class="label-text">Moyen de paiement</span>{{ form.mode_paiement }}</label>
+<label class="form-control"><span class="label-text">Référence du reçu ou transfert</span>{{ form.reference_externe }}</label>
 </div>
 
 <button type="submit"

@@ -22,7 +22,6 @@ from django.contrib import messages
 
 
 
-from backoffice.services.tresorerie import TresorerieService
 from backoffice.permissions.roster import can_manage_roster
 
 from accounts.models import User
@@ -91,7 +90,6 @@ from roster import referentiel
 from datetime import timedelta
 from django.utils import timezone
 
-from backoffice.service_paiement import PaiementService
 from tresorerie.services import TresorerieService
 from tresorerie.forms import TransactionAjustementForm
 
@@ -140,6 +138,23 @@ from django.contrib import messages
 from tresorerie.forms import EnrolementPaiementForm,PaiementSimpleForm,ActivationDigitaleForm
 
 User = get_user_model()
+
+
+def _cle_paiement(request, nom_session):
+    """Renvoie la clé d’un formulaire et vérifie qu’elle est bien liée à la session."""
+    cle_session = request.session.get(nom_session)
+    if request.method == "POST":
+        cle_formulaire = request.POST.get("paiement_token", "")
+        return cle_formulaire if cle_formulaire and cle_formulaire == cle_session else ""
+    if not cle_session:
+        cle_session = uuid.uuid4().hex
+        request.session[nom_session] = cle_session
+    return cle_session
+
+
+def _consommer_cle_paiement(request, nom_session, cle):
+    if request.session.get(nom_session) == cle:
+        request.session.pop(nom_session, None)
 
 #-----------------------------
 #
@@ -313,19 +328,34 @@ def enrolement_dashboard(request):
 
 @area_required("tresorerie")
 def paiement_bureau(request):
+    token = _cle_paiement(request, "paiement_bureau_token")
+    if request.method == "POST" and not token:
+        messages.warning(request, "Ce formulaire a déjà été traité ou a expiré.")
+        return redirect("bo_enrolement_dashboard")
 
     if request.method == "POST":
         form = CotisationOrganisationForm(request.POST)
 
         if form.is_valid():
 
-            TresorerieService.cotisation_organisation(
-                user=request.user,
-                organization=form.cleaned_data["organization"],
-                montant=form.cleaned_data["montant"],
-                description=form.cleaned_data["description"],
-            )
+            try:
+                TresorerieService.cotisation_organisation(
+                    user=request.user,
+                    organization=form.cleaned_data["organization"],
+                    montant=form.cleaned_data["montant"],
+                    description=form.cleaned_data["description"],
+                    cle_idempotence=token,
+                    metadata={
+                        "mode_paiement": form.cleaned_data.get("mode_paiement", ""),
+                        "reference_externe": form.cleaned_data.get("reference_externe", ""),
+                    },
+                )
+            except ValueError as exc:
+                _consommer_cle_paiement(request, "paiement_bureau_token", token)
+                messages.error(request, str(exc))
+                return redirect("bo_enrolement_dashboard")
 
+            _consommer_cle_paiement(request, "paiement_bureau_token", token)
             messages.success(request, "Cotisation enregistrée.")
             return redirect("bo_enrolement_dashboard")
 
@@ -335,7 +365,7 @@ def paiement_bureau(request):
     return render(
         request,
         "backoffice/tresorerie/cotisation_organisation.html",
-        {"form": form},
+        {"form": form, "paiement_token": token},
     )
 
 
@@ -343,8 +373,7 @@ def paiement_bureau(request):
 def enroulement_paiement(request):
 
     if request.method == "GET":
-        token = str(uuid.uuid4())
-        request.session["paiement_token"] = token
+        token = _cle_paiement(request, "paiement_token")
 
         return render(
             request,
@@ -356,134 +385,102 @@ def enroulement_paiement(request):
         )
 
     form = EnrolementPaiementForm(request.POST, request.FILES)
+    token = _cle_paiement(request, "paiement_token")
+
+    if not token:
+        messages.warning(request, "Ce formulaire a déjà été traité ou a expiré. Vérifiez le dossier avant de recommencer.")
+        return redirect("bo_enrolement_dashboard")
 
     if not form.is_valid():
         return render(
             request,
             "backoffice/tresorerie/enroulemnt_form.html",
-            {"form": form}
+            {"form": form, "paiement_token": token}
         )
-
-    if request.POST.get("paiement_token") != request.session.get("paiement_token"):
-        messages.warning(request, "Paiement déjà traité.")
-        return redirect("bo_enrolement_dashboard")
-
-    # empêcher double paiement
-    del request.session["paiement_token"]
 
     data = form.cleaned_data
 
-    # =============================
-    # USER
-    # =============================
-    membre, _ = User.objects.update_or_create(
-        email=data["email"],
-        defaults={
-            "first_name": data["first_name"],
-            "last_name": data["last_name"],
-            "phone": data["phone"],
-            "organization": data["organization"],
-            "role": "MEMBER",
-        }
-    )
+    lignes = []
+    if data["operation"] in {"ADHESION", "FULL"}:
+        if not data["montant_adhesion"]:
+            form.add_error("montant_adhesion", "Montant requis.")
+        else:
+            lignes.append({
+                "type_transaction": "ENTREE",
+                "categorie": "ADHESION",
+                "montant": data["montant_adhesion"],
+                "email_payeur": data["email"],
+                "description": "Adhésion membre",
+            })
+    if data["operation"] in {"COTISATION", "FULL"}:
+        if not data["montant_cotisation"]:
+            form.add_error("montant_cotisation", "Montant requis.")
+        else:
+            lignes.append({
+                "type_transaction": "ENTREE",
+                "categorie": "COTISATION",
+                "montant": data["montant_cotisation"],
+                "email_payeur": data["email"],
+                "description": "Cotisation annuelle",
+            })
+    if form.errors:
+        return render(request, "backoffice/tresorerie/enroulemnt_form.html", {
+            "form": form, "paiement_token": token,
+        })
 
-    # =============================
-    # MEMBERSHIP
-    # =============================
-    Membership.objects.update_or_create(
-        user=membre,
-        defaults={
-            "eligibilite_option": data["eligibilite_option"],
-            "diplome_niveau": data.get("diplome_niveau"),
-            "diplome_intitule": data.get("diplome_intitule"),
-            "annee_diplome": data.get("annee_diplome"),
-            "cv_document": request.FILES.get("cv_document"),
-            "diplome_document": request.FILES.get("diplome_document"),
-        }
-    )
+    try:
+        with transaction.atomic():
+            membre, _ = User.objects.update_or_create(
+                email=data["email"],
+                defaults={
+                    "first_name": data["first_name"],
+                    "last_name": data["last_name"],
+                    "phone": data["phone"],
+                    "organization": data["organization"],
+                    "role": "MEMBER",
+                },
+            )
+            Membership.objects.update_or_create(
+                user=membre,
+                defaults={
+                    "eligibilite_option": data["eligibilite_option"],
+                    "diplome_niveau": data.get("diplome_niveau"),
+                    "diplome_intitule": data.get("diplome_intitule"),
+                    "annee_diplome": data.get("annee_diplome"),
+                    "cv_document": request.FILES.get("cv_document"),
+                    "diplome_document": request.FILES.get("diplome_document"),
+                },
+            )
+            for ligne in lignes:
+                ligne["membre"] = membre
+                ligne["email_payeur"] = membre.email
+                if data.get("description"):
+                    ligne["description"] = data["description"]
+            TresorerieService.enregistrer_operation(
+                request.user,
+                lignes,
+                token,
+                metadata={
+                    "description": data.get("description", ""),
+                    "mode_paiement": data.get("mode_paiement", ""),
+                    "reference_externe": data.get("reference_externe", ""),
+                },
+            )
+    except ValueError as exc:
+        _consommer_cle_paiement(request, "paiement_token", token)
+        messages.error(request, str(exc))
+        return redirect("bo_enrolement_dashboard")
 
-    # =============================
-    # PAIEMENT
-    # =============================
-    from django.db import transaction as db_transaction
-    
-    with db_transaction.atomic():
-    
-        operation = data["operation"]
-    
-        if operation == "ADHESION":
-        
-            if not data["montant_adhesion"]:
-                form.add_error("montant_adhesion", "Montant requis.")
-                return render(request, "backoffice/tresorerie/enroulemnt_form.html", {"form": form})
-    
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "ADHESION",
-                    "montant": data["montant_adhesion"],
-                    "membre": membre,
-                    "email_payeur": membre.email,
-                    "description": data.get("description", "Adhésion membre"),
-                }
-            )
-    
-        elif operation == "COTISATION":
-        
-            if not data["montant_cotisation"]:
-                form.add_error("montant_cotisation", "Montant requis.")
-                return render(request, "backoffice/tresorerie/enroulemnt_form.html", {"form": form})
-    
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "COTISATION",
-                    "montant": data["montant_cotisation"],
-                    "membre": membre,
-                    "email_payeur": membre.email,
-                    "description": data.get("description", "Cotisation annuelle"),
-                }
-            )
-    
-        elif operation == "FULL":
-        
-            if not data["montant_adhesion"] or not data["montant_cotisation"]:
-                form.add_error(None, "Montants requis pour adhésion complète.")
-                return render(request, "backoffice/tresorerie/enroulemnt_form.html", {"form": form})
-    
-            # 1️⃣ Adhésion
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "ADHESION",
-                    "montant": data["montant_adhesion"],
-                    "membre": membre,
-                    "email_payeur": membre.email,
-                    "description": "Adhésion membre",
-                }
-            )
-    
-            # 2️⃣ Cotisation
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "COTISATION",
-                    "montant": data["montant_cotisation"],
-                    "membre": membre,
-                    "email_payeur": membre.email,
-                    "description": "Cotisation annuelle",
-                }
-            )
-
+    _consommer_cle_paiement(request, "paiement_token", token)
     messages.success(request, "Enrôlement enregistré.")
     return redirect("bo_enrolement_dashboard")
 
 @area_required("tresorerie")
 def tresorerie_paiement_simple(request):
+    token = _cle_paiement(request, "paiement_simple_token")
+    if request.method == "POST" and not token:
+        messages.warning(request, "Ce formulaire a déjà été traité ou a expiré.")
+        return redirect("bo_enrolement_dashboard")
 
     if request.method == "POST":
         form = PaiementSimpleForm(request.POST)
@@ -498,18 +495,29 @@ def tresorerie_paiement_simple(request):
                 return redirect("bo_paiement_simple")
 
             # 🔥 Forcer COTISATION
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
-                    "type_transaction": "ENTREE",
-                    "categorie": "COTISATION",
-                    "montant": data["montant"],
-                    "membre": user,
-                    "email_payeur": user.email,
-                    "description": data["description"],
-                }
-            )
+            try:
+                TresorerieService.enregistrer_paiement(
+                    user=request.user,
+                    data={
+                        "type_transaction": "ENTREE",
+                        "categorie": "COTISATION",
+                        "montant": data["montant"],
+                        "membre": user,
+                        "email_payeur": user.email,
+                        "description": data["description"],
+                    },
+                    cle_idempotence=token,
+                    metadata={
+                        "mode_paiement": data.get("mode_paiement", ""),
+                        "reference_externe": data.get("reference_externe", ""),
+                    },
+                )
+            except ValueError as exc:
+                _consommer_cle_paiement(request, "paiement_simple_token", token)
+                messages.error(request, str(exc))
+                return redirect("bo_paiement_simple")
 
+            _consommer_cle_paiement(request, "paiement_simple_token", token)
             messages.success(request, "Cotisation enregistrée.")
             return redirect("bo_enrolement_dashboard")
 
@@ -518,11 +526,15 @@ def tresorerie_paiement_simple(request):
 
     return render(request,
                   "backoffice/tresorerie/paiement_simple.html",
-                  {"form": form})
+                  {"form": form, "paiement_token": token})
 
 
 @area_required("tresorerie")
 def tresorerie_activation(request, user_id):
+    token = _cle_paiement(request, f"paiement_activation_{user_id}")
+    if request.method == "POST" and not token:
+        messages.warning(request, "Ce formulaire a déjà été traité ou a expiré.")
+        return redirect("bo_enrolement_dashboard")
 
     user = get_object_or_404(
         User.objects.select_related("membership"),
@@ -537,32 +549,41 @@ def tresorerie_activation(request, user_id):
         if form.is_valid():
             data = form.cleaned_data
 
-            # 1️⃣ ADHESION
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
+            lignes = [
+                {
                     "type_transaction": "ENTREE",
                     "categorie": "ADHESION",
                     "montant": data["montant_adhesion"],
                     "membre": user,
                     "email_payeur": user.email,
                     "description": "Adhésion digitale",
-                }
-            )
-
-            # 2️⃣ COTISATION
-            TresorerieService.enregistrer_paiement(
-                user=request.user,
-                data={
+                },
+                {
                     "type_transaction": "ENTREE",
                     "categorie": "COTISATION",
                     "montant": data["montant_cotisation"],
                     "membre": user,
                     "email_payeur": user.email,
                     "description": "Cotisation annuelle",
-                }
-            )
+                },
+            ]
+            try:
+                TresorerieService.enregistrer_operation(
+                    request.user,
+                    lignes,
+                    token,
+                    metadata={
+                        "description": data.get("description", ""),
+                        "mode_paiement": data.get("mode_paiement", ""),
+                        "reference_externe": data.get("reference_externe", ""),
+                    },
+                )
+            except ValueError as exc:
+                _consommer_cle_paiement(request, f"paiement_activation_{user_id}", token)
+                messages.error(request, str(exc))
+                return redirect("bo_enrolement_dashboard")
 
+            _consommer_cle_paiement(request, f"paiement_activation_{user_id}", token)
             messages.success(request, "Activation effectuée.")
             return redirect("bo_enrolement_dashboard")
 
@@ -572,13 +593,17 @@ def tresorerie_activation(request, user_id):
     return render(
         request,
         "backoffice/tresorerie/activation.html",
-        {"form": form, "membre": user}
+        {"form": form, "membre": user, "paiement_token": token}
     )
 
 
 
 @area_required("tresorerie")
 def tresorerie_depense(request):
+    token = _cle_paiement(request, "paiement_depense_token")
+    if request.method == "POST" and not token:
+        messages.warning(request, "Ce formulaire a déjà été traité ou a expiré.")
+        return redirect("bo_transactions")
 
     context = {}
 
@@ -591,17 +616,28 @@ def tresorerie_depense(request):
             "description": request.POST.get("description"),
         }
 
-        transaction = TresorerieService.enregistrer_paiement(
-            user=request.user,
-            data=data
-        )
+        try:
+            transaction = TresorerieService.enregistrer_paiement(
+                user=request.user,
+                data=data,
+                cle_idempotence=token,
+                metadata={
+                    "mode_paiement": request.POST.get("mode_paiement", ""),
+                    "reference_externe": request.POST.get("reference_externe", ""),
+                },
+            )
+        except ValueError as exc:
+            _consommer_cle_paiement(request, "paiement_depense_token", token)
+            messages.error(request, str(exc))
+            return redirect("bo_depense")
 
+        _consommer_cle_paiement(request, "paiement_depense_token", token)
         context["success"] = f"Dépense #{transaction.id} enregistrée ✅"
         return redirect("bo_transactions")
     return render(
         request,
         "backoffice/tresorerie/depense_form.html",
-        context
+        {**context, "paiement_token": token}
     )
 
 
@@ -678,7 +714,8 @@ def transaction_detail(request, transaction_id):
     transaction = get_object_or_404(
         Transaction.objects.select_related(
             "membre",
-            "cree_par"
+            "cree_par",
+            "operation",
         ),
         pk=transaction_id
     )
@@ -691,6 +728,11 @@ def transaction_detail(request, transaction_id):
 
 @area_required("tresorerie")
 def transaction_ajuster(request, transaction_id):
+    nom_session = f"ajustement_transaction_{transaction_id}"
+    token = _cle_paiement(request, nom_session)
+    if request.method == "POST" and not token:
+        messages.warning(request, "Ce formulaire d’ajustement a déjà été traité ou a expiré.")
+        return redirect("bo_transaction_detail", transaction_id=transaction_id)
 
     transaction = get_object_or_404(Transaction, pk=transaction_id)
 
@@ -701,22 +743,29 @@ def transaction_ajuster(request, transaction_id):
     form = TransactionAjustementForm(request.POST or None)
 
     if form.is_valid():
-        ajustement = form.save(commit=False)
+        donnees = form.cleaned_data
+        try:
+            TresorerieService.enregistrer_paiement(
+                user=request.user,
+                data={
+                    "type_transaction": donnees["type_transaction"],
+                    "categorie": transaction.categorie,
+                    "montant": donnees["montant"],
+                    "description": donnees["description"],
+                    "membre": transaction.membre,
+                    "email_payeur": transaction.email_payeur,
+                    "organization": transaction.organization,
+                    "transaction_reference": transaction,
+                    "est_ajustement": True,
+                },
+                cle_idempotence=token,
+            )
+        except ValueError as exc:
+            _consommer_cle_paiement(request, nom_session, token)
+            messages.error(request, str(exc))
+            return redirect("bo_transaction_detail", transaction_id=transaction.id)
 
-        ajustement.categorie = transaction.categorie
-        ajustement.membre = transaction.membre
-        ajustement.organization = transaction.organization
-
-        ajustement.transaction_reference = transaction
-        ajustement.est_ajustement = True
-        ajustement.cree_par = request.user
-
-        ajustement.save()
-
-        # La validation applique les effets métier et journalise la transition.
-        from tresorerie.services import valider_transaction
-        valider_transaction(ajustement, par=request.user)
-
+        _consommer_cle_paiement(request, nom_session, token)
         messages.success(request, "Ajustement appliqué.")
         return redirect("bo_transaction_detail", transaction_id=transaction.id)
 
@@ -725,7 +774,8 @@ def transaction_ajuster(request, transaction_id):
         "backoffice/tresorerie/transaction_ajustement_form.html",
         {
             "form": form,
-            "transaction": transaction
+            "transaction": transaction,
+            "paiement_token": token,
         }
     )
 #-----------------------------
@@ -805,6 +855,7 @@ def membre_detail(request, user_id):
     context = {
         "membre": user,
         "membership": membership,
+        "periodes_adhesion": membership.periodes.all() if membership else [],
         "derniere_transaction": derniere_transaction,
         "roster_profile": getattr(user, "profil_roster", None),
     }

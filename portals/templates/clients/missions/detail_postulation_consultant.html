@@ -67,7 +67,7 @@
                     <h3 class="card-title text-lg mt-8 mb-4 ">Expérience Géo </h3>
                     <div class="flex flex-wrap gap-2">
                         
-                            <span >{{ consultant.profil_roster.experience_geographique|default:"Non renseignée"  }}</span>
+                            <span>{{ consultant.profil_roster.zones_pour_clients|join:", "|default:"Non renseignée" }}</span>
  
                     </div>
                 </div>
@@ -79,15 +79,23 @@
                         <h3 class="font-bold flex items-center gap-2 mb-3">
                             <i data-lucide="globe" class="w-4 h-4 text-primary"></i> Certifications
                         </h3>
-                        <p class="text-sm opacity-80">{{ consultant.profil_roster.certifications|default:"Non renseignée" }}</p>
+                        <ul class="space-y-2 text-sm opacity-80">
+                            {% for certification in consultant.profil_roster.certifications_pour_clients %}
+                            <li><strong>{{ certification.intitule }}</strong>{% if certification.organisme %} — {{ certification.organisme }}{% endif %}{% if certification.date_obtention %} · {{ certification.date_obtention|date:"Y" }}{% endif %}</li>
+                            {% empty %}<li>Aucune certification vérifiée et partagée.</li>{% endfor %}
+                        </ul>
                     </div>
                 </div>
                 <div class="card bg-base-100 shadow border border-base-200">
                     <div class="card-body">
                         <h3 class="font-bold flex items-center gap-2 mb-3">
-                            <i data-lucide="scroll-text" class="w-4 h-4 text-primary"></i> Attestation
+                            <i data-lucide="scroll-text" class="w-4 h-4 text-primary"></i> Expériences vérifiées
                         </h3>
-                        <p class="text-sm opacity-80">{{ consultant.profil_roster.attestations|default:"Aucune attestation listée" }}</p>
+                        <ul class="space-y-2 text-sm opacity-80">
+                            {% for experience in consultant.profil_roster.experiences_pour_clients %}
+                            <li><strong>{{ experience.titre_role }}</strong>{% if experience.date_debut %} · depuis {{ experience.date_debut|date:"Y" }}{% endif %}<p>{{ experience.resume_partageable|linebreaksbr }}</p></li>
+                            {% empty %}<li>Aucune expérience vérifiée et partagée.</li>{% endfor %}
+                        </ul>
                     </div>
                 </div>
             </div>

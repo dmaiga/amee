@@ -228,12 +228,22 @@ Aucun dossier d’éligibilité enregistré.
 
 <div>
 <label class="text-xs opacity-60">Secteurs</label>
-<p>{{ profil.secteurs_experience|linebreaks }}</p>
+<ul class="space-y-1">
+{% for declaration in profil.secteurs_structures.all %}
+<li>{{ declaration.secteur.libelle }} <span class="badge badge-sm">{{ declaration.get_etat_revue_display }}</span>{% if declaration.note_revue_interne %}<p class="text-xs opacity-70">{{ declaration.note_revue_interne }}</p>{% endif %}</li>
+{% empty %}<li>{{ profil.secteurs_experience|default:"Aucun secteur structuré" }}</li>
+{% endfor %}
+</ul>
 </div>
 
 <div>
 <label class="text-xs opacity-60">Zones géographiques</label>
-<p>{{ profil.experience_geographique|linebreaks }}</p>
+<ul class="space-y-1">
+{% for declaration in profil.zones_structurees.all %}
+<li>{{ declaration.zone.libelle }} <span class="badge badge-sm">{{ declaration.get_etat_revue_display }}</span>{% if declaration.note_revue_interne %}<p class="text-xs opacity-70">{{ declaration.note_revue_interne }}</p>{% endif %}</li>
+{% empty %}<li>{{ profil.experience_geographique|default:"Aucune zone structurée" }}</li>
+{% endfor %}
+</ul>
 </div>
 
 <div>
@@ -245,12 +255,49 @@ Aucun dossier d’éligibilité enregistré.
 
 {% if profil.certifications %}
 <div class="mt-6">
-<label class="text-xs opacity-60">Certifications</label>
+<label class="text-xs opacity-60">Anciennes certifications (texte historique, non structuré)</label>
 <div class="bg-base-200 p-4 rounded-lg">
 {{ profil.certifications|linebreaks }}
 </div>
 </div>
 {% endif %}
+{% if profil.attestations %}
+<div class="mt-3">
+<label class="text-xs opacity-60">Anciennes attestations (texte historique, non structuré)</label>
+<div class="bg-base-200 p-4 rounded-lg">{{ profil.attestations|linebreaks }}</div>
+</div>
+{% endif %}
+
+<div class="mt-6 grid gap-6 md:grid-cols-2">
+  <section>
+    <h3 class="font-semibold">Certifications structurées</h3>
+    <ul class="mt-2 space-y-2">
+      {% for ligne in profil.certifications_structurees.all %}
+      <li class="rounded-lg border p-3">
+        <strong>{{ ligne.intitule }}</strong> <span class="badge badge-sm">{{ ligne.get_etat_revue_display }}</span>
+        {% if ligne.organisme %}<p class="text-sm">{{ ligne.organisme }}</p>{% endif %}
+        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
+        {% if ligne.note_revue_interne %}<p class="mt-1 text-xs">Note de revue : {{ ligne.note_revue_interne }}</p>{% endif %}
+      </li>
+      {% empty %}<li class="text-sm opacity-70">Aucune certification structurée.</li>{% endfor %}
+    </ul>
+  </section>
+  <section>
+    <h3 class="font-semibold">Expériences structurées</h3>
+    <ul class="mt-2 space-y-2">
+      {% for ligne in profil.experiences_structurees.all %}
+      <li class="rounded-lg border p-3">
+        <strong>{{ ligne.titre_role }}</strong> <span class="badge badge-sm">{{ ligne.get_etat_revue_display }}</span>
+        <p class="text-sm">{{ ligne.date_debut|date:"d/m/Y" }} – {{ ligne.date_fin|date:"d/m/Y"|default:"en cours" }}</p>
+        <p class="text-sm">{{ ligne.employeur_client_prive|default:"Employeur/client non renseigné" }}</p>
+        <p class="text-sm">Résumé partageable : {{ ligne.resume_partageable|default:"—"|linebreaksbr }}</p>
+        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
+        {% if ligne.note_revue_interne %}<p class="mt-1 text-xs">Note de revue : {{ ligne.note_revue_interne }}</p>{% endif %}
+      </li>
+      {% empty %}<li class="text-sm opacity-70">Aucune expérience structurée.</li>{% endfor %}
+    </ul>
+  </section>
+</div>
 
 </div>
 </div>

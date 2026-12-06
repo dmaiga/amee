@@ -286,6 +286,18 @@ Règlement non accepté
 <p class="opacity-60">Aucune adhésion active</p>
 {% endif %}
 
+{% if periodes_adhesion %}
+<div class="space-y-2">
+<h3 class="font-semibold">Historique des périodes</h3>
+<div class="overflow-x-auto"><table class="table table-sm">
+<thead><tr><th>Du</th><th>Au</th><th>État</th><th>Source</th></tr></thead>
+<tbody>{% for periode in periodes_adhesion %}
+<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td><td>{% if periode.source_transaction_id %}Transaction #{{ periode.source_transaction_id }}{% else %}Reprise de l’état existant{% endif %}</td></tr>
+{% endfor %}</tbody>
+</table></div>
+</div>
+{% endif %}
+
 <hr class="my-3">
 
 <h3 class="font-semibold">Dernière transaction</h3>

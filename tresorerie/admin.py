@@ -1,8 +1,31 @@
 from django.contrib import admin
 from django.utils.html import format_html
-from .models import Transaction
+from .models import PaymentOperation, Transaction
 from .services import appliquer_transaction, valider_transaction
 from amee.access import has_area_access
+
+
+@admin.register(PaymentOperation)
+class PaymentOperationAdmin(admin.ModelAdmin):
+    list_display = ("id", "statut", "membre", "organization", "acteur", "mode_paiement", "cree_le")
+    list_filter = ("statut", "mode_paiement", "cree_le")
+    search_fields = ("cle_idempotence", "reference_externe", "membre__email", "description")
+    readonly_fields = tuple(field.name for field in PaymentOperation._meta.fields)
+
+    def has_module_permission(self, request):
+        return has_area_access(request.user, "tresorerie") and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return has_area_access(request.user, "tresorerie") and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
 
 
 @admin.register(Transaction)
@@ -15,13 +38,14 @@ class TransactionAdmin(admin.ModelAdmin):
         return has_area_access(request.user, "tresorerie") and super().has_view_permission(request, obj)
 
     def has_add_permission(self, request):
-        return has_area_access(request.user, "tresorerie") and super().has_add_permission(request)
+        # Toute nouvelle écriture doit passer par le service qui crée son opération idempotente.
+        return False
 
     def has_change_permission(self, request, obj=None):
         return has_area_access(request.user, "tresorerie") and super().has_change_permission(request, obj)
 
     def has_delete_permission(self, request, obj=None):
-        return has_area_access(request.user, "tresorerie") and super().has_delete_permission(request, obj)
+        return False
 
     # ===============================
     # LIST DISPLAY
@@ -34,6 +58,7 @@ class TransactionAdmin(admin.ModelAdmin):
         "montant",
         "statut_badge",
         "date_transaction",
+        "operation",
         "cree_par",
     )
 
@@ -106,20 +131,13 @@ class TransactionAdmin(admin.ModelAdmin):
     def get_readonly_fields(self, request, obj=None):
 
         if obj and obj.statut == "VALIDEE":
-            return (
-                "statut",
-                "type_transaction",
-                "categorie",
-                "montant",
-                "membre",
-                "email_payeur",
-                "date_transaction",
-                "description",
-                "cree_par",
-            )
+            return tuple(field.name for field in Transaction._meta.fields)
 
         # Le statut passe uniquement par les actions de validation/annulation.
-        return ("statut", "cree_par", "cree_le", "appliquee_le", "transaction_reference")
+        return (
+            "statut", "cree_par", "cree_le", "appliquee_le", "transaction_reference",
+            "operation", "numero_ligne_operation",
+        )
 
     # ===============================
     # AUTO CREATEUR

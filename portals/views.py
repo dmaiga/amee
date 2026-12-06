@@ -42,7 +42,7 @@ from datetime import timedelta
 from accounts.models import User
 from portals.models import Notification
 from django.urls import reverse
-from roster.models import ConsultantProfile
+from roster.models import CatalogProposal, ConsultantCertification, ConsultantExperience, ConsultantProfile
 from roster import reglement
 from missions.models import Mission, MissionDocument,MissionApplication
  
@@ -53,7 +53,13 @@ from quality_control.models import Feedback
 
 from cms.models import Opportunity,Resource,Article
 
-from roster.forms import ConsultantApplicationForm, ConsultantDisponibiliteForm
+from roster.forms import (
+    CatalogProposalForm,
+    ConsultantApplicationForm,
+    ConsultantDisponibiliteForm,
+    ConsultantCertificationFormSet,
+    ConsultantExperienceFormSet,
+)
 
 from missions.forms import MissionCreateForm,MissionApplicationForm
 
@@ -773,6 +779,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         queryset = (
             ConsultantProfile.publies()
             .select_related("user")
+            .prefetch_related("secteurs_structures__secteur", "zones_structurees__zone")
             .annotate(
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
@@ -798,8 +805,13 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         if localisation:
             queryset = queryset.filter(
                 Q(user__pays_residence__icontains=localisation)
-                | Q(experience_geographique__icontains=localisation)
-            )
+                | Q(
+                    zones_structurees__etat_revue="VERIFIE",
+                    zones_structurees__partage_client=True,
+                    zones_structurees__zone__libelle__icontains=localisation,
+                )
+                | Q(zones_structurees__isnull=True, experience_geographique__icontains=localisation)
+            ).distinct()
 
         return queryset
    
@@ -824,6 +836,7 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
         return (
             ConsultantProfile.publies()
             .select_related("user")
+            .prefetch_related("secteurs_structures__secteur", "zones_structurees__zone")
             .annotate(
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
@@ -1504,6 +1517,7 @@ def member_profile(request):
         statut="VALIDEE",
         categorie__in=["ADHESION", "COTISATION"],
     ).order_by("-date_transaction")
+    periodes = adhesion.periodes.all() if adhesion else []
    
     return render(
         request,
@@ -1513,6 +1527,7 @@ def member_profile(request):
             "consultant_profile": consultant_profile,
             "membership": membership,
             "paiements": paiements,
+            "periodes": periodes,
             "expiration_proche": bool(
                 membership and membership.est_membre_actif and membership.date_expiration
                 and membership.date_expiration <= timezone.now().date() + timedelta(days=30)
@@ -1704,6 +1719,76 @@ def roster_profile(request):
             "reglement_approuve": settings.ROSTER_REGLEMENT_APPROUVE,
         }
     )
+
+
+@login_required
+@portal_access_required("member")
+def roster_catalog_proposal(request):
+    if not ConsultantProfile.objects.filter(user=request.user).exists():
+        messages.info(request, "Commencez votre dossier consultant avant de proposer un terme au référentiel.")
+        return redirect("roster_profile")
+
+    form = CatalogProposalForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        proposition = form.save(commit=False)
+        proposition.propose_par = request.user
+        proposition.save()
+        messages.success(request, "Votre proposition a été envoyée pour examen par le superadmin.")
+        return redirect("roster_catalog_proposal")
+
+    propositions = CatalogProposal.objects.filter(propose_par=request.user).order_by("-cree_le")[:20]
+    return render(request, "membres/roster/proposition_catalogue.html", {
+        "form": form,
+        "propositions": propositions,
+    })
+
+
+@login_required
+@portal_access_required("member")
+def roster_repetables(request):
+    profil = get_object_or_404(ConsultantProfile, user=request.user)
+    certifications = profil.certifications_structurees.exclude(etat_revue="RETIRE")
+    experiences = profil.experiences_structurees.exclude(etat_revue="RETIRE")
+    formset_certifications = ConsultantCertificationFormSet(
+        request.POST or None,
+        request.FILES or None,
+        queryset=certifications,
+        prefix="certifications",
+    )
+    formset_experiences = ConsultantExperienceFormSet(
+        request.POST or None,
+        request.FILES or None,
+        queryset=experiences,
+        prefix="experiences",
+    )
+
+    if request.method == "POST" and formset_certifications.is_valid() and formset_experiences.is_valid():
+        from roster.services.profil import sauvegarder_formsets_declarations
+        try:
+            compte = sauvegarder_formsets_declarations(
+                profil,
+                request.user,
+                (
+                    (formset_certifications, ConsultantCertification),
+                    (formset_experiences, ConsultantExperience),
+                ),
+            )
+        except ValidationError as exc:
+            messages.error(request, "; ".join(exc.messages))
+        else:
+            if compte:
+                messages.success(request, f"{compte} élément(s) enregistré(s). Les éléments modifiés attendent leur revue.")
+            else:
+                messages.info(request, "Aucun changement à enregistrer.")
+            return redirect("roster_repetables")
+
+    return render(request, "membres/roster/repetables.html", {
+        "profil": profil,
+        "formset_certifications": formset_certifications,
+        "formset_experiences": formset_experiences,
+        "certifications_retirees": profil.certifications_structurees.filter(etat_revue="RETIRE"),
+        "experiences_retirees": profil.experiences_structurees.filter(etat_revue="RETIRE"),
+    })
 
 # ===============
 #  Membership

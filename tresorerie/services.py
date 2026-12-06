@@ -1,5 +1,10 @@
+import hashlib
+import json
+import uuid
+
 from memberships.models import Membership
-from tresorerie.models import Transaction
+from memberships.models import MembershipPeriod
+from tresorerie.models import PaymentOperation, Transaction
 from django.utils import timezone
 from datetime import timedelta
 from django.contrib.auth import get_user_model
@@ -8,6 +13,28 @@ from django.db import transaction as db_transaction
 from amee.mailing import login_url, send_mail_logged, send_password_setup_email, set_unknown_password
 
 User = get_user_model()
+
+
+def _valeur_canonique(valeur):
+    if hasattr(valeur, "_meta") and hasattr(valeur, "pk"):
+        return {"model": valeur._meta.label_lower, "pk": valeur.pk}
+    if hasattr(valeur, "isoformat"):
+        return valeur.isoformat()
+    if isinstance(valeur, dict):
+        return {str(cle): _valeur_canonique(item) for cle, item in sorted(valeur.items())}
+    if isinstance(valeur, (list, tuple)):
+        return [_valeur_canonique(item) for item in valeur]
+    return valeur
+
+
+def _empreinte_operation(acteur, lignes, metadata):
+    payload = {
+        "acteur_id": getattr(acteur, "pk", None),
+        "lignes": _valeur_canonique(lignes),
+        "metadata": _valeur_canonique(metadata),
+    }
+    contenu = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":"), default=str)
+    return hashlib.sha256(contenu.encode("utf-8")).hexdigest()
 
 
 # =====================================================
@@ -73,12 +100,16 @@ def appliquer_transaction(transaction, envoyer_email=True):
         verrouillee = Transaction.objects.select_for_update().get(pk=transaction.pk)
         if verrouillee.appliquee_le:
             transaction.appliquee_le = verrouillee.appliquee_le
+            if verrouillee.operation_id and verrouillee.operation.statut != "VALIDEE":
+                PaymentOperation.objects.filter(pk=verrouillee.operation_id).update(statut="VALIDEE")
             return False
 
         _appliquer_effets(transaction, envoyer_email=envoyer_email)
 
         transaction.appliquee_le = timezone.now()
         Transaction.objects.filter(pk=transaction.pk).update(appliquee_le=transaction.appliquee_le)
+        if verrouillee.operation_id:
+            PaymentOperation.objects.filter(pk=verrouillee.operation_id).update(statut="VALIDEE")
     return True
 
 
@@ -109,6 +140,8 @@ def _appliquer_effets(transaction, envoyer_email=True):
         )
         transaction.membre = user
         transaction.save(update_fields=["membre"])
+        if transaction.operation_id:
+            PaymentOperation.objects.filter(pk=transaction.operation_id, membre__isnull=True).update(membre=user)
 
     # =========================
     # ADHESION MEMBRE
@@ -116,6 +149,7 @@ def _appliquer_effets(transaction, envoyer_email=True):
     if transaction.categorie == "ADHESION" and user:
 
         membership, _ = Membership.objects.get_or_create(user=user)
+        user = User.objects.select_for_update().get(pk=user.pk)
 
         is_new = False
 
@@ -131,7 +165,7 @@ def _appliquer_effets(transaction, envoyer_email=True):
         user.save()
 
         if is_new and envoyer_email:
-            envoyer_email_enrolement(user)
+            db_transaction.on_commit(lambda user_id=user.pk: envoyer_email_enrolement(User.objects.get(pk=user_id)))
 
         return
 
@@ -141,17 +175,40 @@ def _appliquer_effets(transaction, envoyer_email=True):
     if transaction.categorie == "COTISATION" and user:
 
         membership, _ = Membership.objects.get_or_create(user=user)
+        membership = Membership.objects.select_for_update().get(pk=membership.pk)
 
         today = timezone.now().date()
 
-        base_date = (
-            membership.date_expiration
-            if membership.date_expiration and membership.date_expiration > today
-            else today
+        derniere_periode = MembershipPeriod.objects.select_for_update().filter(
+            membership=membership,
+            statut="VALIDE",
+            date_fin__gte=today,
+        ).order_by("-date_fin").first()
+        if derniere_periode:
+            base_date = derniere_periode.date_fin
+            date_debut = base_date + timedelta(days=1)
+        elif not MembershipPeriod.objects.filter(membership=membership).exists() and membership.date_expiration and membership.date_expiration >= today:
+            base_date = membership.date_expiration
+            date_debut = base_date + timedelta(days=1)
+        else:
+            base_date = today
+            date_debut = today
+
+        date_fin = base_date + timedelta(days=365)
+        periode = MembershipPeriod(
+            membership=membership,
+            date_debut=date_debut,
+            date_fin=date_fin,
+            statut="VALIDE",
+            origine="PAIEMENT",
+            source_transaction=transaction,
+            cree_par=transaction.cree_par,
         )
+        periode.full_clean()
+        periode.save()
 
         membership.date_activation = today
-        membership.date_expiration = base_date + timedelta(days=365)
+        membership.date_expiration = date_fin
 
         if membership.statut != "VALIDE":
             from workflow.transitions import transition_status
@@ -221,22 +278,67 @@ def _appliquer_effets(transaction, envoyer_email=True):
 class TresorerieService:
 
     @staticmethod
-    def enregistrer_paiement(user, data, envoyer_email=True):
+    def enregistrer_operation(user, lignes, cle_idempotence, *, metadata=None, envoyer_email=True):
+        """Crée et applique atomiquement une saisie de caisse, sans rejouer une clé connue."""
+        lignes = [dict(ligne) for ligne in lignes]
+        if not lignes:
+            raise ValueError("Une opération doit contenir au moins une ligne.")
+        if not cle_idempotence or len(cle_idempotence) > 64:
+            raise ValueError("Une clé d’idempotence de 1 à 64 caractères est obligatoire.")
 
-        data.setdefault(
-            "date_transaction",
-            timezone.now().date()
+        metadata = dict(metadata or {})
+        empreinte = _empreinte_operation(user, lignes, metadata)
+        membres = {getattr(ligne.get("membre"), "pk", None) for ligne in lignes}
+        organisations = {getattr(ligne.get("organization"), "pk", None) for ligne in lignes}
+        membres.discard(None)
+        organisations.discard(None)
+        if len(membres) > 1 or len(organisations) > 1 or (membres and organisations):
+            raise ValueError("Les lignes d’une opération doivent concerner le même payeur.")
+
+        with db_transaction.atomic():
+            operation, creee = PaymentOperation.objects.get_or_create(
+                cle_idempotence=cle_idempotence,
+                defaults={
+                    "empreinte_requete": empreinte,
+                    "acteur": user,
+                    "membre_id": next(iter(membres), None),
+                    "organization_id": next(iter(organisations), None),
+                    "date_reception": metadata.get("date_reception", timezone.now()),
+                    "mode_paiement": metadata.get("mode_paiement", ""),
+                    "reference_externe": metadata.get("reference_externe", ""),
+                    "description": metadata.get("description", ""),
+                },
+            )
+            operation = PaymentOperation.objects.select_for_update().get(pk=operation.pk)
+            if not creee:
+                if operation.empreinte_requete != empreinte:
+                    raise ValueError("Cette clé d’idempotence a déjà été utilisée avec des données différentes.")
+                return operation, list(operation.transactions.order_by("numero_ligne_operation", "pk"))
+
+            transactions = []
+            for numero, donnees in enumerate(lignes, start=1):
+                donnees.setdefault("date_transaction", timezone.now().date())
+                transaction = Transaction.objects.create(
+                    **donnees,
+                    cree_par=user,
+                    statut="BROUILLON",
+                    operation=operation,
+                    numero_ligne_operation=numero,
+                )
+                valider_transaction(transaction, par=user, envoyer_email=envoyer_email)
+                transactions.append(transaction)
+
+            operation.statut = "VALIDEE"
+            operation.save(update_fields=["statut"])
+            return operation, transactions
+
+    @staticmethod
+    def enregistrer_paiement(user, data, envoyer_email=True, cle_idempotence=None, metadata=None):
+        cle_idempotence = cle_idempotence or uuid.uuid4().hex
+        _, transactions = TresorerieService.enregistrer_operation(
+            user, [data], cle_idempotence, metadata=metadata, envoyer_email=envoyer_email
         )
-
-        transaction = Transaction.objects.create(
-            **data,
-            cree_par=user,
-            statut="BROUILLON",
-        )
-
-        valider_transaction(transaction, envoyer_email=envoyer_email)
-
-        return transaction
+        return transactions[0]
 
     # -------------------------------------------------
     # ENROLEMENT ORGANISATION (VMP-001 SIMPLE)
@@ -247,65 +349,63 @@ class TresorerieService:
         organization,
         montant_enrolement,
         montant_cotisation=None,
-        description=""
+        description="",
+        cle_idempotence=None,
+        metadata=None,
     ):
 
         # sécurité basique
         if organization.est_affilie:
             raise ValueError("Adhésion déjà payée. Utilisez plutôt la cotisation annuelle.")
 
-        with db_transaction.atomic():
-
-            # 1️⃣ enrôlement
-            t1 = Transaction.objects.create(
-                type_transaction="ENTREE",
-                categorie="ENROLEMENT_ORG",
-                organization=organization,
-                montant=int(montant_enrolement),
-                description=description,
-                statut="VALIDEE",
-                cree_par=user,
-            )
-
-            appliquer_transaction(t1)
-
-            # 2️⃣ cotisation optionnelle
-            if montant_cotisation:
-                t2 = Transaction.objects.create(
-                    type_transaction="ENTREE",
-                    categorie="COTISATION_ORG",
-                    organization=organization,
-                    montant=int(montant_cotisation),
-                    description="Cotisation annuelle",
-                    statut="VALIDEE",
-                    cree_par=user,
-                )
-
-                appliquer_transaction(t2)
+        lignes = [{
+            "type_transaction": "ENTREE",
+            "categorie": "ENROLEMENT_ORG",
+            "organization": organization,
+            "montant": int(montant_enrolement),
+            "description": description,
+        }]
+        if montant_cotisation:
+            lignes.append({
+                "type_transaction": "ENTREE",
+                "categorie": "COTISATION_ORG",
+                "organization": organization,
+                "montant": int(montant_cotisation),
+                "description": "Cotisation annuelle",
+            })
+        return TresorerieService.enregistrer_operation(
+            user,
+            lignes,
+            cle_idempotence or uuid.uuid4().hex,
+            metadata={"description": description, **(metadata or {})},
+        )[0]
 
     @staticmethod
     def cotisation_organisation(
         user,
         organization,
         montant,
-        description=""
+        description="",
+        cle_idempotence=None,
+        metadata=None,
     ):
 
-        from .services import appliquer_transaction
-
-        t = Transaction.objects.create(
-            type_transaction="ENTREE",
-            categorie="COTISATION_ORG",
-            organization=organization,
-            montant=int(montant),
-            description=description or "Cotisation annuelle",
-            statut="VALIDEE",
-            cree_par=user,
+        _, transactions = TresorerieService.enregistrer_operation(
+            user,
+            [{
+                "type_transaction": "ENTREE",
+                "categorie": "COTISATION_ORG",
+                "organization": organization,
+                "montant": int(montant),
+                "description": description or "Cotisation annuelle",
+            }],
+            cle_idempotence or uuid.uuid4().hex,
+            metadata={
+                "description": description or "Cotisation annuelle",
+                **(metadata or {}),
+            },
         )
-
-        appliquer_transaction(t)
-
-        return t
+        return transactions[0]
     # -------------------------------------------------
     # SOLDE GLOBAL
     # -------------------------------------------------

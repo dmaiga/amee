@@ -93,13 +93,13 @@
                         </div>
                         <div>
                             <label class="text-xs uppercase tracking-wider text-gray-400 font-bold">Secteurs</label>
-                            <p class="text-gray-800 mt-1 font-medium">{{ expert.secteurs_experience|default:"—" }}</p>
+                            <p class="text-gray-800 mt-1 font-medium">{{ expert.secteurs_pour_clients|join:", "|default:"—" }}</p>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="text-xs uppercase tracking-wider text-gray-400 font-bold">Zones d’intervention</label>
                             <div class="flex gap-2 mt-2">
                                 <span class="px-3 py-1 bg-base-200 rounded-full text-sm">
-                                    {{ expert.experience_geographique|default:"International" }}
+                                    {{ expert.zones_pour_clients|join:", "|default:"—" }}
                                 </span>
                             </div>
                         </div>

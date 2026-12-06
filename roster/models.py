@@ -5,10 +5,334 @@ from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.models import ContentType
 
 from portals.models import Notification
 from roster import eligibilite
 from django.urls import reverse
+
+
+_CATALOGUE_CODE_VALIDATOR = RegexValidator(
+    regex=r"^[a-z0-9]+(?:[-_][a-z0-9]+)*$",
+    message="Utilisez un code stable en minuscules, chiffres, tirets ou soulignés.",
+)
+
+
+def _snapshot_instance(instance):
+    """Capture l’état métier des champs concrets pour le journal de données."""
+    snapshot = {}
+    for field in instance._meta.concrete_fields:
+        value = getattr(instance, field.attname)
+        if hasattr(value, "name") and not isinstance(value, str):
+            value = value.name
+        elif hasattr(value, "isoformat"):
+            value = value.isoformat()
+        elif value is not None and not isinstance(value, (str, int, float, bool, list, dict)):
+            value = str(value)
+        snapshot[field.name] = value
+    if instance.pk:
+        for field in instance._meta.many_to_many:
+            snapshot[field.name] = list(getattr(instance, field.name).order_by("pk").values_list("pk", flat=True))
+    return snapshot
+
+
+class ProfileDataHistory(models.Model):
+    EVENT_CHOICES = (
+        ("CREATION_CATALOGUE", "Création d’un terme"),
+        ("MODIFICATION_CATALOGUE", "Modification d’un terme"),
+        ("CREATION_DECLARATION", "Création d’une déclaration consultant"),
+        ("MODIFICATION_DECLARATION", "Modification d’une déclaration consultant"),
+        ("REVUE_DECLARATION", "Revue d’une déclaration consultant"),
+        ("DECISION_PROPOSITION", "Décision sur une proposition de terme"),
+    )
+
+    content_type = models.ForeignKey(ContentType, on_delete=models.PROTECT)
+    object_id = models.PositiveBigIntegerField()
+    cible = GenericForeignKey("content_type", "object_id")
+    evenement = models.CharField(max_length=24, choices=EVENT_CHOICES)
+    etat_avant = models.JSONField(default=dict, blank=True)
+    etat_apres = models.JSONField(default=dict)
+    acteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="historique_donnees_profil",
+    )
+    motif = models.TextField(blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-cree_le", "-pk")
+        indexes = [
+            models.Index(fields=("content_type", "object_id", "cree_le"), name="profile_data_hist_idx"),
+        ]
+
+    @classmethod
+    def enregistrer(cls, cible, evenement, acteur=None, motif="", etat_avant=None):
+        return cls.objects.create(
+            content_type=ContentType.objects.get_for_model(cible, for_concrete_model=False),
+            object_id=cible.pk,
+            evenement=evenement,
+            etat_avant=etat_avant or {},
+            etat_apres=_snapshot_instance(cible),
+            acteur=acteur,
+            motif=motif,
+        )
+
+
+class CatalogTerm(models.Model):
+    """Base des référentiels versionnés utilisés pour décrire et rechercher les profils."""
+
+    code = models.CharField(max_length=80, unique=True, validators=[_CATALOGUE_CODE_VALIDATOR])
+    libelle = models.CharField(max_length=160)
+    definition = models.TextField(blank=True)
+    synonymes = models.JSONField(default=list, blank=True)
+    version = models.PositiveSmallIntegerField(default=1)
+    est_actif = models.BooleanField(default=True)
+    ordre = models.PositiveSmallIntegerField(default=0)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        abstract = True
+        ordering = ("ordre", "libelle")
+
+    CHAMPS_VERSIONNES = ("libelle", "definition", "synonymes", "est_actif")
+
+    def clean(self):
+        super().clean()
+        if not isinstance(self.synonymes, list) or any(not isinstance(value, str) for value in self.synonymes):
+            raise ValidationError({"synonymes": "Les synonymes doivent être une liste de termes."})
+        if self.pk:
+            precedent = type(self).objects.filter(pk=self.pk).first()
+            if precedent and precedent.code != self.code:
+                raise ValidationError({"code": "Un code de référentiel est stable et ne peut pas être modifié."})
+            if precedent:
+                champs_versionnes = list(self.CHAMPS_VERSIONNES)
+                for champ in ("parent_id", "type_zone", "code_standard"):
+                    if hasattr(self, champ):
+                        champs_versionnes.append(champ)
+                modifies = any(getattr(precedent, champ) != getattr(self, champ) for champ in champs_versionnes)
+                version_attendue = precedent.version + 1 if modifies else precedent.version
+                if self.version != version_attendue:
+                    raise ValidationError({
+                        "version": f"La version doit être {version_attendue} pour refléter ce changement."
+                    })
+
+    def __str__(self):
+        return self.libelle
+
+
+class Expertise(CatalogTerm):
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="sous_expertises"
+    )
+
+    def clean(self):
+        super().clean()
+        if self.pk and self.parent_id == self.pk:
+            raise ValidationError({"parent": "Une expertise ne peut pas être son propre parent."})
+
+
+class SecteurActivite(CatalogTerm):
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="sous_secteurs"
+    )
+
+    def clean(self):
+        super().clean()
+        if self.pk and self.parent_id == self.pk:
+            raise ValidationError({"parent": "Un secteur ne peut pas être son propre parent."})
+
+
+class Langue(CatalogTerm):
+    code = models.CharField(max_length=20, unique=True, validators=[_CATALOGUE_CODE_VALIDATOR])
+
+
+class ZoneGeographique(CatalogTerm):
+    TYPE_CHOICES = (
+        ("PAYS", "Pays"),
+        ("REGION", "Région"),
+        ("ZONE", "Zone géographique"),
+    )
+
+    type_zone = models.CharField(max_length=10, choices=TYPE_CHOICES)
+    code_standard = models.CharField(max_length=16, blank=True)
+    parent = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.PROTECT, related_name="zones_enfants"
+    )
+    CHAMPS_VERSIONNES = CatalogTerm.CHAMPS_VERSIONNES + ("type_zone", "code_standard")
+
+    def clean(self):
+        super().clean()
+        if self.pk and self.parent_id == self.pk:
+            raise ValidationError({"parent": "Une zone ne peut pas être son propre parent."})
+        if self.type_zone == "PAYS" and self.parent_id:
+            raise ValidationError({"parent": "Un pays ne peut pas dépendre d’une autre zone."})
+
+
+class CatalogProposal(models.Model):
+    TYPE_CHOICES = (
+        ("EXPERTISE", "Expertise"),
+        ("SECTEUR", "Secteur d’activité"),
+        ("LANGUE", "Langue"),
+        ("GEOGRAPHIE", "Zone géographique"),
+    )
+    STATUT_CHOICES = (
+        ("A_EXAMINER", "À examiner"),
+        ("ACCEPTEE", "Acceptée"),
+        ("REFUSEE", "Refusée"),
+        ("FUSIONNEE", "Fusionnée avec une entrée existante"),
+    )
+
+    type_terme = models.CharField(max_length=16, choices=TYPE_CHOICES)
+    libelle_propose = models.CharField(max_length=160)
+    definition_proposee = models.TextField(blank=True)
+    justification = models.TextField(blank=True)
+    statut = models.CharField(max_length=16, choices=STATUT_CHOICES, default="A_EXAMINER")
+    propose_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="propositions_catalogue"
+    )
+    examine_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="propositions_catalogue_examinees",
+    )
+    examine_le = models.DateTimeField(null=True, blank=True)
+    commentaire_examen = models.TextField(blank=True)
+    cible_content_type = models.ForeignKey(ContentType, null=True, blank=True, on_delete=models.PROTECT)
+    cible_object_id = models.PositiveBigIntegerField(null=True, blank=True)
+    cible = GenericForeignKey("cible_content_type", "cible_object_id")
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("statut", "cree_le")
+        permissions = [
+            ("view_profile_catalog", "Peut consulter le catalogue des profils"),
+            ("manage_profile_catalog", "Peut gérer le catalogue des profils"),
+            ("review_catalog_proposals", "Peut examiner les propositions du catalogue"),
+        ]
+
+    def clean(self):
+        super().clean()
+        if self.statut in {"ACCEPTEE", "FUSIONNEE"} and not (
+            self.cible_content_type_id and self.cible_object_id
+        ):
+            raise ValidationError({"cible": "Une proposition acceptée ou fusionnée doit pointer vers un terme."})
+        modeles_attendus = {
+            "EXPERTISE": "expertise",
+            "SECTEUR": "secteuractivite",
+            "LANGUE": "langue",
+            "GEOGRAPHIE": "zonegeographique",
+        }
+        if self.cible_content_type_id and self.type_terme in modeles_attendus:
+            if self.cible_content_type.model != modeles_attendus[self.type_terme]:
+                raise ValidationError({"cible": "Le terme cible doit appartenir au type proposé."})
+        if self.statut in {"ACCEPTEE", "REFUSEE", "FUSIONNEE"} and not (self.examine_par_id and self.examine_le):
+            raise ValidationError("Une proposition traitée doit conserver l’examinateur et la date d’examen.")
+
+    @transaction.atomic
+    def examiner(self, statut, par, commentaire="", cible=None):
+        """Décide une seule fois sur une proposition et journalise l’auteur et la cible."""
+        if not par:
+            raise ValidationError("L’examinateur doit être identifié.")
+        if statut not in {"ACCEPTEE", "REFUSEE", "FUSIONNEE"}:
+            raise ValidationError("Décision de catalogue inconnue.")
+        if not commentaire.strip():
+            raise ValidationError("Un motif est obligatoire pour toute décision de catalogue.")
+
+        verrouillee = type(self).objects.select_for_update().get(pk=self.pk)
+        if verrouillee.statut != "A_EXAMINER":
+            raise ValidationError("Cette proposition a déjà été traitée.")
+
+        types_attendus = {
+            "EXPERTISE": Expertise,
+            "SECTEUR": SecteurActivite,
+            "LANGUE": Langue,
+            "GEOGRAPHIE": ZoneGeographique,
+        }
+        modele_cible = types_attendus[verrouillee.type_terme]
+        if statut in {"ACCEPTEE", "FUSIONNEE"}:
+            if not isinstance(cible, modele_cible) or not cible.pk:
+                raise ValidationError("La décision doit référencer un terme du même type.")
+
+        avant = _snapshot_instance(verrouillee)
+        verrouillee.statut = statut
+        verrouillee.examine_par = par
+        verrouillee.examine_le = timezone.now()
+        verrouillee.commentaire_examen = commentaire.strip()
+        if cible is not None:
+            verrouillee.cible_content_type = ContentType.objects.get_for_model(cible, for_concrete_model=False)
+            verrouillee.cible_object_id = cible.pk
+        verrouillee.save(update_fields=[
+            "statut", "examine_par", "examine_le", "commentaire_examen",
+            "cible_content_type", "cible_object_id",
+        ])
+        ProfileDataHistory.enregistrer(
+            verrouillee, "DECISION_PROPOSITION", acteur=par,
+            motif=commentaire.strip(), etat_avant=avant,
+        )
+        self.refresh_from_db()
+        return self
+
+
+class EtatRevueMixin(models.Model):
+    ETAT_REVUE = (
+        ("A_VERIFIER", "À vérifier"),
+        ("VERIFIE", "Vérifié"),
+        ("A_CORRIGER", "À corriger"),
+        ("RETIRE", "Retiré par le consultant"),
+    )
+    ORIGINE_CHOICES = (
+        ("CONSULTANT", "Déclaré par le consultant"),
+        ("BUREAU", "Saisi par le Bureau"),
+        ("IMPORT", "Repris depuis les données existantes"),
+    )
+
+    etat_revue = models.CharField(max_length=16, choices=ETAT_REVUE, default="A_VERIFIER")
+    origine = models.CharField(max_length=12, choices=ORIGINE_CHOICES, default="CONSULTANT")
+    declare_le = models.DateTimeField(default=timezone.now)
+    declare_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    verifie_le = models.DateTimeField(null=True, blank=True)
+    verifie_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    note_revue_interne = models.TextField(blank=True)
+
+    class Meta:
+        abstract = True
+
+    def clean(self):
+        super().clean()
+        if self.etat_revue == "VERIFIE" and not (self.verifie_le and self.verifie_par_id):
+            raise ValidationError("Une donnée vérifiée doit conserver l’auteur et la date de vérification.")
+        if self.etat_revue == "A_CORRIGER" and not self.note_revue_interne.strip():
+            raise ValidationError({"note_revue_interne": "Indiquez ce qui doit être corrigé."})
+
+    @transaction.atomic
+    def examiner(self, etat, par, commentaire=""):
+        """Met à jour uniquement l’état de cette déclaration et conserve l’ancienne valeur."""
+        if etat not in {"VERIFIE", "A_CORRIGER"}:
+            raise ValidationError("État de revue inconnu.")
+        if not par:
+            raise ValidationError("Le réviseur doit être identifié.")
+        if etat == "A_CORRIGER" and not commentaire.strip():
+            raise ValidationError("Un motif est obligatoire pour demander une correction.")
+
+        verrouille = type(self).objects.select_for_update().get(pk=self.pk)
+        avant = _snapshot_instance(verrouille)
+        verrouille.etat_revue = etat
+        verrouille.verifie_par = par if etat == "VERIFIE" else None
+        verrouille.verifie_le = timezone.now() if etat == "VERIFIE" else None
+        verrouille.note_revue_interne = commentaire.strip()
+        verrouille.save(update_fields=["etat_revue", "verifie_par", "verifie_le", "note_revue_interne", "mis_a_jour_le"])
+        ProfileDataHistory.enregistrer(
+            verrouille, "REVUE_DECLARATION", acteur=par,
+            motif=commentaire.strip(), etat_avant=avant,
+        )
+        self.refresh_from_db()
+        return self
 
 # =====================================================
 # DOSSIER CONSULTANT AMEE (VALIDATION INTERNE)
@@ -515,6 +839,200 @@ class ConsultantProfile(models.Model):
     
     def __str__(self):
         return f"#{self.id}  - {self.user.email} - {self.statut}"
+
+    @property
+    def secteurs_pour_clients(self):
+        declarations = list(self.secteurs_structures.all())
+        if declarations:
+            return [
+                declaration.secteur.libelle
+                for declaration in declarations
+                if declaration.etat_revue == "VERIFIE" and declaration.partage_client
+            ]
+        return [self.secteurs_experience.strip()] if self.secteurs_experience.strip() else []
+
+    @property
+    def zones_pour_clients(self):
+        declarations = list(self.zones_structurees.all())
+        if declarations:
+            return [
+                declaration.zone.libelle
+                for declaration in declarations
+                if declaration.etat_revue == "VERIFIE" and declaration.partage_client
+            ]
+        return [self.experience_geographique.strip()] if self.experience_geographique.strip() else []
+
+    @property
+    def certifications_pour_clients(self):
+        return [
+            ligne for ligne in self.certifications_structurees.all()
+            if ligne.etat_revue == "VERIFIE" and ligne.partage_client and not ligne.est_expiree
+        ]
+
+    @property
+    def experiences_pour_clients(self):
+        return [
+            ligne for ligne in self.experiences_structurees.all()
+            if ligne.etat_revue == "VERIFIE" and ligne.partage_client
+        ]
+
+
+class ConsultantExpertise(EtatRevueMixin):
+    NIVEAU_CHOICES = (
+        ("INITIATION", "Initiation — notions ou formation en cours"),
+        ("PRATIQUE", "Pratique — expérience avec accompagnement"),
+        ("AUTONOME", "Autonome — réalise les missions de façon indépendante"),
+        ("REFERENT", "Référent — expertise approfondie et capacité à accompagner d’autres personnes"),
+    )
+
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="expertises_structurees"
+    )
+    expertise = models.ForeignKey(Expertise, on_delete=models.PROTECT, related_name="consultants")
+    niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES, blank=True)
+    annees_experience = models.PositiveSmallIntegerField(null=True, blank=True)
+    precision_libre = models.CharField(max_length=255, blank=True)
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("expertise__ordre", "expertise__libelle")
+        constraints = [
+            models.UniqueConstraint(fields=("profil", "expertise"), name="uniq_consultant_expertise"),
+        ]
+        permissions = [
+            ("review_consultant_profile_data", "Peut examiner les déclarations du profil consultant"),
+        ]
+
+
+class ConsultantSecteur(EtatRevueMixin):
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="secteurs_structures"
+    )
+    secteur = models.ForeignKey(SecteurActivite, on_delete=models.PROTECT, related_name="consultants")
+    precision_libre = models.CharField(max_length=255, blank=True)
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("secteur__ordre", "secteur__libelle")
+        constraints = [
+            models.UniqueConstraint(fields=("profil", "secteur"), name="uniq_consultant_secteur"),
+        ]
+
+
+class ConsultantLangue(EtatRevueMixin):
+    NIVEAU_CHOICES = (
+        ("MATERNELLE", "Langue maternelle"),
+        ("A1", "A1 — Débutant"),
+        ("A2", "A2 — Élémentaire"),
+        ("B1", "B1 — Intermédiaire"),
+        ("B2", "B2 — Indépendant"),
+        ("C1", "C1 — Autonome"),
+        ("C2", "C2 — Maîtrise"),
+    )
+
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="langues_structurees"
+    )
+    langue = models.ForeignKey(Langue, on_delete=models.PROTECT, related_name="consultants")
+    niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES)
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("langue__ordre", "langue__libelle")
+        constraints = [
+            models.UniqueConstraint(fields=("profil", "langue"), name="uniq_consultant_langue"),
+        ]
+
+
+class ConsultantZoneGeographique(EtatRevueMixin):
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="zones_structurees"
+    )
+    zone = models.ForeignKey(
+        ZoneGeographique, on_delete=models.PROTECT, related_name="consultants"
+    )
+    precision_libre = models.CharField(max_length=255, blank=True)
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("zone__ordre", "zone__libelle")
+        constraints = [
+            models.UniqueConstraint(fields=("profil", "zone"), name="uniq_consultant_zone"),
+        ]
+
+
+class ConsultantCertification(EtatRevueMixin):
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="certifications_structurees"
+    )
+    intitule = models.CharField(max_length=180)
+    organisme = models.CharField(max_length=180, blank=True)
+    domaine = models.CharField(max_length=120, blank=True)
+    date_obtention = models.DateField(null=True, blank=True)
+    date_expiration = models.DateField(null=True, blank=True)
+    reference_verification = models.URLField(max_length=500, blank=True)
+    preuve = SecureFileField(
+        profile="piece",
+        private=True,
+        upload_to="roster/certifications/",
+        null=True,
+        blank=True,
+    )
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-date_obtention", "intitule", "pk")
+
+    def clean(self):
+        super().clean()
+        if self.date_obtention and self.date_expiration and self.date_expiration < self.date_obtention:
+            raise ValidationError({"date_expiration": "L’expiration ne peut pas précéder l’obtention."})
+
+    @property
+    def est_expiree(self):
+        return bool(self.date_expiration and self.date_expiration < timezone.localdate())
+
+
+class ConsultantExperience(EtatRevueMixin):
+    profil = models.ForeignKey(
+        ConsultantProfile, on_delete=models.CASCADE, related_name="experiences_structurees"
+    )
+    titre_role = models.CharField(max_length=180)
+    resume_partageable = models.TextField(blank=True)
+    date_debut = models.DateField()
+    date_fin = models.DateField(null=True, blank=True)
+    employeur_client_prive = models.CharField(max_length=180, blank=True)
+    secteurs = models.ManyToManyField(SecteurActivite, blank=True, related_name="experiences_consultants")
+    expertises = models.ManyToManyField(Expertise, blank=True, related_name="experiences_consultants")
+    zones = models.ManyToManyField(ZoneGeographique, blank=True, related_name="experiences_consultants")
+    preuve = SecureFileField(
+        profile="piece",
+        private=True,
+        upload_to="roster/experiences/",
+        null=True,
+        blank=True,
+    )
+    partage_client = models.BooleanField(default=False)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    mis_a_jour_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-date_debut", "titre_role", "pk")
+
+    def clean(self):
+        super().clean()
+        if self.date_fin and self.date_fin < self.date_debut:
+            raise ValidationError({"date_fin": "La date de fin ne peut pas précéder la date de début."})
 
 
 class RosterDecisionHistory(models.Model):

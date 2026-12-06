@@ -122,7 +122,7 @@
 
 <p class="text-xs opacity-60 mt-2">
     <span class="font-semibold opacity-50">Secteurs :</span>
-    {{ expert.secteurs_experience|truncatechars:60 }}
+    {{ expert.secteurs_pour_clients|join:", "|truncatechars:60 }}
 </p>
             <!-- INFOS RAPIDES -->
 <!-- INFOS RAPIDES -->
@@ -144,7 +144,7 @@
             Zones d’intervention :
         </span>
         <span class="font-medium">
-            {{ expert.experience_geographique|default:"International" }}
+            {{ expert.zones_pour_clients|join:", "|default:"—" }}
         </span>
     </div>
 
