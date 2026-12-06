@@ -26,11 +26,11 @@ Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux
 
 ### Étape 3 — Membre-consultant : adhésion, activité et nouveautés
 
-- [ ] Au fil de la reprise, retirer les anciens compteurs, alertes et blocs d’activité qui répètent les mêmes tâches ou masquent le parcours révisé.
-- [ ] Faire ressortir si la cotisation est à jour et la date utile avant toute échéance; expliquer l’impact réel sur les accès et fournir la prochaine action.
-- [ ] Regrouper les demandes de collaboration à traiter et permettre de confirmer qu’aucune réponse n’est attendue.
-- [ ] Montrer séparément le statut du roster et sa prochaine étape; ne pas confondre adhésion active et validation consultant.
-- [ ] Ajouter les nouveautés utiles de la plateforme (missions, opportunités, ressources, actualités) sans dominer les tâches urgentes.
+- [x] Au fil de la reprise, retirer les anciens compteurs, alertes et blocs d’activité qui répètent les mêmes tâches ou masquent le parcours révisé.
+- [x] Faire ressortir si la cotisation est à jour et la date utile avant toute échéance; expliquer l’impact réel sur les accès et fournir la prochaine action.
+- [x] Regrouper les demandes de collaboration à traiter et permettre de confirmer qu’aucune réponse n’est attendue.
+- [x] Montrer séparément le statut du roster et sa prochaine étape; ne pas confondre adhésion active et validation consultant.
+- [x] Ajouter les nouveautés utiles de la plateforme (missions, opportunités, ressources, actualités) sans dominer les tâches urgentes.
 
 ### Étape 4 — Bureau : réaction rapide et communication
 

@@ -1279,23 +1279,8 @@ def portal_dashboard(request):
     adhesion = getattr(user, "membership", None)
     profil = getattr(user, "profil_roster", None)
 
-    est_consultant = profil and profil.est_actif_roster
-
-    # -------------------------
-    # KPI consultant
-    # -------------------------
-
-    stats = ContactRequest.objects.filter(
-        consultant=user
-    ).aggregate(
-        sollicitations=Count("id", filter=Q(statut="ENVOYE")),
-        missions_actives=Count("id", filter=Q(statut="MISSION_CONFIRME")),
-        missions_terminees=Count("id", filter=Q(statut="MISSION_TERMINEE")),
-    )
-
-    # -------------------------
-    # sollicitations récentes
-    # -------------------------
+    est_consultant_valide = bool(profil and profil.statut == "VALIDE")
+    est_consultant = bool(profil and profil.est_actif_roster)
 
     sollicitations_recentes = (
         ContactRequest.objects
@@ -1304,23 +1289,46 @@ def portal_dashboard(request):
                 "client",
                 "client__client_profile"
             )
-        .filter(consultant=user,statut="ENVOYE")
+        .filter(consultant=user, initie_par="CLIENT", statut="ENVOYE")
         .order_by("-cree_le")[:5]
     )
+
+    demandes_directes_recentes = (
+        DemandeContact.objects
+        .select_related("pourvoyeur__client_profile", "mission")
+        .filter(consultant=user, statut="EN_ATTENTE")
+        .order_by("-cree_le")[:5]
+    )
+
+    nb_sollicitations_en_attente = ContactRequest.objects.filter(
+        consultant=user, initie_par="CLIENT", statut="ENVOYE"
+    ).count()
+    nb_demandes_directes_en_attente = DemandeContact.objects.filter(
+        consultant=user, statut="EN_ATTENTE"
+    ).count()
 
     # -------------------------
     # missions publiques
     # -------------------------
 
-    missions_publiques = Mission.objects.visibles()[:5]
+    missions_publiques = Mission.objects.visibles().filter(statut="ACTIVE")[:5]
 
     # -------------------------
     # CMS
     # -------------------------
 
-    ressources = Resource.objects.order_by("-cree_le")[:3]
-    opportunites = Opportunity.objects.order_by("-date_limite")[:3]
-    articles = Article.objects.order_by("-date_publication")[:3]
+    ressources = Resource.objects.order_by("-cree_le")
+    if not (adhesion and adhesion.est_membre_actif):
+        ressources = ressources.filter(reserve_aux_membres=False)
+    ressources = ressources[:3]
+
+    aujourd_hui = timezone.localdate()
+    opportunites = Opportunity.objects.filter(publie=True).filter(
+        Q(date_limite__isnull=True) | Q(date_limite__gte=aujourd_hui)
+    ).order_by("date_limite", "-cree_le")[:3]
+    articles = Article.objects.filter(publie=True).filter(
+        Q(date_publication__lte=timezone.now()) | Q(date_publication__isnull=True)
+    ).order_by("-date_publication")[:3]
 
     context = {
 
@@ -1328,12 +1336,14 @@ def portal_dashboard(request):
         "est_membre_actif": adhesion.est_membre_actif if adhesion else False,
 
         "profil_roster": profil,
-        "est_consultant_valide": est_consultant,
+        "est_consultant_valide": est_consultant_valide,
+        "est_consultant_actif": est_consultant,
 
-        "nb_sollicitations": stats["sollicitations"],
-        "nb_missions_actives": stats["missions_actives"],
+        "nb_sollicitations_en_attente": nb_sollicitations_en_attente,
+        "nb_demandes_directes_en_attente": nb_demandes_directes_en_attente,
 
         "sollicitations_recentes": sollicitations_recentes,
+        "demandes_directes_recentes": demandes_directes_recentes,
         "missions_publiques": missions_publiques,
 
         "derniere_ressources": ressources,

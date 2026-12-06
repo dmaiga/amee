@@ -25,11 +25,11 @@ Les indicateurs de volume restent utiles quand ils conduisent vers une liste ou 
 
 ### Membre et consultant
 
-- L’accueil montre les invitations reçues et les missions publiques.
-- Le bloc « Votre situation » indique l’adhésion et le statut du roster seulement lorsque le consultant est déjà validé.
-- Une personne non validée voit une invitation à postuler, mais pas une progression lisible des étapes d’adhésion ou d’évaluation du roster.
+- L’accueil distingue l’état de l’adhésion de celui du parcours roster et propose la prochaine étape selon les statuts `BROUILLON`, `SOUMIS`, `VALIDE` ou `REFUSE`.
+- La cotisation à jour et sa date d’expiration sont affichées séparément; en cas d’expiration, le tableau indique que le profil roster n’est plus visible et que les ressources réservées sont restreintes.
 - Le modèle permet les états d’adhésion `EN_ATTENTE`, `VALIDE`, `REFUSE` et les états roster `BROUILLON`, `SOUMIS`, `VALIDE`, `REFUSE`.
-- Le tableau de bord compte des `ContactRequest` au statut `ENVOYE`; il ne donne pas encore une synthèse des demandes directes `DemandeContact` reçues.
+- L’accueil regroupe `ContactRequest.ENVOYE` et `DemandeContact.EN_ATTENTE` dans une file de réponses à donner; il confirme aussi lorsqu’aucune réponse n’est attendue.
+- Les missions ouvertes, opportunités, ressources accessibles et actualités publiées sont placées après les informations de situation et les tâches.
 - Un membre actif du Bureau peut accéder au backoffice depuis l’espace membre. Le tableau de bord ne présente pas encore clairement le changement de contexte entre membre-consultant et Bureau.
 
 ### Bureau
@@ -101,6 +101,12 @@ Les destinations Bureau existantes incluent le tableau des membres, le roster, l
 
 - **Implémenté :** bloc d’accueil « À suivre » avec compteurs distincts; disponibilité et états dans le suivi; candidatures, demandes directes et mises en relation séparées; action **Examiner** sur les candidatures en attente; actualités publiées en second plan.
 - **Implémenté :** relance en POST protégé par CSRF; le bouton redevient disponible 48 heures après la dernière relance.
+
+### Avancement de l’étape 3 — Membre-consultant
+
+- **Implémenté :** l’accueil sépare adhésion et roster, expose les dates d’adhésion utiles et précise l’effet d’une expiration sur la visibilité du profil et les ressources réservées.
+- **Implémenté :** demandes directes et invitations liées à une mission sont regroupées comme réponses à donner, avec leur destination; l’état vide confirme qu’aucune réponse n’est attendue.
+- **Implémenté :** les appels à mission, opportunités non expirées, ressources accessibles et actualités publiées sont regroupés sous les tâches prioritaires.
 
 ## Décisions et corrections de l’étape 1
 
