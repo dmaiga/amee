@@ -1,17 +1,50 @@
 # TODO
 
-## 2026-12-07 — UX des espaces connectés
+## P4 — Implémentation des parcours et reprise des écrans
 
-### Backoffice
+Référence de cadrage : [tableaux-de-bord-p4-cadrage.md](docs/parcours/tableaux-de-bord-p4-cadrage.md). Les décisions et corrections déjà réalisées (navigation, droits de Finance/Administration, tiroir du backoffice, contrôle du mot de passe, historique d’adhésion dans Mon profil et cohérence des indicateurs) sont retirées de cette liste. Le travail restant couvre les trois tableaux de bord et les écrans de parcours qui les alimentent.
 
-- [x] Ébaucher la nouvelle disposition et les accès du backoffice dans [`navigation-p4-proposition.md`](docs/parcours/navigation-p4-proposition.md) : rubriques, ordre, libellés et visibilité selon les tâches et les rôles.
-- [x] Décider que **Finance** est visible à COMPTA et SUPERADMIN seulement; SUPERADMIN conserve son accès à la trésorerie dans cette rubrique.
-- [x] Proposer la révision des tableaux de bord du Bureau, du pourvoyeur et du membre-consultant. Les chiffres de synthèse restent visibles; réserver le bouton/lien **Détail** de Finance à COMPTA et SUPERADMIN.
-- [x] Ajouter à l'ébauche la révision UI des navigations et le tiroir rétractable en icônes, spécifique au backoffice.
-- [x] Placer **Paramètres du site** dans **Administration**, réservé à SUPERADMIN.
+### Étape 1 — Cadrer les états et données des tableaux de bord
 
-### Espace membre/consultant
+- [x] Cartographier les statuts, rôles attendus, actions et destinations dans le [cadrage P4](docs/parcours/tableaux-de-bord-p4-cadrage.md); séparer missions, candidatures, demandes directes et collaborations.
+- [x] Corriger le compteur Bureau des missions (`ACTIVE` au lieu de `OUVERTE`) et les indicateurs membres/collaborations dont les sources étaient incorrectes.
+- [x] Retirer les filtres sur le statut inexistant `MissionApplication.TERMINEE`; l’état d’une mission terminée vient de `Mission.statut`.
+- [x] Documenter les règles actuelles d’ancienneté et de relance : demande mission `ENVOYE`, relance par le pourvoyeur, intervalle de 48 h après la précédente; aucune qualification de « retard » sans délai de réponse validé.
+- [x] Définir l’indicateur membre-consultant comme un nombre de réponses personnelles à donner, jamais comme un retard en l’absence d’échéance.
+- [x] Aligner l’accès membre/consultant, le roster publié, les ressources réservées et les indicateurs sur le statut `VALIDE` **et** une date d’expiration valide.
+- [x] Annoter les blocs, libellés, règles de visibilité et destinations proposés pour les trois tableaux de bord dans le [cadrage UX](docs/parcours/tableaux-de-bord-p4-cadrage.md).
 
-- [x] Prévoir un contrôle afficher/masquer du mot de passe sur la page de connexion, de définition et de réinitialisation; seule la saisie présente dans le formulaire est révélée.
-- [x] Proposer l'intégration des informations d'adhésion dans **Mon profil** et le retrait de l'entrée séparée **Adhésion** si le bloc reprend toutes les informations et actions utiles.
-- [x] Prévoir depuis le bloc d'adhésion l'accès au statut expliqué, à l'historique des paiements et à une prochaine action; faire évoluer la page membre-consultant pour accueillir ce suivi.
+### Étape 2 — Pourvoyeur : consultants et collaborations
+
+- [ ] Recentrer l’accueil sur les consultants suivis, leur disponibilité déclarée, l’état des demandes/collaborations et les réponses attendues.
+- [ ] Séparer clairement candidature à une offre, demande directe de contact et collaboration acceptée; afficher une action directe par état.
+- [ ] Garder publication des missions, candidatures reçues et feedback accessibles dans un bloc secondaire.
+- [ ] Ajouter les nouveautés AMEE pertinentes en second plan si le contenu disponible est destiné aux pourvoyeurs.
+- [ ] Rendre le bouton de relance disponible après l’intervalle de 48 h, et appeler cette action en POST protégé CSRF au lieu du lien GET actuel.
+
+### Étape 3 — Membre-consultant : adhésion, activité et nouveautés
+
+- [ ] Faire ressortir si la cotisation est à jour et la date utile avant toute échéance; expliquer l’impact réel sur les accès et fournir la prochaine action.
+- [ ] Regrouper les demandes de collaboration à traiter et permettre de confirmer qu’aucune réponse n’est attendue.
+- [ ] Montrer séparément le statut du roster et sa prochaine étape; ne pas confondre adhésion active et validation consultant.
+- [ ] Ajouter les nouveautés utiles de la plateforme (missions, opportunités, ressources, actualités) sans dominer les tâches urgentes.
+
+### Étape 4 — Bureau : réaction rapide et communication
+
+- [ ] Construire le haut du tableau de bord autour des incidents/litiges/réexamens qui exigent une action rapide, avec accès direct aux dossiers.
+- [ ] Placer ensuite communications, activité récente et raccourcis vers les fonctions utilisées par le Bureau.
+- [ ] Ajouter les décisions d’adhésion et de roster, puis les dossiers qui attendent COMPTA, le membre ou le Conseil.
+- [ ] Indiquer le rôle/service attendu quand il est connu; ne jamais afficher le nom d’une personne assignée dans le tableau de bord.
+- [ ] Maintenir les chiffres de synthèse financiers visibles; réserver le bouton **Détails** et l’accès aux opérations à COMPTA et SUPERADMIN.
+
+### Étape 5 — Relier les écrans de parcours
+
+- [ ] Ajouter au Bureau une vue de suivi des demandes directes de mise en contact et des abus signalés, avec filtres et droits adaptés.
+- [ ] Relier les états des candidatures aux missions, demandes de contact et collaborations pour que le pourvoyeur et le consultant retrouvent la même progression depuis leurs espaces respectifs.
+- [ ] Vérifier que les parcours de décision (adhésion, roster, contact, collaboration) affichent la prochaine étape attendue et reviennent au bon espace après l’action.
+
+### Étape 6 — Contexte multi-rôle et validation
+
+- [ ] Pour une personne active au Bureau et membre-consultant, ouvrir le backoffice Bureau par défaut après connexion et fournir un passage évident vers l’espace personnel.
+- [ ] Rendre le changement d’espace perceptible par le libellé et le code couleur de l’en-tête; conserver des tableaux de bord et tâches distincts.
+- [ ] Vérifier les trois tableaux sur mobile et bureau, les liens de chaque compteur/action et la visibilité selon les rôles; faire valider les parcours avant clôture.

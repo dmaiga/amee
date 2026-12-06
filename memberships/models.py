@@ -110,13 +110,16 @@ class Membership(models.Model):
     # ===============================
     @property
     def est_actif(self):
-        if not self.date_expiration:
-            return False
-        return self.date_expiration >= timezone.now().date()
+        """Adhésion valide et non expirée; source commune pour les accès membre."""
+        return (
+            self.statut == "VALIDE"
+            and self.date_expiration is not None
+            and self.date_expiration >= timezone.now().date()
+        )
   
     @property
     def est_membre_actif(self):
-        return self.statut == "VALIDE" and self.est_actif  
+        return self.est_actif
   
     from datetime import date
     

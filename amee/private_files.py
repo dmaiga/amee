@@ -27,7 +27,7 @@ def _is_member(user):
     if user.is_superuser or has_area_access(user, "tableau_de_bord"):
         return True
     membership = getattr(user, "membership", None)
-    return user.role in MEMBER_ROLES and bool(membership and membership.est_actif)
+    return user.role in MEMBER_ROLES and bool(membership and membership.est_membre_actif)
 
 
 def _is_client(user):

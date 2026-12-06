@@ -141,7 +141,10 @@ def dashboard(request):
     trente_jours_ago = now - timezone.timedelta(days=30)
 
     # --- 👥 Membres & Roster ---
-    membres_actifs = User.objects.filter(adhesions_validation__date_expiration__gte=now.date()).count()
+    membres_actifs = Membership.objects.filter(
+        statut="VALIDE",
+        date_expiration__gte=now.date(),
+    ).count()
     consultants = ConsultantProfile.objects.filter(statut="VALIDE").count()
     roster_attente = ConsultantProfile.objects.filter(statut="SOUMIS").count()
     
@@ -160,8 +163,10 @@ def dashboard(request):
     ).aggregate(Sum('montant'))['montant__sum'] or 0
 
     # --- 🤝 Missions & Qualité ---
-    missions_ouvertes = Mission.objects.filter(statut="OUVERTE").count()
-    total_contacts = ContactRequest.objects.count()
+    missions_ouvertes = Mission.objects.filter(statut="ACTIVE").count()
+    total_contacts = ContactRequest.objects.filter(
+        statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"]
+    ).count()
     
     # Nouveau : Alertes Incidents non résolus
     incidents_critiques = IncidentReview.objects.filter(statut="OUVERT").count()

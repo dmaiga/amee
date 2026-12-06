@@ -79,12 +79,12 @@ Coordonnées
 
 <div class="flex items-center justify-between gap-3">
 <span class="text-xs uppercase font-black opacity-50">Adhésion AMEE</span>
-{% if membership and membership.est_actif %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-warning">À régulariser</span>{% endif %}
+{% if membership and membership.est_membre_actif %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-warning">À régulariser</span>{% endif %}
 </div>
 
 {% if request.user.membership %}
 
-    {% if request.user.membership.est_actif %}
+    {% if membership.est_membre_actif %}
 
         <div class="text-xl font-black text-primary">Membre actif</div>
 

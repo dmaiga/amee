@@ -14,7 +14,7 @@
 
 <h2 class="card-title">Statut</h2>
 
-{% if  request.user.membership.est_actif %}
+{% if request.user.membership.est_membre_actif %}
 <span class="badge badge-success">Actif</span>
 {% else %}
 <span class="badge badge-error">Inactif</span>

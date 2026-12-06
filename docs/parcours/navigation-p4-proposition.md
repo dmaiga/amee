@@ -1,6 +1,6 @@
 # Proposition d'arborescence de navigation — P4
 
-**Statut : ébauche révisée le 2026-12-06 selon les décisions du TODO.** La navigation reste à intégrer dans l'application.
+**Statut : révision UI du menu latéral, visibilité de Finance et accès aux paramètres implémentés le 2026-12-06.** Cette arborescence reste la cible pour les entrées métier à compléter; les tableaux de bord sont cadrés séparément dans [le document dédié](tableaux-de-bord-p4-cadrage.md).
 
 ## Décisions de structure intégrées
 
@@ -146,4 +146,4 @@ L'ordre des rubriques après Adhésions reste une proposition de départ; on pou
 
 ## Note de vérification technique
 
-La navigation visible et les permissions serveur doivent être alignées pendant l'implémentation. Les chiffres financiers de synthèse restent affichés sur le tableau de bord; le bouton ou lien **Détail** est affiché uniquement aux rôles autorisés à Finance (COMPTA et SUPERADMIN). Cette ébauche décrit la cible UX et ne modifie pas encore les écrans ni les droits du code.
+Finance et son lien **Détail** sont réservés à COMPTA et SUPERADMIN; Paramètres du site est réservé à SUPERADMIN côté menu et côté serveur. Les chiffres financiers de synthèse restent visibles sur le tableau de bord conformément à la décision retenue. La réorganisation du menu latéral est implémentée; les entrées métier prévues dans cette proposition ne sont pas toutes encore distinctes dans l’application. Le détail de la reprise des tableaux de bord est suivi séparément dans le [cadrage P4](tableaux-de-bord-p4-cadrage.md).

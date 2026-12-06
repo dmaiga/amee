@@ -39,7 +39,7 @@ class PortalAccessMixin:
 
             adhesion = getattr(user, "membership", None)
 
-            if not adhesion or not adhesion.est_actif:
+            if not adhesion or not adhesion.est_membre_actif:
                 messages.error(
                     request,
                     "Votre adhésion n'est pas active."

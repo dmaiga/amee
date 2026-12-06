@@ -406,7 +406,7 @@ def client_dashboard(request):
     # KPI rapides
     # -------------------------
 
-    missions_actives = missions.exclude(statut="TERMINEE").count()
+    missions_actives = missions.filter(statut="ACTIVE").count()
 
     demandes_en_attente = ContactRequest.objects.filter(
         mission__client=request.user,
@@ -1022,7 +1022,7 @@ def client_collaborations(request):
         MissionApplication.objects
         .filter(
             mission__client=request.user,
-            statut__in=["RETENU", "TERMINEE"]
+            statut="RETENU",
         )
         .select_related("mission", "consultant")
     )
@@ -1307,7 +1307,7 @@ def portal_dashboard(request):
     context = {
 
         "membership": adhesion,
-        "est_membre_actif": adhesion.est_actif if adhesion else False,
+        "est_membre_actif": adhesion.est_membre_actif if adhesion else False,
 
         "profil_roster": profil,
         "est_consultant_valide": est_consultant,
@@ -1428,7 +1428,7 @@ def member_profile(request):
             "membership": membership,
             "paiements": paiements,
             "expiration_proche": bool(
-                membership and membership.date_expiration
+                membership and membership.est_membre_actif and membership.date_expiration
                 and membership.date_expiration <= timezone.now().date() + timedelta(days=30)
                 and membership.date_expiration >= timezone.now().date()
             ),
@@ -1638,7 +1638,7 @@ def membership_detail(request):
     statut = "INACTIF"
     expiration_proche = False
 
-    if adhesion and adhesion.est_actif:
+    if adhesion and adhesion.est_membre_actif:
         statut = "ACTIF"
 
         if adhesion.date_expiration:
@@ -1664,7 +1664,7 @@ def resources_list(request):
     ressources = Resource.objects.all().order_by("-cree_le")
 
     # si ressource réservée → membre actif seulement
-    if not getattr(request.user, "membership", None) or not request.user.membership.est_actif:
+    if not getattr(request.user, "membership", None) or not request.user.membership.est_membre_actif:
         ressources = ressources.filter(reserve_aux_membres=False)
 
     return render(
@@ -1686,7 +1686,7 @@ def resource_download(request, pk):
     # sécurité : ressource réservée
     if resource.reserve_aux_membres:
         membership = getattr(request.user, "membership", None)
-        if not membership or not membership.est_actif:
+        if not membership or not membership.est_membre_actif:
             return redirect("resources_list")
 
     # incrémentation atomique (important)
@@ -1917,7 +1917,7 @@ def consultant_missions(request):
         MissionApplication.objects
         .filter(
             consultant=request.user,
-            statut__in=["RETENU", "TERMINEE"]
+            statut="RETENU",
         )
         .select_related("mission", "mission__client")
     )

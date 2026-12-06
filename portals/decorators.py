@@ -32,10 +32,10 @@ def portal_access_required(level):
                     )
                     return redirect("login")
 
-                if not membership.est_actif:
+                if not membership.est_membre_actif:
                     messages.error(
                         request,
-                        "Votre adhésion est expirée."
+                        "Votre adhésion n'est pas validée ou sa date d'expiration est dépassée."
                     )
                     return redirect("login")
 

@@ -241,7 +241,7 @@ class ConsultantProfile(models.Model):
         if not hasattr(self.user, "membership"):
             return False
 
-        if not self.user.membership.est_actif:
+        if not self.user.membership.est_membre_actif:
             return False
 
         if self.user.statut_qualite in ["BANNI", "SUSPENDU"]:

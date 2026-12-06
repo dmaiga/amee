@@ -26,7 +26,7 @@ def portal_state(request):
     badge_label = "Visiteur"
     badge_color = "badge-ghost"
 
-    if adhesion and adhesion.est_actif:
+    if adhesion and adhesion.est_membre_actif:
         badge_label = "Membre AMEE"
         badge_color = "badge-primary"
 
@@ -45,7 +45,7 @@ def portal_state(request):
 
     return {
         "profil_roster": profil,
-        "est_membre_actif": adhesion.est_actif if adhesion else False,
+        "est_membre_actif": adhesion.est_membre_actif if adhesion else False,
         "est_consultant_valide": profil and profil.statut == "VALIDE",
 
         # ⭐ nouveaux éléments
