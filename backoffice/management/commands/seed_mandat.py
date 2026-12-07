@@ -6,9 +6,7 @@ MOT_PRESIDENT_PROVISOIRE = """Chères consœurs, chers confrères,
 
 Depuis sa création en 2016, l'AMEE rassemble les professionnels de l'évaluation environnementale et sociale du Mali autour d'une exigence commune : mettre une expertise rigoureuse au service d'un développement qui respecte les populations et les milieux dans lesquels nous intervenons.
 
-Ce mandat poursuit ce travail de fond : renforcer la reconnaissance de notre profession, resserrer les liens de solidarité et d'échange technique entre nos membres, et faire avancer notre objectif de long terme, la création de l'Ordre des environnementalistes du Mali.
-
-Le Président de l'AMEE"""
+Ce mandat poursuit ce travail de fond : renforcer la reconnaissance de notre profession, resserrer les liens de solidarité et d'échange technique entre nos membres, et faire avancer notre objectif de long terme, la création de l'Ordre des environnementalistes du Mali."""
 
 
 class Command(BaseCommand):

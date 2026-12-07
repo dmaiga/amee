@@ -66,4 +66,17 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 - [ ] Revoir le vocabulaire des écrans concernés : réseau, connexions, invitations avant mission ; réserver « mission » au moment où une collaboration concrète démarre.
 - [ ] Un seul passage de renommage une fois les lots 5, 7, 8 et 9 livrés, pas avant.
 
+## Lot 12 — Refonte de l'envoi d'e-mails (Outbox / batch), indépendant
+
+Architecture applicative (service métier + commande dédiée appelée par un cron), pas un script ad hoc. Base actuelle : `amee/mailing.py` (`send_mail_logged`, `send_password_setup_email`) et les emails envoyés directement dans les vues/services (inscription, confirmation, notifications diverses).
+
+- [ ] **Avant tout développement** : formaliser dans ce lot la liste exacte des types d'e-mails de chaque canal (ci-dessous une première proposition à partir du code actuel, à valider/compléter) :
+  - **Canal transactionnel immédiat** (jamais mis en file) : confirmation d'inscription, choix/réinitialisation de mot de passe, connexion/OTP ou lien magique si introduit plus tard, validation de compte.
+  - **Canal différé (`box_letter`, batch de 30)** : notification « compte existe déjà », renvoi d'accès déclenché par le Bureau, newsletter (déjà en lots via `--lot` dans `envoyer_newsletter`, à voir si elle rejoint ce canal unique ou reste à part), notifications de mise en contact/messagerie/ticket (lots 5, 7, 8) une fois construites.
+- [ ] Modèle `box_letter` (ou `EmailEnFile`) : destinataire, sujet, corps, statut (en attente/envoyé/échoué), horodatages.
+- [ ] Service métier d'envoi : dépose en file pour le canal différé, envoie directement pour le canal transactionnel (ne passe jamais par la file).
+- [ ] Commande dédiée appelée par cron : si la file est vide, elle s'arrête immédiatement sans traitement ; sinon elle traite un lot de 30 au plus, le reste attend le passage suivant.
+- [ ] Cron à ajouter dans [docs/deploy/cron.md](docs/deploy/cron.md) une fois la commande construite, avec les mêmes précautions que les autres tâches planifiées (chemins absolus, `--dry-run`, dossier de logs).
+- [ ] Migrer les emails différables déjà identifiés vers le nouveau canal ; vérifier qu'aucun email transactionnel (confirmation, mot de passe) ne passe par erreur dans la file différée.
+
 **Why** : certains lots ont pris plus de clarification que prévu (ex. moteur de base de données, portée réelle du signalement) — organiser le reste en lots explicites évite de redécouvrir les mêmes questions en cours de route et donne un ordre d'attaque clair.
