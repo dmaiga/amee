@@ -6,18 +6,18 @@
   <p class="mt-1 text-sm opacity-65">Les demandes directes et les incidents signalés suivent des parcours distincts.</p>
 </header>
 
-{% if pourvoyeurs_a_surveiller %}
+{% if demandeurs_a_surveiller %}
 <section class="card bg-warning/10 border border-warning shadow-sm mb-8">
   <div class="card-body">
     <h2 class="card-title">Pourvoyeurs à surveiller</h2>
-    <p class="text-sm opacity-65">Plafond de demandes en attente par pourvoyeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une sollicitation excessive avant d’atteindre le plafond.</p>
+    <p class="text-sm opacity-65">Plafond de demandes en attente par demandeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une sollicitation excessive avant d’atteindre le plafond.</p>
     <div class="overflow-x-auto"><table class="table table-zebra table-sm">
       <thead><tr><th>Pourvoyeur</th><th>Email</th><th>Demandes en attente</th><th></th></tr></thead>
-      <tbody>{% for p in pourvoyeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
-        <td>{{ p.pourvoyeur__first_name }} {{ p.pourvoyeur__last_name }} (#{{ p.pourvoyeur_id }})</td>
-        <td>{{ p.pourvoyeur__email }}</td>
+      <tbody>{% for p in demandeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
+        <td>{{ p.demandeur__first_name }} {{ p.demandeur__last_name }} (#{{ p.demandeur_id }})</td>
+        <td>{{ p.demandeur__email }}</td>
         <td>{{ p.nb_en_attente }} / {{ plafond_demandes }}</td>
-        <td><a class="btn btn-xs btn-outline" href="{% url 'bo_demandes_contact' %}?pourvoyeur={{ p.pourvoyeur_id }}&statut=EN_ATTENTE">Voir ses demandes</a></td>
+        <td><a class="btn btn-xs btn-outline" href="{% url 'bo_demandes_contact' %}?demandeur={{ p.demandeur_id }}&statut=EN_ATTENTE">Voir ses demandes</a></td>
       </tr>{% endfor %}</tbody>
     </table></div>
   </div>
@@ -29,7 +29,7 @@
     <div><h2 class="card-title">Demandes directes de mise en contact</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
     <form method="get" class="flex flex-wrap items-end gap-3">
       <label class="form-control"><span class="label-text text-xs">Statut de la demande</span><select name="statut" class="select select-bordered select-sm"><option value="">Tous</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if statut_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
-      <label class="form-control"><span class="label-text text-xs">ID pourvoyeur</span><input name="pourvoyeur" value="{{ pourvoyeur_filtre }}" type="number" min="1" class="input input-bordered input-sm"></label>
+      <label class="form-control"><span class="label-text text-xs">ID demandeur</span><input name="demandeur" value="{{ demandeur_filtre }}" type="number" min="1" class="input input-bordered input-sm"></label>
       <button class="btn btn-primary btn-sm">Filtrer les demandes</button>
       <a class="btn btn-ghost btn-sm" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
     </form>
@@ -37,8 +37,8 @@
       <thead><tr><th>Date</th><th>Pourvoyeur</th><th>Consultant</th><th>Statut</th><th>Mission</th><th>Message</th><th>Étape</th></tr></thead>
       <tbody>{% for demande in demandes %}<tr>
         <td>{{ demande.cree_le|date:"d/m/Y H:i" }}</td>
-        <td>{{ demande.pourvoyeur }} (#{{ demande.pourvoyeur_id }})</td>
-        <td>{{ demande.consultant }}</td>
+        <td>{{ demande.demandeur }} (#{{ demande.demandeur_id }})</td>
+        <td>{{ demande.destinataire }}</td>
         <td>{{ demande.get_statut_display }}</td>
         <td>{% if demande.mission_id %}<a class="link link-hover" href="{% url 'bo_mission_detail' demande.mission_id %}">{{ demande.mission.titre }}</a>{% else %}Prise de contact{% endif %}</td>
         <td>{{ demande.message|default:"—"|truncatechars:100 }}</td>
@@ -52,7 +52,7 @@
   <div class="card-body">
     <div><h2 class="card-title">Signalements d’incident</h2><p class="text-sm opacity-65">Les incidents viennent d’un feedback signalé et sont traités dans le suivi qualité.</p></div>
     <form method="get" action="{% url 'bo_demandes_contact' %}#signalements" class="flex flex-wrap items-end gap-3">
-      {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}{% if pourvoyeur_filtre %}<input type="hidden" name="pourvoyeur" value="{{ pourvoyeur_filtre }}">{% endif %}
+      {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}{% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
       <label class="form-control"><span class="label-text text-xs">Statut du signalement</span><select name="statut_incident" class="select select-bordered select-sm"><option value="">Tous</option>{% for valeur, libelle in statuts_incident %}<option value="{{ valeur }}" {% if statut_incident_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
       <button class="btn btn-primary btn-sm">Filtrer les signalements</button>
       <a class="btn btn-ghost btn-sm" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>

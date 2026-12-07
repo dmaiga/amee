@@ -264,8 +264,8 @@ Aucune candidature reçue.
 <tbody>
 {% for demande in demandes_directes %}
 <tr>
-<td>{% if demande.statut == "ACCEPTEE" %}{{ demande.consultant.get_full_name }}{% else %}Consultant du roster{% endif %}</td>
-<td>{{ demande.consultant.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</td>
+<td>{% if demande.statut == "ACCEPTEE" %}{{ demande.destinataire.get_full_name }}{% else %}Consultant du roster{% endif %}</td>
+<td>{{ demande.destinataire.profil_roster.get_statut_professionnel_display|default:"Non renseignée" }}</td>
 <td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Prise de contact{% endif %}</td>
 <td>{% if demande.statut == "EN_ATTENTE" %}<span class="badge badge-warning badge-outline">En attente du consultant</span>{% elif demande.statut == "ACCEPTEE" %}<span class="badge badge-success">Acceptée</span>{% elif demande.statut == "REFUSEE" %}<span class="badge badge-ghost">Refusée</span>{% else %}<span class="badge badge-neutral">Accès retiré</span>{% endif %}</td>
 <td>{{ demande.cree_le|date:"d/m/Y" }}</td>

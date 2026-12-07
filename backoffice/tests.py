@@ -36,8 +36,8 @@ def test_demandes_contact_filtre_et_droits(client):
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
     pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
     consultant = User.objects.create_user(email="expert@example.test", password="secret", role="CONSULTANT")
-    attente = DemandeContact.objects.create(pourvoyeur=pourvoyeur, consultant=consultant)
-    DemandeContact.objects.create(pourvoyeur=pourvoyeur, consultant=consultant, statut="REFUSEE")
+    attente = DemandeContact.objects.create(demandeur=pourvoyeur, destinataire=consultant)
+    DemandeContact.objects.create(demandeur=pourvoyeur, destinataire=consultant, statut="REFUSEE")
     url = reverse("bo_demandes_contact")
 
     client.force_login(pourvoyeur)
@@ -49,7 +49,7 @@ def test_demandes_contact_filtre_et_droits(client):
 
 
 @pytest.mark.django_db
-def test_demandes_contact_signale_un_pourvoyeur_proche_du_plafond(client):
+def test_demandes_contact_signale_un_demandeur_proche_du_plafond(client):
     """Repérer un abus: un pourvoyeur avec beaucoup de demandes en attente simultanées est signalé."""
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
     pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
@@ -57,15 +57,15 @@ def test_demandes_contact_signale_un_pourvoyeur_proche_du_plafond(client):
         consultant = User.objects.create_user(
             email=f"expert{i}@example.test", password="secret", role="CONSULTANT",
         )
-        DemandeContact.objects.create(pourvoyeur=pourvoyeur, consultant=consultant)
+        DemandeContact.objects.create(demandeur=pourvoyeur, destinataire=consultant)
 
     client.force_login(bureau)
     response = client.get(reverse("bo_demandes_contact"))
 
     assert response.status_code == 200
-    surveiller = list(response.context["pourvoyeurs_a_surveiller"])
+    surveiller = list(response.context["demandeurs_a_surveiller"])
     assert len(surveiller) == 1
-    assert surveiller[0]["pourvoyeur_id"] == pourvoyeur.pk
+    assert surveiller[0]["demandeur_id"] == pourvoyeur.pk
     assert surveiller[0]["nb_en_attente"] == 15
     assert "15 / 20" in response.content.decode()
 

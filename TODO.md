@@ -37,7 +37,7 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 - [x] État « bloquer » un utilisateur, distinct du signalement.
 - [x] Toute nouvelle vue de liste applique le même filtrage par rôle que `ExpertListView`/`PortalAccessMixin` (opacité déjà vérifiée conforme, à ne pas régresser).
   - **Décisions (recommandations Claude)** :
-    - Champs `pourvoyeur` / `consultant` de `DemandeContact` **non renommés** : une quarantaine d'usages (vues, gabarits, tests, back-office) pour un gain purement cosmétique. `pourvoyeur` désigne le demandeur, qui peut être un consultant ; docstring du modèle à l'appui. À rouvrir au lot 8 (messagerie) si la lecture devient confuse.
+    - ~~Champs `DemandeContact` non renommés~~ : décision révisée par l'utilisateur, renommage fait au lot 5 bis (`demandeur` / `destinataire`).
     - Entre consultants, l'acceptation crée une **relation de réseau sans partage de coordonnées ni de CV** (`pourvoyeur_a_acces` reste réservé aux pourvoyeurs). Avant acceptation le demandeur apparaît sous son identifiant consultant et son titre ; son nom n'est révélé qu'après acceptation. Aucun doublon dans les deux sens (une demande reçue bloque l'envoi inverse).
     - Le blocage est **réciproque côté visibilité** (chacun disparaît des listes de l'autre), clôt les demandes en cours (en attente → refusée, acceptée → retirée), n'avertit pas la personne bloquée et ne touche pas aux collaborations de mission déjà confirmées (`ContactRequest`). Distinct du signalement du lot 9. Ouvert aux pourvoyeurs et aux consultants, jamais au Bureau.
     - Nouvelle vue de liste : `ReseauConsultantsView` (réseau des consultants), même `PortalAccessMixin` que `ExpertListView` (niveau `consultant`) et `ConsultantProfile.publies()` ; identité masquée si `publication_publique` est faux et relation non acceptée.
@@ -46,8 +46,8 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu'à la fin, car chaque lot suivant (6 à 12) ajoute du code qui devrait être renommé ensuite. Le garde-fou est la suite de tests (400+).
 
-- [ ] `DemandeContact.pourvoyeur` / `.consultant` → `demandeur` / `destinataire` (migration `RenameField`, services, vues, gabarits, tests).
-- [ ] Plafond de demandes en attente : paramètre du site (fait, `ParametresAssociation.max_demandes_contact_en_attente`).
+- [x] `DemandeContact.pourvoyeur` / `.consultant` → `demandeur` / `destinataire` (migration `RenameField`, services, vues, gabarits, tests).
+- [x] Plafond de demandes en attente : paramètre du site (fait, `ParametresAssociation.max_demandes_contact_en_attente`).
 - [ ] Rôle `CLIENT` → `POURVOYEUR` (valeur stockée : migration de données réversible ; choix, permissions, décorateurs, `access_level`).
 - [ ] `ClientProfile` → `PourvoyeurProfile` (`RenameModel`), `client_profile` → `pourvoyeur_profile`, `Mission.client` et `ContactRequest.client` → `pourvoyeur`.
 - [ ] Vues, formulaires, noms d'URL et gabarits (`clients/` → `pourvoyeurs/`, `base_client.html` → `base_pourvoyeur.html`), préfixe d'URL `client/` → `pourvoyeur/` avec redirection permanente de l'ancien.

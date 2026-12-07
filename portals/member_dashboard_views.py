@@ -50,8 +50,8 @@ def portal_dashboard(request):
 
     demandes_directes_recentes = (
         DemandeContact.objects
-        .select_related("pourvoyeur__client_profile", "mission")
-        .filter(consultant=user, statut="EN_ATTENTE")
+        .select_related("demandeur__client_profile", "mission")
+        .filter(destinataire=user, statut="EN_ATTENTE")
         .order_by("-cree_le")[:5]
     )
 
@@ -59,7 +59,7 @@ def portal_dashboard(request):
         consultant=user, initie_par="CLIENT", statut="ENVOYE"
     ).count()
     nb_demandes_directes_en_attente = DemandeContact.objects.filter(
-        consultant=user, statut="EN_ATTENTE"
+        destinataire=user, statut="EN_ATTENTE"
     ).count()
 
     # -------------------------

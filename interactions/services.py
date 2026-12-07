@@ -27,7 +27,7 @@ class DemandeImpossible(Exception):
 def acces_contact_annotation(pourvoyeur, consultant_ref="user"):
     """Expression à annoter sur des profils roster: le pourvoyeur a-t-il l'accès?"""
     accord = DemandeContact.objects.filter(
-        pourvoyeur=pourvoyeur, consultant=OuterRef(consultant_ref), statut="ACCEPTEE"
+        demandeur=pourvoyeur, destinataire=OuterRef(consultant_ref), statut="ACCEPTEE"
     )
     return ExpressionWrapper(Q(Exists(accord)), output_field=BooleanField())
 
@@ -37,20 +37,20 @@ def pourvoyeur_a_acces(pourvoyeur, consultant):
             or not pourvoyeur.is_active or not pourvoyeur.is_active_account):
         return False
     return DemandeContact.objects.filter(
-        pourvoyeur=pourvoyeur, consultant=consultant, statut="ACCEPTEE"
+        demandeur=pourvoyeur, destinataire=consultant, statut="ACCEPTEE"
     ).exists()
 
 
-def derniere_demande(pourvoyeur, consultant):
-    return DemandeContact.objects.filter(pourvoyeur=pourvoyeur, consultant=consultant).first()
+def derniere_demande(demandeur, destinataire):
+    return DemandeContact.objects.filter(demandeur=demandeur, destinataire=destinataire).first()
 
 
 @transaction.atomic
 def accorder_acces(pourvoyeur, consultant, mission=None):
     """Accès accordé d'office (mission confirmée): sans effet s'il existe déjà."""
     demande, creee = DemandeContact.objects.get_or_create(
-        pourvoyeur=pourvoyeur,
-        consultant=consultant,
+        demandeur=pourvoyeur,
+        destinataire=consultant,
         statut__in=["EN_ATTENTE", "ACCEPTEE"],
         defaults={"statut": "ACCEPTEE", "mission": mission, "repondu_le": timezone.now()},
     )
@@ -97,26 +97,26 @@ def _verifier_demandeur(demandeur, destinataire, mission):
         raise DemandeImpossible("Cette personne n'est pas joignable.")
 
 
-def creer_demande(pourvoyeur, consultant, message="", mission=None):
+def creer_demande(demandeur, destinataire, message="", mission=None):
     """Crée une demande en attente (le demandeur est un pourvoyeur ou un consultant), ou lève `DemandeImpossible`."""
-    _verifier_demandeur(pourvoyeur, consultant, mission)
+    _verifier_demandeur(demandeur, destinataire, mission)
 
-    existante = DemandeContact.objects.filter(pourvoyeur=pourvoyeur, consultant=consultant)
+    existante = DemandeContact.objects.filter(demandeur=demandeur, destinataire=destinataire)
     if existante.filter(statut="ACCEPTEE").exists():
         raise DemandeImpossible(
-            "Vous avez déjà accès aux informations de ce consultant." if pourvoyeur.role == "CLIENT"
+            "Vous avez déjà accès aux informations de ce consultant." if demandeur.role == "CLIENT"
             else "Vous êtes déjà en relation avec ce consultant."
         )
     if existante.filter(statut="EN_ATTENTE").exists():
         raise DemandeImpossible("Une demande est déjà en attente de réponse.")
 
-    if pourvoyeur.role == "CONSULTANT":
+    if demandeur.role == "CONSULTANT":
         sens_inverse = DemandeContact.objects.filter(
-            pourvoyeur=consultant, consultant=pourvoyeur, statut__in=["EN_ATTENTE", "ACCEPTEE"]
+            demandeur=destinataire, destinataire=demandeur, statut__in=["EN_ATTENTE", "ACCEPTEE"]
         )
         if sens_inverse.exists():
             raise DemandeImpossible(
-                "Cette personne vous a déjà écrit ou vous êtes déjà en relation : consultez vos mises en contact."
+                "Cette personne vous a déjà envoyé une demande, ou vous êtes déjà en relation. Répondez-y depuis « Mises en contact »."
             )
 
     derniere_refus = existante.filter(statut__in=["REFUSEE", "RETIREE"]).order_by("-repondu_le").first()
@@ -127,7 +127,7 @@ def creer_demande(pourvoyeur, consultant, message="", mission=None):
                 f"Le consultant a décliné une précédente demande. Vous pourrez en refaire une à partir du {reprise:%d/%m/%Y}."
             )
 
-    en_attente = DemandeContact.objects.filter(pourvoyeur=pourvoyeur, statut="EN_ATTENTE").count()
+    en_attente = DemandeContact.objects.filter(demandeur=demandeur, statut="EN_ATTENTE").count()
     plafond = plafond_demandes_en_attente()
     if en_attente >= plafond:
         raise DemandeImpossible(
@@ -135,7 +135,7 @@ def creer_demande(pourvoyeur, consultant, message="", mission=None):
         )
 
     return DemandeContact.objects.create(
-        pourvoyeur=pourvoyeur, consultant=consultant, mission=mission, message=message.strip()[:1000]
+        demandeur=demandeur, destinataire=destinataire, mission=mission, message=message.strip()[:1000]
     )
 
 
@@ -175,7 +175,7 @@ def bloquer(bloqueur, cible):
 
     from workflow.transitions import transition_status
     en_cours = DemandeContact.objects.filter(
-        Q(pourvoyeur=bloqueur, consultant=cible) | Q(pourvoyeur=cible, consultant=bloqueur),
+        Q(demandeur=bloqueur, destinataire=cible) | Q(demandeur=cible, destinataire=bloqueur),
         statut__in=["EN_ATTENTE", "ACCEPTEE"],
     )
     for demande in en_cours:

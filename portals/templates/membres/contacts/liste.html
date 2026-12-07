@@ -16,10 +16,10 @@
     <div class="card bg-base-100 shadow border border-base-300">
         <div class="card-body space-y-2">
             <div class="flex justify-between gap-3 flex-wrap">
-                <p class="font-bold">{% if d.pourvoyeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.pourvoyeur.get_full_name }}{% else %}{{ d.pourvoyeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
+                <p class="font-bold">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
                 <span class="text-xs opacity-60">{{ d.cree_le|date:"d/m/Y" }}</span>
             </div>
-            {% if d.pourvoyeur.role == "CONSULTANT" %}<p class="text-sm opacity-70">{{ d.pourvoyeur.profil_roster.titre_professionnel }}</p>{% elif d.pourvoyeur.client_profile.secteur_activite_affiche %}<p class="text-sm opacity-70">{{ d.pourvoyeur.client_profile.secteur_activite_affiche }}</p>{% endif %}
+            {% if d.demandeur.role == "CONSULTANT" %}<p class="text-sm opacity-70">{{ d.demandeur.profil_roster.titre_professionnel }}</p>{% elif d.demandeur.client_profile.secteur_activite_affiche %}<p class="text-sm opacity-70">{{ d.demandeur.client_profile.secteur_activite_affiche }}</p>{% endif %}
             {% if d.mission %}<p class="text-sm">À propos de la mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
             {% if d.message %}<blockquote class="text-sm border-l-4 border-base-300 pl-3 italic">{{ d.message|linebreaksbr }}</blockquote>{% endif %}
             <div class="flex gap-2 flex-wrap pt-2">
@@ -28,7 +28,7 @@
                     {% csrf_token %}
                     <button name="action" value="refuser" class="btn btn-outline btn-sm">Refuser</button>
                 </form>
-                <form method="post" action="{% url 'bloquer_utilisateur' d.pourvoyeur_id %}">
+                <form method="post" action="{% url 'bloquer_utilisateur' d.demandeur_id %}">
                     {% csrf_token %}
                     <input type="hidden" name="retour" value="mises_en_contact">
                     <button class="btn btn-ghost btn-sm text-error" onclick="return confirm('Bloquer cet utilisateur ? La demande sera refusée et il ne pourra plus vous écrire.')">Bloquer</button>
@@ -40,11 +40,11 @@
     <dialog id="accepter-{{ d.pk }}" class="modal">
         <div class="modal-box space-y-4">
             <h3 class="font-bold text-lg">Accepter la mise en contact ?</h3>
-            {% if d.pourvoyeur.role == "CONSULTANT" %}
+            {% if d.demandeur.role == "CONSULTANT" %}
             <p class="text-sm">En acceptant, vous serez <strong>en relation</strong> avec ce consultant : vos identités seront visibles l'une pour l'autre dans le réseau. <strong>Aucune coordonnée, aucun CV</strong> n'est partagé.</p>
             <p class="text-sm">Vous pouvez retirer la relation à tout moment depuis cette page.</p>
             {% else %}
-            <p class="text-sm">En acceptant, <strong>{{ d.pourvoyeur.client_profile.nom_entreprise|default:"ce pourvoyeur d'emploi" }}</strong> pourra voir :</p>
+            <p class="text-sm">En acceptant, <strong>{{ d.demandeur.client_profile.nom_entreprise|default:"ce pourvoyeur d'emploi" }}</strong> pourra voir :</p>
             <ul class="list-disc ml-5 text-sm space-y-1">
                 <li>votre nom et votre prénom ;</li>
                 <li>votre photo ;</li>
@@ -74,13 +74,13 @@
     <div class="card bg-base-100 border border-base-300">
         <div class="card-body flex-row items-center justify-between gap-3 flex-wrap">
             <div>
-                <p class="font-bold">{% if d.pourvoyeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.pourvoyeur.get_full_name }}{% else %}{{ d.pourvoyeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
+                <p class="font-bold">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
                 <p class="text-xs opacity-60">Accès depuis le {{ d.repondu_le|date:"d/m/Y" }}</p>
             </div>
             <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
                 {% csrf_token %}
                 <button name="action" value="retirer" class="btn btn-outline btn-error btn-sm"
-                        onclick="return confirm('Retirer l\'accès ou la relation avec cet utilisateur ?')">{% if d.pourvoyeur.role == "CONSULTANT" %}Retirer la relation{% else %}Retirer l'accès{% endif %}</button>
+                        onclick="return confirm('Retirer l\'accès ou la relation avec cet utilisateur ?')">{% if d.demandeur.role == "CONSULTANT" %}Retirer la relation{% else %}Retirer l'accès{% endif %}</button>
             </form>
         </div>
     </div>
@@ -94,7 +94,7 @@
     <h2 class="font-bold" id="histo-titre">Historique</h2>
     <ul class="text-sm space-y-1">
         {% for d in historique %}
-        <li class="opacity-70">{% if d.pourvoyeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.pourvoyeur.get_full_name }}{% else %}{{ d.pourvoyeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %} : {{ d.get_statut_display|lower }} le {{ d.repondu_le|date:"d/m/Y" }}</li>
+        <li class="opacity-70">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %} : {{ d.get_statut_display|lower }} le {{ d.repondu_le|date:"d/m/Y" }}</li>
         {% endfor %}
     </ul>
 </section>

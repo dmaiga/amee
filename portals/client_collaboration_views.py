@@ -27,8 +27,8 @@ from roster.models import ConsultantProfile
 @portal_access_required("member")
 def mises_en_contact(request):
     demandes = (
-        DemandeContact.objects.filter(consultant=request.user)
-        .select_related("pourvoyeur__client_profile", "pourvoyeur__profil_roster", "mission")
+        DemandeContact.objects.filter(destinataire=request.user)
+        .select_related("demandeur__client_profile", "demandeur__profil_roster", "mission")
     )
     return render(request, "membres/contacts/liste.html", {
         "en_attente": [d for d in demandes if d.statut == "EN_ATTENTE"],
@@ -40,10 +40,10 @@ def mises_en_contact(request):
 @login_required
 @portal_access_required("member")
 def mise_en_contact_repondre(request, pk):
-    demande = get_object_or_404(DemandeContact, pk=pk, consultant=request.user)
+    demande = get_object_or_404(DemandeContact, pk=pk, destinataire=request.user)
     action = request.POST.get("action")
 
-    entre_consultants = demande.pourvoyeur.role == "CONSULTANT"
+    entre_consultants = demande.demandeur.role == "CONSULTANT"
     try:
         if action == "accepter":
             contacts.repondre(demande, accepte=True)
@@ -95,9 +95,9 @@ def mise_en_contact_repondre(request, pk):
                 + "\n\nL'équipe AMEE"
             )
         Notification.objects.create(
-            user=demande.pourvoyeur, type="CONTACT_RESPONSE", message=message_notification, url=lien_reponse,
+            user=demande.demandeur, type="CONTACT_RESPONSE", message=message_notification, url=lien_reponse,
         )
-        send_mail_logged("Réponse à votre demande de mise en contact - AMEE", corps, demande.pourvoyeur.email)
+        send_mail_logged("Réponse à votre demande de mise en contact - AMEE", corps, demande.demandeur.email)
 
     return redirect("mises_en_contact")
 
@@ -215,8 +215,8 @@ def client_collaborations(request):
 
     demandes_directes = (
         DemandeContact.objects
-        .filter(pourvoyeur=request.user)
-        .select_related("consultant", "consultant__profil_roster", "mission")
+        .filter(demandeur=request.user)
+        .select_related("destinataire", "destinataire__profil_roster", "mission")
         .order_by("statut", "-cree_le")
     )
     if mission_id:

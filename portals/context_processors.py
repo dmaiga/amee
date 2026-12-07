@@ -126,7 +126,7 @@ def consultant_notifications(request):
     from interactions.models import DemandeContact
 
     mises_en_contact = DemandeContact.objects.filter(
-        consultant=request.user, statut="EN_ATTENTE"
+        destinataire=request.user, statut="EN_ATTENTE"
     ).count()
 
     return {

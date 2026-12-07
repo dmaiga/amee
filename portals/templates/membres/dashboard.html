@@ -117,7 +117,7 @@
                         </div>
                         {% for demande in demandes_directes_recentes %}
                             <div class="rounded-lg bg-base-200/50 p-3">
-                                <span class="block font-medium">{{ demande.pourvoyeur.get_full_name|default:"Pourvoyeur d’emploi" }}</span>
+                                <span class="block font-medium">{{ demande.demandeur.get_full_name|default:"Pourvoyeur d’emploi" }}</span>
                                 {% if demande.mission %}<span class="block text-xs opacity-70">À propos de : {{ demande.mission.titre }}</span>{% endif %}
                                 <span class="block text-xs opacity-70">Reçue {{ demande.cree_le|timesince }}</span>
                             </div>

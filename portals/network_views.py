@@ -72,16 +72,16 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
         profils = list(context["object_list"])
         ids = [p.user_id for p in profils]
         relations = DemandeContact.objects.filter(
-            Q(pourvoyeur=moi, consultant_id__in=ids) | Q(consultant=moi, pourvoyeur_id__in=ids),
+            Q(demandeur=moi, destinataire_id__in=ids) | Q(destinataire=moi, demandeur_id__in=ids),
             statut__in=["EN_ATTENTE", "ACCEPTEE"],
         )
         etat = {}
         for demande in relations:
-            autre = demande.consultant_id if demande.pourvoyeur_id == moi.pk else demande.pourvoyeur_id
+            autre = demande.destinataire_id if demande.demandeur_id == moi.pk else demande.demandeur_id
             if demande.statut == "ACCEPTEE":
                 etat[autre] = "ACCEPTEE"
             else:
-                etat[autre] = "ENVOYEE" if demande.pourvoyeur_id == moi.pk else "RECUE"
+                etat[autre] = "ENVOYEE" if demande.demandeur_id == moi.pk else "RECUE"
         for profil in profils:
             profil.relation = etat.get(profil.user_id)
             profil.identite_visible = profil.publication_publique or profil.relation == "ACCEPTEE"

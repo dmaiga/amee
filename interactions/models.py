@@ -119,16 +119,14 @@ class ContactRequest(models.Model):
 
 
 class DemandeContact(models.Model):
-    """Demande de mise en contact d'un pourvoyeur d'emploi auprès d'un consultant.
+    """Demande de mise en contact adressée à un consultant (le destinataire).
 
     Si le consultant accepte, le pourvoyeur accède à ses informations de contact et à son
     CV public, jusqu'à ce que le consultant retire l'accès. La demande n'est pas liée à
     une mission (la mission est facultative).
 
-    Les deux sens existent: le demandeur (`pourvoyeur`) peut aussi être un consultant du
-    roster qui s'adresse à un autre consultant (`consultant` désigne alors le destinataire).
-    Entre consultants, l'acceptation crée une relation de réseau et ne donne accès à aucune
-    coordonnée. Les noms de champs sont historiques et gardés tels quels.
+    Le demandeur est un pourvoyeur d'emploi ou un autre consultant du roster. Entre
+    consultants, l'acceptation crée une relation de réseau et ne donne accès à aucune coordonnée.
     """
 
     STATUT_CHOICES = (
@@ -138,12 +136,12 @@ class DemandeContact(models.Model):
         ("RETIREE", "Accès retiré"),
     )
 
-    pourvoyeur = models.ForeignKey(
+    demandeur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="demandes_contact_envoyees",
     )
-    consultant = models.ForeignKey(
+    destinataire = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="demandes_contact_recues",
@@ -163,16 +161,16 @@ class DemandeContact(models.Model):
     class Meta:
         ordering = ["-cree_le"]
         constraints = [
-            # Une seule demande vivante (en attente ou acceptée) par couple pourvoyeur / consultant.
+            # Une seule demande vivante (en attente ou acceptée) par couple demandeur / destinataire.
             models.UniqueConstraint(
-                fields=["pourvoyeur", "consultant"],
+                fields=["demandeur", "destinataire"],
                 condition=Q(statut__in=["EN_ATTENTE", "ACCEPTEE"]),
                 name="unique_demande_contact_active",
             )
         ]
 
     def __str__(self):
-        return f"{self.pourvoyeur} → {self.consultant} ({self.statut})"
+        return f"{self.demandeur} → {self.destinataire} ({self.statut})"
 
 
 class Blocage(models.Model):

@@ -24,17 +24,17 @@ def seuil_alerte_demandes():
 @area_required("bureau")
 def demandes_contact_list(request):
     """Suivi Bureau des demandes directes et signalements qualité."""
-    demandes = DemandeContact.objects.select_related("pourvoyeur", "consultant", "mission")
+    demandes = DemandeContact.objects.select_related("demandeur", "destinataire", "mission")
     statut = request.GET.get("statut", "")
     if statut in dict(DemandeContact.STATUT_CHOICES):
         demandes = demandes.filter(statut=statut)
-    pourvoyeur = request.GET.get("pourvoyeur", "").strip()
-    if pourvoyeur.isdecimal():
-        demandes = demandes.filter(pourvoyeur_id=int(pourvoyeur))
+    demandeur = request.GET.get("demandeur", "").strip()
+    if demandeur.isdecimal():
+        demandes = demandes.filter(demandeur_id=int(demandeur))
     demandes = demandes[:200]
-    pourvoyeurs_a_surveiller = (
+    demandeurs_a_surveiller = (
         DemandeContact.objects.filter(statut="EN_ATTENTE")
-        .values("pourvoyeur_id", "pourvoyeur__first_name", "pourvoyeur__last_name", "pourvoyeur__email")
+        .values("demandeur_id", "demandeur__first_name", "demandeur__last_name", "demandeur__email")
         .annotate(nb_en_attente=Count("id"))
         .filter(nb_en_attente__gte=seuil_alerte_demandes())
         .order_by("-nb_en_attente")
@@ -51,8 +51,8 @@ def demandes_contact_list(request):
         "demandes": demandes,
         "statuts": DemandeContact.STATUT_CHOICES,
         "statut_filtre": statut,
-        "pourvoyeur_filtre": pourvoyeur,
-        "pourvoyeurs_a_surveiller": pourvoyeurs_a_surveiller,
+        "demandeur_filtre": demandeur,
+        "demandeurs_a_surveiller": demandeurs_a_surveiller,
         "plafond_demandes": plafond_demandes_en_attente(),
         "seuil_alerte": seuil_alerte_demandes(),
         "incidents": incidents,

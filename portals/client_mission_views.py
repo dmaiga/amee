@@ -49,7 +49,7 @@ def client_dashboard(request):
         statut="EN_ATTENTE",
     ).count()
     demandes_directes_en_attente = DemandeContact.objects.filter(
-        pourvoyeur=request.user,
+        demandeur=request.user,
         statut="EN_ATTENTE",
     ).count()
 
