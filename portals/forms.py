@@ -1,7 +1,63 @@
 from django import forms
 from missions.models import Mission
-from portals.models import ClientProfile
+from portals.models import ClientProfile, SecteurActivitePourvoyeur
 from amee import uploads
+
+
+class SecteurActiviteFormMixin:
+    """Secteur d'activité du pourvoyeur : référentiel + option « Autre », sans texte libre direct."""
+
+    AUTRE = "autre"
+
+    def _preparer_secteur_activite(self):
+        self.secteur_terms = list(SecteurActivitePourvoyeur.objects.filter(est_actif=True))
+        if self.instance.pk and self.instance.secteur_activite_catalogue_id:
+            if not any(t.pk == self.instance.secteur_activite_catalogue_id for t in self.secteur_terms):
+                self.secteur_terms.append(self.instance.secteur_activite_catalogue)
+
+        choices = (
+            [("", "Sélectionnez un secteur")]
+            + [(str(term.pk), term.libelle) for term in self.secteur_terms]
+            + [(self.AUTRE, "Autre (précisez)")]
+        )
+        if self.instance.pk and self.instance.secteur_activite_catalogue_id:
+            initial = str(self.instance.secteur_activite_catalogue_id)
+        elif self.instance.pk and self.instance.secteur_activite_autre:
+            initial = self.AUTRE
+        else:
+            initial = ""
+
+        self.fields["secteur_activite_choix"] = forms.ChoiceField(
+            label="Secteur d'activité", choices=choices, initial=initial,
+        )
+        self.fields["secteur_activite_autre"].required = False
+        self.fields["secteur_activite_autre"].label = "Précisez votre secteur"
+
+    def clean(self):
+        cleaned = super().clean()
+        choix = cleaned.pop("secteur_activite_choix", None)
+        if choix == self.AUTRE:
+            if not cleaned.get("secteur_activite_autre"):
+                self.add_error("secteur_activite_autre", "Précisez votre secteur d'activité.")
+            cleaned["secteur_activite_catalogue"] = None
+        elif choix:
+            terme = next((t for t in self.secteur_terms if str(t.pk) == choix), None)
+            if terme is None:
+                self.add_error("secteur_activite_choix", "Ce secteur n'est plus disponible.")
+            else:
+                cleaned["secteur_activite_catalogue"] = terme
+                cleaned["secteur_activite_autre"] = ""
+        else:
+            self.add_error("secteur_activite_choix", "Choisissez un secteur d'activité.")
+        return cleaned
+
+    def save(self, commit=True):
+        profil = super().save(commit=False)
+        profil.secteur_activite_catalogue = self.cleaned_data.get("secteur_activite_catalogue")
+        profil.secteur_activite_autre = self.cleaned_data.get("secteur_activite_autre", "")
+        if commit:
+            profil.save()
+        return profil
 
 
 
@@ -25,13 +81,13 @@ class MissionCreateForm(forms.ModelForm):
             else:
                 field.widget.attrs.update({"class": "input input-bordered w-full bg-base-100"})
 
-class ClientProfileForm(forms.ModelForm):
+class ClientProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
 
     class Meta:
         model = ClientProfile
         fields = [
             "nom_entreprise",
-            "secteur_activite",
+            "secteur_activite_autre",
             "email_pro",
             "telephone_pro",
             "nom_contact",
@@ -43,7 +99,7 @@ class ClientProfileForm(forms.ModelForm):
             "nom_entreprise": forms.TextInput(
                 attrs={"class": "input input-bordered w-full"}
             ),
-            "secteur_activite": forms.TextInput(
+            "secteur_activite_autre": forms.TextInput(
                 attrs={"class": "input input-bordered w-full"}
             ),
             "email_pro": forms.EmailInput(
@@ -63,7 +119,12 @@ class ClientProfileForm(forms.ModelForm):
                 "accept": "image/*",
                 "id": "logoInput"
             }),
-        }             
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._preparer_secteur_activite()
+        self.fields["secteur_activite_choix"].widget.attrs["class"] = "select select-bordered w-full"
 
 
 from django import forms
@@ -84,18 +145,18 @@ class DesignSystemFormMixin:
                 attrs["required"] = True
 
 
-class ClientRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
+class ClientRegistrationForm(SecteurActiviteFormMixin, DesignSystemFormMixin, forms.ModelForm):
 
     class Meta:
         model = ClientProfile
         fields = [
             "nom_entreprise",
-            "secteur_activite",
+            "secteur_activite_autre",
             "email_pro",
             "telephone_pro",
             "nom_contact",
             "fonction_contact",
-            
+
         ]
 
         widgets = {
@@ -103,9 +164,9 @@ class ClientRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
                 "class": "input input-bordered w-full",
                 "placeholder": "Nom officiel de l’entreprise"
             }),
-            "secteur_activite": forms.TextInput(attrs={
+            "secteur_activite_autre": forms.TextInput(attrs={
                 "class": "input input-bordered w-full",
-                "placeholder": "Ex: Environnement, Audit, BTP..."
+                "placeholder": "Précisez votre secteur"
             }),
             "email_pro": forms.EmailInput(attrs={
                 "class": "input input-bordered w-full",
@@ -127,6 +188,7 @@ class ClientRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self._preparer_secteur_activite()
         self._apply_design_system()
         self.fields["email_pro"].widget.attrs["autocomplete"] = "email"
         self.fields["telephone_pro"].widget.attrs["autocomplete"] = "tel"

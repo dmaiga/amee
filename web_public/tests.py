@@ -261,7 +261,8 @@ def test_inscription_employeur(client, mailoutbox, antiabus):
     from portals.models import ClientProfile
 
     donnees = {
-        "user_type": "client", "nom_entreprise": "Acme SARL", "secteur_activite": "BTP",
+        "user_type": "client", "nom_entreprise": "Acme SARL",
+        "secteur_activite_choix": "autre", "secteur_activite_autre": "BTP",
         "email_pro": "rh@acme-ml.com", "telephone_pro": "+22370000000",
         "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
     }
@@ -319,7 +320,8 @@ def test_formulaires_d_inscription_portent_le_brouillon(client):
 @pytest.mark.django_db
 def test_inscription_reussie_demande_l_effacement_du_brouillon(client, antiabus):
     donnees = {
-        "user_type": "client", "nom_entreprise": "Brouillon SARL", "secteur_activite": "BTP",
+        "user_type": "client", "nom_entreprise": "Brouillon SARL",
+        "secteur_activite_choix": "autre", "secteur_activite_autre": "BTP",
         "email_pro": "rh@brouillon-ml.com", "telephone_pro": "+22370000001",
         "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
     }

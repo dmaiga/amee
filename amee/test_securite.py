@@ -429,7 +429,8 @@ def test_echec_d_envoi_journalise_et_signale(client, roles, monkeypatch, caplog)
 
 def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox, antiabus):
     reponse = client.post("/inscription/?type=client", {
-        "user_type": "client", "nom_entreprise": "Entreprise SA", "secteur_activite": "Mines",
+        "user_type": "client", "nom_entreprise": "Entreprise SA",
+        "secteur_activite_choix": "autre", "secteur_activite_autre": "Mines",
         "email_pro": "contact@entreprise-sa.ml", "telephone_pro": "+22370000000",
         "nom_contact": "Awa Traoré", "fonction_contact": "DRH", **antiabus,
     })

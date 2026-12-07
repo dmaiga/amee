@@ -56,9 +56,35 @@ class Mission(models.Model):
 
     domaine = models.CharField(max_length=255)
 
+    NIVEAU_EXPERIENCE_CHOICES = (
+        ("JUNIOR", "Junior"),
+        ("CONFIRME", "Confirmé"),
+        ("SENIOR", "Senior"),
+        ("EXPERT", "Expert"),
+    )
+    niveau_experience_requis = models.CharField(
+        max_length=20, choices=NIVEAU_EXPERIENCE_CHOICES, blank=True
+    )
+
+    MODE_TRAVAIL_CHOICES = (
+        ("PRESENTIEL", "Présentiel"),
+        ("DISTANCIEL", "Distanciel"),
+        ("HYBRIDE", "Hybride"),
+    )
+    mode_travail = models.CharField(
+        max_length=20, choices=MODE_TRAVAIL_CHOICES, blank=True
+    )
+
     localisation = models.CharField(max_length=255, blank=True, null=True)
 
     duree_estimee_jours = models.PositiveIntegerField(null=True, blank=True)
+
+    DEVISE_CHOICES = (
+        ("XOF", "FCFA (XOF)"),
+        ("EUR", "Euro (EUR)"),
+        ("USD", "Dollar US (USD)"),
+    )
+    devise = models.CharField(max_length=3, choices=DEVISE_CHOICES, default="XOF", blank=True)
 
     budget_estime = models.DecimalField(
         max_digits=12,

@@ -28,7 +28,14 @@ Paramètres du profil
 
 <div>
 <label class="label">Secteur d'activité</label>
-{{ form.secteur_activite }}
+{{ form.secteur_activite_choix }}
+{% for e in form.secteur_activite_choix.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</div>
+
+<div id="secteur-activite-autre-champ"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+<label class="label">{{ form.secteur_activite_autre.label }}</label>
+{{ form.secteur_activite_autre }}
+{% for e in form.secteur_activite_autre.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
 </div>
 
 <div class="grid md:grid-cols-2 gap-4">
@@ -63,4 +70,14 @@ Enregistrer
 
 </div>
 
+<script>
+(function () {
+    var select = document.getElementById("{{ form.secteur_activite_choix.id_for_label }}");
+    var champ = document.getElementById("secteur-activite-autre-champ");
+    if (!select || !champ) return;
+    select.addEventListener("change", function () {
+        champ.hidden = select.value !== "autre";
+    });
+})();
+</script>
 {% endblock %}

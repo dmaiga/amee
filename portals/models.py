@@ -31,6 +31,20 @@ class Notification(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
 
+class SecteurActivitePourvoyeur(models.Model):
+    """Référentiel des secteurs d'activité des pourvoyeurs, géré par le Bureau via l'admin."""
+
+    libelle = models.CharField(max_length=160, unique=True)
+    ordre = models.PositiveSmallIntegerField(default=0)
+    est_actif = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ("ordre", "libelle")
+
+    def __str__(self):
+        return self.libelle
+
+
 # Profil client  les entreprises,asso ong etc pouvoyeur d'emploie qui creer les missions ou utiliseront la plateforme pour d'autres services
 
 class ClientProfile(models.Model):
@@ -55,7 +69,13 @@ class ClientProfile(models.Model):
     logo = SecureImageField(upload_to="clients/logos/", max_side=800, blank=True, null=True)  # 👈 AJOUT
 
     nom_entreprise = models.CharField(max_length=255)
-    secteur_activite = models.CharField(max_length=255)
+    secteur_activite = models.CharField(max_length=255, blank=True)
+    secteur_activite_catalogue = models.ForeignKey(
+        SecteurActivitePourvoyeur, on_delete=models.PROTECT, null=True, blank=True, related_name="clients"
+    )
+    secteur_activite_autre = models.CharField(
+        max_length=160, blank=True, help_text="Secteur précisé quand « Autre » est choisi."
+    )
 
     email_pro = models.EmailField(unique=True)
     telephone_pro = models.CharField(max_length=50, blank=True)
@@ -76,5 +96,11 @@ class ClientProfile(models.Model):
 
     def __str__(self):
         return self.nom_entreprise
-    
+
+    @property
+    def secteur_activite_affiche(self):
+        if self.secteur_activite_catalogue_id:
+            return self.secteur_activite_catalogue.libelle
+        return self.secteur_activite_autre or self.secteur_activite
+
 

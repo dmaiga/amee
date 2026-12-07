@@ -1,9 +1,33 @@
 from django.contrib import admin
 from django.db import transaction
-from portals.models import ClientProfile
+from portals.models import ClientProfile, SecteurActivitePourvoyeur
 from django.utils.html import format_html
 from amee.access import has_area_access
-    
+
+
+@admin.register(SecteurActivitePourvoyeur)
+class SecteurActivitePourvoyeurAdmin(admin.ModelAdmin):
+
+    def has_module_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_module_permission(request)
+
+    def has_view_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_view_permission(request, obj)
+
+    def has_add_permission(self, request):
+        return has_area_access(request.user, "bureau") and super().has_add_permission(request)
+
+    def has_change_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_change_permission(request, obj)
+
+    def has_delete_permission(self, request, obj=None):
+        return has_area_access(request.user, "bureau") and super().has_delete_permission(request, obj)
+
+    list_display = ("libelle", "ordre", "est_actif")
+    list_editable = ("ordre", "est_actif")
+    search_fields = ("libelle",)
+    ordering = ("ordre", "libelle")
+
 
 @admin.register(ClientProfile)
 class ClientProfileAdmin(admin.ModelAdmin):
@@ -75,6 +99,8 @@ class ClientProfileAdmin(admin.ModelAdmin):
         ("Entreprise", {
             "fields": (
                 "nom_entreprise",
+                "secteur_activite_catalogue",
+                "secteur_activite_autre",
                 "secteur_activite",
                 "logo",
             )

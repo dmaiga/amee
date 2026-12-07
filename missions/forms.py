@@ -11,10 +11,13 @@ class MissionCreateForm(forms.ModelForm):
             "description",
             "objectifs",
             "domaine",
+            "niveau_experience_requis",
             "livrables_attendus",
             "localisation",
             "duree_estimee_jours",
             "budget_estime",
+            "devise",
+            "mode_travail",
             "type_publication",
             "date_fin",
         ]

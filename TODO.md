@@ -6,15 +6,16 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 ## Lot 1 — Corrections rapides, indépendant
 
-- [ ] Dashboard pourvoyeur : retirer le bloc actualités.
-- [ ] Brouillon de formulaire consultant (zone géographique) : remplacer le bandeau bloquant par une action claire (reprendre / effacer).
-- [ ] Langues du profil consultant : formset répétable, sans valeur pré-remplie.
+- [x] Dashboard pourvoyeur : retirer le bloc actualités.
+- [x] Brouillon de formulaire consultant (zone géographique) : remplacer le bandeau bloquant par une action claire (reprendre / effacer).
+- [x] Langues du profil consultant : formset répétable, sans valeur pré-remplie.
 
 ## Lot 2 — Formulaires mission et pourvoyeur, indépendant
 
-- [ ] Secteur d'activité : référentiel (table ou choix fixes) + option « Autre », migration des valeurs déjà saisies.
-- [ ] Champs « standard international » de la mission : durée estimée, devise, mode de travail, niveau d'expérience requis.
-- [ ] Wizard mission (4 étapes) : informations de base → compétences/secteur → conditions → visibilité, récapitulatif modifiable.
+- [x] Secteur d'activité : référentiel (table ou choix fixes) + option « Autre », migration des valeurs déjà saisies.
+  - **Décision (recommandation Claude, validée)** : porte sur `ClientProfile.secteur_activite` (pourvoyeur), pas sur `Mission.domaine` (« Domaine d'expertise », non mentionné dans l'audit). Table dédiée `SecteurActivitePourvoyeur` dans `portals`, plutôt que réutiliser `roster.SecteurActivite` : ce dernier est le référentiel des secteurs d'expérience du consultant, versionné et ouvert aux propositions des consultants (`CatalogProposal`) — un besoin différent de celui du pourvoyeur, qui choisit son propre secteur une fois à l'inscription. Réutiliser la table aurait couplé `portals` à `roster` sans bénéfice réel. Table simple gérée par le Bureau via l'admin (pas de workflow de proposition).
+- [x] Champs « standard international » de la mission : durée estimée, devise, mode de travail, niveau d'expérience requis.
+- [x] Wizard mission (4 étapes) : informations de base → compétences/secteur → conditions → visibilité, récapitulatif modifiable.
 
 ## Lot 3 — Wizard roster, indépendant
 

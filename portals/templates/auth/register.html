@@ -35,7 +35,16 @@
                     {% if client_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
                     <div class="grid grid--2">
                         {% include "web_public/components/form_field.html" with field=client_form.nom_entreprise %}
-                        {% include "web_public/components/form_field.html" with field=client_form.secteur_activite %}
+                        <div class="field">
+                            <label for="{{ client_form.secteur_activite_choix.id_for_label }}" class="field__label">Secteur d'activité <span class="field__req" aria-hidden="true">*</span></label>
+                            {{ client_form.secteur_activite_choix }}
+                            {% for error in client_form.secteur_activite_choix.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                        </div>
+                        <div class="field" id="secteur-activite-autre-champ"{% if client_form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+                            <label for="{{ client_form.secteur_activite_autre.id_for_label }}" class="field__label">{{ client_form.secteur_activite_autre.label }}</label>
+                            {{ client_form.secteur_activite_autre }}
+                            {% for error in client_form.secteur_activite_autre.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                        </div>
                         {% include "web_public/components/form_field.html" with field=client_form.nom_contact %}
                         {% include "web_public/components/form_field.html" with field=client_form.fonction_contact %}
                         {% include "web_public/components/form_field.html" with field=client_form.email_pro hint="Nous vous envoyons un lien de confirmation à cette adresse." %}
@@ -97,4 +106,14 @@
         {% endif %}
     </div>
 </section>
+<script>
+(function () {
+    var select = document.getElementById("{{ client_form.secteur_activite_choix.id_for_label }}");
+    var champ = document.getElementById("secteur-activite-autre-champ");
+    if (!select || !champ) return;
+    select.addEventListener("change", function () {
+        champ.hidden = select.value !== "autre";
+    });
+})();
+</script>
 {% endblock %}

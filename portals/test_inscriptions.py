@@ -18,7 +18,8 @@ PDF = b"%PDF-1.4 piece"
 MDP = "Choisi-par-moi-12345"
 
 CLIENT = {
-    "user_type": "client", "nom_entreprise": "Entreprise SA", "secteur_activite": "Mines",
+    "user_type": "client", "nom_entreprise": "Entreprise SA",
+    "secteur_activite_choix": "autre", "secteur_activite_autre": "Mines",
     "email_pro": "rh@gmail.com", "telephone_pro": "+22370000000", "nom_contact": "Awa Traoré",
 }
 CANDIDAT = {

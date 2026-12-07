@@ -19,7 +19,7 @@
                 <p class="font-bold">{{ d.pourvoyeur.client_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}</p>
                 <span class="text-xs opacity-60">{{ d.cree_le|date:"d/m/Y" }}</span>
             </div>
-            {% if d.pourvoyeur.client_profile.secteur_activite %}<p class="text-sm opacity-70">{{ d.pourvoyeur.client_profile.secteur_activite }}</p>{% endif %}
+            {% if d.pourvoyeur.client_profile.secteur_activite_affiche %}<p class="text-sm opacity-70">{{ d.pourvoyeur.client_profile.secteur_activite_affiche }}</p>{% endif %}
             {% if d.mission %}<p class="text-sm">À propos de la mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
             {% if d.message %}<blockquote class="text-sm border-l-4 border-base-300 pl-3 italic">{{ d.message|linebreaksbr }}</blockquote>{% endif %}
             <div class="flex gap-2 flex-wrap pt-2">
