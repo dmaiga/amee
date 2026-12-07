@@ -271,10 +271,12 @@ def test_inscription_employeur(client, mailoutbox, antiabus):
     assert user.role == "CLIENT" and not user.is_active and not user.email_confirme_le
     assert ClientProfile.objects.get(email_pro="rh@acme-ml.com").statut_onboarding == "EMAIL_A_CONFIRMER"
     assert len(mailoutbox) == 1 and "/inscription/confirmer/" in mailoutbox[0].body
-    # un doublon est refusé avec un message sur le champ
-    doublon = client.post("/inscription/?type=client", donnees)
+    # un doublon n'est pas révélé au visiteur: même réponse neutre qu'une inscription saine.
+    doublon = client.post("/inscription/?type=client", donnees, follow=True)
     assert doublon.status_code == 200
-    assert "existe déjà" in doublon.content.decode()
+    assert "existe déjà" not in doublon.content.decode()
+    assert "Inscription enregistrée" in doublon.content.decode()
+    assert ClientProfile.objects.filter(email_pro="rh@acme-ml.com").count() == 1
 
 
 @pytest.mark.django_db

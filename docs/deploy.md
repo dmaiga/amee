@@ -8,8 +8,8 @@ Dernière mise à jour: 2026-12-06.
 
 | Élément | Valeur | Attention |
 |---|---|---|
-| Python / Django | Django 5.2.20 (LTS), même version qu'en développement | Installer `requirements.txt` dans les deux environnements. Vérifier la version Python disponible sur LWS avant installation. |
-| Base de données | **PostgreSQL 14 ou plus** | Django 5.2 n'est plus supporté sur PostgreSQL 13. Vérifier la version du serveur avant tout. |
+| Python / Django | Django 5.2.20 (LTS), même version qu'en développement | Installer `requirements.txt` dans les deux environnements. Vérifier la version Python disponible sur LWS avant installation. Version retenue par choix du responsable du projet, pas par contrainte de l'hébergeur sur Django lui-même : voir la ligne Base de données ci-dessous. |
+| Base de données | **PostgreSQL 14 ou plus** | La version de PostgreSQL disponible chez l'hébergeur retenu est la 13, non supportée par Django 6 et plus : c'est ce qui a motivé de rester sur Django 5.2 plutôt qu'une contrainte générale de l'hébergeur sur la version de Django. Vérifier la version du serveur avant tout déploiement. |
 | Dépendances | `pip install -r requirements.txt` | Pas d'`uv` en déploiement. Pillow est requis (compression des images, contrôle des fichiers). |
 | Messagerie | SMTP réel | Sans SMTP, plus d'email de confirmation ni d'accès: aucune inscription ne peut aboutir. Tester l'envoi avant ouverture. |
 | Serveur web | HTTPS | Les cookies sont sécurisés quand `DEBUG=False`. |

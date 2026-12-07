@@ -11,14 +11,6 @@ Mis à jour le 2026-12-07. Liste de travail courante : ne contient **que des tâ
 | APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans les informations du site. La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
 | Exploitation | Configurer et vérifier sur LWS les tâches planifiées (purge des inscriptions, levée des suspensions et newsletter), puis effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
 
-## P2 — Important
-
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
-|---|---|---|
-| Emails d'accès | Ajouter un bouton de renvoi dédié des emails d'accès (au-delà des renvois déjà en place pour membres et pourvoyeurs), et retirer le message d'inscription qui laisse deviner qu'une adresse est déjà utilisée. | Un échec d'envoi reste visible et rattrapable sans révéler l'existence d'un compte. |
-| Mise en contact | Donner au Bureau une vue de suivi des demandes de mise en contact (en attente, refusées, plafonds atteints) pour repérer un abus. | Portée exacte de cette vue (filtres, actions possibles) à valider. |
-| Django 5.2 | Le code a été écrit en visant Django 6 ; seuls quelques tests valident son comportement sous Django 5.2, imposé par l'hébergeur (voir contraintes de déploiement). Parcourir les écrans principaux et ajouter des tests de rendu ciblés. | Pas de régression silencieuse constatée sur les parcours principaux. |
-
 ## P3 — Confort
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |

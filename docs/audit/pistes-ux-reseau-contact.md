@@ -1,6 +1,6 @@
 # Pistes d'évolution — interface et réseau de contacts (notes du 2026-12-07)
 
-> **Nature de ce document** : notes prises par le responsable du projet pendant une tournée des interfaces, en parallèle du travail en cours sur la phase backend (P4-1). Ce n'est pas encore une liste de décisions tranchées comme les décisions déjà actées : plusieurs points changent le modèle du produit et doivent être confirmés avant tout développement. Statuts utilisés :
+> **Nature de ce document** : notes prises par le responsable du projet pendant une tournée des interfaces, en parallèle du travail en cours sur la phase backend (P4-1). Ce n'est pas encore une liste de décisions tranchées comme les décisions déjà actées : plusieurs points changent le modèle du produit et doivent être confirmés avant tout développement. Document figé : voir la correction datée en fin de document (section « Décisions prises le 2026-12-07 ») pour l'arbitrage effectif des points ouverts. Statuts utilisés :
 > - **BUG** : correctif, pas de débat.
 > - **A FAIRE** : évolution admise, reste à cadrer dans le détail.
 > - **A CONFIRMER** : décision à prendre, notamment quand elle revient sur un choix déjà acté ailleurs.
@@ -111,3 +111,34 @@ Si le contact/réseau devient le point d'entrée (et la mission une conséquence
 8. Découpage des étapes des wizards mission et profil consultant (section 2).
 
 **Why** : garder trace de ces notes avant qu'elles ne se perdent pendant que le travail en cours (P4-1) avance, et éviter que des décisions déjà prises (signalement hors système, demande de contact déjà directe) soient redéveloppées ou recadrées sans s'en rendre compte.
+
+## Décisions prises le 2026-12-07 (correction datée, document figé non réécrit)
+
+Arbitrage des points « à confirmer » listés ci-dessus, pris en échange avec le responsable du projet le jour même de la rédaction des notes.
+
+| Point (section) | Décision |
+|---|---|
+| Contact consultant ↔ consultant (4) | **Oui**, ouverture dans les deux sens, en réutilisant `DemandeContact` avec un plafond de demandes en attente équivalent à celui du sens pourvoyeur → consultant. |
+| État « bloquer » (4) | **Oui**, ajouté comme état distinct du signalement. |
+| Opacité pourvoyeur/consultant hors réseau (4) | **Vérifiée dans le code** : aucune vue n'expose de liste de pourvoyeurs à un pourvoyeur ni à un consultant, et la seule vue de type annuaire (`ExpertListView`, `portals/client_expert_views.py:22`) est correctement réservée aux pourvoyeurs consultant la liste des consultants. Aucune violation constatée. Point de vigilance pour le développement du contact consultant ↔ consultant : appliquer le même filtrage par rôle (`PortalAccessMixin`) à toute nouvelle vue de liste, pour ne pas introduire la fuite qui n'existe pas aujourd'hui. |
+| Frontière ticket Bureau / messagerie (5) | **Actée telle que proposée** : ticket = demande structurée avec statut et suivi ; messagerie = échange libre dans une mise en contact acceptée. |
+| Messagerie interne, changement du principe « hors plateforme » (6) | **Confirmé, en version réduite.** Partage de fichiers conservé mais encadré : 5 Mo max par upload, quota global par utilisateur à préciser, et contrôle du type de fichier par vérification du type MIME réel (pdf, jpeg/jpg, images) plutôt qu'un contrôle antivirus complet jugé trop lourd pour cette phase. Les autres corollaires de la section 6 (notifications in-app + email, traitement RGPD/APDP) restent à cadrer. |
+| ASGI/temps réel (6 bis) | **Confirmé : on reste en WSGI** avec rafraîchissement périodique (polling AJAX). Pas de bascule vers ASGI/Channels pour cette phase. |
+| Signalement intégré, enquête, sanction (7) | **Oui, on l'intègre maintenant** : changement de périmètre assumé par rapport à la décision « hors système pour cette phase ». Reste à cadrer : traçabilité des actions du Bureau, statut compte restreint/suspendu réutilisable pour pourvoyeur et consultant, articulation avec l'incident de mission déjà existant (`incident_signale`, `description_incident`). |
+| Préférence d'affichage liste/carte (9) | **Mémorisation globale avec possibilité d'override par section.** |
+
+### Points encore ouverts (restent à trancher avant développement)
+
+- **Champs « standard international » de la mission (section 2)** : proposition à valider ou amender — durée estimée, devise, mode de travail (distance/présentiel/hybride), niveau d'expérience requis.
+- **Champs enrichis des profils pourvoyeur et consultant (section 8)** : aucune liste encore arrêtée, à fournir par le responsable du projet.
+- **Découpage du wizard mission (section 2)** : proposition informations de base → compétences/secteur → conditions → visibilité, à confirmer.
+- **Découpage du wizard du profil consultant (section 2)** : pas de proposition dans les notes initiales ; **demande explicite d'en élaborer un**, distinct de celui de la mission.
+
+### Point ajouté hors périmètre initial des notes : absence de design system pour les formulaires
+
+Au-delà du wizard du profil consultant, le responsable du projet signale plus largement que :
+- la page d'affichage du profil consultant reste à redessiner (présentation actuelle jugée insatisfaisante) ;
+- le formulaire de modification du profil consultant reste à redessiner ;
+- plus généralement, la plupart des formulaires de l'application n'appliquent pas un patron (design system) commun — constat cohérent avec la charte UI des espaces connectés ([docs/charte-ui/charte-espaces-connectes.md](../charte-ui/charte-espaces-connectes.md)), qui est elle-même au statut « proposition à relire » et dont l'en-tête indique déjà que le code n'applique pas la charte de façon homogène.
+
+**Décision** : ne pas traiter ce chantier d'un coup. Corriger au fil du développement, écran par écran, en s'appuyant sur la charte UI des espaces connectés comme référence à faire respecter progressivement plutôt qu'en un lot séparé. Pas de nouvelle liste de pages à redessiner pour l'instant.

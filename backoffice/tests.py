@@ -49,6 +49,28 @@ def test_demandes_contact_filtre_et_droits(client):
 
 
 @pytest.mark.django_db
+def test_demandes_contact_signale_un_pourvoyeur_proche_du_plafond(client):
+    """Repérer un abus: un pourvoyeur avec beaucoup de demandes en attente simultanées est signalé."""
+    bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
+    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
+    for i in range(15):
+        consultant = User.objects.create_user(
+            email=f"expert{i}@example.test", password="secret", role="CONSULTANT",
+        )
+        DemandeContact.objects.create(pourvoyeur=pourvoyeur, consultant=consultant)
+
+    client.force_login(bureau)
+    response = client.get(reverse("bo_demandes_contact"))
+
+    assert response.status_code == 200
+    surveiller = list(response.context["pourvoyeurs_a_surveiller"])
+    assert len(surveiller) == 1
+    assert surveiller[0]["pourvoyeur_id"] == pourvoyeur.pk
+    assert surveiller[0]["nb_en_attente"] == 15
+    assert "15 / 20" in response.content.decode()
+
+
+@pytest.mark.django_db
 def test_renvoi_acces_ne_cree_pas_de_compte_et_signale_echec(client):
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
     pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")

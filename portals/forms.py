@@ -131,6 +131,21 @@ class ClientRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
         self.fields["email_pro"].widget.attrs["autocomplete"] = "email"
         self.fields["telephone_pro"].widget.attrs["autocomplete"] = "tel"
 
+    def validate_unique(self):
+        """Email déjà utilisé: la vue d'inscription gère ce cas sans le révéler au visiteur.
+
+        Sans cette exclusion, le contrôle d'unicité automatique de Django sur
+        ClientProfile.email_pro ferait échouer le formulaire avec un message
+        "existe déjà", ce qui trahirait l'existence du compte avant même que
+        la vue n'ait eu l'occasion d'y répondre de façon neutre.
+        """
+        exclude = self._get_validation_exclusions()
+        exclude.add("email_pro")
+        try:
+            self.instance.validate_unique(exclude=exclude)
+        except forms.ValidationError as error:
+            self._update_errors(error)
+
 
 from django import forms
 from memberships.models import Membership

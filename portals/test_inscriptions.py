@@ -372,6 +372,27 @@ def test_email_deja_inscrit_meme_reponse_et_aucun_nouveau_compte(client, mailout
     assert "/inscription/confirmer/" not in mailoutbox[0].body
 
 
+def test_pourvoyeur_deja_profile_meme_reponse(client, mailoutbox, antiabus):
+    """Email déjà porté par un ClientProfile (pas seulement un User nu): pas de fuite non plus.
+
+    Avant correction, l'unicité automatique de Django sur ClientProfile.email_pro faisait
+    échouer le ModelForm avec un message "existe déjà" avant même que la vue ne gère le cas.
+    """
+    from portals.models import ClientProfile
+
+    titulaire = User.objects.create_user(email="rh@gmail.com", password=MDP, role="CLIENT")
+    ClientProfile.objects.create(
+        user=titulaire, nom_entreprise="Ancienne entreprise", secteur_activite="Mines",
+        email_pro="rh@gmail.com", telephone_pro="+22370000000", nom_contact="Awa Traoré",
+        est_verifie=True,
+    )
+    reponse = client.post("/inscription/?type=client", {**CLIENT, **antiabus}, follow=True)
+    html = reponse.content.decode()
+    assert "Inscription enregistrée" in html and "existe déjà" not in html
+    assert ClientProfile.objects.filter(email_pro="rh@gmail.com").count() == 1
+    assert len(mailoutbox) == 1 and "existe déjà" in mailoutbox[0].subject
+
+
 def test_candidat_email_deja_inscrit_meme_reponse(client, mailoutbox, antiabus):
     User.objects.create_user(email="moussa@yahoo.fr", password=MDP, role="MEMBER")
     html = client.post("/inscription/?type=member", {**CANDIDAT, **antiabus}, follow=True).content.decode()

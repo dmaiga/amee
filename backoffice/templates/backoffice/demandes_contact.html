@@ -6,6 +6,24 @@
   <p class="mt-1 text-sm opacity-65">Les demandes directes et les incidents signalés suivent des parcours distincts.</p>
 </header>
 
+{% if pourvoyeurs_a_surveiller %}
+<section class="card bg-warning/10 border border-warning shadow-sm mb-8">
+  <div class="card-body">
+    <h2 class="card-title">Pourvoyeurs à surveiller</h2>
+    <p class="text-sm opacity-65">Plafond de demandes en attente par pourvoyeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une sollicitation excessive avant d’atteindre le plafond.</p>
+    <div class="overflow-x-auto"><table class="table table-zebra table-sm">
+      <thead><tr><th>Pourvoyeur</th><th>Email</th><th>Demandes en attente</th><th></th></tr></thead>
+      <tbody>{% for p in pourvoyeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
+        <td>{{ p.pourvoyeur__first_name }} {{ p.pourvoyeur__last_name }} (#{{ p.pourvoyeur_id }})</td>
+        <td>{{ p.pourvoyeur__email }}</td>
+        <td>{{ p.nb_en_attente }} / {{ plafond_demandes }}</td>
+        <td><a class="btn btn-xs btn-outline" href="{% url 'bo_demandes_contact' %}?pourvoyeur={{ p.pourvoyeur_id }}&statut=EN_ATTENTE">Voir ses demandes</a></td>
+      </tr>{% endfor %}</tbody>
+    </table></div>
+  </div>
+</section>
+{% endif %}
+
 <section class="card bg-base-100 border border-base-300 shadow-sm mb-8">
   <div class="card-body">
     <div><h2 class="card-title">Demandes directes de mise en contact</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
