@@ -1,3 +1,69 @@
 # TODO
 
-Aucune tâche ouverte dans ce fichier. Les prochains écarts sont suivis dans le [registre des écarts restants](docs/audit/suivi-ecarts-restants.md).
+Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.md](docs/audit/pistes-ux-reseau-contact.md) et des tâches prêtes de [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md). Organisées en lots dans l'ordre de dépendance : un lot peut démarrer une fois les lots dont il dépend fermés. Dans un même lot, l'ordre des tâches est indicatif, pas obligatoire.
+
+**Règle de suivi** : une tâche cochée reste dans l'historique (contrairement à `suivi-ecarts-restants.md`, ce fichier n'est pas vidé au fil de l'eau) ; un lot entièrement coché peut être résumé en une ligne lors d'un nettoyage ultérieur plutôt que supprimé.
+
+## Lot 1 — Corrections rapides, indépendant
+
+- [ ] Dashboard pourvoyeur : retirer le bloc actualités.
+- [ ] Brouillon de formulaire consultant (zone géographique) : remplacer le bandeau bloquant par une action claire (reprendre / effacer).
+- [ ] Langues du profil consultant : formset répétable, sans valeur pré-remplie.
+
+## Lot 2 — Formulaires mission et pourvoyeur, indépendant
+
+- [ ] Secteur d'activité : référentiel (table ou choix fixes) + option « Autre », migration des valeurs déjà saisies.
+- [ ] Champs « standard international » de la mission : durée estimée, devise, mode de travail, niveau d'expérience requis.
+- [ ] Wizard mission (4 étapes) : informations de base → compétences/secteur → conditions → visibilité, récapitulatif modifiable.
+
+## Lot 3 — Wizard roster, indépendant
+
+- [ ] Wizard roster (5 étapes) sur `ConsultantApplicationForm` / `roster_profile` : éligibilité & CV → formation → profil professionnel → langues & mots-clés → coordonnées/visibilité/règlement, récapitulatif modifiable.
+- [ ] Pas de régression sur les candidatures déjà en cours (profils non `VALIDE` partiellement remplis).
+
+## Lot 4 — Affichage, indépendant
+
+- [ ] Préférence d'affichage liste/carte (ressources, articles, opportunités) : mémorisation globale + override par section.
+
+## Lot 5 — Réseau de contacts : consultant ↔ consultant + blocage
+
+- [ ] Ouvrir `DemandeContact` à l'initiation dans les deux sens pour consultant ↔ consultant, plafond de demandes en attente équivalent au sens pourvoyeur → consultant.
+- [ ] État « bloquer » un utilisateur, distinct du signalement.
+- [ ] Toute nouvelle vue de liste applique le même filtrage par rôle que `ExpertListView`/`PortalAccessMixin` (opacité déjà vérifiée conforme, à ne pas régresser).
+
+## Lot 6 — Visibilité des missions (après le lot 5)
+
+- [ ] Mission publique par défaut, option privée choisie par le pourvoyeur.
+- [ ] Partage nommé à des consultants désignés (« déjà travaillé avec ») : portée exacte (réseau accepté du lot 5, ou saisie libre) à définir à l'implémentation.
+
+## Lot 7 — Ticket Bureau ↔ utilisateurs, conception + build
+
+- [ ] Modèle de données (sujet, statut, fil de suivi), dans les deux sens (utilisateur → Bureau, Bureau → utilisateur), accessible aussi entre membres du Bureau.
+- [ ] Écrans : ouverture, liste, détail/fil, côté utilisateur et côté Bureau.
+- [ ] Frontière avec la messagerie (lot 8) déjà actée : le ticket reste réservé aux échanges avec le Bureau.
+
+## Lot 8 — Réseau de contacts : messagerie interne (après le lot 5)
+
+- [ ] Modèle de données conversation/message, liée à une relation acceptée (`DemandeContact` pourvoyeur↔consultant ou consultant↔consultant).
+- [ ] Partage de fichiers : 5 Mo max par upload, contrôle MIME strict (pdf, jpeg/jpg, images), pas de quota global pour le lancement.
+- [ ] Écrans : liste des conversations, fil de messages, envoi, consultation des fichiers (via le registre `/fichiers/`, pas `media/`).
+- [ ] Notifications : compteur + liste rafraîchis en AJAX à intervalle court (WSGI, pas d'ASGI pour cette phase).
+
+## Lot 9 — Signalement depuis une mission (indépendant des lots 5/7/8)
+
+- [ ] Signalement ouvert au pourvoyeur et au consultant d'une mission, en remplacement du signalement actuel porté par le feedback (`incident_signale`, `description_incident` dans `quality_control`).
+- [ ] Décider et appliquer le sort des champs existants (migration des données déjà saisies, ou lecture seule conservée pour l'historique).
+- [ ] Traçabilité des actions du Bureau sur un signalement (qui, quoi, quand).
+- [ ] Statut compte restreint/suspendu réutilisable pour pourvoyeur ET consultant (la base existe déjà côté sanctions consultant, à étendre).
+
+## Lot 10 — Pages légales RGPD/APDP (après le lot 8)
+
+- [ ] Politique de confidentialité : couvrir messages et fichiers échangés dans la messagerie interne.
+- [ ] Rester sur l'exigence APDP comme conformité obligatoire ; RGPD en alignement best-effort, pas de chantier de conformité complète.
+
+## Lot 11 — Vocabulaire de l'interface (après les lots 5, 7, 8 et 9)
+
+- [ ] Revoir le vocabulaire des écrans concernés : réseau, connexions, invitations avant mission ; réserver « mission » au moment où une collaboration concrète démarre.
+- [ ] Un seul passage de renommage une fois les lots 5, 7, 8 et 9 livrés, pas avant.
+
+**Why** : certains lots ont pris plus de clarification que prévu (ex. moteur de base de données, portée réelle du signalement) — organiser le reste en lots explicites évite de redécouvrir les mêmes questions en cours de route et donne un ordre d'attaque clair.
