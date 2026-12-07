@@ -222,6 +222,11 @@
                                 <button class="btn btn-primary btn-sm w-full">Demander une mise en contact</button>
                             </form>
                         {% endif %}
+                        <form method="post" action="{% url 'bloquer_utilisateur' expert.user_id %}" class="mt-3 text-center">
+                            {% csrf_token %}
+                            <input type="hidden" name="retour" value="client_experts">
+                            <button class="btn btn-ghost btn-xs text-error" onclick="return confirm('Bloquer ce consultant ? Il disparaîtra de votre liste et ne pourra plus recevoir de demande de votre part.')">Bloquer ce consultant</button>
+                        </form>
                     </div>
                 </div>
             </div>

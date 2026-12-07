@@ -29,9 +29,14 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 ## Lot 5 — Réseau de contacts : consultant ↔ consultant + blocage
 
-- [ ] Ouvrir `DemandeContact` à l'initiation dans les deux sens pour consultant ↔ consultant, plafond de demandes en attente équivalent au sens pourvoyeur → consultant.
-- [ ] État « bloquer » un utilisateur, distinct du signalement.
-- [ ] Toute nouvelle vue de liste applique le même filtrage par rôle que `ExpertListView`/`PortalAccessMixin` (opacité déjà vérifiée conforme, à ne pas régresser).
+- [x] Ouvrir `DemandeContact` à l'initiation dans les deux sens pour consultant ↔ consultant, plafond de demandes en attente équivalent au sens pourvoyeur → consultant.
+- [x] État « bloquer » un utilisateur, distinct du signalement.
+- [x] Toute nouvelle vue de liste applique le même filtrage par rôle que `ExpertListView`/`PortalAccessMixin` (opacité déjà vérifiée conforme, à ne pas régresser).
+  - **Décisions (recommandations Claude)** :
+    - Champs `pourvoyeur` / `consultant` de `DemandeContact` **non renommés** : une quarantaine d'usages (vues, gabarits, tests, back-office) pour un gain purement cosmétique. `pourvoyeur` désigne le demandeur, qui peut être un consultant ; docstring du modèle à l'appui. À rouvrir au lot 8 (messagerie) si la lecture devient confuse.
+    - Entre consultants, l'acceptation crée une **relation de réseau sans partage de coordonnées ni de CV** (`pourvoyeur_a_acces` reste réservé aux pourvoyeurs). Avant acceptation le demandeur apparaît sous son identifiant consultant et son titre ; son nom n'est révélé qu'après acceptation. Aucun doublon dans les deux sens (une demande reçue bloque l'envoi inverse).
+    - Le blocage est **réciproque côté visibilité** (chacun disparaît des listes de l'autre), clôt les demandes en cours (en attente → refusée, acceptée → retirée), n'avertit pas la personne bloquée et ne touche pas aux collaborations de mission déjà confirmées (`ContactRequest`). Distinct du signalement du lot 9. Ouvert aux pourvoyeurs et aux consultants, jamais au Bureau.
+    - Nouvelle vue de liste : `ReseauConsultantsView` (réseau des consultants), même `PortalAccessMixin` que `ExpertListView` (niveau `consultant`) et `ConsultantProfile.publies()` ; identité masquée si `publication_publique` est faux et relation non acceptée.
 
 ## Lot 6 — Visibilité des missions (après le lot 5)
 

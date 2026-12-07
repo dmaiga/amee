@@ -1,0 +1,65 @@
+{% extends "base_espace.html" %}
+
+{% block title %}Réseau de consultants{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl space-y-6 pb-20">
+
+<div class="flex flex-wrap items-end justify-between gap-3">
+    <div>
+        <h1 class="text-2xl font-bold">Réseau de consultants</h1>
+        <p class="text-sm opacity-70 mt-1">Entrez en relation avec d'autres consultants du roster. Un consultant qui n'a pas choisi de montrer son identité reste anonyme jusqu'à l'acceptation de votre demande. Aucune coordonnée n'est partagée.</p>
+    </div>
+    <a href="{% url 'bloques_membre' %}" class="btn btn-ghost btn-sm">Utilisateurs bloqués</a>
+</div>
+
+<form method="get" class="flex gap-2">
+    <input type="search" name="q" value="{{ recherche }}" placeholder="Titre, domaine…" class="input input-bordered input-sm w-full max-w-xs">
+    <button class="btn btn-sm btn-primary">Rechercher</button>
+</form>
+
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    {% for p in profils %}
+    <div class="card bg-base-100 border border-base-300">
+        <div class="card-body space-y-2">
+            <p class="font-bold">{% if p.identite_visible %}{{ p.user.get_full_name }}{% else %}{{ p.id_consultant|default:"Consultant du roster" }}{% endif %}</p>
+            <p class="text-sm">{{ p.titre_professionnel|default:"—" }}</p>
+            <p class="text-xs opacity-60">{{ p.get_niveau_seniorite_display|default:"" }}</p>
+            {% if p.domaines_expertise %}<p class="text-xs opacity-70 line-clamp-2">{{ p.domaines_expertise }}</p>{% endif %}
+
+            <div class="pt-2 flex flex-wrap gap-2 items-center">
+                {% if p.relation == "ACCEPTEE" %}
+                    <span class="badge badge-success">En relation</span>
+                {% elif p.relation == "ENVOYEE" %}
+                    <span class="badge badge-warning badge-outline">Demande envoyée</span>
+                {% elif p.relation == "RECUE" %}
+                    <a href="{% url 'mises_en_contact' %}" class="btn btn-primary btn-xs">Répondre à sa demande</a>
+                {% else %}
+                    <form method="post" action="{% url 'reseau_demander' p.pk %}">
+                        {% csrf_token %}
+                        <button class="btn btn-primary btn-xs">Demander une mise en relation</button>
+                    </form>
+                {% endif %}
+                <form method="post" action="{% url 'bloquer_utilisateur' p.user_id %}" class="ml-auto">
+                    {% csrf_token %}
+                    <input type="hidden" name="retour" value="reseau">
+                    <button class="btn btn-ghost btn-xs text-error" onclick="return confirm('Bloquer ce consultant ? Vous ne vous verrez plus et aucune demande ne sera possible.')">Bloquer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <p class="text-sm opacity-60 col-span-full">Aucun autre consultant à afficher pour le moment.</p>
+    {% endfor %}
+</div>
+
+{% if is_paginated %}
+<div class="flex gap-2 text-sm">
+    {% if page_obj.has_previous %}<a class="btn btn-sm btn-ghost" href="?page={{ page_obj.previous_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}">Précédent</a>{% endif %}
+    <span class="self-center opacity-60">Page {{ page_obj.number }} / {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn-sm btn-ghost" href="?page={{ page_obj.next_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}">Suivant</a>{% endif %}
+</div>
+{% endif %}
+
+</div>
+{% endblock %}

@@ -28,7 +28,7 @@ from roster.models import ConsultantProfile
 def mises_en_contact(request):
     demandes = (
         DemandeContact.objects.filter(consultant=request.user)
-        .select_related("pourvoyeur__client_profile", "mission")
+        .select_related("pourvoyeur__client_profile", "pourvoyeur__profil_roster", "mission")
     )
     return render(request, "membres/contacts/liste.html", {
         "en_attente": [d for d in demandes if d.statut == "EN_ATTENTE"],
@@ -43,16 +43,25 @@ def mise_en_contact_repondre(request, pk):
     demande = get_object_or_404(DemandeContact, pk=pk, consultant=request.user)
     action = request.POST.get("action")
 
+    entre_consultants = demande.pourvoyeur.role == "CONSULTANT"
     try:
         if action == "accepter":
             contacts.repondre(demande, accepte=True)
-            messages.success(request, "Demande acceptée: le pourvoyeur d'emploi a maintenant accès à vos coordonnées et à votre CV public.")
+            messages.success(
+                request,
+                "Demande acceptée: vous êtes en relation avec ce consultant." if entre_consultants
+                else "Demande acceptée: le pourvoyeur d'emploi a maintenant accès à vos coordonnées et à votre CV public.",
+            )
         elif action == "refuser":
             contacts.repondre(demande, accepte=False)
             messages.info(request, "Demande refusée. Rien n'a été partagé.")
         elif action == "retirer":
             contacts.retirer_acces(demande)
-            messages.info(request, "Accès retiré: ce pourvoyeur d'emploi ne voit plus vos coordonnées.")
+            messages.info(
+                request,
+                "Relation retirée." if entre_consultants
+                else "Accès retiré: ce pourvoyeur d'emploi ne voit plus vos coordonnées.",
+            )
         else:
             messages.error(request, "Action inconnue.")
             return redirect("mises_en_contact")
@@ -62,24 +71,33 @@ def mise_en_contact_repondre(request, pk):
 
     if action in ("accepter", "refuser"):
         accepte = action == "accepter"
-        Notification.objects.create(
-            user=demande.pourvoyeur,
-            type="CONTACT_RESPONSE",
-            message=("Un consultant a accepté votre demande de mise en contact."
-                     if accepte else "Un consultant a décliné votre demande de mise en contact."),
-            url=reverse("client_expert_detail", args=[request.user.profil_roster.pk]),
-        )
-        send_mail_logged(
-            "Réponse à votre demande de mise en contact - AMEE",
-            (
+        if entre_consultants:
+            lien_reponse = reverse("reseau_consultants")
+            message_notification = (
+                "Un consultant a accepté votre demande de mise en relation." if accepte
+                else "Un consultant a décliné votre demande de mise en relation."
+            )
+            corps = "Bonjour,\n\nVotre demande de mise en relation a été " + (
+                "acceptée. Vous êtes désormais en relation sur la plateforme :\n" + absolute_url(lien_reponse)
+                if accepte else "déclinée par le consultant."
+            ) + "\n\nL'équipe AMEE"
+        else:
+            lien_reponse = reverse("client_expert_detail", args=[request.user.profil_roster.pk])
+            message_notification = (
+                "Un consultant a accepté votre demande de mise en contact." if accepte
+                else "Un consultant a décliné votre demande de mise en contact."
+            )
+            corps = (
                 "Bonjour,\n\nVotre demande de mise en contact a été "
                 + ("acceptée. Vous pouvez consulter les coordonnées et le CV du consultant depuis son profil :\n"
-                   + absolute_url(reverse("client_expert_detail", args=[request.user.profil_roster.pk]))
+                   + absolute_url(lien_reponse)
                    if accepte else "déclinée par le consultant.")
                 + "\n\nL'équipe AMEE"
-            ),
-            demande.pourvoyeur.email,
+            )
+        Notification.objects.create(
+            user=demande.pourvoyeur, type="CONTACT_RESPONSE", message=message_notification, url=lien_reponse,
         )
+        send_mail_logged("Réponse à votre demande de mise en contact - AMEE", corps, demande.pourvoyeur.email)
 
     return redirect("mises_en_contact")
 

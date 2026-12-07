@@ -153,6 +153,9 @@
                             <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
                             {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
                         </a>
+                        <a href="{% url 'reseau_consultants' %}" class="nav-link">
+                            <i class="fa-solid fa-users w-5 text-center"></i> Réseau
+                        </a>
                         <a href="{% url 'mises_en_contact' %}" class="nav-link">
                             <i class="fa-solid fa-address-book w-5 text-center"></i> Mises en contact
                             {% if notif_mises_en_contact %}<span class="badge badge-error badge-sm ml-auto">{{ notif_mises_en_contact }}</span>{% endif %}

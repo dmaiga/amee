@@ -9,7 +9,7 @@ from django.db.models import BooleanField, ExpressionWrapper, Exists, OuterRef, 
 from django.utils import timezone
 from django.db import transaction
 
-from interactions.models import DemandeContact
+from interactions.models import Blocage, DemandeContact
 
 DELAI_NOUVELLE_DEMANDE_JOURS = 30
 MAX_DEMANDES_EN_ATTENTE = 20
@@ -57,20 +57,62 @@ def accorder_acces(pourvoyeur, consultant, mission=None):
     return demande
 
 
-def creer_demande(pourvoyeur, consultant, message="", mission=None):
-    """Crée une demande en attente, ou lève `DemandeImpossible` avec la raison."""
-    if (pourvoyeur.role != "CLIENT" or not pourvoyeur.is_active
-            or not pourvoyeur.is_active_account):
-        raise DemandeImpossible("Seuls les pourvoyeurs d'emploi peuvent demander une mise en contact.")
+def utilisateurs_bloques_ids(user):
+    """Identifiants des utilisateurs bloqués par `user` ou qui l'ont bloqué (invisibles dans les deux sens)."""
+    ids = set(Blocage.objects.filter(bloqueur=user).values_list("bloque_id", flat=True))
+    ids |= set(Blocage.objects.filter(bloque=user).values_list("bloqueur_id", flat=True))
+    return ids
 
-    if mission is not None and mission.client_id != pourvoyeur.pk:
-        raise DemandeImpossible("Cette mission ne vous appartient pas.")
+
+def sont_bloques(a, b):
+    return Blocage.objects.filter(Q(bloqueur=a, bloque=b) | Q(bloqueur=b, bloque=a)).exists()
+
+
+def _verifier_demandeur(demandeur, destinataire, mission):
+    if not demandeur.is_active or not demandeur.is_active_account:
+        raise DemandeImpossible("Votre compte ne permet pas d'envoyer cette demande.")
+    if demandeur.pk == destinataire.pk:
+        raise DemandeImpossible("Vous ne pouvez pas vous adresser une demande à vous-même.")
+    if destinataire.role != "CONSULTANT":
+        raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en contact.")
+
+    if demandeur.role == "CLIENT":
+        if mission is not None and mission.client_id != demandeur.pk:
+            raise DemandeImpossible("Cette mission ne vous appartient pas.")
+    elif demandeur.role == "CONSULTANT":
+        profil = getattr(demandeur, "profil_roster", None)
+        if profil is None or not profil.est_actif_roster:
+            raise DemandeImpossible("Seuls les consultants validés du roster peuvent solliciter un autre consultant.")
+        if mission is not None:
+            raise DemandeImpossible("Une demande entre consultants n'est pas liée à une mission.")
+    else:
+        raise DemandeImpossible("Seuls les pourvoyeurs d'emploi et les consultants peuvent demander une mise en contact.")
+
+    if sont_bloques(demandeur, destinataire):
+        raise DemandeImpossible("Cette personne n'est pas joignable.")
+
+
+def creer_demande(pourvoyeur, consultant, message="", mission=None):
+    """Crée une demande en attente (le demandeur est un pourvoyeur ou un consultant), ou lève `DemandeImpossible`."""
+    _verifier_demandeur(pourvoyeur, consultant, mission)
 
     existante = DemandeContact.objects.filter(pourvoyeur=pourvoyeur, consultant=consultant)
     if existante.filter(statut="ACCEPTEE").exists():
-        raise DemandeImpossible("Vous avez déjà accès aux informations de ce consultant.")
+        raise DemandeImpossible(
+            "Vous avez déjà accès aux informations de ce consultant." if pourvoyeur.role == "CLIENT"
+            else "Vous êtes déjà en relation avec ce consultant."
+        )
     if existante.filter(statut="EN_ATTENTE").exists():
         raise DemandeImpossible("Une demande est déjà en attente de réponse.")
+
+    if pourvoyeur.role == "CONSULTANT":
+        sens_inverse = DemandeContact.objects.filter(
+            pourvoyeur=consultant, consultant=pourvoyeur, statut__in=["EN_ATTENTE", "ACCEPTEE"]
+        )
+        if sens_inverse.exists():
+            raise DemandeImpossible(
+                "Cette personne vous a déjà écrit ou vous êtes déjà en relation : consultez vos mises en contact."
+            )
 
     derniere_refus = existante.filter(statut__in=["REFUSEE", "RETIREE"]).order_by("-repondu_le").first()
     if derniere_refus and derniere_refus.repondu_le:
@@ -111,3 +153,35 @@ def retirer_acces(demande):
     demande.repondu_le = timezone.now()
     demande.save(update_fields=["repondu_le"])
     return demande
+
+
+def _peut_bloquer(bloqueur, cible):
+    return (bloqueur.pk != cible.pk and bloqueur.role in ("CLIENT", "CONSULTANT")
+            and cible.role in ("CLIENT", "CONSULTANT") and bloqueur.is_active and bloqueur.is_active_account)
+
+
+@transaction.atomic
+def bloquer(bloqueur, cible):
+    """Bloque `cible`: clôt les demandes en cours entre eux (en attente refusées, accès retirés)."""
+    if not _peut_bloquer(bloqueur, cible):
+        raise DemandeImpossible("Ce blocage n'est pas possible.")
+    blocage, _ = Blocage.objects.get_or_create(bloqueur=bloqueur, bloque=cible)
+
+    from workflow.transitions import transition_status
+    en_cours = DemandeContact.objects.filter(
+        Q(pourvoyeur=bloqueur, consultant=cible) | Q(pourvoyeur=cible, consultant=bloqueur),
+        statut__in=["EN_ATTENTE", "ACCEPTEE"],
+    )
+    for demande in en_cours:
+        transition_status(
+            demande, "REFUSEE" if demande.statut == "EN_ATTENTE" else "RETIREE", actor=bloqueur,
+            reason="Blocage entre les deux utilisateurs",
+        )
+        demande.repondu_le = timezone.now()
+        demande.save(update_fields=["repondu_le"])
+    return blocage
+
+
+def debloquer(bloqueur, cible):
+    supprimes, _ = Blocage.objects.filter(bloqueur=bloqueur, bloque=cible).delete()
+    return supprimes > 0

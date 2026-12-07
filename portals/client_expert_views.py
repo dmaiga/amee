@@ -13,7 +13,9 @@ from django.views.generic import DetailView, ListView
 from amee.mailing import absolute_url, send_mail_logged
 from interactions import services as contacts
 from interactions.models import ContactRequest
-from interactions.services import DemandeImpossible, acces_contact_annotation, derniere_demande
+from interactions.services import (
+    DemandeImpossible, acces_contact_annotation, derniere_demande, utilisateurs_bloques_ids,
+)
 from portals.mixins import PortalAccessMixin
 from portals.models import Notification
 from roster.models import ConsultantProfile, SecteurActivite
@@ -43,6 +45,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
             )
+            .exclude(user_id__in=utilisateurs_bloques_ids(client))
             .order_by("-deja_collabore", "-date_validation")
         )
 
@@ -145,6 +148,7 @@ class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(client),
             )
+            .exclude(user_id__in=utilisateurs_bloques_ids(client))
         )
 
     def get_context_data(self, **kwargs):

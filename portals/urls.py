@@ -6,6 +6,10 @@ from portals.client_mission_views import (
     application_update_status, client_dashboard, detail_postulation_consultant,
     mission_add_document, mission_close,
 )
+from portals.network_views import (
+    ReseauConsultantsView, bloques_client, bloques_membre, bloquer_utilisateur,
+    debloquer_utilisateur, reseau_demander,
+)
 from portals.client_expert_views import ClientExpertDetailView, ExpertListView, demander_mise_en_contact
 from portals.client_collaboration_views import (
     client_collaborations, client_feedback_detail, client_feedback_list,
@@ -87,6 +91,13 @@ urlpatterns = [
     path("espace/roster/proposer-terme/", roster_catalog_proposal, name="roster_catalog_proposal"),
     path("espace/roster/donnees-repetables/", roster_repetables, name="roster_repetables"),
     
+    path("espace/reseau/", ReseauConsultantsView.as_view(), name="reseau_consultants"),
+    path("espace/reseau/<int:profil_id>/demander/", reseau_demander, name="reseau_demander"),
+    path("espace/bloques/", bloques_membre, name="bloques_membre"),
+    path("client/bloques/", bloques_client, name="bloques_client"),
+    path("utilisateurs/<int:user_id>/bloquer/", bloquer_utilisateur, name="bloquer_utilisateur"),
+    path("utilisateurs/<int:user_id>/debloquer/", debloquer_utilisateur, name="debloquer_utilisateur"),
+
     path("espace/mises-en-contact/", mises_en_contact, name="mises_en_contact"),
     path("espace/mises-en-contact/<int:pk>/repondre/", mise_en_contact_repondre, name="mise_en_contact_repondre"),
 

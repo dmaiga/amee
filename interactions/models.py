@@ -124,6 +124,11 @@ class DemandeContact(models.Model):
     Si le consultant accepte, le pourvoyeur accède à ses informations de contact et à son
     CV public, jusqu'à ce que le consultant retire l'accès. La demande n'est pas liée à
     une mission (la mission est facultative).
+
+    Les deux sens existent: le demandeur (`pourvoyeur`) peut aussi être un consultant du
+    roster qui s'adresse à un autre consultant (`consultant` désigne alors le destinataire).
+    Entre consultants, l'acceptation crée une relation de réseau et ne donne accès à aucune
+    coordonnée. Les noms de champs sont historiques et gardés tels quels.
     """
 
     STATUT_CHOICES = (
@@ -168,3 +173,29 @@ class DemandeContact(models.Model):
 
     def __str__(self):
         return f"{self.pourvoyeur} → {self.consultant} ({self.statut})"
+
+
+class Blocage(models.Model):
+    """Un utilisateur en bloque un autre: plus de demande dans aucun sens, plus visibles l'un pour l'autre.
+
+    Distinct d'un signalement (qualité): le blocage est une décision personnelle, sans effet
+    sur le compte de la personne bloquée et sans intervention du Bureau.
+    """
+
+    bloqueur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocages_emis"
+    )
+    bloque = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="blocages_recus"
+    )
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+        constraints = [
+            models.UniqueConstraint(fields=["bloqueur", "bloque"], name="unique_blocage"),
+            models.CheckConstraint(condition=~Q(bloqueur=models.F("bloque")), name="blocage_pas_soi_meme"),
+        ]
+
+    def __str__(self):
+        return f"{self.bloqueur} bloque {self.bloque}"
