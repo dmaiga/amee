@@ -201,3 +201,29 @@ Si l'hébergeur (cPanel) propose « Tâches Cron »: coller la commande ci-dessu
 ## 9. Sauvegardes
 
 À sauvegarder ensemble: la base PostgreSQL, `PRIVATE_MEDIA_ROOT` et `media/`. Les trois contiennent des données personnelles ou des contenus publiés; les sauvegardes doivent être chiffrées ou protégées de la même façon. Tester une restauration avant l'ouverture.
+
+**Script** : `scripts/sauvegarder.sh`. Produit, dans `BACKUP_DIR` (`.env`, défaut `<projet>/backups`) :
+- un dump SQL de la base (`pg_dump`, format texte) ;
+- une archive `tar.gz` de `PRIVATE_MEDIA_ROOT` (ignorée si absente ou introuvable) ;
+- une archive `tar.gz` de `media/`.
+
+Si `BACKUP_GPG_PASSPHRASE` est définie dans `.env`, chaque fichier produit est chiffré (`gpg --symmetric`, AES256) et la version en clair est supprimée. **Sans cette variable, rien n'est chiffré** : le script l'écrit explicitement dans sa sortie, à ne jamais laisser ainsi en production (données personnelles en clair sur le disque). Purge ensuite les fichiers de plus de `BACKUP_RETENTION_JOURS` (défaut 30, `0` désactive la purge) dans `BACKUP_DIR`.
+
+```bash
+scripts/sauvegarder.sh
+```
+
+**Attentions**
+- Nécessite `pg_dump` (fourni avec PostgreSQL) et, pour le chiffrement, `gpg` sur le serveur.
+- Lit `.env` ligne à ligne pour les variables dont il a besoin (`DB_*`, `PRIVATE_MEDIA_ROOT`, `BACKUP_*`): ne le source jamais tel quel, certaines valeurs (ex. `DEFAULT_FROM_EMAIL`) ne sont pas sourçables sans erreur en bash.
+- `BACKUP_DIR` est créé avec les droits `700`; le choisir **hors** de `media/`, `PRIVATE_MEDIA_ROOT` et du dépôt (jamais servi par le serveur web, jamais commité — `backups/` est dans `.gitignore`).
+- Tester une restauration du dump et des archives avant l'ouverture, et après toute modification du script.
+
+**Cron, quotidien, après les autres tâches planifiées** (section 6) :
+
+```cron
+# Tous les jours à 04h00
+0 4 * * * cd /chemin/vers/amee && ./scripts/sauvegarder.sh >> /var/log/amee/sauvegarde.log 2>&1
+```
+
+Comme pour les autres tâches planifiées: chemins absolus, dossier de logs créé au préalable, à surveiller (une erreur n'est visible que là).

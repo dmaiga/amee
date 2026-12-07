@@ -48,3 +48,6 @@ input/
 
 # Fichiers privés (données personnelles)
 private_media/
+
+# Sauvegardes (scripts/sauvegarder.sh): base de données et fichiers, jamais versionnés
+backups/
