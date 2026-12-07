@@ -33,8 +33,3 @@ Les tâches ci-dessous viennent des décisions actées dans [pistes-ux-reseau-co
 - **Mise à jour RGPD/APDP des pages légales** pour couvrir messages et fichiers échangés : dépend de la messagerie interne ci-dessus, pas encore à faire isolément.
 - **Vocabulaire de l'interface** (réseau, connexions, invitations plutôt que mission en premier, section 10) : volontairement reporté après que les deux points ci-dessus (ticket/messagerie, signalement) soient conçus, pour ne pas renommer deux fois.
 
-## P3 — Confort
-
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
-|---|---|---|
-| Fichiers (brouillons) | Purger les brouillons de formulaire contenant des pièces sensibles au-delà du délai actuel. | Pas de critère bloquant. |

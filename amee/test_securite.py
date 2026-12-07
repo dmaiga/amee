@@ -242,6 +242,24 @@ def test_miniature_d_avatar_reste_privee(client, db):
     assert _connecte(client, user).get(url).status_code == 200
 
 
+def test_suppression_compte_efface_aussi_la_photo_du_disque(db):
+    from amee.storage import private_storage
+
+    user = _user("a-supprimer@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("moi.jpg", _jpeg(), "image/jpeg")
+    user.save()
+    user.refresh_from_db()
+
+    storage = private_storage()
+    nom_photo, nom_miniature = user.photo.name, user.photo_miniature.name
+    assert storage.exists(nom_photo) and storage.exists(nom_miniature)
+
+    user.delete()
+
+    assert not storage.exists(nom_photo)
+    assert not storage.exists(nom_miniature)
+
+
 # ---------- Fichiers privés ----------
 
 @pytest.fixture

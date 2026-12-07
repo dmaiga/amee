@@ -144,6 +144,7 @@ Supprime les comptes jamais confirmés (7 jours), les candidats sans dossier (60
   `python manage.py purger_inscriptions --dry-run`.
 - Seuils réglables: `--jours-confirmation 7` et `--jours-dossier 60`.
 - Elle ne supprime que des comptes **sans paiement ni dossier**. Sans cette tâche, le journal anti-abus grossit sans fin et les comptes jamais confirmés restent en base.
+- La suppression d'un compte efface aussi ses fichiers (photo et sa miniature) du disque: un signal générique (`accounts/signals.py`, `post_delete`) supprime tout `FileField`/`ImageField` du compte effacé, pour qu'aucune pièce sensible ne reste orpheline. S'applique à toute suppression de compte, pas seulement à cette commande.
 - Créer le dossier de logs et vérifier ses droits; surveiller le fichier (une erreur n'est visible que là).
 
 ### Levée des suspensions échues: **quotidienne**

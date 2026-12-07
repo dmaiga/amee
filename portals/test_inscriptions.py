@@ -281,11 +281,25 @@ def test_echecs_de_connexion_repetes_bloquent_temporairement(client, settings):
 # ---------- Purge ----------
 
 def test_purge_des_inscriptions_abandonnees(db):
+    import io
+
+    from django.core.files.uploadedfile import SimpleUploadedFile
     from django.core.management import call_command
+    from PIL import Image
+
+    from amee.storage import private_storage
 
     ancien = timezone.now() - timedelta(days=30)
     neuf = User.objects.create_user(email="neuf@test.ml", password="x", role="VISITEUR")
     vieux = User.objects.create_user(email="vieux@test.ml", password="x", role="VISITEUR")
+
+    tampon = io.BytesIO()
+    Image.new("RGB", (10, 10), "white").save(tampon, "JPEG")
+    vieux.photo = SimpleUploadedFile("vieux.jpg", tampon.getvalue(), "image/jpeg")
+    vieux.save()
+    nom_photo, nom_miniature = vieux.photo.name, vieux.photo_miniature.name
+    assert private_storage().exists(nom_photo)
+
     User.objects.filter(pk=neuf.pk).update(email_confirme_le=None)
     User.objects.filter(pk=vieux.pk).update(email_confirme_le=None, date_joined=ancien)
     confirme = User.objects.create_user(email="confirme@test.ml", password="x", role="VISITEUR")
@@ -304,6 +318,8 @@ def test_purge_des_inscriptions_abandonnees(db):
     assert "vieux@test.ml" not in restants  # jamais confirmé depuis plus de 7 jours
     assert {"neuf@test.ml", "confirme@test.ml", "dossier@test.ml"} <= restants
     assert not Tentative.objects.exists()
+    # la photo du compte supprimé ne doit pas rester orpheline sur le disque
+    assert not private_storage().exists(nom_photo) and not private_storage().exists(nom_miniature)
 
     call_command("purger_inscriptions", "--jours-dossier", "10")  # confirmé, sans dossier, ancien
     assert not User.objects.filter(email="confirme@test.ml").exists()
