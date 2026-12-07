@@ -4,10 +4,11 @@
 <div class="max-w-3xl mx-auto mb-20">
 
     <ul class="steps w-full mb-8 text-sm font-medium">
-        <li id="step-1-label" class="step step-primary">Profil</li>
-        <li id="step-2-label" class="step">Expertise</li>
-        <li id="step-3-label" class="step">Documents</li>
-        <li id="step-4-label" class="step">Visibilité</li>
+        <li id="step-1-label" class="step step-primary">Éligibilité &amp; CV</li>
+        <li id="step-2-label" class="step">Formation</li>
+        <li id="step-3-label" class="step">Profil</li>
+        <li id="step-4-label" class="step">Langues &amp; domaines</li>
+        <li id="step-5-label" class="step">Publication &amp; récapitulatif</li>
     </ul>
 
     <form method="post" enctype="multipart/form-data" id="multistep-form" data-draft="roster-{{ request.user.pk }}" data-draft-files="none">
@@ -19,34 +20,69 @@
         </div>
         {% endif %}
 
+
         <div class="step-content space-y-6" id="step-1">
             <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Identité professionnelle</h2>
-                <p class="text-xs opacity-50">Informations de base sur votre parcours.</p>
+                <h2 class="text-xl font-semibold text-base-content">Éligibilité et CV</h2>
+                <p class="text-xs opacity-50">Votre CV et votre expérience servent à évaluer votre éligibilité au roster.</p>
             </div>
-            
             <div class="grid gap-5">
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1">Titre professionnel</span>
-                    {{ form.titre_professionnel }}
+                <div class="form-control p-4 border rounded-xl bg-base-50 {% if form.cv_document.errors %}border-error{% endif %}">
+    <span class="label-text font-bold mb-3 block">
+        CV Complet (Évaluation interne) <span class="text-error">*</span>
+    </span>
+
+    {% if profil.cv_document %}
+    <div id="file-eval-box" class="flex items-center justify-between p-3 bg-white border rounded-lg mb-3 shadow-sm">
+        <div class="flex items-center gap-2 truncate">
+            <i class="fa-solid fa-file-pdf text-accent"></i>
+            <span class="text-sm font-medium truncate max-w-xs">{{ profil.cv_document.name|slice:"-30:" }}</span>
+        </div>
+        <div class="flex gap-2">
+            <input type="checkbox" name="cv_document-clear" id="cv_document-clear_id" class="hidden">
+            <button type="button" 
+                    onclick="document.getElementById('cv_document-clear_id').checked=true; document.getElementById('file-eval-box').style.display='none';" 
+                    class="btn btn-xs btn-outline btn-error">
+                Supprimer
+            </button>
+        </div>
+    </div>
+    {% endif %}
+
+    {{ form.cv_document }}
+
+    {% if form.cv_document.errors %}
+        <div class="label pb-0">
+            <span class="label-text-alt text-error font-semibold italic">
+                <i class="fa-solid fa-circle-exclamation mr-1"></i>
+                {{ form.cv_document.errors|first }}
+            </span>
+        </div>
+    {% else %}
+        <div class="label pb-0">
+            <span class="label-text-alt opacity-50 italic text-xs text-info">
+                Formats: PDF, DOCX, JPG (Max 10 Mo)
+            </span>
+        </div>
+    {% endif %}
+</div>
+                <label class="form-control w-full md:w-1/3">
+                    <span class="label-text mb-1 italic text-xs">Expérience dans l'environnement (ans) <span class="text-error">*</span></span>
+                    {{ form.annees_experience_ees }}
+                    {% for e in form.annees_experience_ees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
                 </label>
+                {% if profil.attestations or profil.certifications %}
+                <div class="alert alert-info text-sm">Les anciennes mentions de certification/attestation restent visibles comme historique. Ajoutez les nouveaux éléments dans l’espace dédié; ils ne seront pas transmis aux pourvoyeurs avant vérification et votre autorisation.</div>
+                {% endif %}
+            </div>
+        </div>
 
-                <div class="grid md:grid-cols-3 gap-4">
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Expérience (Ans)</span>
-                        {{ form.annees_experience_ees }}
-                        {% for e in form.annees_experience_ees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                    </label>
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Séniorité</span>
-                        {{ form.niveau_seniorite }}
-                    </label>
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Statut</span>
-                        {{ form.statut_professionnel }}
-                    </label>
-                </div>
-
+        <div class="step-content hidden space-y-6" id="step-2">
+            <div class="border-b pb-2 mb-4">
+                <h2 class="text-xl font-semibold text-base-content">Formation</h2>
+                <p class="text-xs opacity-50">Diplômes et éligibilité : le Bureau décide.</p>
+            </div>
+            <div class="grid gap-5">
                 <div class="p-4 border rounded-xl space-y-4">
                     <div>
                         <span class="label-text font-semibold block">Formation et éligibilité</span>
@@ -87,61 +123,33 @@
                         </label>
                     </div>
                 </div>
+            </div>
+        </div>
 
+        <div class="step-content hidden space-y-6" id="step-3">
+            <div class="border-b pb-2 mb-4">
+                <h2 class="text-xl font-semibold text-base-content">Profil professionnel</h2>
+                <p class="text-xs opacity-50">Votre titre, votre parcours, vos secteurs et zones d'expérience.</p>
+            </div>
+            <div class="grid gap-5">
+                <label class="form-control w-full">
+                    <span class="label-text font-semibold mb-1">Titre professionnel</span>
+                    {{ form.titre_professionnel }}
+                </label>
+                <div class="grid md:grid-cols-2 gap-4">
+                    <label class="form-control">
+                        <span class="label-text mb-1 italic text-xs">Séniorité</span>
+                        {{ form.niveau_seniorite }}
+                    </label>
+                    <label class="form-control">
+                        <span class="label-text mb-1 italic text-xs">Statut</span>
+                        {{ form.statut_professionnel }}
+                    </label>
+                </div>
                 <label class="form-control w-full">
                     <span class="label-text font-semibold mb-1">Résumé exécutif</span>
                     {{ form.resume_public }}
                 </label>
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-2">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Domaines de compétences</h2>
-                <p class="text-xs opacity-50">Précisez vos domaines d'intervention.</p>
-            </div>
-
-            <div class="grid gap-5">
-                <fieldset class="form-control w-full">
-                    <legend class="label-text font-semibold mb-1">Domaines d’expertise principaux <span class="text-error">*</span></legend>
-                    <p class="text-xs opacity-60 mb-2">{{ form.mots_cles.help_text }}</p>
-                    <p class="text-xs opacity-70 mb-3">Ces données professionnelles servent aux filtres des pourvoyeurs lorsque votre profil est actif. Votre nom et votre photo restent soumis à votre choix de publication.</p>
-                    {% if form.codes_expertises_legacy_inconnus %}
-                    <div class="alert alert-warning text-xs">Des anciens codes d’expertise ne sont pas encore rapprochés du catalogue. Ils sont conservés et ne sont pas utilisés dans les filtres.</div>
-                    {% endif %}
-                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
-                        {% for row in form.champs_expertises %}
-                        <div class="rounded-lg border border-base-300 p-3" data-expertise-row>
-                            <label class="flex items-center gap-2 text-sm font-medium">
-                                {{ row.champ.tag }} <span>{{ row.champ.choice_label }}</span>
-                            </label>
-                            {% if row.niveau %}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 {% if not row.champ.data.selected %}hidden{% endif %}" data-expertise-details>
-                                <label class="form-control">
-                                    <span class="label-text mb-1 italic text-xs">Niveau déclaré <span class="text-error">*</span></span>
-                                    {{ row.niveau }}
-                                    {% for e in row.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                                </label>
-                                <label class="form-control">
-                                    <span class="label-text mb-1 italic text-xs">Années d’expérience dans ce domaine</span>
-                                    {{ row.annees }}
-                                    {% for e in row.annees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                                </label>
-                            </div>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% for e in form.mots_cles.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                    <label class="form-control mt-3">
-                        <span class="label-text mb-1 italic text-xs">Autres domaines hors liste (facultatif)</span>
-                        {{ form.domaines_autres }}
-                    </label>
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-base-200 p-3">
-                        <p class="text-sm">Un terme utile manque au référentiel ? Proposez-le pour examen.</p>
-                        <a href="{% url 'roster_catalog_proposal' %}" class="btn btn-outline btn-sm">Proposer un terme</a>
-                    </div>
-                </fieldset>
                 <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
                     <legend class="label-text font-semibold px-1">Secteurs d’expérience</legend>
                     <p class="text-xs opacity-70">{{ form.secteurs_structures.help_text }}</p>
@@ -186,6 +194,15 @@
                     </div>
                     {% endif %}
                 </fieldset>
+            </div>
+        </div>
+
+        <div class="step-content hidden space-y-6" id="step-4">
+            <div class="border-b pb-2 mb-4">
+                <h2 class="text-xl font-semibold text-base-content">Langues et domaines d'expertise</h2>
+                <p class="text-xs opacity-50">Les langues et domaines servent à la recherche des pourvoyeurs.</p>
+            </div>
+            <div class="grid gap-5">
                 <fieldset class="p-4 border rounded-xl space-y-3">
                     <legend class="label-text font-semibold px-1">Langues de travail et niveau (CECRL) <span class="text-error">*</span></legend>
                     <p class="text-xs opacity-70">Ajoutez chaque langue que vous utilisez professionnellement, avec votre niveau réel. Les langues ajoutées servent à la recherche des pourvoyeurs.</p>
@@ -241,6 +258,46 @@
                     </template>
                     <button type="button" id="langue-add-btn" class="btn btn-outline btn-sm">+ Ajouter une langue</button>
                 </fieldset>
+                <fieldset class="form-control w-full">
+                    <legend class="label-text font-semibold mb-1">Domaines d’expertise principaux <span class="text-error">*</span></legend>
+                    <p class="text-xs opacity-60 mb-2">{{ form.mots_cles.help_text }}</p>
+                    <p class="text-xs opacity-70 mb-3">Ces données professionnelles servent aux filtres des pourvoyeurs lorsque votre profil est actif. Votre nom et votre photo restent soumis à votre choix de publication.</p>
+                    {% if form.codes_expertises_legacy_inconnus %}
+                    <div class="alert alert-warning text-xs">Des anciens codes d’expertise ne sont pas encore rapprochés du catalogue. Ils sont conservés et ne sont pas utilisés dans les filtres.</div>
+                    {% endif %}
+                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
+                        {% for row in form.champs_expertises %}
+                        <div class="rounded-lg border border-base-300 p-3" data-expertise-row>
+                            <label class="flex items-center gap-2 text-sm font-medium">
+                                {{ row.champ.tag }} <span>{{ row.champ.choice_label }}</span>
+                            </label>
+                            {% if row.niveau %}
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 {% if not row.champ.data.selected %}hidden{% endif %}" data-expertise-details>
+                                <label class="form-control">
+                                    <span class="label-text mb-1 italic text-xs">Niveau déclaré <span class="text-error">*</span></span>
+                                    {{ row.niveau }}
+                                    {% for e in row.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                                </label>
+                                <label class="form-control">
+                                    <span class="label-text mb-1 italic text-xs">Années d’expérience dans ce domaine</span>
+                                    {{ row.annees }}
+                                    {% for e in row.annees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                                </label>
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% for e in form.mots_cles.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                    <label class="form-control mt-3">
+                        <span class="label-text mb-1 italic text-xs">Autres domaines hors liste (facultatif)</span>
+                        {{ form.domaines_autres }}
+                    </label>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-base-200 p-3">
+                        <p class="text-sm">Un terme utile manque au référentiel ? Proposez-le pour examen.</p>
+                        <a href="{% url 'roster_catalog_proposal' %}" class="btn btn-outline btn-sm">Proposer un terme</a>
+                    </div>
+                </fieldset>
                 <div class="rounded-lg border border-primary/30 bg-base-200 p-4 space-y-3">
                     <div>
                         <h3 class="font-semibold">Certifications et expériences détaillées</h3>
@@ -254,66 +311,12 @@
             </div>
         </div>
 
-        <div class="step-content hidden space-y-6" id="step-3">
+        <div class="step-content hidden space-y-6" id="step-5">
             <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Pièces justificatives</h2>
-                <p class="text-xs opacity-50">Documents nécessaires à l'audit de votre dossier.</p>
+                <h2 class="text-xl font-semibold text-base-content">Coordonnées, visibilité et règlement</h2>
+                <p class="text-xs opacity-50">Gérez ce qui sera visible, puis vérifiez le récapitulatif avant d'enregistrer.</p>
             </div>
-
-            <div class="space-y-6">
-                <div class="form-control p-4 border rounded-xl bg-base-50 {% if form.cv_document.errors %}border-error{% endif %}">
-    <span class="label-text font-bold mb-3 block">
-        CV Complet (Évaluation interne) <span class="text-error">*</span>
-    </span>
-
-    {% if profil.cv_document %}
-    <div id="file-eval-box" class="flex items-center justify-between p-3 bg-white border rounded-lg mb-3 shadow-sm">
-        <div class="flex items-center gap-2 truncate">
-            <i class="fa-solid fa-file-pdf text-accent"></i>
-            <span class="text-sm font-medium truncate max-w-xs">{{ profil.cv_document.name|slice:"-30:" }}</span>
-        </div>
-        <div class="flex gap-2">
-            <input type="checkbox" name="cv_document-clear" id="cv_document-clear_id" class="hidden">
-            <button type="button" 
-                    onclick="document.getElementById('cv_document-clear_id').checked=true; document.getElementById('file-eval-box').style.display='none';" 
-                    class="btn btn-xs btn-outline btn-error">
-                Supprimer
-            </button>
-        </div>
-    </div>
-    {% endif %}
-
-    {{ form.cv_document }}
-
-    {% if form.cv_document.errors %}
-        <div class="label pb-0">
-            <span class="label-text-alt text-error font-semibold italic">
-                <i class="fa-solid fa-circle-exclamation mr-1"></i>
-                {{ form.cv_document.errors|first }}
-            </span>
-        </div>
-    {% else %}
-        <div class="label pb-0">
-            <span class="label-text-alt opacity-50 italic text-xs text-info">
-                Formats: PDF, DOCX, JPG (Max 10 Mo)
-            </span>
-        </div>
-    {% endif %}
-</div>
-
-                {% if profil.attestations or profil.certifications %}
-                <div class="alert alert-info text-sm">Les anciennes mentions de certification/attestation restent visibles comme historique. Ajoutez les nouveaux éléments dans l’espace dédié; ils ne seront pas transmis aux pourvoyeurs avant vérification et votre autorisation.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-4">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Publication & Réseaux</h2>
-                <p class="text-xs opacity-50">Gérez ce qui sera visible par le public.</p>
-            </div>
-
-            <div class="grid gap-6">
+            <div class="grid gap-5">
                 <div class="form-control p-4 border rounded-xl">
                     <span class="label-text font-bold mb-3 block">CV Public </span>
                     {% if profil.cv_public %}
@@ -389,6 +392,11 @@
                     </div>
                     {{ form.accepte_reglement }}
                 </div>
+                <div class="border-t pt-5">
+                    <h3 class="font-semibold mb-1">Récapitulatif</h3>
+                    <p class="text-xs opacity-60 mb-3">Cliquez sur « Modifier » pour revenir à une étape.</p>
+                    <div id="roster-recap" class="space-y-3 text-sm"></div>
+                </div>
             </div>
         </div>
 
@@ -410,30 +418,39 @@
 
 <script>
     let currentStep = 1;
-    const totalSteps = 4;
+    const totalSteps = 5;
 
     function updateStepper() {
-        // Cacher/Montrer les contenus
         document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
         document.getElementById(`step-${currentStep}`).classList.remove('hidden');
 
-        // Mettre à jour les labels du stepper
         document.querySelectorAll('.step').forEach((el, index) => {
             if (index + 1 <= currentStep) el.classList.add('step-primary');
             else el.classList.remove('step-primary');
         });
 
-        // Gérer les boutons
         document.getElementById('prev-btn').classList.toggle('invisible', currentStep === 1);
-        
+
         if (currentStep === totalSteps) {
             document.getElementById('next-btn').classList.add('hidden');
             document.getElementById('submit-btn').classList.remove('hidden');
+            renderRecap();
         } else {
             document.getElementById('next-btn').classList.remove('hidden');
             document.getElementById('submit-btn').classList.add('hidden');
         }
     }
+
+    // Après une erreur de validation, ouvrir l'étape qui porte la première erreur.
+    (function () {
+        for (let n = 1; n <= totalSteps; n++) {
+            const erreurs = document.querySelectorAll(`#step-${n} .text-error`);
+            if (Array.from(erreurs).some(el => el.textContent.trim() && !el.closest('.label-text'))) {
+                currentStep = n;
+                return;
+            }
+        }
+    })();
 
     document.querySelectorAll("[data-expertise-row]").forEach((row) => {
         const checkbox = row.querySelector('input[type="checkbox"]');
@@ -492,5 +509,121 @@
             });
         });
     })();
+
+    const recapSections = [
+        { titre: "Éligibilité et CV", step: 1, champs: [
+            { label: "CV complet", type: "file", name: "cv_document", existant: "#file-eval-box" },
+            { label: "Expérience (ans)", name: "annees_experience_ees" },
+        ]},
+        { titre: "Formation", step: 2, champs: [
+            { label: "Niveau du diplôme principal", type: "select", name: "diplome_principal_niveau" },
+            { label: "Intitulé", name: "diplome_principal_intitule" },
+            { label: "Année d'obtention", name: "annee_diplome_principal" },
+            { label: "Diplôme en environnement ou domaine connexe", type: "check", name: "diplome_principal_environnement" },
+            { label: "Autre diplôme pertinent", name: "autre_diplome_pertinent" },
+            { label: "Année de l'autre diplôme", name: "annee_autre_diplome" },
+        ]},
+        { titre: "Profil professionnel", step: 3, champs: [
+            { label: "Titre professionnel", name: "titre_professionnel" },
+            { label: "Séniorité", type: "select", name: "niveau_seniorite" },
+            { label: "Statut", type: "select", name: "statut_professionnel" },
+            { label: "Résumé", name: "resume_public" },
+            { label: "Secteurs", type: "group", name: "secteurs_structures" },
+            { label: "Autres secteurs", name: "secteurs_autres" },
+            { label: "Zones", type: "group", name: "zones_structurees" },
+            { label: "Autres zones", name: "zones_autres" },
+        ]},
+        { titre: "Langues et domaines", step: 4, champs: [
+            { label: "Langues", type: "langues" },
+            { label: "Domaines d'expertise", type: "group", name: "mots_cles" },
+            { label: "Autres domaines", name: "domaines_autres" },
+        ]},
+        { titre: "Publication", step: 5, champs: [
+            { label: "Lien LinkedIn", name: "lien_linkedin" },
+            { label: "Email professionnel", name: "email_professionnel" },
+            { label: "Téléphone professionnel", name: "telephone_professionnel" },
+            { label: "Nom et photo visibles des pourvoyeurs", type: "check", name: "publier_profil" },
+            { label: "Règlement accepté", type: "check", name: "accepte_reglement" },
+        ]},
+    ];
+
+    function champ(name) {
+        return document.querySelector(`#multistep-form [name="${name}"]`);
+    }
+
+    function valeurRecap(c) {
+        if (c.type === "langues") {
+            const lignes = [];
+            document.querySelectorAll("#langues-rows [data-langue-row]").forEach(row => {
+                const supprimee = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
+                if (supprimee && supprimee.checked) return;
+                const langue = row.querySelector('select[name$="-langue"]');
+                const niveau = row.querySelector('select[name$="-niveau"]');
+                if (!langue || !langue.value) return;
+                let nom = langue.options[langue.selectedIndex].textContent.trim();
+                if (langue.value === "autre") {
+                    const autre = row.querySelector('input[name$="-nom_autre"]');
+                    if (autre && autre.value.trim()) nom = autre.value.trim();
+                }
+                lignes.push(`${nom} (${niveau.options[niveau.selectedIndex].textContent.trim()})`);
+            });
+            return lignes.join(", ");
+        }
+        if (c.type === "group") {
+            return Array.from(document.querySelectorAll(`#multistep-form input[name="${c.name}"]:checked`))
+                .map(i => (i.closest("label") || i.parentNode).textContent.trim()).join(", ");
+        }
+        const el = champ(c.name);
+        if (!el) return "";
+        if (c.type === "check") return el.checked ? "Oui" : "Non";
+        if (c.type === "select") {
+            const o = el.options[el.selectedIndex];
+            return o && el.value ? o.textContent.trim() : "";
+        }
+        if (c.type === "file") {
+            if (el.files && el.files[0]) return el.files[0].name;
+            const existant = c.existant && document.querySelector(c.existant);
+            return existant && existant.style.display !== "none" ? "Fichier déjà enregistré" : "";
+        }
+        return (el.value || "").trim();
+    }
+
+    function renderRecap() {
+        const conteneur = document.getElementById("roster-recap");
+        conteneur.innerHTML = "";
+        recapSections.forEach(section => {
+            const bloc = document.createElement("div");
+            bloc.className = "rounded-lg border border-base-200 p-3";
+            const entete = document.createElement("div");
+            entete.className = "flex items-center justify-between gap-3 mb-2";
+            const titre = document.createElement("span");
+            titre.className = "font-semibold";
+            titre.textContent = section.titre;
+            const modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.className = "btn btn-xs btn-outline";
+            modifier.textContent = "Modifier";
+            modifier.addEventListener("click", () => { currentStep = section.step; updateStepper(); window.scrollTo(0, 0); });
+            entete.appendChild(titre);
+            entete.appendChild(modifier);
+            bloc.appendChild(entete);
+            section.champs.forEach(c => {
+                const ligne = document.createElement("div");
+                ligne.className = "flex flex-wrap gap-2";
+                const label = document.createElement("span");
+                label.className = "opacity-60";
+                label.textContent = c.label + " :";
+                const val = document.createElement("span");
+                val.className = "font-medium break-words";
+                val.textContent = valeurRecap(c) || "—";
+                ligne.appendChild(label);
+                ligne.appendChild(val);
+                bloc.appendChild(ligne);
+            });
+            conteneur.appendChild(bloc);
+        });
+    }
+
+    updateStepper();
 </script>
 {% endblock %}

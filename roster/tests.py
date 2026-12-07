@@ -576,3 +576,23 @@ def test_page_du_formulaire_roster_affiche_les_nouveaux_champs(client, membre_ac
     page = client.get(reverse("roster_profile")).content.decode()
     assert "CECRL" in page and "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
     assert "Contacts professionnels" in page and 'name="mots_cles"' in page and 'name="langues-TOTAL_FORMS"' in page
+
+
+def test_formulaire_roster_en_cinq_etapes_avec_recapitulatif(client, membre_actif):
+    client.force_login(membre_actif)
+    page = client.get(reverse("roster_profile")).content.decode()
+    for n in range(1, 6):
+        assert f'id="step-{n}"' in page
+    assert 'id="step-6"' not in page
+    assert 'id="roster-recap"' in page
+    for nom in ("cv_document", "diplome_principal_niveau", "titre_professionnel", "mots_cles",
+                "langues-TOTAL_FORMS", "accepte_reglement"):
+        assert f'name="{nom}"' in page
+
+
+def test_candidature_en_cours_reste_modifiable_via_la_page(client, membre_actif):
+    profil = _profil(membre_actif, statut="BROUILLON", date_validation=None)
+    client.force_login(membre_actif)
+    reponse = client.get(reverse("roster_profile"))
+    assert reponse.status_code == 200
+    assert profil.titre_professionnel in reponse.content.decode()

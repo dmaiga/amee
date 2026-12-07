@@ -19,8 +19,8 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 ## Lot 3 — Wizard roster, indépendant
 
-- [ ] Wizard roster (5 étapes) sur `ConsultantApplicationForm` / `roster_profile` : éligibilité & CV → formation → profil professionnel → langues & mots-clés → coordonnées/visibilité/règlement, récapitulatif modifiable.
-- [ ] Pas de régression sur les candidatures déjà en cours (profils non `VALIDE` partiellement remplis).
+- [x] Wizard roster (5 étapes) sur `ConsultantApplicationForm` / `roster_profile` : éligibilité & CV → formation → profil professionnel → langues & mots-clés → coordonnées/visibilité/règlement, récapitulatif modifiable.
+- [x] Pas de régression sur les candidatures déjà en cours (profils non `VALIDE` partiellement remplis).
 
 ## Lot 4 — Affichage, indépendant
 
