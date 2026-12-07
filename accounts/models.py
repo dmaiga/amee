@@ -112,6 +112,13 @@ class User(AbstractUser):
         null=True,
         blank=True
     )
+    photo_miniature = SecureImageField(
+        private=True,
+        upload_to="avatars/members/miniatures/",
+        null=True,
+        blank=True,
+        editable=False,
+    )
 
     secondary_phone = models.CharField(max_length=30, blank=True)
     nationalite = models.CharField(max_length=255, blank=True)
@@ -183,7 +190,16 @@ class User(AbstractUser):
         if not self.username:
             self.username = self.generate_username()
 
+        photo_avant = None
+        if self.pk:
+            photo_avant = type(self).objects.filter(pk=self.pk).values_list("photo", flat=True).first()
+
         super().save(*args, **kwargs)
+
+        from amee import uploads
+
+        if uploads.maj_miniature(self, "photo", "photo_miniature", photo_avant):
+            super().save(update_fields=["photo_miniature"])
 
     def __str__(self):
         return f"{self.email} - {self.get_role_display()}"

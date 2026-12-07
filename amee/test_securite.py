@@ -163,6 +163,85 @@ def test_image_publique_limitee_a_1600_px(db, settings):
     assert str(settings.MEDIA_ROOT) in article.image.path  # image publique: dans media/
 
 
+def test_miniature_d_avatar_generee_et_limitee(db):
+    from amee import uploads
+
+    user = _user("photo-mini@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("moi.jpg", _jpeg(), "image/jpeg")
+    user.save()
+    user.refresh_from_db()
+
+    assert user.photo_miniature
+    with Image.open(user.photo_miniature.path) as img:
+        assert max(img.size) == uploads.MINIATURE_MAX_SIDE
+
+
+def test_miniature_d_avatar_regeneree_seulement_si_photo_changee(db, monkeypatch):
+    from amee import uploads
+
+    appels = []
+    original = uploads.generer_miniature
+
+    def espion(upload, max_side=uploads.MINIATURE_MAX_SIDE):
+        appels.append(1)
+        return original(upload, max_side=max_side)
+
+    monkeypatch.setattr(uploads, "generer_miniature", espion)
+
+    user = _user("photo-regen@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("moi.jpg", _jpeg(), "image/jpeg")
+    user.save()
+    assert len(appels) == 1
+
+    user.first_name = "Autre"
+    user.save()
+    assert len(appels) == 1  # pas de nouvel appel: la photo n'a pas changé
+
+    user.photo = SimpleUploadedFile("moi2.jpg", _jpeg(taille=(500, 500)), "image/jpeg")
+    user.save()
+    assert len(appels) == 2
+
+
+def test_commande_generer_miniatures_avatars(db):
+    from django.core.management import call_command
+
+    from amee.storage import private_storage
+
+    user = _user("sans-miniature@test.ml", "MEMBER")
+    User.objects.filter(pk=user.pk).update(photo="avatars/members/deja-la.jpg")
+    private_storage().save("avatars/members/deja-la.jpg", io.BytesIO(_jpeg()))
+    user.refresh_from_db()
+    assert user.photo and not user.photo_miniature
+
+    call_command("generer_miniatures_avatars")
+    user.refresh_from_db()
+    assert user.photo_miniature
+
+    ancienne_miniature = user.photo_miniature.name
+    call_command("generer_miniatures_avatars")  # idempotente sans --force
+    user.refresh_from_db()
+    assert user.photo_miniature.name == ancienne_miniature
+
+    call_command("generer_miniatures_avatars", "--force")
+    user.refresh_from_db()
+    assert user.photo_miniature.name != ancienne_miniature
+
+
+def test_miniature_d_avatar_reste_privee(client, db):
+    user = _user("photo-mini-privee@test.ml", "MEMBER")
+    user.photo = SimpleUploadedFile("moi.jpg", _jpeg(), "image/jpeg")
+    user.save()
+    user.refresh_from_db()
+
+    assert user.photo_miniature
+    url = f"/fichiers/{user.photo_miniature.name}"
+    assert client.get(url).status_code == 302 and client.get(url).url.startswith("/login/")
+
+    autre = _user("autre-mini@test.ml", "MEMBER")
+    assert _connecte(client, autre).get(url).status_code == 403
+    assert _connecte(client, user).get(url).status_code == 200
+
+
 # ---------- Fichiers privés ----------
 
 @pytest.fixture

@@ -1,0 +1,9 @@
+[tool.ruff]
+line-length = 119
+exclude = ["*/migrations/*", ".venv"]
+
+[tool.ruff.lint]
+# Jeu modéré: erreurs de logique (F: imports/variables inutilisés, noms non définis,
+# réaffectations) et quelques erreurs évidentes (bare except, comparaison douteuse).
+# Pas de règles de style/mise en page (pas de E hors celles listées, pas de `ruff format`).
+select = ["F", "E722", "E711", "E712"]

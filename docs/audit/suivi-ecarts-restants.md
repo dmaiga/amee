@@ -37,5 +37,4 @@ Les tâches ci-dessous viennent des décisions actées dans [pistes-ux-reseau-co
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
 |---|---|---|
-| Fichiers | Générer des miniatures (Pillow) pour les images de profil, de galerie et d'articles ; décider d'une analyse antivirus des fichiers déposés ; purger les brouillons de formulaire contenant des pièces sensibles au-delà du délai actuel. | Décision antivirus (oui/non, outil) ; le reste n'a pas de critère bloquant. |
-| Outils (optionnel) | Ruff : jeu de règles modéré (erreurs, imports et variables inutilisés), migrations exclues, sans reformater tout le code. Vulture : audit ponctuel du code jamais appelé, à vérifier à la main (faux positifs fréquents avec Django). | Aucun critère de sortie : à ajouter si le temps le permet. |
+| Fichiers (brouillons) | Purger les brouillons de formulaire contenant des pièces sensibles au-delà du délai actuel. | Pas de critère bloquant. |

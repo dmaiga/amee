@@ -14,6 +14,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 Mo
 MAX_IMAGE_SIDE = 1600
+MINIATURE_MAX_SIDE = 320
 JPEG_QUALITY = 82
 
 # Profils nommés: type de fichier -> extensions acceptées.
@@ -178,6 +179,39 @@ def optimize_image(upload, kind, max_side=MAX_IMAGE_SIDE, convert_png=True):
         ext = "jpg"
 
     return ContentFile(out.getvalue()), ext
+
+
+def generer_miniature(upload, max_side=MINIATURE_MAX_SIDE):
+    """Miniature JPEG/PNG/WebP à partir d'une image déjà validée. Renvoie (ContentFile, extension)."""
+    kind = detect_kind(upload)
+    return optimize_image(upload, kind, max_side=max_side)
+
+
+def maj_miniature(instance, champ_source, champ_miniature, image_avant, max_side=MINIATURE_MAX_SIDE):
+    """Régénère la miniature après l'enregistrement du champ source, si celui-ci a changé.
+
+    `image_avant` est le nom du fichier source tel qu'il était en base avant cet
+    enregistrement (`None` pour une création). À appeler juste après `super().save()`,
+    puis sauvegarder l'instance avec `update_fields=[champ_miniature]` si `True` est renvoyé.
+    """
+    import uuid
+
+    source = getattr(instance, champ_source)
+    miniature = getattr(instance, champ_miniature)
+
+    if not source:
+        if miniature:
+            miniature.delete(save=False)
+            return True
+        return False
+
+    if image_avant == source.name and miniature:
+        return False
+
+    with source.open("rb") as fichier:
+        contenu, ext = generer_miniature(fichier, max_side=max_side)
+    miniature.save(f"{uuid.uuid4().hex}.{ext}", contenu, save=False)
+    return True
 
 
 def sanitize_upload(upload, profile, max_side=MAX_IMAGE_SIDE):

@@ -3,7 +3,7 @@ Avatar: photo si disponible, sinon initiales (aucun appel externe).
 Usage: {% include "web_public/components/avatar.html" with user=membre.membership.user size=96 %}
 {% endcomment %}
 {% if user.photo %}
-<img src="{{ user.photo.url }}" alt="{{ user.get_full_name }}" width="{{ size|default:96 }}" height="{{ size|default:96 }}" class="avatar" style="width: {{ size|default:96 }}px; height: {{ size|default:96 }}px;" loading="lazy">
+<img src="{{ user.photo_miniature.url|default:user.photo.url }}" alt="{{ user.get_full_name }}" width="{{ size|default:96 }}" height="{{ size|default:96 }}" class="avatar" style="width: {{ size|default:96 }}px; height: {{ size|default:96 }}px;" loading="lazy">
 {% else %}
 <span class="avatar avatar--initials" role="img" aria-label="{{ user.get_full_name }}" style="width: {{ size|default:96 }}px; height: {{ size|default:96 }}px; font-size: {% widthratio size|default:96 100 36 %}px;">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper }}</span>
 {% endif %}

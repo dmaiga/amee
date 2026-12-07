@@ -112,6 +112,8 @@ REGISTRY = {
     "missions/documents/": ("missions.MissionDocument", "fichier", _mission_document),
     "applications/propositions/technique/": ("missions.MissionApplication", "proposition_technique", _proposition),
     "applications/propositions/financiere/": ("missions.MissionApplication", "proposition_financiere", _proposition),
+    # Préfixe le plus spécifique en premier: _rule_for() renvoie le premier préfixe qui correspond.
+    "avatars/members/miniatures/": ("accounts.User", "photo_miniature", _avatar),
     "avatars/members/": ("accounts.User", "photo", _avatar),
     "cms/resources/": ("cms.Resource", "fichier", _members_only),
     "cms/opportunites/": ("cms.Opportunity", "fichier_joint", _members_only),

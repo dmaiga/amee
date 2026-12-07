@@ -85,7 +85,7 @@
 <div class="avatar">
 
 {% if expert.user.photo and expert.acces_contact or expert.user.photo and expert.publication_publique %}
-    <img src="{{ expert.user.photo.url }}"
+    <img src="{{ expert.user.photo_miniature.url|default:expert.user.photo.url }}"
          class="w-16 h-16 rounded-xl object-cover border-2 border-base-300">
 {% else %}
     <div class="bg-base-200 text-base-content rounded-xl w-16 h-16 border-2 border-base-300 flex items-center justify-center">

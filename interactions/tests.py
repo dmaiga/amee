@@ -224,9 +224,11 @@ def test_identite_reserve_aux_pourvoyeurs_connectes_si_publication(client, profi
     assert client.get(consultant.photo.url).status_code == 302  # jamais public
     client.force_login(pourvoyeur)
     html = client.get(reverse("client_experts")).content.decode()
-    assert "Aminata KONATE" in html and consultant.photo.url in html
+    consultant.refresh_from_db()
+    assert "Aminata KONATE" in html and consultant.photo_miniature.url in html
     assert consultant.email not in html and "linkedin.com/in/aminata" not in html
     assert client.get(consultant.photo.url).status_code == 200
+    assert client.get(consultant.photo_miniature.url).status_code == 200
 
     profil.definir_publication(False)
     assert profil.publication_acceptee_le is None
