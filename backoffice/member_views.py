@@ -34,7 +34,6 @@ from roster.models import (
 
 
 @area_required("membres")
-@area_required("membres")
 def membres_list(request):
 
     statut = request.GET.get("statut")
@@ -61,7 +60,6 @@ def membres_list(request):
         context
     )
 
-@area_required("membres")
 @area_required("membres")
 def membre_detail(request, user_id):
 
@@ -121,8 +119,6 @@ def membre_detail(request, user_id):
 
 @require_POST
 @area_required("membres")
-@require_POST
-@area_required("membres")
 def renvoyer_acces_membre(request, user_id):
     membre = get_object_or_404(User.objects.select_related("membership"), pk=user_id)
     if not hasattr(membre, "membership") or not membre.is_active:
@@ -138,7 +134,6 @@ def renvoyer_acces_membre(request, user_id):
     return redirect("bo_membre_detail", user_id=user_id)
 
 
-@area_required("bureau")
 @area_required("bureau")
 def clients_list(request):
 
@@ -164,7 +159,6 @@ def clients_list(request):
     )
 
 
-@area_required("bureau")
 @area_required("bureau")
 def client_detail(request, pk):
 
@@ -239,8 +233,6 @@ def client_detail(request, pk):
 
 @area_required("bureau")
 @transaction.atomic
-@area_required("bureau")
-@transaction.atomic
 def valider_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
@@ -298,8 +290,6 @@ def valider_client(request, pk):
 
 @require_POST
 @area_required("bureau")
-@require_POST
-@area_required("bureau")
 def renvoyer_acces_client(request, pk):
     client = get_object_or_404(ClientProfile.objects.select_related("user"), pk=pk)
     if not client.est_verifie or not client.user.is_active:
@@ -314,9 +304,6 @@ def renvoyer_acces_client(request, pk):
         messages.error(request, "L'envoi du lien d'accès a échoué. Réessayez après vérification de la messagerie.")
     return redirect("client_detail", pk=pk)
 
-@require_POST
-@area_required("bureau")
-@transaction.atomic
 @require_POST
 @area_required("bureau")
 @transaction.atomic
@@ -358,8 +345,6 @@ def suspendre_client(request, pk):
 
 @area_required("bureau")
 @transaction.atomic
-@area_required("bureau")
-@transaction.atomic
 def refuser_client(request, pk):
 
     client = get_object_or_404(ClientProfile, pk=pk)
@@ -386,7 +371,6 @@ def refuser_client(request, pk):
 
 
 
-@area_required("bureau")
 @area_required("bureau")
 def roster_list(request):
 
@@ -465,7 +449,6 @@ def roster_list(request):
     )
 
 @area_required("bureau")
-@area_required("bureau")
 def roster_detail(request, profil_id):
 
     profil = get_object_or_404(
@@ -535,8 +518,6 @@ def roster_detail(request, profil_id):
 
 @require_POST
 @area_required("bureau")
-@require_POST
-@area_required("bureau")
 def roster_eligibilite(request, profil_id):
     """Décision d'éligibilité du Bureau: option 1, option 2, soumis au Conseil ou non éligible."""
 
@@ -568,8 +549,6 @@ def roster_eligibilite(request, profil_id):
 
 @require_POST
 @area_required("bureau")
-@require_POST
-@area_required("bureau")
 def roster_recommander(request, profil_id):
     """Le Bureau marque (ou retire) « Recommandé par l'AMEE »: décision manuelle, jamais calculée."""
 
@@ -588,8 +567,6 @@ def roster_recommander(request, profil_id):
     return redirect("bo_roster_detail", profil_id=profil.id)
 
 
-@require_POST
-@area_required("bureau")
 @require_POST
 @area_required("bureau")
 def roster_decision(request, profil_id):
@@ -625,8 +602,6 @@ def roster_decision(request, profil_id):
     return redirect("bo_roster_detail", profil_id=profil.id)
 
 
-@require_POST
-@area_required("bureau")
 @require_POST
 @area_required("bureau")
 def roster_demander_verification(request, profil_id):

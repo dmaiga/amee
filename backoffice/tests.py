@@ -19,6 +19,16 @@ def test_routes_corrigees_et_anciens_liens(client):
     assert resolve("/portals/espace/articke/")
     assert client.get("/backoffice/backoffice/tresorerie/paiement-bureau/").url == reverse("bo_paiement_bureau")
     assert client.get("/portals/espace/articke/").url == reverse("article_list")
+    assert client.get("/backoffice/backoffice/tresorerie/paiement-bureau/7/").url == reverse(
+        "bo_paiement_bureau_org", args=[7]
+    )
+    assert client.get(reverse("bo_paiement_bureau_org", args=[7])).url == reverse("bo_paiement_bureau")
+    assert client.get("/backoffice/7/modifier/").url == reverse("gallery_update", args=[7])
+    assert resolve("/backoffice/photo/7/supprimer/").func == resolve(
+        reverse("photo_delete", args=[7])
+    ).func
+    assert reverse("client_feedback", args=[7]) == "/portals/client/donner-feedback/7/"
+    assert reverse("client_feedback", args=["contact", 7]) == "/portals/client/feedback/contact/7/"
 
 
 @pytest.mark.django_db
@@ -52,7 +62,7 @@ def test_renvoi_acces_ne_cree_pas_de_compte_et_signale_echec(client):
     client.force_login(bureau)
     assert client.get(url).status_code == 405
     compte = User.objects.count()
-    with patch("backoffice.web_views.send_password_setup_email", return_value=False) as envoyer:
+    with patch("backoffice.member_views.send_password_setup_email", return_value=False) as envoyer:
         response = client.post(url, follow=True)
     assert response.status_code == 200
     assert envoyer.call_count == 1
@@ -71,7 +81,7 @@ def test_renvoi_acces_membre_echec_visible_sans_nouveau_compte(client):
     client.force_login(bureau)
     assert client.get(url).status_code == 405
     compte = User.objects.count()
-    with patch("backoffice.web_views.send_password_setup_email", return_value=False):
+    with patch("backoffice.member_views.send_password_setup_email", return_value=False):
         response = client.post(url, follow=True)
     assert User.objects.count() == compte
     assert "échoué" in response.content.decode()

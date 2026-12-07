@@ -1,6 +1,6 @@
 # Écarts restant à traiter
 
-Mis à jour le 2026-12-07. Ce fichier est la liste de travail courante. Il ne contient **que des tâches encore ouvertes**, classées par priorité. Les anciens audits décrivent l'historique et ne doivent pas être lus comme une nouvelle liste de tâches. Le lot P4 « Profils, formulaires et modèles » est terminé; les migrations ont été appliquées. Le lot R12 est en cours.
+Mis à jour le 2026-12-07. Ce fichier est la liste de travail courante. Il ne contient **que des tâches encore ouvertes**, classées par priorité. Les anciens audits décrivent l'historique et ne doivent pas être lus comme une nouvelle liste de tâches. Le lot P4 « Profils, formulaires et modèles » et R12 sont terminés; les migrations ont été appliquées. Les échecs de la suite complète hors R12 sont consignés dans le [registre des risques](registre-risques.md).
 
 Sources rapprochées : [a-traiter-backend.md](a-traiter-backend.md), [decisions-ecarts-roster.md](decisions-ecarts-roster.md), [dette-technique.md](dette-technique.md), [ecarts-cdc-roster.md](ecarts-cdc-roster.md), [ecarts-docs-code.md](ecarts-docs-code.md), puis les suivis plus récents de [registre-risques.md](registre-risques.md). Quand un ancien constat contredit un suivi récent ou une décision ultérieure, c'est la décision et le suivi récents qui déterminent la tâche restante.
 
@@ -19,5 +19,4 @@ Constat : le backoffice a été construit fonction Django par fonction Django, s
 
 | Ordre | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
 |---|---|---|---|
-| 1 | R12 | Les vues ont été réparties par domaine : portail client (missions, experts, collaborations) et membre (tableau de bord, roster, contenus, missions consultant) ; backoffice (trésorerie, membres, CMS, organisations, qualité, galeries). Finir la revue des alias historiques et des éventuels chemins morts, puis rapprocher les écarts de suivi du code actuel. | Conserver les URL et comportements utiles, supprimer seulement le code réellement inatteignable, puis vérifier les parcours et ne garder ici que les écarts encore ouverts. |
-| 2 | Outils (optionnel) | *Nice to have, non bloquant.* Ruff : jeu de règles modéré (erreurs, imports et variables inutilisés), migrations exclues, sans reformater tout le code. Vulture : audit ponctuel du code jamais appelé, à vérifier à la main (faux positifs fréquents avec Django). | Aucun critère de sortie : à ajouter si le temps le permet, sans bloquer R12. |
+| 1 | Outils (optionnel) | *Nice to have, non bloquant.* Ruff : jeu de règles modéré (erreurs, imports et variables inutilisés), migrations exclues, sans reformater tout le code. Vulture : audit ponctuel du code jamais appelé, à vérifier à la main (faux positifs fréquents avec Django). | Aucun critère de sortie : à ajouter si le temps le permet. |

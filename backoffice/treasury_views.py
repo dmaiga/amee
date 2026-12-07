@@ -48,7 +48,6 @@ def _consommer_cle_paiement(request, nom_session, cle):
 #-----------------------------
 
 @area_required("tableau_de_bord")
-@area_required("tableau_de_bord")
 def dashboard(request):
     now = timezone.now()
     today = timezone.localdate()
@@ -136,7 +135,6 @@ def dashboard(request):
 #-----------------------------
 
 @area_required("tresorerie")
-@area_required("tresorerie")
 def enrolement_dashboard(request):
 
     today = timezone.now().date()
@@ -216,7 +214,6 @@ def enrolement_dashboard(request):
     )
 
 @area_required("tresorerie")
-@area_required("tresorerie")
 def paiement_bureau(request):
     token = _cle_paiement(request, "paiement_bureau_token")
     if request.method == "POST" and not token:
@@ -259,7 +256,6 @@ def paiement_bureau(request):
     )
 
 
-@area_required("tresorerie")
 @area_required("tresorerie")
 def enroulement_paiement(request):
 
@@ -367,7 +363,6 @@ def enroulement_paiement(request):
     return redirect("bo_enrolement_dashboard")
 
 @area_required("tresorerie")
-@area_required("tresorerie")
 def tresorerie_paiement_simple(request):
     token = _cle_paiement(request, "paiement_simple_token")
     if request.method == "POST" and not token:
@@ -421,7 +416,6 @@ def tresorerie_paiement_simple(request):
                   {"form": form, "paiement_token": token})
 
 
-@area_required("tresorerie")
 @area_required("tresorerie")
 def tresorerie_activation(request, user_id):
     token = _cle_paiement(request, f"paiement_activation_{user_id}")
@@ -490,7 +484,6 @@ def tresorerie_activation(request, user_id):
 
 
 @area_required("tresorerie")
-@area_required("tresorerie")
 def tresorerie_depense(request):
     token = _cle_paiement(request, "paiement_depense_token")
     if request.method == "POST" and not token:
@@ -534,7 +527,6 @@ def tresorerie_depense(request):
 
 
 
-@area_required("tresorerie")
 @area_required("tresorerie")
 def transactions_list(request):
 
@@ -602,7 +594,6 @@ def transactions_list(request):
 
 
 @area_required("tresorerie")
-@area_required("tresorerie")
 def transaction_detail(request, transaction_id):
 
     transaction = get_object_or_404(
@@ -631,7 +622,6 @@ def transaction_detail(request, transaction_id):
 
 
 @superadmin_required
-@superadmin_required
 def audit_transactions(request):
     from audit.models import AuditEvent
 
@@ -651,8 +641,6 @@ def audit_transactions(request):
         "recherche": recherche,
     })
 
-@require_POST
-@area_required("tresorerie")
 @require_POST
 @area_required("tresorerie")
 def transaction_supprimer(request, transaction_id):

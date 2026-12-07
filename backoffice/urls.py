@@ -1,8 +1,13 @@
 from django.urls import path
 from django.views.generic import RedirectView
+from django.shortcuts import redirect
 from . import cms_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
+
+
+def _paiement_bureau_org_redirect(request, organisation_id):
+    return redirect("bo_paiement_bureau")
 
 urlpatterns = [
     # --- AUTHENTIFICATION & ACCÈS ---
@@ -14,7 +19,7 @@ urlpatterns = [
     path("tresorerie/paiement-bureau/",treasury_views.paiement_bureau,name="bo_paiement_bureau"),
     path("backoffice/tresorerie/paiement-bureau/", RedirectView.as_view(pattern_name="bo_paiement_bureau", permanent=False)),
 
-    path("tresorerie/paiement-bureau/<int:organisation_id>/",treasury_views.paiement_bureau, name="bo_paiement_bureau_org"),
+    path("tresorerie/paiement-bureau/<int:organisation_id>/", _paiement_bureau_org_redirect, name="bo_paiement_bureau_org"),
     path("backoffice/tresorerie/paiement-bureau/<int:organisation_id>/", RedirectView.as_view(pattern_name="bo_paiement_bureau_org", permanent=False)),
 
     path("tresorerie/paiement/", treasury_views.enroulement_paiement, name="bo_enregistrer_paiement"),
