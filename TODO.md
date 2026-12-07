@@ -110,3 +110,5 @@ Architecture applicative (service métier + commande dédiée appelée par un cr
 - [ ] Migrer les emails différables déjà identifiés vers le nouveau canal ; vérifier qu'aucun email transactionnel (confirmation, mot de passe) ne passe par erreur dans la file différée.
 
 **Why** : certains lots ont pris plus de clarification que prévu (ex. moteur de base de données, portée réelle du signalement) — organiser le reste en lots explicites évite de redécouvrir les mêmes questions en cours de route et donne un ordre d'attaque clair.
+
+**Règle d'interface** : aucun emoji ni pictogramme dans les listes déroulantes (`<option>`, filtres, actions d'administration). Le libellé seul, en texte.

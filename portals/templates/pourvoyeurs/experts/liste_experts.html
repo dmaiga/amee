@@ -46,9 +46,9 @@
 
                 <select name="filtre" class="select select-bordered font-medium">
                     <option value="">Tous les experts</option>
-                    <option value="connus" {% if request.GET.filtre == "connus" %}selected{% endif %}>🤝 Déjà collaboré</option>
-                    <option value="nouveaux" {% if request.GET.filtre == "nouveaux" %}selected{% endif %}>✨ Nouveaux experts</option>
-                    <option value="recommandes" {% if request.GET.filtre == "recommandes" %}selected{% endif %}>⭐ Recommandés par l'AMEE</option>
+                    <option value="connus" {% if request.GET.filtre == "connus" %}selected{% endif %}>Déjà collaboré</option>
+                    <option value="nouveaux" {% if request.GET.filtre == "nouveaux" %}selected{% endif %}>Nouveaux experts</option>
+                    <option value="recommandes" {% if request.GET.filtre == "recommandes" %}selected{% endif %}>Recommandés par l'AMEE</option>
                 </select>
 
                 <button class="btn btn-primary px-8">

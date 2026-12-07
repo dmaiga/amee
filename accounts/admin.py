@@ -7,7 +7,7 @@ from amee.mailing import send_password_setup_email
 def desactiver_utilisateurs(modeladmin, request, queryset):
     queryset.update(is_active=False)
 
-desactiver_utilisateurs.short_description = "🚫 Désactiver les comptes"
+desactiver_utilisateurs.short_description = "Désactiver les comptes"
 
 
 def reset_password(modeladmin, request, queryset):
@@ -24,7 +24,7 @@ def reset_password(modeladmin, request, queryset):
         else:
             messages.error(request, f"{user.email} → l'email n'a pas pu être envoyé (voir les journaux).")
 
-reset_password.short_description = "🔑 Envoyer un lien de réinitialisation du mot de passe"
+reset_password.short_description = "Envoyer un lien de réinitialisation du mot de passe"
 
 
 @admin.register(User)

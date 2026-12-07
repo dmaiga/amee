@@ -108,12 +108,12 @@ class TransactionAdmin(admin.ModelAdmin):
     # ===============================
     # ACTIONS COMPTABLES
     # ===============================
-    @admin.action(description="✅ Valider les transactions")
+    @admin.action(description="Valider les transactions")
     def valider_transactions(self, request, queryset):
         for transaction in queryset.filter(statut="BROUILLON"):
             valider_transaction(transaction, par=request.user)
 
-    @admin.action(description="❌ Annuler les transactions (brouillons seulement)")
+    @admin.action(description="Annuler les transactions (brouillons seulement)")
     def annuler_transactions(self, request, queryset):
         # Une transaction validée ne s’annule pas depuis l’admin; une suppression traçable passe par le backoffice.
         from workflow.transitions import transition_status
