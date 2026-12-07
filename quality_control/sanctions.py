@@ -97,14 +97,14 @@ def appliquer(signalement):
                    "l'examen de votre situation par le Conseil, qui peut décider d'un bannissement du roster.")
 
     from workflow.transitions import transition_status
-    transition_status(consultant, nouveau_statut, reason=f"Sanction niveau {signalement.niveau}")
+    transition_status(consultant, nouveau_statut, reason=f"Sanction niveau {signalement.niveau}", field_name="statut_qualite")
     consultant.save()  # le signal de comptes met aussi le consultant indisponible
     _prevenir(signalement, message)
 
 
 def _rendre_visible(consultant, statut, reason="Fin de sanction"):
     from workflow.transitions import transition_status
-    transition_status(consultant, statut, reason=reason)
+    transition_status(consultant, statut, reason=reason, field_name="statut_qualite")
     consultant.save()
     profil = getattr(consultant, "profil_roster", None)
     if profil and statut != "BANNI" and not profil.est_disponible:
@@ -168,7 +168,7 @@ def enregistrer_decision_conseil(signalement, decision, date, commentaire):
     consultant = signalement.consultant
     if decision == "BANNISSEMENT":
         from workflow.transitions import transition_status
-        transition_status(consultant, "BANNI", reason="Décision de bannissement du Conseil")
+        transition_status(consultant, "BANNI", reason="Décision de bannissement du Conseil", field_name="statut_qualite")
         consultant.save()
         _prevenir(signalement, "Après examen, le Conseil a décidé de votre bannissement du roster de l'AMEE.")
     else:

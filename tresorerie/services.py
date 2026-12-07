@@ -213,7 +213,7 @@ def appliquer_transaction(transaction, envoyer_email=True):
 def valider_transaction(transaction, par=None, envoyer_email=True):
     """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
     with db_transaction.atomic():
-        transaction = Transaction.objects.select_for_update().select_related("operation").get(pk=transaction.pk)
+        transaction = Transaction.objects.select_for_update().get(pk=transaction.pk)
         if transaction.statut != "VALIDEE":
             avant = _instantane_transaction(transaction)
             from workflow.transitions import transition_status
