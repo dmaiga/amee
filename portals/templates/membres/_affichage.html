@@ -1,0 +1,59 @@
+{% comment %}
+Préférence d'affichage liste/carte. Usage :
+  {% include "membres/_affichage.html" with section="articles" %}   (boutons, à placer dans l'en-tête)
+  {% include "membres/_affichage.html" with section="articles" script=True %}   (script, après le conteneur)
+Le conteneur porte data-affichage-conteneur, chaque élément la classe affichage-item.
+{% endcomment %}
+{% if script %}
+<style>
+[data-affichage-conteneur][data-affichage="liste"] { display: flex; flex-direction: column; gap: .5rem; }
+[data-affichage-conteneur][data-affichage="liste"] > .affichage-item { flex-direction: row; align-items: center; gap: 1rem; padding-top: .75rem; padding-bottom: .75rem; }
+[data-affichage-conteneur][data-affichage="liste"] > .affichage-item > :first-child { flex: 1; }
+[data-affichage-conteneur][data-affichage="liste"] > .affichage-item > :last-child { margin-top: 0; }
+[data-affichage-conteneur][data-affichage="liste"] .affichage-item img,
+[data-affichage-conteneur][data-affichage="liste"] .affichage-description { display: none; }
+</style>
+<script>
+(function () {
+    var section = "{{ section }}";
+    var PREFIXE = "amee:affichage:";
+    var conteneur = document.querySelector("[data-affichage-conteneur]");
+    if (!conteneur) return;
+    function lire(cle) { try { return window.localStorage.getItem(PREFIXE + cle); } catch (e) { return null; } }
+    function ecrire(cle, valeur) { try { window.localStorage.setItem(PREFIXE + cle, valeur); } catch (e) { /* stockage refusé */ } }
+    function mode() { return lire(section) || lire("global") || "carte"; }
+    function appliquer() {
+        var courant = mode();
+        conteneur.dataset.affichage = courant;
+        document.querySelectorAll("[data-affichage-choix]").forEach(function (b) {
+            var actif = b.dataset.affichageChoix === courant;
+            b.classList.toggle("btn-active", actif);
+            b.setAttribute("aria-pressed", actif ? "true" : "false");
+        });
+    }
+    document.querySelectorAll("[data-affichage-choix]").forEach(function (b) {
+        b.addEventListener("click", function () { ecrire(section, b.dataset.affichageChoix); appliquer(); });
+    });
+    var toutes = document.querySelector("[data-affichage-global]");
+    if (toutes) toutes.addEventListener("click", function () {
+        var courant = mode();
+        try {
+            Object.keys(window.localStorage).filter(function (k) { return k.indexOf(PREFIXE) === 0; })
+                .forEach(function (k) { window.localStorage.removeItem(k); });
+        } catch (e) { /* ignoré */ }
+        ecrire("global", courant);
+        appliquer();
+        toutes.textContent = "Appliqué à toutes les sections";
+    });
+    appliquer();
+})();
+</script>
+{% else %}
+<div class="flex flex-wrap items-center gap-2" role="group" aria-label="Mode d'affichage">
+    <div class="join">
+        <button type="button" class="btn btn-sm join-item" data-affichage-choix="carte" aria-pressed="true">Cartes</button>
+        <button type="button" class="btn btn-sm join-item" data-affichage-choix="liste" aria-pressed="false">Liste</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-xs" data-affichage-global>Appliquer à toutes les sections</button>
+</div>
+{% endif %}

@@ -15,6 +15,7 @@ Opportunités professionnelles
 <p class="text-slate-500 text-sm">
 Découvrez les opportunités du réseau AMEE.
 </p>
+{% include "membres/_affichage.html" with section="opportunites" %}
 </div>
 
 </div>
@@ -64,11 +65,11 @@ Expirées
 
 
 <!-- GRID -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+<div data-affichage-conteneur class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
 {% for o in opportunities %}
 
-<div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
+<div class="affichage-item bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
 
 <div class="space-y-3">
 
@@ -97,7 +98,7 @@ Active
 </h2>
 
 <!-- DESCRIPTION -->
-<p class="text-sm text-slate-500 line-clamp-3">
+<p class="affichage-description text-sm text-slate-500 line-clamp-3">
 {{ o.description|truncatewords:25 }}
 </p>
 
@@ -144,4 +145,5 @@ Aucune opportunité disponible pour le moment.
 
 </div>
 
+{% include "membres/_affichage.html" with section="opportunites" script=True %}
 {% endblock %}

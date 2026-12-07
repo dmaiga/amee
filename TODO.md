@@ -24,7 +24,8 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 ## Lot 4 — Affichage, indépendant
 
-- [ ] Préférence d'affichage liste/carte (ressources, articles, opportunités) : mémorisation globale + override par section.
+- [x] Préférence d'affichage liste/carte (ressources, articles, opportunités) : mémorisation globale + override par section.
+  - **Décision (recommandation Claude)** : stockage dans `localStorage` du navigateur (clés `amee:affichage:global` et `amee:affichage:<section>`), pas en base : aucune migration, effet immédiat, et c'est une préférence de confort. Limite : propre à l'appareil, non synchronisée entre appareils — à passer en champ utilisateur si cela devient un besoin. Règle : le choix fait sur une page est un override de cette section ; « Appliquer à toutes les sections » le promeut en défaut global et efface les overrides. Défaut initial : cartes.
 
 ## Lot 5 — Réseau de contacts : consultant ↔ consultant + blocage
 

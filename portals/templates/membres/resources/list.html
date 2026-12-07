@@ -4,12 +4,13 @@
 <div class="space-y-8">
 
 <h1 class="text-2xl font-bold">Ressources AMEE</h1>
+{% include "membres/_affichage.html" with section="ressources" %}
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+<div data-affichage-conteneur class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 
 {% for r in ressources %}
 
-<div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
+<div class="affichage-item bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
 
 <div class="space-y-3">
 
@@ -30,7 +31,7 @@ bg-slate-100 text-slate-600 font-semibold">
 {{ r.titre }}
 </h2>
 
-<p class="text-sm text-slate-500 line-clamp-3">
+<p class="affichage-description text-sm text-slate-500 line-clamp-3">
 {{ r.description|default:"Aucune description." }}
 </p>
 
@@ -64,4 +65,5 @@ Aucune ressource disponible.
 
 </div>
 
+{% include "membres/_affichage.html" with section="ressources" script=True %}
 {% endblock %}
