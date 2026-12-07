@@ -1,0 +1,177 @@
+"""Vues des ressources, articles et opportunités réservés."""
+"""Vues du portail membre-consultant et contenus réservés."""
+
+from django.contrib.auth.decorators import login_required
+from portals.decorators import portal_access_required
+from django.db.models import F, Q
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from cms.models import Article, Opportunity, Resource
+
+
+@login_required
+@portal_access_required("member")
+def resources_list(request):
+
+    ressources = Resource.objects.all().order_by("-cree_le")
+
+    # si ressource réservée → membre actif seulement
+    if not getattr(request.user, "membership", None) or not request.user.membership.est_membre_actif:
+        ressources = ressources.filter(reserve_aux_membres=False)
+
+    return render(
+        request,
+        "membres/resources/list.html",
+        {
+            "ressources": ressources,
+        },
+    )
+
+@login_required
+@portal_access_required("member")
+def resource_download(request, pk):
+
+    resource = get_object_or_404(Resource, pk=pk)
+
+    # sécurité : ressource réservée
+    if resource.reserve_aux_membres:
+        membership = getattr(request.user, "membership", None)
+        if not membership or not membership.est_membre_actif:
+            return redirect("resources_list")
+
+    # incrémentation atomique (important)
+    Resource.objects.filter(pk=resource.pk).update(
+        telechargements=F("telechargements") + 1
+    )
+
+    return FileResponse(
+        resource.fichier.open(),
+        as_attachment=True,
+        filename=resource.fichier.name.split("/")[-1]
+    )
+
+@login_required
+@portal_access_required("member")
+def article_list(request):
+
+    articles = Article.objects.filter(
+        publie=True
+    ).order_by("-date_publication")
+
+    selected_type = request.GET.get("type")
+
+    if selected_type:
+        articles = articles.filter(type=selected_type)
+
+    context = {
+        "articles": articles,
+        "selected_type": selected_type,
+        "type_choices": Article.TYPE_CHOICES,
+    }
+
+    return render(
+        request,
+        "membres/article/list.html",
+        context,
+    )
+
+@login_required
+@portal_access_required("member")
+def article_detail(request, slug):
+
+    article = get_object_or_404(
+        Article,
+        slug=slug,
+        publie=True
+    )
+
+    # incrémentation atomique
+    Article.objects.filter(pk=article.pk).update(
+        lectures=F("lectures") + 1
+    )
+
+    # refresh valeur locale
+    article.refresh_from_db(fields=["lectures"])
+
+    return render(
+        request,
+        "membres/article/detail.html",
+        {
+            "article": article,
+        },
+    )
+
+@login_required
+@portal_access_required("member")
+def opportunities_list(request):
+
+    today = timezone.now().date()
+
+    opportunities = Opportunity.objects.filter(
+        publie=True,
+    )
+
+    # -----------------------
+    # FILTRE STATUT
+    # -----------------------
+    statut = request.GET.get("statut")
+
+    if statut == "actives":
+        opportunities = opportunities.filter(
+            Q(date_limite__gte=today) | Q(date_limite__isnull=True)
+        )
+
+    elif statut == "expirees":
+        opportunities = opportunities.filter(
+            date_limite__lt=today
+        )
+
+    # -----------------------
+    # FILTRE TYPE
+    # -----------------------
+    selected_type = request.GET.get("type")
+
+    if selected_type:
+        opportunities = opportunities.filter(type=selected_type)
+
+    # -----------------------
+    # TRI INTELLIGENT
+    # -----------------------
+    opportunities = opportunities.order_by(
+        "date_limite",  
+        "-cree_le"
+    )
+
+    context = {
+        "opportunities": opportunities,
+        "selected_type": selected_type,
+        "selected_statut": statut,
+        "type_choices": Opportunity.TYPE_CHOICES,
+    }
+
+    return render(
+        request,
+        "membres/opportunities/list.html",
+        context,
+    )
+
+@login_required
+@portal_access_required("member")
+def opportunity_detail(request, pk):
+
+    opportunity = get_object_or_404(
+        Opportunity,
+        pk=pk,
+        publie=True
+    )
+
+    return render(
+        request,
+        "membres/opportunities/detail.html",
+        {
+            "opportunity": opportunity,
+        }
+    )
+

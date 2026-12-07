@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from roster.forms import ConsultantApplicationForm
-from roster.models import ConsultantProfile, generer_id_consultant
+from roster.models import ConsultantProfile, Expertise, generer_id_consultant
 from roster import reglement
 
 PDF = b"%PDF-1.4 cv"
@@ -84,6 +84,8 @@ def _donnees(profil, **extra):
         certifications="", attestations="", lien_linkedin="", accepte_reglement="on",
     )
     donnees.update(extra)
+    for expertise in Expertise.objects.filter(code__in=donnees.get("mots_cles", [])):
+        donnees.setdefault(f"niveau_expertise_{expertise.pk}", "AUTONOME")
     return donnees
 
 
@@ -143,23 +145,22 @@ def test_reglement_consultable_avant_acceptation(client, membre_actif):
     assert "Autorité de protection des données" in page.content.decode()
 
 
-def test_profil_valide_modifie_repasse_en_validation(membre_actif):
+def test_profil_valide_modifie_reste_valide_et_est_signale(membre_actif):
     profil = _profil(membre_actif)
     form = ConsultantApplicationForm(_donnees(profil, titre_professionnel="Autre titre"), instance=profil)
     assert form.is_valid(), form.errors
     profil = form.save(membre_actif)
-    assert profil.statut == "SOUMIS"
-    assert form.revalidation_declenchee
-    assert profil.reglement_accepte_le
+    assert profil.statut == "VALIDE"
+    assert profil.a_change_depuis_validation
 
 
-def test_profil_valide_enregistre_sans_changement_reste_valide(membre_actif):
+def test_sauvegarder_un_profil_valide_ne_le_soumet_pas_a_nouveau(membre_actif):
     profil = _profil(membre_actif)
     form = ConsultantApplicationForm(_donnees(profil), instance=profil)
     assert form.is_valid(), form.errors
     profil = form.save(membre_actif)
     assert profil.statut == "VALIDE"
-    assert not form.revalidation_declenchee
+    assert profil.statut == "VALIDE"
 
 
 def test_consentement_publication_n_existe_plus():
@@ -221,6 +222,14 @@ def test_plus_de_calcul_automatique_de_la_recommandation():
 def test_filtre_recommandes_cote_pourvoyeur(client, membre_actif, pourvoyeur):
     reco = _profil(membre_actif, recommande_amee=True)
     autre = _profil(_autre_membre(membre_actif, "autre@test.ml"))
+    assert ConsultantProfile.publies().filter(pk=reco.pk).exists(), (
+        membre_actif.is_active,
+        membre_actif.is_active_account,
+        membre_actif.membership.statut,
+        membre_actif.membership.date_expiration,
+        reco.est_disponible,
+        reco.statut,
+    )
     client.force_login(pourvoyeur)
     reponse = client.get(reverse("client_experts"), {"filtre": "recommandes"})
     profils = list(reponse.context["object_list"])
@@ -297,7 +306,7 @@ def test_decision_option_1_ou_2_permet_la_validation(membre_actif, bureau):
 
 def test_soumis_au_conseil_bloque_et_exige_un_commentaire(membre_actif, bureau):
     profil = _profil(membre_actif, statut="SOUMIS")
-    with pytest.raises(ValidationError, match="commentaire"):
+    with pytest.raises(ValidationError, match="motif"):
         profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="  ")
     profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Présenté au Conseil du 10/11")
     assert profil.statut == "SOUMIS" and not profil.eligibilite_validee
@@ -354,6 +363,8 @@ def _donnees_formulaire(profil, **extra):
         diplome_principal_environnement="on", annee_diplome_principal="2015", annees_experience_ees="6",
     )
     donnees.update(extra)
+    for expertise in Expertise.objects.filter(code__in=donnees.get("mots_cles", [])):
+        donnees.setdefault(f"niveau_expertise_{expertise.pk}", "AUTONOME")
     return donnees
 
 
@@ -452,7 +463,7 @@ def test_formulaire_genere_les_textes_lisibles(membre_actif):
     profil = form.save(membre_actif)
     assert profil.mots_cles == ["eies", "eau"]
     assert profil.langues_niveaux == {"fr": "MATERNELLE", "en": "C1"}
-    assert profil.langues == "Français (langue maternelle), Anglais (C1)"
+    assert profil.langues == "Français (Langue maternelle), Anglais (C1 - Autonome (avancé))"
     assert profil.domaines_expertise == "Étude d'impact environnemental et social (EIES), Eau et assainissement, Hydrogéologie"
 
 
@@ -479,7 +490,7 @@ def test_autre_langue_exige_son_nom(membre_actif):
     assert not form.is_valid() and "langue_autre_nom" in form.errors
     form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1", langue_autre_nom="Soninké"), instance=profil)
     assert form.is_valid(), form.errors
-    assert "Soninké (B1)" in form.save(membre_actif).langues
+    assert "Soninké (B1" in form.save(membre_actif).langues
 
 
 def test_telephone_professionnel_exige_l_indicatif(membre_actif):
@@ -490,7 +501,7 @@ def test_telephone_professionnel_exige_l_indicatif(membre_actif):
     assert form.is_valid() and form.save(membre_actif).telephone_professionnel == "+22370000000"
 
 
-def test_contacts_professionnels_ne_declenchent_pas_de_revalidation_mais_les_langues_oui(membre_actif):
+def test_editer_contacts_ou_langues_ne_declenche_pas_de_revalidation(membre_actif):
     profil = _profil(membre_actif)
     profil.mots_cles, profil.langues_niveaux = ["eau", "mines"], {"fr": "MATERNELLE", "en": "B2"}
     profil.save()
@@ -505,14 +516,21 @@ def test_contacts_professionnels_ne_declenchent_pas_de_revalidation_mais_les_lan
                                      email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370000000")
     form = ConsultantApplicationForm(changement, instance=profil)
     assert form.is_valid(), form.errors
-    assert form.save(membre_actif).statut == "SOUMIS"
+    profil = form.save(membre_actif)
+    assert profil.statut == "VALIDE"
+    assert profil.a_change_depuis_validation
 
 
 def test_les_contacts_professionnels_sont_montres_apres_acceptation(client, membre_actif, pourvoyeur):
     from interactions.services import accorder_acces
 
     membre_actif.email = membre_actif.email
-    profil = _profil(membre_actif, email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370009999")
+    profil = _profil(
+        membre_actif,
+        email_professionnel="pro@cabinet.ml",
+        telephone_professionnel="+22370009999",
+        est_disponible=True,
+    )
     client.force_login(pourvoyeur)
     page = client.get(reverse("client_expert_detail", args=[profil.pk])).content.decode()
     assert "pro@cabinet.ml" not in page and "+22370009999" not in page

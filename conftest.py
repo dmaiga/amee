@@ -3,7 +3,7 @@ import pytest
 from datetime import date
 from django.contrib.auth import get_user_model
 from tresorerie.models import Transaction
-from tresorerie.services import appliquer_transaction
+from tresorerie.services import valider_transaction
 
 User = get_user_model()
 
@@ -53,9 +53,8 @@ def membre_actif(db):
         statut="BROUILLON",
     )
 
-    adhesion.statut = "VALIDEE"
-    adhesion.save()
-    appliquer_transaction(adhesion)
+    valider_transaction(adhesion, envoyer_email=False)
+    adhesion.refresh_from_db()
 
     user = adhesion.membre
 
@@ -69,9 +68,7 @@ def membre_actif(db):
         statut="BROUILLON",
     )
 
-    cotisation.statut = "VALIDEE"
-    cotisation.save()
-    appliquer_transaction(cotisation)
+    valider_transaction(cotisation, envoyer_email=False)
 
     user.refresh_from_db()
     return user

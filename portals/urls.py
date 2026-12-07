@@ -1,6 +1,31 @@
-from django.urls import path, include
+from django.urls import path
 from django.views.generic import RedirectView
-from portals.views import *
+from portals.registration_views import plateforme_logout
+from portals.client_mission_views import (
+    ClientMissionCreateView, ClientMissionDetailView, ClientMissionListView,
+    application_update_status, client_dashboard, detail_postulation_consultant,
+    mission_add_document, mission_close,
+)
+from portals.client_expert_views import ClientExpertDetailView, ExpertListView, demander_mise_en_contact
+from portals.client_collaboration_views import (
+    client_collaborations, client_feedback_detail, client_feedback_list,
+    client_profile_settings, donner_feedback, mise_en_contact_repondre,
+    mises_en_contact, relancer_consultant, request_contact_client,
+)
+from portals.member_dashboard_views import (
+    ConsultantMissionDetailView, ConsultantMissionListView, edit_profile,
+    membership_detail, member_profile, notification_redirect, portal_dashboard,
+)
+from portals.member_content_views import (
+    article_detail, article_list, opportunity_detail, opportunities_list,
+    resource_download, resources_list,
+)
+from portals.roster_views import (
+    roster_accepter_reglement, roster_catalog_proposal, roster_dashboard,
+    roster_disponibilite, roster_evaluations, roster_profile, roster_reexamen,
+    roster_repetables,
+)
+from portals.consultant_views import mission_detail, sollicitation_detail, sollicitations_list, consultant_missions
 
 urlpatterns = [
     # ==========================================

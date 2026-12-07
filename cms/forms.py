@@ -63,10 +63,6 @@ class BoardRoleForm(forms.ModelForm):
 # BoardMembership Form
 # ===============================
 from django.utils import timezone
-from django.core.exceptions import ValidationError
-from django.utils import timezone
-
-from django.utils import timezone
 
 class BoardMembershipForm(forms.ModelForm):
 
@@ -172,8 +168,6 @@ class GalleryForm(forms.ModelForm):
         }
 
   
-
-import os
 
 class MultipleFileInput(forms.ClearableFileInput):
     allow_multiple_selected = True

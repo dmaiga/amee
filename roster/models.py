@@ -538,9 +538,6 @@ class ConsultantProfile(models.Model):
 
         return True
 
-    def __str__(self):
-        return f"{self.user.email} - {self.statut}"
-
     @classmethod
     def publies(cls):
         """Profils affichables dans le roster: validés, disponibles, adhésion active, sans sanction."""

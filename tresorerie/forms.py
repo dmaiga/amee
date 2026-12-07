@@ -3,7 +3,6 @@ from django.contrib.auth import get_user_model
 from organizations.models import Organization
 from .models import PaymentOperation
 User = get_user_model()
-from django import forms
 
 INPUT = "input input-bordered w-full"
 SELECT = "select select-bordered w-full"

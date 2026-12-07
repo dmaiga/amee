@@ -1,0 +1,217 @@
+"""Vues client de recherche et détail des experts."""
+"""Vues du parcours client : missions, experts, contacts et collaborations."""
+
+from django.contrib.auth.decorators import login_required
+from portals.decorators import portal_access_required
+from django.contrib import messages
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Exists, OuterRef, Q
+from django.shortcuts import get_object_or_404, redirect
+from django.urls import reverse
+from django.views.generic import DetailView, ListView
+
+from amee.mailing import absolute_url, send_mail_logged
+from interactions import services as contacts
+from interactions.models import ContactRequest
+from interactions.services import DemandeImpossible, acces_contact_annotation, derniere_demande
+from portals.mixins import PortalAccessMixin
+from portals.models import Notification
+from roster.models import ConsultantProfile, SecteurActivite
+
+
+class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
+    
+    access_level = "client"
+    template_name = "clients/experts/liste_experts.html"
+    context_object_name = "experts"
+
+    def get_queryset(self):
+
+        client = self.request.user
+
+        collaborations = ContactRequest.objects.filter(
+            mission__client=client,
+            consultant=OuterRef("user"),
+            statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"],
+        )
+
+        queryset = (
+            ConsultantProfile.publies()
+            .select_related("user")
+            .prefetch_related("secteurs_structures__secteur", "zones_structurees__zone")
+            .annotate(
+                deja_collabore=Exists(collaborations),
+                acces_contact=acces_contact_annotation(client),
+            )
+            .order_by("-deja_collabore", "-date_validation")
+        )
+
+        # ---------------- FILTERS ----------------
+
+        filtre = self.request.GET.get("filtre")
+
+        if filtre == "connus":
+            queryset = queryset.filter(deja_collabore=True)
+
+        elif filtre == "nouveaux":
+            queryset = queryset.filter(deja_collabore=False)
+
+        elif filtre == "recommandes":
+            queryset = queryset.filter(recommande_amee=True)
+
+        recherche = self.request.GET.get("q", "").strip()
+        if recherche:
+            queryset = queryset.filter(
+                Q(titre_professionnel__icontains=recherche)
+                | Q(resume_public__icontains=recherche)
+                | Q(domaines_expertise__icontains=recherche)
+                | Q(domaines_autres__icontains=recherche)
+                | Q(secteurs_autres__icontains=recherche)
+                | Q(zones_autres__icontains=recherche)
+                | Q(expertises_structurees__partage_client=True,
+                    expertises_structurees__expertise__libelle__icontains=recherche)
+                | Q(expertises_structurees__partage_client=True,
+                    expertises_structurees__precision_libre__icontains=recherche)
+                | Q(secteurs_structurees__partage_client=True,
+                    secteurs_structurees__secteur__libelle__icontains=recherche)
+                | Q(publication_publique=True, user__first_name__icontains=recherche)
+                | Q(publication_publique=True, user__last_name__icontains=recherche)
+                | Q(acces_contact=True, user__first_name__icontains=recherche)
+                | Q(acces_contact=True, user__last_name__icontains=recherche)
+            ).distinct()
+
+        secteur = self.request.GET.get("secteur", "").strip()
+        if secteur:
+            queryset = queryset.filter(
+                secteurs_structurees__partage_client=True,
+                secteurs_structurees__secteur__code=secteur,
+            ).distinct()
+
+        localisation = self.request.GET.get("localisation")
+
+        if localisation:
+            queryset = queryset.filter(
+                Q(user__pays_residence__icontains=localisation)
+                | Q(
+                    zones_structurees__partage_client=True,
+                    zones_structurees__zone__libelle__icontains=localisation,
+                )
+                | Q(zones_autres__icontains=localisation)
+                | Q(zones_structurees__isnull=True, experience_geographique__icontains=localisation)
+            ).distinct()
+
+        return queryset
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["secteurs_catalogue"] = SecteurActivite.objects.filter(est_actif=True).order_by("ordre", "libelle")
+        secteur_code = self.request.GET.get("secteur", "").strip()
+        context["secteur_selectionne"] = SecteurActivite.objects.filter(
+            code=secteur_code, est_actif=True
+        ).first() if secteur_code else None
+        context["nombre_experts"] = self.object_list.count()
+        context["filtres_actifs"] = [
+            valeur for valeur in (
+                self.request.GET.get("q", "").strip(),
+                self.request.GET.get("secteur", "").strip(),
+                self.request.GET.get("localisation", "").strip(),
+            ) if valeur
+        ]
+        return context
+
+class ClientExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):
+    
+    access_level = "client"
+    template_name = "clients/experts/detail_expert.html"
+    context_object_name = "expert"
+    model = ConsultantProfile
+    pk_url_kwarg = "consultant_id"
+
+    def get_queryset(self):
+
+        client = self.request.user
+
+        collaborations = ContactRequest.objects.filter(
+            mission__client=client,
+            consultant=OuterRef("user"),
+            statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"],
+        )
+
+        return (
+            ConsultantProfile.publies()
+            .select_related("user")
+            .prefetch_related("secteurs_structures__secteur", "zones_structurees__zone")
+            .annotate(
+                deja_collabore=Exists(collaborations),
+                acces_contact=acces_contact_annotation(client),
+            )
+        )
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        expert_user = self.object.user
+
+        context["missions_client"] = (
+            self.request.user.missions
+            .all()
+            .order_by("-cree_le")
+        )
+
+        context["demande_contact"] = derniere_demande(self.request.user, expert_user)
+
+        # nombre collaborations
+        context["nb_collaborations"] = (
+            ContactRequest.objects.filter(
+                mission__client=self.request.user,
+                consultant=expert_user,
+                statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"],
+            ).count()
+        )
+
+        return context
+
+@login_required
+@portal_access_required("client")
+def demander_mise_en_contact(request, consultant_id):
+    """Le pourvoyeur d'emploi demande à entrer en contact avec un consultant du roster."""
+
+    profil = get_object_or_404(ConsultantProfile.publies(), pk=consultant_id)
+
+    if request.method != "POST":
+        return redirect("client_expert_detail", consultant_id=profil.pk)
+
+    mission = None
+    mission_id = request.POST.get("mission")
+    if mission_id:
+        mission = request.user.missions.filter(pk=mission_id).first()
+
+    try:
+        contacts.creer_demande(
+            request.user, profil.user, message=request.POST.get("message", ""), mission=mission
+        )
+    except DemandeImpossible as erreur:
+        messages.error(request, str(erreur))
+        return redirect("client_expert_detail", consultant_id=profil.pk)
+
+    organisme = getattr(getattr(request.user, "client_profile", None), "nom_entreprise", "") or request.user.email
+    lien = reverse("mises_en_contact")
+    Notification.objects.create(
+        user=profil.user,
+        type="NEW_SOLLICITATION",
+        message=f"{organisme} souhaite entrer en contact avec vous.",
+        url=lien,
+    )
+    send_mail_logged(
+        "Une demande de mise en contact vous attend - AMEE",
+        (
+            f"Bonjour,\n\n{organisme} souhaite entrer en contact avec vous via la plateforme de l'AMEE.\n"
+            f"Vous décidez de l'accepter ou de la refuser; rien n'est partagé avant votre réponse.\n\n"
+            f"Répondre : {absolute_url(lien)}\n\nL'équipe AMEE"
+        ),
+        profil.user.email,
+    )
+
+    messages.success(request, "Votre demande a été envoyée. Le consultant décidera de l'accepter ou non.")
+    return redirect("client_expert_detail", consultant_id=profil.pk)
+

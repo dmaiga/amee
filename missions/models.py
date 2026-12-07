@@ -5,7 +5,7 @@ from amee import uploads
 from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
-from django.db.models import Count,Q,Exists, OuterRef
+from django.db.models import Q
 class MissionQuerySet(models.QuerySet):
 
     def visibles(self):

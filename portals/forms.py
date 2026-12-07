@@ -1,7 +1,6 @@
 from django import forms
 from missions.models import Mission
 from portals.models import ClientProfile
-from django.core.exceptions import ValidationError
 from amee import uploads
 
 
@@ -136,9 +135,6 @@ class ClientRegistrationForm(DesignSystemFormMixin, forms.ModelForm):
 from django import forms
 from memberships.models import Membership
 from django import forms
-from memberships.models import Membership
-
-
 class CandidatRegistrationForm(DesignSystemFormMixin, forms.Form):
     """Étape 1 de l'adhésion: prise de contact seulement, aucun document."""
 

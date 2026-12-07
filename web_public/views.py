@@ -14,7 +14,6 @@ from django.utils import timezone
 from django.utils import translation
 from django.core.paginator import Paginator
 from django.utils.html import strip_tags
-import random
 
 
 from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership
@@ -24,7 +23,7 @@ from portals.models import ClientProfile
 from roster.models import ConsultantProfile
 from roster import reglement
 from amee import antiabus
-from web_public.context_processors import parametres, site_info
+from web_public.context_processors import parametres
 from web_public import newsletter
 from web_public.forms import ContactForm, NewsletterForm
 
@@ -85,8 +84,6 @@ def offres_ouvertes():
 def fcfa(montant):
     """5000 -> « 5 000 FCFA » (espace insécable fine)."""
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
-from accounts.models import User
-
 def acceuil(request):
     featured_galleries = Gallery.objects.filter(is_featured=True, publie=True)[:3]
     latest_articles = list(
@@ -300,9 +297,6 @@ def opportunity_detail(request, pk):
     return render(request, 'web_public/publications/opportunity_detail.html', {'opp': opportunity})
 
 
-from django.shortcuts import render
-from cms.models import Mandat, BoardMembership
-
 def adhesion_info_view(request):
     # 1. On récupère le mandat actif via ton modèle Mandat
     mandat_actif = Mandat.objects.filter(actif=True).first()
@@ -339,15 +333,6 @@ def adhesion_info_view(request):
     }
     return render(request, 'web_public/adhesion/adhesion_info.html', context)
 
-
-from django.shortcuts import render, redirect
-from django.core.mail import send_mail
-from django.contrib import messages
-
-from django.shortcuts import render, redirect
-from django.core.mail import send_mail
-from django.contrib import messages
-from organizations.models import Organization
 
 def contact_view(request):
     """Formulaire de contact: validé côté serveur, protégé contre les robots, envoyé depuis

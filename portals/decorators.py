@@ -1,7 +1,6 @@
 from django.shortcuts import redirect
 from django.contrib.auth import logout
 from django.contrib import messages
-from django.utils import timezone
 
 def portal_access_required(level):
 
@@ -54,8 +53,6 @@ def portal_access_required(level):
     return decorator
 
 
-from django.shortcuts import redirect
-from django.contrib import messages
 from functools import wraps
 
 

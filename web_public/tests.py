@@ -561,7 +561,7 @@ def test_modifier_les_parametres_change_le_site(client):
 
     admin = User.objects.create_user(email="admin@test.ml", password="x", role="SUPERADMIN")
     client.force_login(admin)
-    params = ParametresAssociation.charger()
+    ParametresAssociation.charger()
     donnees = {
         "adresse": "Nouveau siège\nBamako", "telephone": "70 00 00 00", "telephone_href": "+22370000000",
         "email": "nouveau@amee-ml.com", "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12",

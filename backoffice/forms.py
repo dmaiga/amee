@@ -6,7 +6,6 @@ from tresorerie.forms import PaymentMetadataMixin
 from django.utils import timezone
 from accounts.models import User
 from quality_control.models import IncidentReview
-from organizations.models import Organization
 
 class ArticleForm(forms.ModelForm):
 

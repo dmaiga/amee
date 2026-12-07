@@ -25,7 +25,14 @@ from django.views.generic import RedirectView
 
 from amee.private_files import private_file
 from portals.forms import CustomSetPasswordForm
-from portals.views import ReinitialisationLimitee, adhesion_dossier, confirmer_inscription, plateforme_login, register_view, renvoyer_confirmation
+from portals.registration_views import (
+    adhesion_dossier,
+    confirmer_inscription,
+    plateforme_login,
+    register_view,
+    renvoyer_confirmation,
+)
+from portals.member_dashboard_views import ReinitialisationLimitee
 from web_public.sitemaps import PublicSitemap, ArticleSitemap, GallerySitemap
 from web_public.views import robots_txt
 

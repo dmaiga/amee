@@ -1,18 +1,16 @@
 from django.contrib import admin
-from django.utils.html import format_html
 from .models import Article, Resource, Opportunity
 
-from django.utils.html import format_html
 
 # =====================================================
 # ARTICLE ADMIN (Actualités / Événements)
 # =====================================================
-from modeltranslation.admin import TranslationAdmin 
+from modeltranslation.admin import TranslationAdmin
 from django.utils.html import format_html
 
 @admin.register(Article)
 class ArticleAdmin(TranslationAdmin):
-    
+
     fields = (
         "titre",
         "slug",
@@ -23,7 +21,7 @@ class ArticleAdmin(TranslationAdmin):
         "date_publication",
         "lien_externe",
     )
-    
+
     list_display = (
         "titre",
         "type",
@@ -31,17 +29,17 @@ class ArticleAdmin(TranslationAdmin):
         "date_publication",
     )
 
- 
+
 
     def statut_publication(self, obj):
         if obj.publie:
             # On passe "Publié" en argument pour satisfaire format_html
             return format_html(
-                '<b style="color:green;">{}</b>', 
+                '<b style="color:green;">{}</b>',
                 "Publié"
             )
         return format_html(
-            '<b style="color:orange;">{}</b>', 
+            '<b style="color:orange;">{}</b>',
             "Brouillon"
         )
 
@@ -109,7 +107,7 @@ class OpportunityAdmin(admin.ModelAdmin):
     statut_expiration.short_description = "Statut"
 
 # =====================================================
-# 
+#
 # =====================================================
 from django.contrib import admin
 from cms.models import BoardMembership,BoardRole,Mandat
@@ -126,4 +124,4 @@ class MandatAdmin(admin.ModelAdmin):
 
 @admin.register(BoardMembership)
 class BoardMembershipAdmin(admin.ModelAdmin):
-    list_display = ("membership", "mandat", "role")   
+    list_display = ("membership", "mandat", "role")

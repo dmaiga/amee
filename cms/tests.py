@@ -66,3 +66,19 @@ def test_mot_president_publie_seulement_apres_validation_et_revalide_apres_editi
     client.force_login(bureau)
     assert client.post(approve).status_code == 302
     assert "Nouveau message officiel" in client.get(public).content.decode()
+
+
+@pytest.mark.django_db
+def test_activer_un_mandat_desactive_le_mandat_precedent():
+    ancien = Mandat.objects.create(
+        nom="Ancien mandat", date_debut=date(2024, 1, 1), date_fin=date(2025, 12, 31), actif=True,
+    )
+    nouveau = Mandat.objects.create(
+        nom="Nouveau mandat", date_debut=date(2026, 1, 1), date_fin=date(2027, 12, 31), actif=False,
+    )
+
+    nouveau.actif = True
+    nouveau.save()
+
+    ancien.refresh_from_db()
+    assert ancien.actif is False

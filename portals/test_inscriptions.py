@@ -1,7 +1,6 @@
 """Inscriptions: contrôle anti-abus, confirmation par email, espace limité du candidat."""
 import re
 from datetime import timedelta
-from io import BytesIO
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile

@@ -4,7 +4,6 @@ from django.utils import timezone
 
 from roster.models import (
     ConsultantExpertise,
-    ConsultantCertification,
     ConsultantExperience,
     ConsultantLangue,
     ConsultantProfile,

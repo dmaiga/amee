@@ -3,8 +3,6 @@ from django.db import models
 from amee.fields import SecureImageField
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 import uuid
-from quality_control.models import Feedback
-    
 from django.utils.text import slugify
 import os
 

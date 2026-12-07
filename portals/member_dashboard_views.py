@@ -1,0 +1,307 @@
+"""Vues du tableau de bord et du profil membre-consultant."""
+"""Vues du portail membre-consultant et contenus réservés."""
+from datetime import timedelta
+
+from django.contrib.auth.decorators import login_required
+from portals.decorators import portal_access_required
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import views as auth_views
+from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.generic import DetailView, ListView
+
+from amee import antiabus
+from cms.models import Article, Opportunity, Resource
+from interactions.models import ContactRequest, DemandeContact
+from missions.forms import MissionApplicationForm
+from missions.models import Mission, MissionApplication
+from portals.mixins import PortalAccessMixin
+from portals.models import Notification
+from memberships.forms import MemberEditForm
+from tresorerie.models import Transaction
+
+
+@login_required
+@portal_access_required("member")
+def portal_dashboard(request):
+
+    user = request.user
+
+    adhesion = getattr(user, "membership", None)
+    profil = getattr(user, "profil_roster", None)
+
+    est_consultant_valide = bool(profil and profil.statut == "VALIDE")
+    est_consultant = bool(profil and profil.est_actif_roster)
+
+    sollicitations_recentes = (
+        ContactRequest.objects
+        .select_related(
+                "mission",
+                "client",
+                "client__client_profile"
+            )
+        .filter(consultant=user, initie_par="CLIENT", statut="ENVOYE")
+        .order_by("-cree_le")[:5]
+    )
+
+    demandes_directes_recentes = (
+        DemandeContact.objects
+        .select_related("pourvoyeur__client_profile", "mission")
+        .filter(consultant=user, statut="EN_ATTENTE")
+        .order_by("-cree_le")[:5]
+    )
+
+    nb_sollicitations_en_attente = ContactRequest.objects.filter(
+        consultant=user, initie_par="CLIENT", statut="ENVOYE"
+    ).count()
+    nb_demandes_directes_en_attente = DemandeContact.objects.filter(
+        consultant=user, statut="EN_ATTENTE"
+    ).count()
+
+    # -------------------------
+    # missions publiques
+    # -------------------------
+
+    missions_publiques = Mission.objects.visibles().filter(statut="ACTIVE")[:5]
+
+    # -------------------------
+    # CMS
+    # -------------------------
+
+    ressources = Resource.objects.order_by("-cree_le")
+    if not (adhesion and adhesion.est_membre_actif):
+        ressources = ressources.filter(reserve_aux_membres=False)
+    ressources = ressources[:3]
+
+    aujourd_hui = timezone.localdate()
+    opportunites = Opportunity.objects.filter(publie=True).filter(
+        Q(date_limite__isnull=True) | Q(date_limite__gte=aujourd_hui)
+    ).order_by("date_limite", "-cree_le")[:3]
+    articles = Article.objects.filter(publie=True).filter(
+        Q(date_publication__lte=timezone.now()) | Q(date_publication__isnull=True)
+    ).order_by("-date_publication")[:3]
+
+    context = {
+
+        "membership": adhesion,
+        "est_membre_actif": adhesion.est_membre_actif if adhesion else False,
+
+        "profil_roster": profil,
+        "est_consultant_valide": est_consultant_valide,
+        "est_consultant_actif": est_consultant,
+
+        "nb_sollicitations_en_attente": nb_sollicitations_en_attente,
+        "nb_demandes_directes_en_attente": nb_demandes_directes_en_attente,
+
+        "sollicitations_recentes": sollicitations_recentes,
+        "demandes_directes_recentes": demandes_directes_recentes,
+        "missions_publiques": missions_publiques,
+
+        "derniere_ressources": ressources,
+        "opportunites": opportunites,
+        "articles":articles,
+    }
+
+    return render(request, "membres/dashboard.html", context)
+
+class ConsultantMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView):
+    access_level = "member"
+    template_name = "membres/missions/liste_missions_publiques.html"
+    context_object_name = "missions"
+
+    def get_queryset(self):
+        return Mission.objects.visibles()
+
+class ConsultantMissionDetailView(
+    PortalAccessMixin,
+    LoginRequiredMixin,
+    DetailView
+):
+    access_level = "member"
+    model = Mission
+    template_name = "membres/missions/detail_mission.html"
+    context_object_name = "mission"
+
+    def get_queryset(self):
+        visibles = Mission.objects.visibles().values("pk")
+        candidatures = Mission.objects.filter(applications__consultant=self.request.user).values("pk")
+        return Mission.objects.filter(Q(pk__in=visibles) | Q(pk__in=candidatures)).distinct()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+
+        mission = self.object
+
+        application = MissionApplication.objects.filter(
+            mission=mission,
+            consultant=self.request.user
+        ).first()
+
+        context["application"] = application
+        context["contact_request"] = ContactRequest.objects.filter(
+            mission=mission, consultant=self.request.user
+        ).first()
+        context["form"] = MissionApplicationForm()
+
+        return context
+
+    def post(self, request, *args, **kwargs):
+        self.object = self.get_object()
+        mission = self.object
+
+        # vérifier si déjà postulé
+        if MissionApplication.objects.filter(
+            mission=mission,
+            consultant=request.user
+        ).exists():
+            messages.warning(request, "Vous avez déjà postulé.")
+            return redirect("consultant_mission_detail", pk=mission.pk)
+
+        form = MissionApplicationForm(request.POST, request.FILES)
+
+        if form.is_valid():
+            application = form.save(commit=False)
+            application.mission = mission
+            application.consultant = request.user
+            Notification.objects.create(
+                user=mission.client,
+                type="MISSION_APPLICATION",
+                message=f"{request.user.get_full_name()} a postulé à la mission « {mission.titre} »",
+                url=reverse("client_mission_detail", args=[mission.id])
+            )            
+            application.save()
+
+            messages.success(request, "Votre candidature a été envoyée.")
+            return redirect("consultant_mission_detail", pk=mission.pk)
+
+        # si form invalide → réafficher page avec erreurs
+        context = self.get_context_data()
+        context["form"] = form
+        return self.render_to_response(context)
+
+@login_required
+@portal_access_required("member")
+def member_profile(request):
+
+    consultant_profile = getattr(request.user, "profil_roster", None)
+    membership = getattr(request.user, "membership", None)
+    paiements = Transaction.objects.filter(
+        membre=request.user,
+        statut="VALIDEE",
+        categorie__in=["ADHESION", "COTISATION"],
+    ).order_by("-date_transaction")
+    periodes = membership.periodes.all() if membership else []
+   
+    return render(
+        request,
+        "membres/profile/profile.html",
+        {
+            "user": request.user,
+            "consultant_profile": consultant_profile,
+            "membership": membership,
+            "paiements": paiements,
+            "periodes": periodes,
+            "expiration_proche": bool(
+                membership and membership.est_membre_actif and membership.date_expiration
+                and membership.date_expiration <= timezone.now().date() + timedelta(days=30)
+                and membership.date_expiration >= timezone.now().date()
+            ),
+        }
+    )
+
+@login_required
+@portal_access_required("member")
+def edit_profile(request):
+
+    if request.method == "POST":
+        form = MemberEditForm(request.POST, request.FILES, instance=request.user)
+
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Profil mis à jour.")
+            return redirect("member_profile")
+
+    else:
+        form = MemberEditForm(instance=request.user)
+
+    return render(
+        request,
+        "membres/profile/edit_profile.html",
+        {"form": form}
+    )
+
+@login_required
+@portal_access_required("member")
+def membership_detail(request):
+
+    adhesion = getattr(request.user, "membership", None)
+
+    paiements = Transaction.objects.filter(
+        membre=request.user,
+        statut="VALIDEE",
+        categorie__in=["ADHESION", "COTISATION"],
+    ).order_by("-date_transaction")
+
+    statut = "INACTIF"
+    expiration_proche = False
+
+    if adhesion and adhesion.est_membre_actif:
+        statut = "ACTIF"
+
+        if adhesion.date_expiration:
+            delta = adhesion.date_expiration - timezone.now().date()
+            expiration_proche = delta.days <= 30
+
+    return render(
+        request,
+           "membres/membership/detail.html",
+        {
+            "adhesion": adhesion,
+            "paiements": paiements,
+            "statut": statut,
+            "expiration_proche": expiration_proche,
+        },
+    )
+
+@login_required
+def notification_redirect(request, notif_id):
+
+    notif = get_object_or_404(
+        Notification,
+        id=notif_id,
+        user=request.user
+    )
+
+    notif.is_read = True
+    notif.save(update_fields=["is_read"])
+
+    if notif.url:
+        return redirect(notif.url)
+
+    return redirect("portal_dashboard")
+
+class ReinitialisationLimitee(auth_views.PasswordResetView):
+    """Demande de réinitialisation du mot de passe, avec les limites anti-abus des autres formulaires.
+
+    Au-delà des limites (par adresse IP et par email), la réponse reste la même mais aucun email
+    ne part: on ne révèle ni les limites ni l'existence du compte.
+    """
+
+    def form_valid(self, form):
+        email = form.cleaned_data["email"].strip().lower()
+        ip = antiabus.ip_client(self.request)
+        fenetre_ip = antiabus.limite_atteinte("reinitialisation", ip, settings.ANTIABUS_MAX_PAR_IP_HEURE * 2, timedelta(hours=1))
+        fenetre_email = antiabus.limite_atteinte("reinitialisation", email, settings.ANTIABUS_MAX_PAR_EMAIL_JOUR, timedelta(days=1))
+
+        antiabus.noter("reinitialisation", ip)
+        antiabus.noter("reinitialisation", email)
+
+        if fenetre_ip or fenetre_email:
+            antiabus.journaliser_blocage(self.request, "reinitialisation", "trop de demandes")
+            return redirect(self.get_success_url())
+        return super().form_valid(form)
+

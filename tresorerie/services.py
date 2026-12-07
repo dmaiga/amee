@@ -316,12 +316,12 @@ def _appliquer_effets(transaction, envoyer_email=True):
         periode.full_clean()
         periode.save()
 
-        membership.date_activation = today
-        membership.date_expiration = date_fin
-
         if membership.statut != "VALIDE":
             from workflow.transitions import transition_status
             transition_status(membership, "VALIDE", reason="Cotisation validée par transaction")
+
+        membership.date_activation = today
+        membership.date_expiration = date_fin
 
         membership.save(
             update_fields=[

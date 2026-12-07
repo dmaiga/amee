@@ -5,7 +5,6 @@ from amee import uploads
 from amee.fields import SecureFileField
 from django.conf import settings
 from django.utils import timezone
-from datetime import timedelta
 from django.core.exceptions import ValidationError
 from django.contrib.auth import get_user_model
     
@@ -21,7 +20,6 @@ def member_avatar_path(instance, filename):
 
 User = get_user_model()
 
-from django.utils import timezone
 
 class Membership(models.Model):
 

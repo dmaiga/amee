@@ -1,3 +1,2 @@
-from django.db import models
-from accounts.models import User
+"""Les modèles de backoffice appartiennent aux applications métier."""
 

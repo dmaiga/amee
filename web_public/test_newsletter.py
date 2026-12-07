@@ -7,7 +7,7 @@ from django.core.management import call_command
 from django.urls import reverse
 from django.utils import timezone
 
-from accounts.models import Tentative, User
+from accounts.models import User
 from cms.models import Article, Opportunity
 from web_public import newsletter
 from web_public.models import AbonneNewsletter, EditionNewsletter, EnvoiNewsletter
@@ -241,7 +241,7 @@ def test_la_deuxieme_edition_ne_reprend_pas_les_publications_deja_envoyees(mailo
 def test_la_purge_supprime_les_abonnements_jamais_confirmes():
     ancien = AbonneNewsletter.objects.create(email="vieux@exemple.ml")
     AbonneNewsletter.objects.filter(pk=ancien.pk).update(cree_le=timezone.now() - timedelta(days=30))
-    recent = AbonneNewsletter.objects.create(email="recent@exemple.ml")
+    AbonneNewsletter.objects.create(email="recent@exemple.ml")
     confirme = _abonne_confirme("ok@exemple.ml")
     AbonneNewsletter.objects.filter(pk=confirme.pk).update(cree_le=timezone.now() - timedelta(days=300))
 

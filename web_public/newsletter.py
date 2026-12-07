@@ -7,12 +7,10 @@ possible si l'envoi est interrompu.
 import logging
 from datetime import timedelta
 
-from django.conf import settings
 from django.db import transaction
 from django.core.mail import EmailMessage, get_connection
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.html import strip_tags
 
 from amee.mailing import absolute_url
 from cms.models import Article, Opportunity

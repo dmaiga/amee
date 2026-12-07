@@ -42,7 +42,7 @@ Sources: `dette-technique.md`, `ecarts-docs-code.md`, `ecarts-cdc-roster.md`, `d
 | R09 | `fail_silently=True` sur les emails d'acces et de validation: un compte est cree sans que l'utilisateur recoive son acces, sans alerte. L'URL de connexion dans l'email est en dur. | Fiabilite | 2 | 2 | 4 | Journaliser les erreurs, tentative de renvoi, URL construite a partir des reglages. | Non | Partiel |
 | R10 | Bugs avec effet utilisateur: filtre de localisation des experts (`FieldError`), page "Mon adhesion" qui affiche toujours "INACTIF". | Qualite | 3 | 2 | 6 | Corriger (`public_profile` retire, `adhesion` -> `membership`) avec tests. | Oui | Traite |
 | R11 | Couverture de tests tres faible (3 tests): une regression sur le roster, les missions, les interactions, la qualite ou les permissions passerait inapercue. | Qualite | 3 | 2 | 6 | Tests de permissions et de parcours metier, a ecrire avec chaque correction. | Non | Partiel |
-| R12 | Fichiers geants (`backoffice/web_views.py` 1967 lignes, `portals/views.py` 1674) et 210 imports inutilises: corrections lentes et risque d'effets de bord. | Maintenabilite | 3 | 1 | 3 | Decouper par domaine, nettoyer les imports apres les correctifs de securite. | Non | Ouvert |
+| R12 | Fichiers volumineux (`backoffice/web_views.py` et `portals/views.py`) qui ralentissent les corrections et augmentent le risque d'effets de bord. Plusieurs domaines sont maintenant isolés et les imports des modules déplacés ont été nettoyés ; le découpage et la revue des alias restent à terminer. | Maintenabilite | 3 | 1 | 3 | Terminer le découpage par domaine et recouper les routes/écarts historiques avec le code actuel. | Non | Partiel |
 | R13 | Migration future des donnees de production: le schema de production a ete modifie a la main et contient des colonnes absentes du code (`justificatif`, `recommandation_manuelle`, `date_fin_suspension`, `titre_fr/en`). Une migration mal cadree perdrait des donnees. | Donnees | 2 | 3 | 6 | Decider quels champs reintegrer au modele avant l'import. Le script d'import par intersection de colonnes existe. Garder le dump complet. | Non | Partiel |
 | R14 | Les migrations Django n'existaient pas dans le depot: aucun historique du schema. Les `0001_initial` sont maintenant generees pour le code actuel, mais pas encore commitees. | Deploiement | 2 | 3 | 6 | Commiter les migrations. Toute evolution de modele passe par une nouvelle migration. | Oui | Traite |
 | R15 | Compatibilite Django 5.2: le code a ete ecrit sous Django 6, seuls 3 tests le valident sous 5.2. Des ecarts de comportement peuvent apparaitre hors des chemins testes. | Technique | 2 | 2 | 4 | Parcourir les ecrans principaux et ajouter des tests de rendu. | Non | Ouvert |
@@ -54,7 +54,7 @@ Sources: `dette-technique.md`, `ecarts-docs-code.md`, `ecarts-cdc-roster.md`, `d
 
 ## Synthese
 
-**Statuts actuels :** 13 traites (R01, R02, R04, R05, R06, R07, R08, R10, R14, R16, R17, R18, R20), 3 partiels (R09, R11, R13), 2 ouverts (R12, R15), 2 acceptes (R03 en local, R19). Les scores du tableau suivant sont ceux de l'audit initial.
+**Statuts actuels :** 13 traites (R01, R02, R04, R05, R06, R07, R08, R10, R14, R16, R17, R18, R20), 4 partiels (R09, R11, R12, R13), 1 ouvert (R15), 2 acceptes (R03 en local, R19). Les scores du tableau suivant sont ceux de l'audit initial.
 
 | Niveau | Nombre | Risques |
 |---|---|---|

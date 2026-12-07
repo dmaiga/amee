@@ -1,20 +1,10 @@
-# cms/models.py
-from django.db import models
 from amee import uploads
 from amee.fields import SecureFileField, SecureImageField
-from django.utils.text import slugify
-
 from django.conf import settings
-from django.utils import timezone
-from django.core.exceptions import ValidationError
-
-from django.db import models
-from accounts.models import User
-from memberships.models import Membership
-from django.utils.translation import gettext_lazy as _
-# gallery/models.py
-from django.db import models
 from django.contrib.auth import get_user_model
+from django.db import models
+from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.utils.text import slugify
 
 User = get_user_model()
@@ -214,11 +204,7 @@ class Mandat(models.Model):
 
     def save(self, *args, **kwargs):
         if self.actif:
-                    # On désactive tous les autres mandats actifs
             Mandat.objects.filter(actif=True).exclude(pk=self.pk).update(actif=False)
-            super().save(*args, **kwargs)
-
-    def save(self, *args, **kwargs):
         if self.pk:
             precedent = Mandat.objects.filter(pk=self.pk).values(
                 "mot_president", "mot_president_fr", "mot_president_en",

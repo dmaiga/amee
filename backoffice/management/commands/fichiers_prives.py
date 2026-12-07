@@ -6,7 +6,6 @@
 Rien n'est supprimé: un fichier déplacé disparaît de media/, un fichier recompressé
 garde son nom. Lancer d'abord avec --dry-run.
 """
-import os
 import shutil
 from pathlib import Path
 

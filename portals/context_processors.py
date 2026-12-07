@@ -6,9 +6,6 @@ from datetime import timedelta
 
 from portals.models import Notification
 
-from interactions.models import ContactRequest
-from django.utils import timezone
-from datetime import timedelta
 from missions.models import MissionApplication
 
 def portal_state(request):

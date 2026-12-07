@@ -1,0 +1,351 @@
+"""Vues du backoffice pour ce domaine."""
+"""Vues HTTP du backoffice AMEE."""
+
+from amee.access import area_required
+from django.views.decorators.http import require_POST
+from django import forms
+from django.contrib import messages
+from django.db.models import Max, Q
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from backoffice.forms import DateAffiliationOrganisationForm, OrganizationForm, PaiementCreationOrganisationForm
+from cms.forms import BoardMembershipForm, BoardRoleForm, MandatForm
+from cms.models import BoardMembership, BoardRole, Mandat
+from organizations.models import Organization
+from web_public.models import ParametresAssociation
+from tresorerie.services import TresorerieService
+
+
+@area_required("bureau")
+def organisations_list(request):
+
+    filtre = request.GET.get("statut")
+
+    organisations = (
+        Organization.objects
+        .annotate(
+            derniere_cotisation=Max(
+                "transactions__date_transaction",
+                filter=Q(
+                    transactions__categorie="COTISATION_ORG",
+                    transactions__statut="VALIDEE"
+                )
+            )
+        )
+    )
+
+    today = timezone.now().date()
+
+    # 🔎 filtres simples
+    if filtre == "actifs":
+        organisations = organisations.filter(
+            date_expiration__gte=today
+        )
+
+    elif filtre == "expires":
+        organisations = organisations.filter(
+            date_expiration__lt=today
+        )
+
+    elif filtre == "non_affilies":
+        organisations = organisations.filter(est_affilie=False)
+
+    organisations = organisations.order_by("nom")
+
+    return render(
+        request,
+        "backoffice/organisations/organisations_list.html",
+        {
+            "organisations": organisations,
+            "filtre": filtre,
+        },
+    )
+
+@area_required("bureau")
+def organisation_detail(request, organisation_id):
+
+    organisation = get_object_or_404(
+        Organization.objects.prefetch_related("transactions"),
+        pk=organisation_id
+    )
+
+    date_form = DateAffiliationOrganisationForm(
+        request.POST or None, instance=organisation,
+    )
+    if request.method == "POST":
+        if date_form.is_valid():
+            organisation.date_affiliation = date_form.cleaned_data["date_affiliation"]
+            organisation.date_affiliation_verifiee = bool(organisation.date_affiliation)
+            organisation.save(update_fields=["date_affiliation", "date_affiliation_verifiee"])
+            messages.success(request, "Date d'affiliation enregistrée.")
+            return redirect("bo_organisation_detail", organisation_id=organisation.pk)
+
+    transactions = organisation.transactions.order_by("-date_transaction")[:10]
+
+    return render(
+        request,
+        "backoffice/organisations/organisation_detail.html",
+        {
+            "organisation": organisation,
+            "date_form": date_form,
+            "transactions": transactions,
+            "today": timezone.now().date(),
+        }
+    )
+
+@area_required("bureau")
+def organisation_form(request, organisation_id=None):
+
+    organisation = None
+
+    if organisation_id:
+        organisation = get_object_or_404(
+            Organization,
+            pk=organisation_id
+        )
+
+    if request.method == "POST":
+
+        org_form = OrganizationForm(
+            request.POST,
+            request.FILES,
+            instance=organisation
+        )
+
+        paiement_form = PaiementCreationOrganisationForm(request.POST)
+
+        if org_form.is_valid() and paiement_form.is_valid():
+
+            organisation = org_form.save()
+
+            op = paiement_form.cleaned_data["operation"]
+            adh = paiement_form.cleaned_data["montant_adhesion"]
+            cot = paiement_form.cleaned_data.get("montant_cotisation")
+            description = paiement_form.cleaned_data.get("description")
+
+            try:
+
+                if op == "FULL":
+
+                    TresorerieService.enroller_organisation(
+                        user=request.user,
+                        organization=organisation,
+                        montant_enrolement=adh,
+                        montant_cotisation=cot,
+                        description=description,
+                    )
+
+                elif op == "ADHESION":
+
+                    TresorerieService.enroller_organisation(
+                        user=request.user,
+                        organization=organisation,
+                        montant_enrolement=adh,
+                        description=description,
+                    )
+
+                messages.success(
+                    request,
+                    "Organisation créée et paiement enregistré."
+                )
+
+                return redirect("bo_enrolement_dashboard")
+
+            except ValueError as e:
+                messages.error(request, str(e))
+
+    else:
+        org_form = OrganizationForm(instance=organisation)
+        paiement_form = PaiementCreationOrganisationForm()
+
+    return render(
+        request,
+        "backoffice/organisations/organisation_form.html",
+        {
+            "form": org_form,
+            "paiement_form": paiement_form,
+            "organisation": organisation,
+        }
+    )
+
+@area_required("bureau")
+def mandat_list(request):
+    mandats = Mandat.objects.all().order_by("-date_debut")
+    return render(request, "backoffice/cms/governance/mandat_list.html", {"mandats": mandats})
+
+@area_required("bureau")
+def mandat_form(request, pk=None):
+    instance = get_object_or_404(Mandat, pk=pk) if pk else None
+    
+    form = MandatForm(request.POST or None, instance=instance)
+
+    if request.method == "POST":
+        if form.is_valid():
+            form.save()
+            return redirect("mandat_list")
+
+    return render(request, "backoffice/cms/governance/mandat_form.html", {
+        "form": form,
+        "mandat": instance 
+    })
+
+@area_required("bureau")
+def mandat_detail(request, pk):
+    mandat = get_object_or_404(Mandat, pk=pk)
+
+    membres = BoardMembership.objects.filter(
+        mandat=mandat
+    ).select_related("membership__user", "role")
+
+    return render(request, "backoffice/cms/governance/mandat_detail.html", {
+        "mandat": mandat,
+        "membres": membres
+    })
+
+@require_POST
+@area_required("bureau")
+def mandat_approuver_mot(request, pk):
+    mandat = get_object_or_404(Mandat, pk=pk)
+    if not (mandat.mot_president_fr or mandat.mot_president_en or mandat.mot_president):
+        messages.error(request, "Renseignez le mot du président avant de le valider.")
+    else:
+        mandat.mot_president_approuve = True
+        mandat.mot_president_approuve_par = request.user
+        mandat.mot_president_approuve_le = timezone.now()
+        mandat.save(update_fields=[
+            "mot_president_approuve", "mot_president_approuve_par", "mot_president_approuve_le",
+        ])
+        messages.success(request, "Le mot du président est validé pour publication.")
+    return redirect("mandat_detail", pk=pk)
+
+@area_required("bureau")
+def mandat_toggle(request, pk):
+    mandat = get_object_or_404(Mandat, pk=pk)
+    
+    # Inversion du statut
+    mandat.actif = not mandat.actif
+    
+    try:
+        # On force la sauvegarde du champ spécifique
+        mandat.save(update_fields=['actif']) 
+        messages.success(request, f"Le mandat est désormais {'actif' if mandat.actif else 'clôturé'}.")
+    except Exception as e:
+        messages.error(request, f"Erreur lors de la mise à jour : {str(e)}")
+
+    return redirect("mandat_list")
+
+@area_required("bureau")
+def boardmembership_add(request, mandat_id):
+    mandat = get_object_or_404(Mandat, pk=mandat_id)
+
+    form = BoardMembershipForm(request.POST or None, mandat=mandat)
+
+    if form.is_valid():
+        instance = form.save(commit=False)
+        instance.mandat = mandat
+        instance.save()
+        return redirect("mandat_detail", pk=mandat.id)
+
+    return render(request, "backoffice/cms/governance/boardmembership_form.html", {
+        "form": form,
+        "mandat": mandat
+    })
+
+@area_required("bureau")
+def boardmembership_update(request, pk):
+    membership = get_object_or_404(BoardMembership, pk=pk)
+
+    form = BoardMembershipForm(request.POST or None, instance=membership)
+
+    if form.is_valid():
+        form.save()
+        return redirect("mandat_detail", pk=membership.mandat.id)
+
+    return render(request, "backoffice/cms/governance/boardmembership_form.html",
+     {
+        "form": form,
+        "mandat": membership.mandat
+    })
+
+@area_required("bureau")
+def boardmembership_delete(request, pk):
+    membership = get_object_or_404(BoardMembership, pk=pk)
+    mandat_id = membership.mandat.id
+
+    if request.method == "POST":
+        membership.delete()
+        return redirect("mandat_detail", pk=mandat_id)
+
+    return render(request, "backoffice/cms/governance/confirm_delete.html", {
+        "membership": membership
+    }) 
+
+@area_required("bureau")
+def boardrole_list(request):
+    roles = BoardRole.objects.all()
+    return render(request, "backoffice/cms/governance/boardrole_list.html", {
+        "roles": roles
+    })
+
+@area_required("bureau")
+def boardrole_create(request):
+    form = BoardRoleForm(request.POST or None)
+
+    if form.is_valid():
+        form.save()
+        return redirect("boardrole_list")
+
+    return render(request, "backoffice/cms/governance/boardrole_form.html", {
+        "form": form,
+        "title": "Créer une fonction"
+    })
+
+@area_required("bureau")
+def boardrole_update(request, pk):
+    role = get_object_or_404(BoardRole, pk=pk)
+    form = BoardRoleForm(request.POST or None, instance=role)
+
+    if form.is_valid():
+        form.save()
+        return redirect("boardrole_list")
+
+    return render(request, "backoffice/cms/governance/boardrole_form.html", {
+        "form": form,
+        "title": "Modifier la fonction"
+    })
+
+@area_required("bureau")
+def boardrole_toggle(request, pk):
+    role = get_object_or_404(BoardRole, pk=pk)
+    role.actif = not role.actif
+    role.save()
+    return redirect("boardrole_list")
+
+class ParametresForm(forms.ModelForm):
+    class Meta:
+        model = ParametresAssociation
+        exclude = ["modifie_le"]
+        widgets = {
+            "adresse": forms.Textarea(attrs={"rows": 3}),
+            "date_creation": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for champ in self.fields.values():
+            classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
+            champ.widget.attrs["class"] = classe
+
+@area_required("administration")
+def parametres_association(request):
+    parametres = ParametresAssociation.charger()
+    form = ParametresForm(request.POST or None, instance=parametres)
+
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Paramètres enregistrés: le site public les affiche aussitôt.")
+        return redirect("bo_parametres")
+
+    return render(request, "backoffice/parametres/form.html", {"form": form})
+

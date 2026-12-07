@@ -1,5 +1,4 @@
 """Confirmation d'inscription: lien à usage unique qui valide l'email et fait choisir le mot de passe."""
-from django.conf import settings
 from django.db import transaction
 from django.core import signing
 from django.urls import reverse
@@ -77,6 +76,11 @@ def activer_compte(user):
         if profil:
             # Fin du filtre par domaine: l'email confirmé suffit à ouvrir l'espace.
             from workflow.transitions import transition_status
-            transition_status(profil, "VALIDE", reason="Email confirmé")
+            transition_status(
+                profil,
+                "VALIDE",
+                reason="Email confirmé",
+                field_name="statut_onboarding",
+            )
             profil.est_verifie = True
             profil.save(update_fields=["est_verifie"])

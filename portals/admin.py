@@ -117,7 +117,13 @@ class ClientProfileAdmin(admin.ModelAdmin):
             with transaction.atomic():
                 client.est_verifie = True
                 from workflow.transitions import transition_status
-                transition_status(client, "VALIDE", actor=request.user, reason="Pourvoyeur validé par le Bureau")
+                transition_status(
+                    client,
+                    "VALIDE",
+                    actor=request.user,
+                    reason="Pourvoyeur validé par le Bureau",
+                    field_name="statut_onboarding",
+                )
                 client.user.is_active = True
                 client.user.save()
                 client.save()

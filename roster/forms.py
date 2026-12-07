@@ -539,7 +539,8 @@ class ConsultantApplicationForm(ModelForm):
     def save(self, user, commit=True):
         profil = self.instance
         etait_valide = profil.statut == "VALIDE"
-        modification_apres_validation = bool(profil.date_validation and self.has_changed())
+        champs_modifies = set(self.changed_data) - {"accepte_reglement"}
+        modification_apres_validation = bool(profil.date_validation and champs_modifies)
         etat_avant = {}
         if modification_apres_validation and profil.pk:
             profil_initial = ConsultantProfile.objects.get(pk=profil.pk)
