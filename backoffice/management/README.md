@@ -22,9 +22,16 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 |---|---|---|
 | `corriger_ids_membres [--dry-run]` | Attribue les identifiants `MEM-AAAA-NNN` manquants. | Utiliser `--dry-run` avant écriture. |
 | `regenerer_miniatures [--force]` | Prépare les miniatures WebP des images publiques. | `--force` remplace les miniatures dérivées; les originaux restent inchangés. |
+| `generer_miniatures_avatars [--force]` | Génère la miniature manquante des photos de profil déjà en base (comptes créés avant l'ajout du champ). | Idempotente sans `--force`; `--force` régénère aussi celles déjà présentes. |
 | `fichiers_prives [--dry-run]` | Déplace les fichiers privés hors de `media/` et optimise les images. | Commencer par `--dry-run`; opérations sur les fichiers stockés. |
 | `purger_inscriptions [--dry-run]` | Supprime certaines inscriptions abandonnées et purge le journal anti-abus. | Suppression en base; commencer par `--dry-run`. |
 | `lever_suspensions` | Lève les suspensions de consultant arrivées à échéance. | Peut rétablir la visibilité dans le roster et notifier la personne. |
 | `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Envoie la newsletter aux abonnés confirmés. | Envoi externe; faire `--dry-run` avant le premier envoi. |
 
-Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy.md](../../../docs/deploy.md).
+Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy/cron.md](../../../docs/deploy/cron.md).
+
+## Scripts hors Django
+
+| Script | Usage | Précaution |
+|---|---|---|
+| `scripts/sauvegarder.sh` | Sauvegarde la base, `PRIVATE_MEDIA_ROOT` et `media/`, avec chiffrement gpg optionnel. | Voir [docs/deploy.md#9-sauvegardes](../../../docs/deploy.md#9-sauvegardes). |

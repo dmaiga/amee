@@ -1,0 +1,71 @@
+# Tâches planifiées (cron)
+
+Liste complète des tâches à installer en production, à cocher au fur et à mesure pour vérifier qu'aucune n'a été oubliée. Détail de chaque tâche ci-dessous ; les précautions communes (chemins absolus, dossier de logs) sont rappelées une fois, pas répétées à chaque tâche.
+
+## À installer
+
+- [ ] Purge des inscriptions abandonnées — quotidienne, 03h15
+- [ ] Levée des suspensions échues — quotidienne, 03h30
+- [ ] Envoi de la lettre d'information — hebdomadaire ou mensuelle (au choix du Bureau), ex. lundi 09h00
+- [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les trois tâches ci-dessus
+
+## Précautions communes à toutes les tâches
+
+- Utiliser des **chemins absolus** et l'interpréteur de l'environnement virtuel (`.venv/bin/python`) : cron n'a pas le même environnement qu'un terminal.
+- Les commandes Django lisent le `.env` du projet : toujours `cd` vers la racine du projet avant de les lancer.
+- Créer le dossier de logs (`/var/log/amee/`) et vérifier ses droits ; surveiller les fichiers de log, une erreur n'est visible que là.
+- Si l'hébergeur (cPanel) propose « Tâches Cron » plutôt qu'un vrai crontab : coller la commande telle quelle, avec le chemin absolu de l'environnement virtuel.
+
+## Purge des inscriptions abandonnées: quotidienne
+
+Supprime les comptes jamais confirmés (7 jours), les candidats sans dossier (60 jours) et le journal anti-abus (7 jours).
+
+```cron
+# Tous les jours à 03h15
+15 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py purger_inscriptions >> /var/log/amee/purge.log 2>&1
+```
+
+- Premier passage en `--dry-run` pour voir ce qui serait supprimé.
+- Seuils réglables : `--jours-confirmation 7` et `--jours-dossier 60`.
+- Ne supprime que des comptes **sans paiement ni dossier**. Sans cette tâche, le journal anti-abus grossit sans fin et les comptes jamais confirmés restent en base.
+- La suppression d'un compte efface aussi ses fichiers (photo et sa miniature) du disque : signal générique (`accounts/signals.py`, `post_delete`), pour qu'aucune pièce sensible ne reste orpheline.
+
+## Levée des suspensions échues: quotidienne
+
+Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à terme et les prévient par email. Les suspensions en attente de l'examen du Conseil (niveau 3) ne sont **jamais** levées automatiquement.
+
+```cron
+# Tous les jours à 03h30
+30 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py lever_suspensions >> /var/log/amee/suspensions.log 2>&1
+```
+
+- Sans cette tâche, un consultant suspendu le reste après sa date de fin, sauf levée manuelle depuis « Sanctions » dans le backoffice.
+
+## Envoi de la lettre d'information: hebdomadaire ou mensuelle
+
+Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés confirmés. **S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
+
+```cron
+# Chaque lundi à 09h00
+0 9 * * 1 cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_newsletter >> /var/log/amee/newsletter.log 2>&1
+```
+
+- **Limites de l'hébergeur :** les hébergements mutualisés plafonnent les emails par heure (souvent 100 à 500). `NEWSLETTER_LOT_MAX` (100 par défaut) borne chaque passage ; avec plus d'abonnés, planifier plusieurs passages dans la journée, le reste part tout seul.
+- Premier passage en `--dry-run` : montre l'édition et le nombre de destinataires sans envoyer.
+- Envoie de vrais emails : ne jamais la lancer sur une base de démonstration reliée à un vrai SMTP.
+- **Délivrabilité :** configurer SPF et DKIM pour le domaine de `DEFAULT_FROM_EMAIL`, sinon les envois finissent en courrier indésirable. Chaque email porte l'en-tête de désabonnement en un clic.
+- Les abonnements non confirmés au bout de 7 jours sont supprimés par `purger_inscriptions`.
+- Droit à l'effacement : le Bureau supprime une adresse depuis « Newsletter » dans le backoffice ; l'export CSV ne contient que les abonnés confirmés.
+
+## Sauvegarde (base + fichiers): quotidienne
+
+Dump de la base PostgreSQL, archives de `PRIVATE_MEDIA_ROOT` et `media/`, chiffrement gpg si `BACKUP_GPG_PASSPHRASE` est définie, purge des sauvegardes de plus de `BACKUP_RETENTION_JOURS` (30 par défaut). Détail du script : [../deploy.md#9-sauvegardes](../deploy.md#9-sauvegardes).
+
+```cron
+# Tous les jours à 04h00, après les trois tâches ci-dessus
+0 4 * * * cd /chemin/vers/amee && ./scripts/sauvegarder.sh >> /var/log/amee/sauvegarde.log 2>&1
+```
+
+- Nécessite `pg_dump` et, pour le chiffrement, `gpg` sur le serveur.
+- **Sans `BACKUP_GPG_PASSPHRASE`, rien n'est chiffré** : le script l'affiche explicitement dans sa sortie (donc dans le log) ; à ne jamais laisser ainsi en production.
+- Tester une restauration du dump et des archives avant l'ouverture, et après toute modification du script.
