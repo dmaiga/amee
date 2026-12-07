@@ -54,7 +54,7 @@ Utiliser les graisses 400 et 500 pour le texte et les contrôles; réserver 600 
 - Conserver une navigation latérale sur ordinateur et un panneau ouvrable sur mobile.
 - Afficher les libellés en toutes lettres, avec une icône d'appui cohérente; l'icône seule ne porte pas le sens.
 - Distinguer clairement la page active et garder un focus clavier visible.
-- Regrouper les entrées par tâche avec des intitulés simples, alignés sur la [proposition de navigation P4](../parcours/navigation-p4-proposition.md).
+- Regrouper les entrées par tâche avec des intitulés simples.
 - Afficher les compteurs uniquement pour des éléments qui attendent réellement une action; ne pas utiliser un compteur comme décoration.
 - Placer le profil, les réglages personnels et la déconnexion dans une zone stable.
 
@@ -115,4 +115,4 @@ La revue visuelle devra couvrir au minimum : connexion et récupération d'accè
 - **Acté — cohérence visuelle :** réutiliser autant que possible les couleurs et jetons de marque du site public, avec des composants adaptés aux tâches internes.
 - **Ouvert jusqu'à la preuve visuelle :** valider les tailles, les états, la navigation latérale et les règles de formulaire après examen des écrans sur téléphone et ordinateur.
 
-Voir aussi la [charte du site public](charte-graphique-site-public.md) et la [proposition de navigation P4](../parcours/navigation-p4-proposition.md).
+Voir aussi la [charte du site public](charte-graphique-site-public.md).
