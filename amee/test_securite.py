@@ -22,7 +22,7 @@ def _user(email, role, **extra):
 
 @pytest.fixture
 def roles(db):
-    return {r: _user(f"{r.lower()}@test.ml", r) for r in ("SUPERADMIN", "BUREAU", "COMPTA", "CLIENT", "MEMBER")}
+    return {r: _user(f"{r.lower()}@test.ml", r) for r in ("SUPERADMIN", "BUREAU", "COMPTA", "POURVOYEUR", "MEMBER")}
 
 
 def _connecte(client, user):
@@ -32,7 +32,7 @@ def _connecte(client, user):
 
 # ---------- Backoffice: matrice des rôles ----------
 
-URLS_BUREAU = ["bo_roster", "clients_list", "bo_missions", "bo_incidents", "bo_cms_dashboard",
+URLS_BUREAU = ["bo_roster", "pourvoyeurs_list", "bo_missions", "bo_incidents", "bo_cms_dashboard",
                "mandat_list", "boardrole_list", "gallery_list", "bo_organisations_list"]
 URLS_TRESORERIE = ["bo_enrolement_dashboard", "bo_transactions", "bo_depense"]
 URLS_MEMBRES = ["bo_membres", "bo_dashboard"]
@@ -46,7 +46,7 @@ def test_backoffice_anonyme_est_renvoye_vers_la_connexion(client, db, nom):
 
 
 @pytest.mark.parametrize("nom", URLS_BUREAU + URLS_TRESORERIE + URLS_MEMBRES)
-@pytest.mark.parametrize("role", ["CLIENT", "MEMBER"])
+@pytest.mark.parametrize("role", ["POURVOYEUR", "MEMBER"])
 def test_backoffice_interdit_aux_clients_et_membres(client, roles, nom, role):
     assert _connecte(client, roles[role]).get(reverse(nom)).status_code == 403
 
@@ -80,8 +80,8 @@ def test_creation_anonyme_de_mandat_impossible(client, db):
     assert Mandat.objects.count() == 0
 
 
-def test_decision_roster_refusee_a_un_client(client, roles):
-    reponse = _connecte(client, roles["CLIENT"]).post(reverse("bo_roster_decision", args=[1]), {"action": "valider"})
+def test_decision_roster_refusee_a_un_pourvoyeur(client, roles):
+    reponse = _connecte(client, roles["POURVOYEUR"]).post(reverse("bo_roster_decision", args=[1]), {"action": "valider"})
     assert reponse.status_code == 403
 
 
@@ -288,7 +288,7 @@ def test_cv_inaccessible_en_anonyme(client, adherent):
 
 def test_cv_inaccessible_a_un_autre_utilisateur(client, adherent, roles):
     url = adherent[1].cv_document.url
-    for role in ("CLIENT", "MEMBER"):
+    for role in ("POURVOYEUR", "MEMBER"):
         assert _connecte(client, roles[role]).get(url).status_code == 403
 
 
@@ -321,7 +321,7 @@ def test_document_mission_interdit_aux_autres_membres(client, roles, db):
         user=membre, eligibilite_option="OPTION1", statut="VALIDE",
         date_expiration=timezone.now().date() + timedelta(days=30),
     )
-    mission = Mission.objects.create(client=roles["CLIENT"], titre="Mission privée", description="x", domaine="x")
+    mission = Mission.objects.create(pourvoyeur=roles["POURVOYEUR"], titre="Mission privée", description="x", domaine="x")
     document = MissionDocument.objects.create(
         mission=mission, type_document="TOR", nom="Document",
         fichier=SimpleUploadedFile("mission.pdf", PDF, "application/pdf"),
@@ -330,15 +330,15 @@ def test_document_mission_interdit_aux_autres_membres(client, roles, db):
 
     assert client.get(url).status_code == 302
     assert _connecte(client, membre).get(url).status_code == 403
-    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 200
+    assert _connecte(client, roles["POURVOYEUR"]).get(url).status_code == 200
 
     ContactRequest.objects.create(
-        mission=mission, client=roles["CLIENT"], consultant=membre, initie_par="CLIENT",
+        mission=mission, pourvoyeur=roles["POURVOYEUR"], consultant=membre, initie_par="POURVOYEUR",
     )
     assert _connecte(client, membre).get(url).status_code == 200
 
 
-def test_cv_public_visible_par_un_client_apres_acceptation_seulement(client, adherent, roles):
+def test_cv_public_visible_par_un_pourvoyeur_apres_acceptation_seulement(client, adherent, roles):
     from interactions.services import accorder_acces
     from roster.models import ConsultantProfile
 
@@ -347,10 +347,10 @@ def test_cv_public_visible_par_un_client_apres_acceptation_seulement(client, adh
         cv_public=SimpleUploadedFile("pub.pdf", PDF, "application/pdf"),
         cv_document=SimpleUploadedFile("eval.pdf", PDF, "application/pdf"),
     )
-    _connecte(client, roles["CLIENT"])
+    _connecte(client, roles["POURVOYEUR"])
     assert client.get(profil.cv_public.url).status_code == 403  # pas de demande acceptée
 
-    accorder_acces(roles["CLIENT"], adherent[0])
+    accorder_acces(roles["POURVOYEUR"], adherent[0])
     assert client.get(profil.cv_public.url).status_code == 200
     assert client.get(profil.cv_document.url).status_code == 403  # le CV d'évaluation reste interne
 
@@ -365,7 +365,7 @@ def test_photo_privee_sauf_membre_du_bureau_en_mandat(client, roles, db):
 
     reponse = client.get(url)
     assert reponse.status_code == 302 and reponse.url.startswith("/login/")
-    assert _connecte(client, roles["CLIENT"]).get(url).status_code == 403  # un autre compte ne la voit pas
+    assert _connecte(client, roles["POURVOYEUR"]).get(url).status_code == 403  # un autre compte ne la voit pas
     assert _connecte(client, user).get(url).status_code == 200  # le propriétaire oui
 
     client.logout()
@@ -385,21 +385,21 @@ def test_ressource_reservee_aux_membres(client, roles, db):
 
     assert client.get(libre.fichier.url).status_code == 200
     assert client.get(reservee.fichier.url).status_code == 302
-    assert _connecte(client, roles["CLIENT"]).get(reservee.fichier.url).status_code == 403
+    assert _connecte(client, roles["POURVOYEUR"]).get(reservee.fichier.url).status_code == 403
     assert _connecte(client, roles["BUREAU"]).get(reservee.fichier.url).status_code == 200
 
 
 # ---------- Emails d'accès ----------
 
-def test_validation_client_envoie_un_lien_et_pas_de_mot_de_passe(client, roles, mailoutbox):
-    from portals.models import ClientProfile
+def test_validation_pourvoyeur_envoie_un_lien_et_pas_de_mot_de_passe(client, roles, mailoutbox):
+    from portals.models import PourvoyeurProfile
 
-    user = _user("client2@test.ml", "CLIENT", is_active=False)
-    profil = ClientProfile.objects.create(
+    user = _user("client2@test.ml", "POURVOYEUR", is_active=False)
+    profil = PourvoyeurProfile.objects.create(
         user=user, email_pro="client2@test.ml", nom_entreprise="ACME", secteur_activite="x",
         nom_contact="Awa", telephone_pro="1", est_verifie=False, statut_onboarding="EN_ATTENTE")
 
-    _connecte(client, roles["BUREAU"]).get(reverse("valider_client", args=[profil.pk]))
+    _connecte(client, roles["BUREAU"]).get(reverse("valider_pourvoyeur", args=[profil.pk]))
 
     assert len(mailoutbox) == 1
     corps = mailoutbox[0].body
@@ -409,27 +409,27 @@ def test_validation_client_envoie_un_lien_et_pas_de_mot_de_passe(client, roles, 
 
 
 def test_echec_d_envoi_journalise_et_signale(client, roles, monkeypatch, caplog):
-    from portals.models import ClientProfile
+    from portals.models import PourvoyeurProfile
 
     def panne(*args, **kwargs):
         raise OSError("SMTP indisponible")
 
     monkeypatch.setattr("amee.mailing.send_mail", panne)
-    user = _user("client3@test.ml", "CLIENT", is_active=False)
-    profil = ClientProfile.objects.create(
+    user = _user("client3@test.ml", "POURVOYEUR", is_active=False)
+    profil = PourvoyeurProfile.objects.create(
         user=user, email_pro="client3@test.ml", nom_entreprise="ACME", secteur_activite="x",
         nom_contact="Awa", telephone_pro="1", est_verifie=False, statut_onboarding="EN_ATTENTE")
 
     with caplog.at_level(logging.ERROR, logger="amee"):
-        reponse = _connecte(client, roles["BUREAU"]).get(reverse("valider_client", args=[profil.pk]), follow=True)
+        reponse = _connecte(client, roles["BUREAU"]).get(reverse("valider_pourvoyeur", args=[profil.pk]), follow=True)
 
     assert "client3@test.ml" in caplog.text
     assert any("n'a pas pu être envoyé" in str(m) for m in reponse.context["messages"])
 
 
-def test_inscription_client_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox, antiabus):
-    reponse = client.post("/inscription/?type=client", {
-        "user_type": "client", "nom_entreprise": "Entreprise SA",
+def test_inscription_pourvoyeur_ne_transmet_pas_de_mot_de_passe(client, db, mailoutbox, antiabus):
+    reponse = client.post("/inscription/?type=pourvoyeur", {
+        "user_type": "pourvoyeur", "nom_entreprise": "Entreprise SA",
         "secteur_activite_choix": "autre", "secteur_activite_autre": "Mines",
         "email_pro": "contact@entreprise-sa.ml", "telephone_pro": "+22370000000",
         "nom_contact": "Awa Traoré", "fonction_contact": "DRH", **antiabus,
@@ -573,13 +573,13 @@ def test_filtre_localisation_des_experts_ne_plante_plus(client, db, roles, membr
     from roster.models import ConsultantProfile
 
     ConsultantProfile.objects.create(user=membre_actif, statut="VALIDE", experience_geographique="Kayes, Sikasso")
-    client.force_login(roles["CLIENT"])
+    client.force_login(roles["POURVOYEUR"])
 
-    trouve = client.get(reverse("client_experts"), {"localisation": "kayes"})
+    trouve = client.get(reverse("pourvoyeur_experts"), {"localisation": "kayes"})
     assert trouve.status_code == 200
     assert membre_actif.profil_roster in list(trouve.context["object_list"])
 
-    absent = client.get(reverse("client_experts"), {"localisation": "Tombouctou"})
+    absent = client.get(reverse("pourvoyeur_experts"), {"localisation": "Tombouctou"})
     assert absent.status_code == 200 and not list(absent.context["object_list"])
 
 

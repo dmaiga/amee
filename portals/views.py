@@ -1,26 +1,26 @@
 """Compatibilité des anciennes importations; les vues vivent par domaine."""
 
-from portals.client_views import (
-    client_dashboard,
-    ClientMissionCreateView,
+from portals.pourvoyeur_views import (
+    pourvoyeur_dashboard,
+    PourvoyeurMissionCreateView,
     mission_close,
-    ClientMissionListView,
-    ClientMissionDetailView,
+    PourvoyeurMissionListView,
+    PourvoyeurMissionDetailView,
     detail_postulation_consultant,
     mission_add_document,
     application_update_status,
     ExpertListView,
-    ClientExpertDetailView,
+    PourvoyeurExpertDetailView,
     demander_mise_en_contact,
     mises_en_contact,
     mise_en_contact_repondre,
-    request_contact_client,
-    client_collaborations,
+    request_contact_pourvoyeur,
+    pourvoyeur_collaborations,
     relancer_consultant,
     donner_feedback,
-    client_feedback_list,
-    client_feedback_detail,
-    client_profile_settings,
+    pourvoyeur_feedback_list,
+    pourvoyeur_feedback_detail,
+    pourvoyeur_profile_settings,
 )
 from portals.member_views import (
     portal_dashboard,
@@ -51,4 +51,4 @@ from portals.member_views import (
     ReinitialisationLimitee,
 )
 
-__all__ = ['client_dashboard', 'ClientMissionCreateView', 'mission_close', 'ClientMissionListView', 'ClientMissionDetailView', 'detail_postulation_consultant', 'mission_add_document', 'application_update_status', 'ExpertListView', 'ClientExpertDetailView', 'demander_mise_en_contact', 'mises_en_contact', 'mise_en_contact_repondre', 'request_contact_client', 'client_collaborations', 'relancer_consultant', 'donner_feedback', 'client_feedback_list', 'client_feedback_detail', 'client_profile_settings', 'portal_dashboard', 'ConsultantMissionListView', 'ConsultantMissionDetailView', 'member_profile', 'edit_profile', 'roster_dashboard', 'roster_accepter_reglement', 'roster_evaluations', 'roster_disponibilite', 'roster_reexamen', 'roster_profile', 'roster_catalog_proposal', 'roster_repetables', 'membership_detail', 'resources_list', 'resource_download', 'article_list', 'article_detail', 'opportunities_list', 'opportunity_detail', 'sollicitations_list', 'sollicitation_detail', 'consultant_missions', 'mission_detail', 'notification_redirect', 'ReinitialisationLimitee']
+__all__ = ['pourvoyeur_dashboard', 'PourvoyeurMissionCreateView', 'mission_close', 'PourvoyeurMissionListView', 'PourvoyeurMissionDetailView', 'detail_postulation_consultant', 'mission_add_document', 'application_update_status', 'ExpertListView', 'PourvoyeurExpertDetailView', 'demander_mise_en_contact', 'mises_en_contact', 'mise_en_contact_repondre', 'request_contact_pourvoyeur', 'pourvoyeur_collaborations', 'relancer_consultant', 'donner_feedback', 'pourvoyeur_feedback_list', 'pourvoyeur_feedback_detail', 'pourvoyeur_profile_settings', 'portal_dashboard', 'ConsultantMissionListView', 'ConsultantMissionDetailView', 'member_profile', 'edit_profile', 'roster_dashboard', 'roster_accepter_reglement', 'roster_evaluations', 'roster_disponibilite', 'roster_reexamen', 'roster_profile', 'roster_catalog_proposal', 'roster_repetables', 'membership_detail', 'resources_list', 'resource_download', 'article_list', 'article_detail', 'opportunities_list', 'opportunity_detail', 'sollicitations_list', 'sollicitation_detail', 'consultant_missions', 'mission_detail', 'notification_redirect', 'ReinitialisationLimitee']

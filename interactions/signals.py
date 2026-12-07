@@ -9,7 +9,7 @@ def envoyer_email_mise_en_relation(sender, instance, created, **kwargs):
     if created or instance.statut != "MISSION_CONFIRME":
         return
 
-    client = instance.client
+    pourvoyeur = instance.pourvoyeur
     consultant = instance.consultant
     mission = instance.mission
 
@@ -26,7 +26,7 @@ Durée estimée : {mission.duree_estimee_jours or "Non précisée"} jours
 
 CONTACTS
 --------
-Client : {client.get_full_name()} ({client.email})
+Pourvoyeur : {pourvoyeur.get_full_name()} ({pourvoyeur.email})
 Consultant : {consultant.get_full_name()} ({consultant.email})
 
 PROCHAINES ÉTAPES
@@ -44,7 +44,7 @@ Equipe AMEE
         subject=f"Mise en relation confirmée – {mission.titre}",
         message=message,
         from_email="noreply@amee.org",
-        recipient_list=[client.email, consultant.email],
+        recipient_list=[pourvoyeur.email, consultant.email],
     )
 
 
@@ -60,6 +60,6 @@ def demander_feedback(sender, instance, **kwargs):
     send_mail(
         subject="Merci d'évaluer votre mission",
         message=f"Lien feedback : /feedback/{instance.id}/",
-        recipient_list=[instance.client.email],
+        recipient_list=[instance.pourvoyeur.email],
         from_email="noreply@amee.org"
     )

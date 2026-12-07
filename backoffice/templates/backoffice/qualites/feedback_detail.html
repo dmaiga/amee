@@ -42,26 +42,26 @@ Acteurs de la collaboration
 
 <div class="grid md:grid-cols-2 gap-6 mt-4">
 
-<!-- CLIENT -->
+<!-- POURVOYEUR -->
 <div class="bg-base-200 rounded-xl p-5 space-y-2">
 
     <div class="text-xs uppercase opacity-60">
-        Client
+        Pourvoyeur
     </div>
 
-    <a href="{% url 'client_detail' feedback.client.client_profile.id %}"
+    <a href="{% url 'pourvoyeur_detail' feedback.pourvoyeur.pourvoyeur_profile.id %}"
        class="font-semibold text-lg link link-hover">
-        {{ feedback.client.first_name }} {{ feedback.client.last_name }}
+        {{ feedback.pourvoyeur.first_name }} {{ feedback.pourvoyeur.last_name }}
     </a>
 
-    {% if feedback.client.client_profile.nom_entreprise %}
+    {% if feedback.pourvoyeur.pourvoyeur_profile.nom_entreprise %}
     <div class="text-sm opacity-70">
-        {{ feedback.client.client_profile.nom_entreprise }}
+        {{ feedback.pourvoyeur.pourvoyeur_profile.nom_entreprise }}
     </div>
     {% endif %}
 
     <div class="text-xs opacity-60">
-        {{ feedback.client.email }}
+        {{ feedback.pourvoyeur.email }}
     </div>
 
 </div>
@@ -140,7 +140,7 @@ Acteurs de la collaboration
 
 
 <!-- ===================================================== -->
-<!-- FEEDBACK CLIENT -->
+<!-- FEEDBACK POURVOYEUR -->
 <!-- ===================================================== -->
 <div class="card bg-base-100 shadow">
 <div class="card-body">

@@ -56,7 +56,7 @@ Terminée
 
 <p class="text-xs text-slate-500">
 Pourvoyeur d'emploi :
-{{ contact.client.get_full_name|default:contact.client.email }}
+{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}
 </p>
 
 <p class="text-sm text-slate-600 line-clamp-3">
@@ -132,7 +132,7 @@ Candidatures en suivi
 
 <p class="text-xs text-slate-500">
 Pourvoyeur d'emploi :
-{{ app.mission.client.get_full_name|default:app.mission.client.email }}
+{{ app.mission.pourvoyeur.get_full_name|default:app.mission.pourvoyeur.email }}
 </p>
 
 <p class="text-sm text-slate-600 line-clamp-3">

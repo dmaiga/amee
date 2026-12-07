@@ -46,7 +46,7 @@ def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", 
 def envoyer_confirmation(user):
     """Envoie le lien de confirmation. Renvoie True si l'email est parti."""
     jours = VALIDITE // 86400
-    if user.role == "CLIENT":
+    if user.role == "POURVOYEUR":
         intro = "Votre demande d'espace pourvoyeur d'emploi a bien été reçue."
         suite = "Votre accès à la plateforme s'ouvre dès que vous aurez confirmé votre adresse et choisi votre mot de passe."
     else:
@@ -71,8 +71,8 @@ def activer_compte(user):
     user.is_active = True
     user.save(update_fields=["email_confirme_le", "is_active"])
 
-    if user.role == "CLIENT":
-        profil = getattr(user, "client_profile", None)
+    if user.role == "POURVOYEUR":
+        profil = getattr(user, "pourvoyeur_profile", None)
         if profil:
             # Fin du filtre par domaine: l'email confirmé suffit à ouvrir l'espace.
             from workflow.transitions import transition_status

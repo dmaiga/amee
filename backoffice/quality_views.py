@@ -42,7 +42,7 @@ def feedback_detail(request, feedback_id):
         Feedback.objects.select_related(
             "contact_request__mission",
             "contact_request__consultant",
-            "client",
+            "pourvoyeur",
             "incident", 
         ),
         pk=feedback_id

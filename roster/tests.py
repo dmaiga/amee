@@ -49,7 +49,7 @@ def bureau(db):
 
 @pytest.fixture
 def pourvoyeur(db):
-    return User.objects.create_user(email="emploi@test.ml", password="mdp-de-test-123", role="CLIENT")
+    return User.objects.create_user(email="emploi@test.ml", password="mdp-de-test-123", role="POURVOYEUR")
 
 
 # ---------- Identifiant consultant ----------
@@ -252,7 +252,7 @@ def test_filtre_recommandes_cote_pourvoyeur(client, membre_actif, pourvoyeur):
         reco.statut,
     )
     client.force_login(pourvoyeur)
-    reponse = client.get(reverse("client_experts"), {"filtre": "recommandes"})
+    reponse = client.get(reverse("pourvoyeur_experts"), {"filtre": "recommandes"})
     profils = list(reponse.context["object_list"])
     assert reco in profils and autre not in profils
 
@@ -266,8 +266,8 @@ def test_anciens_liens_roster_rediriges_sans_page_publique(client, membre_actif,
     assert "/web/roster/" not in client.get(reverse("acceuil")).content.decode()
 
     client.force_login(pourvoyeur)
-    assert client.get("/web/roster/").url == reverse("client_experts")
-    assert client.get(f"/web/roster/{profil.pk}/").url == reverse("client_expert_detail", args=[profil.pk])
+    assert client.get("/web/roster/").url == reverse("pourvoyeur_experts")
+    assert client.get(f"/web/roster/{profil.pk}/").url == reverse("pourvoyeur_expert_detail", args=[profil.pk])
 
 
 def test_compte_desactive_n_est_pas_redirige_vers_les_experts(client, pourvoyeur):
@@ -563,11 +563,11 @@ def test_les_contacts_professionnels_sont_montres_apres_acceptation(client, memb
         est_disponible=True,
     )
     client.force_login(pourvoyeur)
-    page = client.get(reverse("client_expert_detail", args=[profil.pk])).content.decode()
+    page = client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).content.decode()
     assert "pro@cabinet.ml" not in page and "+22370009999" not in page
 
     accorder_acces(pourvoyeur, membre_actif)
-    page = client.get(reverse("client_expert_detail", args=[profil.pk])).content.decode()
+    page = client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).content.decode()
     assert "pro@cabinet.ml" in page and "+22370009999" in page
 
 

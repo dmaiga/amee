@@ -68,7 +68,7 @@ def test_403_permission_refusee(client):
 def test_403_connecte_ne_propose_pas_la_connexion(client):
     from accounts.models import User
 
-    client.force_login(User.objects.create_user(email="a@test.ml", password="x", role="CLIENT"))
+    client.force_login(User.objects.create_user(email="a@test.ml", password="x", role="POURVOYEUR"))
     html = client.get("/interdit/").content.decode()
     assert "Accès refusé" in html and "Se connecter" not in html.split("<main")[1].split("</main>")[0]
 

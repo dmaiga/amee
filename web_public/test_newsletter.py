@@ -267,7 +267,7 @@ def test_le_bureau_gere_les_abonnes(client):
 
 
 def test_gestion_reservee_au_bureau(client):
-    client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="CLIENT"))
+    client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="POURVOYEUR"))
     for nom in ("bo_newsletter", "bo_newsletter_export"):
         assert client.get(reverse(nom)).status_code == 403
     assert client.post(reverse("bo_newsletter_action", args=[1]), {"action": "supprimer"}).status_code == 403

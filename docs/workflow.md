@@ -10,7 +10,7 @@ Objectif: faciliter la mise en relation entre pourvoyeurs d'emploi et consultant
 
 Un utilisateur cree un compte sur la plateforme et confirme son adresse email pour activer son compte.
 
-Selon son usage, il obtient un compte `CLIENT` (pourvoyeur d'emploi) ou `MEMBER` (membre AMEE). La confirmation email valide egalement le profil client et ouvre son espace, sans approbation prealable du Bureau. Pour un membre, elle n'active pas l'adhesion: l'examen du dossier et une cotisation valide restent necessaires. `CONSULTANT` designe un membre dont le profil a ete valide dans le roster.
+Selon son usage, il obtient un compte `POURVOYEUR` (pourvoyeur d'emploi) ou `MEMBER` (membre AMEE). La confirmation email valide egalement le profil client et ouvre son espace, sans approbation prealable du Bureau. Pour un membre, elle n'active pas l'adhesion: l'examen du dossier et une cotisation valide restent necessaires. `CONSULTANT` designe un membre dont le profil a ete valide dans le roster.
 
 ---
 

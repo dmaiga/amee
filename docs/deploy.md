@@ -87,7 +87,7 @@ Comptes et mot de passe commun (`test1234`), jamais en production :
 | `compta` | `compta@example.test` | COMPTA |
 | `membre` | `membre@example.test` | MEMBER |
 | `consultant` | `consultant@example.test` | CONSULTANT |
-| `client` | `client@example.test` | CLIENT |
+| `pourvoyeur` | `pourvoyeur@example.test` | POURVOYEUR |
 
 ## 4. Mise à jour du code
 

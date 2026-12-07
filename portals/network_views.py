@@ -22,17 +22,17 @@ from roster.models import ConsultantProfile
 RETOURS_AUTORISES = {
     "mises_en_contact": "mises_en_contact",
     "reseau": "reseau_consultants",
-    "client_experts": "client_experts",
+    "pourvoyeur_experts": "pourvoyeur_experts",
     "bloques_membre": "bloques_membre",
-    "bloques_client": "bloques_client",
+    "bloques_pourvoyeur": "bloques_pourvoyeur",
 }
 
 
 def libelle_anonyme(user):
     """Désignation d'un utilisateur sans révéler l'identité d'un consultant."""
-    client = getattr(user, "client_profile", None)
-    if client is not None:
-        return client.nom_entreprise
+    pourvoyeur = getattr(user, "pourvoyeur_profile", None)
+    if pourvoyeur is not None:
+        return pourvoyeur.nom_entreprise
     profil = getattr(user, "profil_roster", None)
     if profil is not None:
         return " · ".join(p for p in (profil.id_consultant, profil.titre_professionnel) if p) or "Consultant du roster"
@@ -129,7 +129,7 @@ def _retour(request, defaut):
 @require_POST
 def bloquer_utilisateur(request, user_id):
     cible = get_object_or_404(User, pk=user_id)
-    defaut = "bloques_client" if request.user.role == "CLIENT" else "bloques_membre"
+    defaut = "bloques_pourvoyeur" if request.user.role == "POURVOYEUR" else "bloques_membre"
     try:
         contacts.bloquer(request.user, cible)
     except DemandeImpossible as erreur:
@@ -145,13 +145,13 @@ def debloquer_utilisateur(request, user_id):
     cible = get_object_or_404(User, pk=user_id)
     if contacts.debloquer(request.user, cible):
         messages.success(request, "Utilisateur débloqué.")
-    defaut = "bloques_client" if request.user.role == "CLIENT" else "bloques_membre"
+    defaut = "bloques_pourvoyeur" if request.user.role == "POURVOYEUR" else "bloques_membre"
     return redirect(defaut)
 
 
 def _liste_bloques(request, template):
     blocages = Blocage.objects.filter(bloqueur=request.user).select_related(
-        "bloque__client_profile", "bloque__profil_roster"
+        "bloque__pourvoyeur_profile", "bloque__profil_roster"
     )
     lignes = [{"user": b.bloque, "libelle": libelle_anonyme(b.bloque), "date": b.cree_le} for b in blocages]
     return render(request, template, {"bloques": lignes})
@@ -164,6 +164,6 @@ def bloques_membre(request):
 
 
 @login_required
-@portal_access_required("client")
-def bloques_client(request):
-    return _liste_bloques(request, "clients/bloques.html")
+@portal_access_required("pourvoyeur")
+def bloques_pourvoyeur(request):
+    return _liste_bloques(request, "pourvoyeurs/bloques.html")

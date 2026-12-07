@@ -37,13 +37,13 @@ urlpatterns = [
     path("membres/", member_views.membres_list, name="bo_membres"),
     path("membres/<int:user_id>/", member_views.membre_detail, name="bo_membre_detail"),
     path("membres/<int:user_id>/renvoyer-acces/", member_views.renvoyer_acces_membre, name="bo_renvoyer_acces_membre"),
-    # -------- CLIENTS ----------
-    path("clients/", member_views.clients_list, name="clients_list"),
-    path("clients/<int:pk>/",member_views.client_detail, name="client_detail"),
-    path("clients/<int:pk>/valider/",member_views.valider_client,name="valider_client"),
-    path("clients/<int:pk>/renvoyer-acces/", member_views.renvoyer_acces_client, name="bo_renvoyer_acces_client"),
-    path("clients/<int:pk>/refuser/",member_views.refuser_client,name="refuser_client"),
-    path("clients/<int:pk>/suspendre/",member_views.suspendre_client,name="suspendre_client"),
+    # -------- POURVOYEURS ----------
+    path("pourvoyeurs/", member_views.pourvoyeurs_list, name="pourvoyeurs_list"),
+    path("pourvoyeurs/<int:pk>/",member_views.pourvoyeur_detail, name="pourvoyeur_detail"),
+    path("pourvoyeurs/<int:pk>/valider/",member_views.valider_pourvoyeur,name="valider_pourvoyeur"),
+    path("pourvoyeurs/<int:pk>/renvoyer-acces/", member_views.renvoyer_acces_pourvoyeur, name="bo_renvoyer_acces_pourvoyeur"),
+    path("pourvoyeurs/<int:pk>/refuser/",member_views.refuser_pourvoyeur,name="refuser_pourvoyeur"),
+    path("pourvoyeurs/<int:pk>/suspendre/",member_views.suspendre_pourvoyeur,name="suspendre_pourvoyeur"),
 
     # --- ESPACE ROSTER (Validation des experts) ---
     path("roster/", member_views.roster_list, name="bo_roster"),

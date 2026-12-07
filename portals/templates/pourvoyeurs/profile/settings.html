@@ -1,0 +1,85 @@
+{% extends "base_pourvoyeur.html" %}
+{% block title %}Paramètres Profil{% endblock %}
+
+{% block content %}
+
+<div class="max-w-3xl mx-auto">
+
+<h1 class="text-2xl font-bold mb-6">
+Paramètres du profil
+</h1>
+
+<form method="post"
+      enctype="multipart/form-data"
+      class="card bg-base-100 shadow p-6 space-y-4">
+
+{% csrf_token %}
+
+<div>
+<label class="label">Entreprise</label>
+{{ form.nom_entreprise }}
+</div>
+
+<div>
+<label class="label">Logo</label>
+{{ form.logo }}
+</div>
+
+
+<div>
+<label class="label">Secteur d'activité</label>
+{{ form.secteur_activite_choix }}
+{% for e in form.secteur_activite_choix.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</div>
+
+<div id="secteur-activite-autre-champ"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+<label class="label">{{ form.secteur_activite_autre.label }}</label>
+{{ form.secteur_activite_autre }}
+{% for e in form.secteur_activite_autre.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</div>
+
+<div class="grid md:grid-cols-2 gap-4">
+<div>
+<label class="label">Email professionnel</label>
+{{ form.email_pro }}
+</div>
+
+<div>
+<label class="label">Téléphone</label>
+{{ form.telephone_pro }}
+</div>
+</div>
+
+<div>
+<label class="label">Nom du contact</label>
+{{ form.nom_contact }}
+</div>
+
+<div>
+<label class="label">Fonction</label>
+{{ form.fonction_contact }}
+</div>
+
+<div class="text-sm pt-2"><a href="{% url 'bloques_pourvoyeur' %}" class="link">Consultants bloqués</a></div>
+
+<div class="text-right pt-4">
+<button class="btn btn-primary">
+Enregistrer
+</button>
+</div>
+
+</form>
+
+</div>
+
+<script>
+(function () {
+    var select = document.getElementById("{{ form.secteur_activite_choix.id_for_label }}");
+    var champ = document.getElementById("secteur-activite-autre-champ");
+    if (!select || !champ) return;
+    select.addEventListener("change", function () {
+        champ.hidden = select.value !== "autre";
+    });
+})();
+</script>
+{% endblock %}

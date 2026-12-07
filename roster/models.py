@@ -801,12 +801,12 @@ class ConsultantProfile(models.Model):
         return f"#{self.id}  - {self.user.email} - {self.statut}"
 
     @property
-    def secteurs_pour_clients(self):
+    def secteurs_pour_pourvoyeurs(self):
         declarations = list(self.secteurs_structures.exclude(statut_declaration="RETIRE"))
         selectionnes = [
                 declaration.secteur.libelle
                 for declaration in declarations
-                if declaration.partage_client
+                if declaration.partage_pourvoyeur
             ]
         libres = _lignes_libres(self.secteurs_autres)
         if not declarations and not libres and self.secteurs_experience.strip():
@@ -814,12 +814,12 @@ class ConsultantProfile(models.Model):
         return list(dict.fromkeys(selectionnes + libres))
 
     @property
-    def zones_pour_clients(self):
+    def zones_pour_pourvoyeurs(self):
         declarations = list(self.zones_structurees.exclude(statut_declaration="RETIRE"))
         selectionnes = [
                 declaration.zone.libelle
                 for declaration in declarations
-                if declaration.partage_client
+                if declaration.partage_pourvoyeur
             ]
         libres = _lignes_libres(self.zones_autres)
         if not declarations and not libres and self.experience_geographique.strip():
@@ -827,18 +827,18 @@ class ConsultantProfile(models.Model):
         return list(dict.fromkeys(selectionnes + libres))
 
     @property
-    def certifications_pour_clients(self):
+    def certifications_pour_pourvoyeurs(self):
         return [
             ligne for ligne in self.certifications_structurees.filter(
-                statut_declaration="ACTIF", partage_client=True
+                statut_declaration="ACTIF", partage_pourvoyeur=True
             ) if not ligne.est_expiree
         ]
 
     @property
-    def experiences_pour_clients(self):
+    def experiences_pour_pourvoyeurs(self):
         return [
             ligne for ligne in self.experiences_structurees.filter(
-                statut_declaration="ACTIF", partage_client=True
+                statut_declaration="ACTIF", partage_pourvoyeur=True
             )
         ]
 
@@ -858,7 +858,7 @@ class ConsultantExpertise(ConsultantDeclarationMixin):
     niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES, blank=True)
     annees_experience = models.PositiveSmallIntegerField(null=True, blank=True)
     precision_libre = models.CharField(max_length=255, blank=True)
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -875,7 +875,7 @@ class ConsultantSecteur(ConsultantDeclarationMixin):
     )
     secteur = models.ForeignKey(SecteurActivite, on_delete=models.PROTECT, related_name="consultants")
     precision_libre = models.CharField(max_length=255, blank=True)
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -902,7 +902,7 @@ class ConsultantLangue(ConsultantDeclarationMixin):
     )
     langue = models.ForeignKey(Langue, on_delete=models.PROTECT, related_name="consultants")
     niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES)
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -921,7 +921,7 @@ class ConsultantZoneGeographique(ConsultantDeclarationMixin):
         ZoneGeographique, on_delete=models.PROTECT, related_name="consultants"
     )
     precision_libre = models.CharField(max_length=255, blank=True)
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -949,7 +949,7 @@ class ConsultantCertification(ConsultantDeclarationMixin):
         null=True,
         blank=True,
     )
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 
@@ -985,7 +985,7 @@ class ConsultantExperience(ConsultantDeclarationMixin):
         null=True,
         blank=True,
     )
-    partage_client = models.BooleanField(default=False)
+    partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 

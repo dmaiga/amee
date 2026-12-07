@@ -33,7 +33,7 @@ class Command(BaseCommand):
 
         non_confirmes = User.objects.filter(
             email_confirme_le__isnull=True,
-            role__in=["CLIENT", "VISITEUR"],
+            role__in=["POURVOYEUR", "VISITEUR"],
             date_joined__lt=maintenant - timedelta(days=jours_confirmation),
             transactions__isnull=True,
             membership__isnull=True,

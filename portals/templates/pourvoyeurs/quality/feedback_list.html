@@ -1,0 +1,128 @@
+{% extends "base_pourvoyeur.html" %}
+{% block title %}Mes feedbacks{% endblock %}
+
+{% block content %}
+
+<div class="max-w-6xl mx-auto space-y-8 pb-12">
+
+    <div class="flex flex-col md:flex-row justify-between items-end gap-6">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight">
+                Mes évaluations
+            </h1>
+            <p class="opacity-60 mt-1">
+                Historique des missions évaluées.
+            </p>
+        </div>
+
+        <div class="stats shadow bg-base-100 border border-base-200">
+            <div class="stat py-2 px-6">
+                <div class="stat-title text-xs font-bold uppercase">
+                    Missions évaluées
+                </div>
+                <div class="stat-value text-primary text-2xl">
+                    {{ feedbacks|length }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+        {% for fb in feedbacks %}
+
+        <div class="card bg-base-100 border border-base-200 hover:shadow-lg transition-all">
+
+            <div class="card-body p-6">
+
+                <div class="flex justify-between items-start mb-4">
+
+                    <div class="flex items-center gap-3">
+
+                        <div class="avatar placeholder">
+                            <div class="bg-primary/10 text-primary rounded-full w-12 h-12 font-bold border border-primary/20">
+                                <span>{{ fb.consultant.first_name|slice:":1" }}</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h2 class="font-bold text-lg leading-tight">
+                                {{ fb.consultant.get_full_name }}
+                            </h2>
+
+                            <p class="text-xs opacity-50">
+                                {{ fb.mission.titre|truncatechars:45 }}
+                            </p>
+                        </div>
+
+                    </div>
+
+                    <div class="flex flex-col items-end">
+
+                        <div class="rating rating-sm pointer-events-none">
+                            {% for i in "12345" %}
+                                <input type="radio"
+                                class="mask mask-star-2
+                                {% if fb.note >= forloop.counter %}
+                                    bg-orange-400
+                                {% else %}
+                                    bg-base-300
+                                {% endif %}" />
+                            {% endfor %}
+                        </div>
+
+                        <span class="text-[10px] opacity-40 mt-1 uppercase">
+                            {{ fb.cree_le|date:"d M Y" }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+                <div class="bg-base-200/40 p-4 rounded-xl">
+
+                    {% if fb.commentaire %}
+                        <p class="text-sm italic opacity-80 line-clamp-3">
+                            "{{ fb.commentaire }}"
+                        </p>
+                    {% else %}
+                        <p class="opacity-40 italic text-sm">
+                            Aucun commentaire
+                        </p>
+                    {% endif %}
+
+                </div>
+
+                <div class="card-actions justify-end mt-4">
+
+                    <a href="{% url 'pourvoyeur_feedback_detail' fb.id %}"
+                       class="btn btn-ghost btn-sm gap-2">
+
+                        Voir détail
+                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
+
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        {% empty %}
+
+        <div class="col-span-full py-20 text-center opacity-40">
+            Aucun feedback enregistré.
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<script>
+lucide.createIcons();
+</script>
+
+{% endblock %}

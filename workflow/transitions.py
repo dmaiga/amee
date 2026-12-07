@@ -62,7 +62,7 @@ TRANSITIONS = {
         "SURVEILLANCE": {"SUSPENDU", "BANNI"},
         "SUSPENDU": {"NORMAL", "SURVEILLANCE", "BANNI"},
     },
-    ("portals", "clientprofile", "statut_onboarding"): {
+    ("portals", "pourvoyeurprofile", "statut_onboarding"): {
         "EMAIL_A_CONFIRMER": {"VALIDE", "REFUSE", "SUSPENDU"},
         "AUTO": {"VALIDE", "SUSPENDU"},
         "EN_ATTENTE": {"VALIDE", "REFUSE", "SUSPENDU"},

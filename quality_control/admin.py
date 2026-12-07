@@ -62,7 +62,7 @@ class FeedbackAdmin(BureauAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "contact_request",
-        "client",
+        "pourvoyeur",
         "get_consultant",
         "note",
         "cree_le",
@@ -74,7 +74,7 @@ class FeedbackAdmin(BureauAdminMixin, admin.ModelAdmin):
     )
 
     search_fields = (
-        "client__email",
+        "pourvoyeur__email",
         "contact_request__consultant__email",
         "contact_request__mission__titre",
     )
@@ -149,7 +149,7 @@ class IncidentReviewAdmin(BureauAdminMixin, admin.ModelAdmin):
     search_fields = (
         "consultant__email",
         "contact_request__mission__titre",
-        "contact_request__client__email",
+        "contact_request__pourvoyeur__email",
     )
 
     readonly_fields = (

@@ -10,15 +10,15 @@ from django.utils import timezone
 from accounts.models import Tentative, User
 from amee import antiabus as module_antiabus
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 pytestmark = pytest.mark.django_db
 
 PDF = b"%PDF-1.4 piece"
 MDP = "Choisi-par-moi-12345"
 
-CLIENT = {
-    "user_type": "client", "nom_entreprise": "Entreprise SA",
+POURVOYEUR = {
+    "user_type": "pourvoyeur", "nom_entreprise": "Entreprise SA",
     "secteur_activite_choix": "autre", "secteur_activite_autre": "Mines",
     "email_pro": "rh@gmail.com", "telephone_pro": "+22370000000", "nom_contact": "Awa Traoré",
 }
@@ -40,7 +40,7 @@ def _inscrire_candidat(client, mailoutbox, antiabus, **extra):
 # ---------- Pourvoyeur d'emploi ----------
 
 def test_pourvoyeur_gmail_valide_apres_confirmation_sans_le_bureau(client, mailoutbox, antiabus):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     user = User.objects.get(email="rh@gmail.com")
     assert not user.is_active
 
@@ -49,16 +49,16 @@ def test_pourvoyeur_gmail_valide_apres_confirmation_sans_le_bureau(client, mailo
     assert page.status_code == 200 and "Confirmer mon inscription" in page.content.decode()
 
     reponse = client.post(lien, {"new_password1": MDP, "new_password2": MDP})
-    assert reponse.status_code == 302 and "dashboard" in reponse.url or "client" in reponse.url
+    assert reponse.status_code == 302 and "dashboard" in reponse.url or "pourvoyeur" in reponse.url
     user.refresh_from_db()
-    profil = ClientProfile.objects.get(user=user)
+    profil = PourvoyeurProfile.objects.get(user=user)
     assert user.is_active and user.email_confirme_le and user.check_password(MDP)
     assert profil.statut_onboarding == "VALIDE" and profil.est_verifie
     assert "_auth_user_id" in client.session  # connecté d'emblée
 
 
 def test_lien_a_usage_unique(client, mailoutbox, antiabus):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     lien = _lien(mailoutbox[0])
     client.post(lien, {"new_password1": MDP, "new_password2": MDP})
     client.logout()
@@ -73,7 +73,7 @@ def test_lien_invalide_ou_expire(client):
 
 
 def test_lien_expire_apres_sept_jours(client, mailoutbox, antiabus, monkeypatch):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     lien = _lien(mailoutbox[0])
     from amee import inscription
 
@@ -82,7 +82,7 @@ def test_lien_expire_apres_sept_jours(client, mailoutbox, antiabus, monkeypatch)
 
 
 def test_mot_de_passe_trop_court_refuse(client, mailoutbox, antiabus):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     lien = _lien(mailoutbox[0])
     reponse = client.post(lien, {"new_password1": "abc", "new_password2": "abc"})
     assert reponse.status_code == 200
@@ -99,7 +99,7 @@ def test_candidat_arrive_dans_l_espace_limite(client, mailoutbox, antiabus):
     page = client.get(reverse("adhesion_dossier")).content.decode()
     assert "Éligibilité et pièces justificatives" in page and 'type="file"' in page
     # cet espace est son seul accès
-    for url in ("espace/", "client/dashboard/"):
+    for url in ("espace/", "pourvoyeur/dashboard/"):
         assert client.get("/portals/" + url).status_code in (302, 403, 404)
 
 
@@ -164,7 +164,7 @@ def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(
 
 # ---------- Contrôle anti-abus ----------
 
-def _ecarte(client, mailoutbox, donnees, url="/inscription/?type=client"):
+def _ecarte(client, mailoutbox, donnees, url="/inscription/?type=pourvoyeur"):
     reponse = client.post(url, donnees, follow=True)
     html = reponse.content.decode()
     assert mailoutbox == []
@@ -172,37 +172,37 @@ def _ecarte(client, mailoutbox, donnees, url="/inscription/?type=client"):
 
 
 def test_champ_piege_rempli_ecarte_sans_email_ni_compte(client, mailoutbox, antiabus):
-    html = _ecarte(client, mailoutbox, {**CLIENT, **antiabus, "site_web_url": "http://spam.example"})
+    html = _ecarte(client, mailoutbox, {**POURVOYEUR, **antiabus, "site_web_url": "http://spam.example"})
     assert "Inscription enregistrée" in html  # même réponse qu'une inscription saine
     assert not User.objects.filter(email="rh@gmail.com").exists()
 
 
 def test_jeton_absent_ecarte(client, mailoutbox):
-    _ecarte(client, mailoutbox, CLIENT)
+    _ecarte(client, mailoutbox, POURVOYEUR)
     assert not User.objects.filter(email="rh@gmail.com").exists()
 
 
 def test_jeton_falsifie_ecarte(client, mailoutbox):
-    _ecarte(client, mailoutbox, {**CLIENT, "antiabus_jeton": "n-importe-quoi"})
+    _ecarte(client, mailoutbox, {**POURVOYEUR, "antiabus_jeton": "n-importe-quoi"})
     assert not User.objects.filter(email="rh@gmail.com").exists()
 
 
 def test_envoi_trop_rapide_ecarte(client, mailoutbox, antiabus, settings):
     settings.ANTIABUS_DELAI_MINIMAL = 3600
-    _ecarte(client, mailoutbox, {**CLIENT, **antiabus})
+    _ecarte(client, mailoutbox, {**POURVOYEUR, **antiabus})
     assert not User.objects.filter(email="rh@gmail.com").exists()
 
 
 def test_ecartee_ne_efface_pas_le_brouillon(client, mailoutbox):
-    html = _ecarte(client, mailoutbox, CLIENT)
+    html = _ecarte(client, mailoutbox, POURVOYEUR)
     assert "data-clear-draft" not in html
 
 
 def test_limite_par_adresse_ip(client, mailoutbox, settings):
     settings.ANTIABUS_MAX_PAR_IP_HEURE = 2
     for i in range(3):
-        donnees = {**CLIENT, "email_pro": f"rh{i}@gmail.com", "antiabus_jeton": module_antiabus.jeton_formulaire()}
-        client.post("/inscription/?type=client", donnees)
+        donnees = {**POURVOYEUR, "email_pro": f"rh{i}@gmail.com", "antiabus_jeton": module_antiabus.jeton_formulaire()}
+        client.post("/inscription/?type=pourvoyeur", donnees)
     assert User.objects.filter(email__startswith="rh").count() == 2
     assert len(mailoutbox) == 2
 
@@ -210,7 +210,7 @@ def test_limite_par_adresse_ip(client, mailoutbox, settings):
 def test_limite_par_email(client, mailoutbox, settings):
     settings.ANTIABUS_MAX_PAR_EMAIL_JOUR = 1
     Tentative.objects.create(kind="inscription", cle=module_antiabus.empreinte("rh@gmail.com"))
-    _ecarte(client, mailoutbox, {**CLIENT, "antiabus_jeton": module_antiabus.jeton_formulaire()})
+    _ecarte(client, mailoutbox, {**POURVOYEUR, "antiabus_jeton": module_antiabus.jeton_formulaire()})
     assert not User.objects.filter(email="rh@gmail.com").exists()
 
 
@@ -222,7 +222,7 @@ def test_ip_lue_derriere_proxy_de_confiance_seulement(rf, settings):
 
 
 def test_aucune_donnee_en_clair_dans_le_journal(client, antiabus, mailoutbox):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     for ligne in Tentative.objects.all():
         assert "gmail" not in ligne.cle and "127.0.0.1" not in ligne.cle and len(ligne.cle) == 64
 
@@ -230,7 +230,7 @@ def test_aucune_donnee_en_clair_dans_le_journal(client, antiabus, mailoutbox):
 # ---------- Renvoi du lien ----------
 
 def test_renvoi_du_lien_pour_un_compte_non_confirme(client, mailoutbox, antiabus):
-    client.post("/inscription/?type=client", {**CLIENT, **antiabus})
+    client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
     mailoutbox.clear()
     reponse = client.post("/inscription/renvoyer/", {"email": "rh@gmail.com", **module_antiabus_champs()}, follow=True)
     assert len(mailoutbox) == 1 and "/inscription/confirmer/" in mailoutbox[0].body
@@ -242,7 +242,7 @@ def module_antiabus_champs():
 
 
 def test_renvoi_meme_reponse_pour_un_compte_inconnu_ou_confirme(client, mailoutbox):
-    User.objects.create_user(email="actif@test.ml", password="x", role="CLIENT")  # confirmé (migration/ancien compte)
+    User.objects.create_user(email="actif@test.ml", password="x", role="POURVOYEUR")  # confirmé (migration/ancien compte)
     User.objects.filter(email="actif@test.ml").update(email_confirme_le=timezone.now())
     for email in ("actif@test.ml", "inconnu@test.ml"):
         reponse = client.post("/inscription/renvoyer/", {"email": email, **module_antiabus_champs()}, follow=True)
@@ -253,13 +253,13 @@ def test_renvoi_meme_reponse_pour_un_compte_inconnu_ou_confirme(client, mailoutb
 # ---------- Connexion ----------
 
 def test_connexion_suit_le_parametre_next(client):
-    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    User.objects.create_user(email="u@test.ml", password=MDP, role="POURVOYEUR")
     reponse = client.post("/login/", {"email": "u@test.ml", "password": MDP, "next": "/web/publications/"})
     assert reponse.status_code == 302 and reponse.url == "/web/publications/"
 
 
 def test_connexion_refuse_une_redirection_externe(client):
-    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    User.objects.create_user(email="u@test.ml", password=MDP, role="POURVOYEUR")
     reponse = client.post("/login/", {"email": "u@test.ml", "password": MDP, "next": "https://evil.example/"})
     assert reponse.status_code == 302 and "evil.example" not in reponse.url
 
@@ -271,7 +271,7 @@ def test_ancien_detail_roster_anonyme_retourne_a_l_accueil(client):
 
 def test_echecs_de_connexion_repetes_bloquent_temporairement(client, settings):
     settings.ANTIABUS_MAX_ECHECS_CONNEXION = 3
-    User.objects.create_user(email="cible@test.ml", password=MDP, role="CLIENT")
+    User.objects.create_user(email="cible@test.ml", password=MDP, role="POURVOYEUR")
     for _ in range(3):
         assert client.post("/login/", {"email": "cible@test.ml", "password": "faux"}).status_code == 200
     bloque = client.post("/login/", {"email": "cible@test.ml", "password": MDP})  # même le bon mot de passe
@@ -331,41 +331,41 @@ def test_purge_des_inscriptions_abandonnees(db):
 
 def test_bureau_suspend_et_reactive_un_pourvoyeur(client):
     bureau = User.objects.create_user(email="bureau@test.ml", password="x", role="BUREAU")
-    user = User.objects.create_user(email="rh@test.ml", password=MDP, role="CLIENT")
-    profil = ClientProfile.objects.create(
+    user = User.objects.create_user(email="rh@test.ml", password=MDP, role="POURVOYEUR")
+    profil = PourvoyeurProfile.objects.create(
         user=user, email_pro="rh@test.ml", nom_entreprise="E", secteur_activite="x", nom_contact="A",
         est_verifie=True, statut_onboarding="VALIDE")
     client.force_login(bureau)
 
-    client.post(reverse("suspendre_client", args=[profil.pk]), {"action": "suspendre"})
+    client.post(reverse("suspendre_pourvoyeur", args=[profil.pk]), {"action": "suspendre"})
     user.refresh_from_db(); profil.refresh_from_db()
     assert not user.is_active and profil.statut_onboarding == "SUSPENDU"
     client.logout()
     assert client.post("/login/", {"email": "rh@test.ml", "password": MDP}).status_code == 200  # refusé
 
     client.force_login(bureau)
-    client.post(reverse("suspendre_client", args=[profil.pk]), {"action": "reactiver"})
+    client.post(reverse("suspendre_pourvoyeur", args=[profil.pk]), {"action": "reactiver"})
     user.refresh_from_db()
     assert user.is_active
 
 
 def test_suspension_reservee_au_bureau(client):
-    autre = User.objects.create_user(email="c@test.ml", password="x", role="CLIENT")
+    autre = User.objects.create_user(email="c@test.ml", password="x", role="POURVOYEUR")
     client.force_login(autre)
-    assert client.post(reverse("suspendre_client", args=[1]), {"action": "suspendre"}).status_code == 403
+    assert client.post(reverse("suspendre_pourvoyeur", args=[1]), {"action": "suspendre"}).status_code == 403
 
 
 # ---------- Réinitialisation du mot de passe: limites ----------
 
 def test_reinitialisation_normale_envoie_un_email(client, mailoutbox):
-    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    User.objects.create_user(email="u@test.ml", password=MDP, role="POURVOYEUR")
     reponse = client.post("/password-reset/", {"email": "u@test.ml"})
     assert reponse.status_code == 302 and len(mailoutbox) == 1
 
 
 def test_reinitialisation_limitee_par_email_avec_la_meme_reponse(client, mailoutbox, settings):
     settings.ANTIABUS_MAX_PAR_EMAIL_JOUR = 2
-    User.objects.create_user(email="u@test.ml", password=MDP, role="CLIENT")
+    User.objects.create_user(email="u@test.ml", password=MDP, role="POURVOYEUR")
     reponses = [client.post("/password-reset/", {"email": "u@test.ml"}) for _ in range(5)]
     assert len(mailoutbox) == 2  # les suivantes n'envoient rien...
     assert {r.status_code for r in reponses} == {302} and {r.url for r in reponses} == {"/password-reset/done/"}  # ...sans le dire
@@ -374,14 +374,14 @@ def test_reinitialisation_limitee_par_email_avec_la_meme_reponse(client, mailout
 def test_reinitialisation_limitee_par_adresse_ip(client, mailoutbox, settings):
     settings.ANTIABUS_MAX_PAR_IP_HEURE = 1  # soit 2 demandes par heure et par adresse
     for i in range(4):
-        User.objects.create_user(email=f"u{i}@test.ml", password=MDP, role="CLIENT")
+        User.objects.create_user(email=f"u{i}@test.ml", password=MDP, role="POURVOYEUR")
         client.post("/password-reset/", {"email": f"u{i}@test.ml"})
     assert len(mailoutbox) == 2
 
 
 def test_email_deja_inscrit_meme_reponse_et_aucun_nouveau_compte(client, mailoutbox, antiabus):
-    User.objects.create_user(email="rh@gmail.com", password=MDP, role="CLIENT")
-    reponse = client.post("/inscription/?type=client", {**CLIENT, **antiabus}, follow=True)
+    User.objects.create_user(email="rh@gmail.com", password=MDP, role="POURVOYEUR")
+    reponse = client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus}, follow=True)
     html = reponse.content.decode()
     assert "Inscription enregistrée" in html and "existe déjà" not in html
     assert User.objects.filter(email="rh@gmail.com").count() == 1
@@ -390,23 +390,23 @@ def test_email_deja_inscrit_meme_reponse_et_aucun_nouveau_compte(client, mailout
 
 
 def test_pourvoyeur_deja_profile_meme_reponse(client, mailoutbox, antiabus):
-    """Email déjà porté par un ClientProfile (pas seulement un User nu): pas de fuite non plus.
+    """Email déjà porté par un PourvoyeurProfile (pas seulement un User nu): pas de fuite non plus.
 
-    Avant correction, l'unicité automatique de Django sur ClientProfile.email_pro faisait
+    Avant correction, l'unicité automatique de Django sur PourvoyeurProfile.email_pro faisait
     échouer le ModelForm avec un message "existe déjà" avant même que la vue ne gère le cas.
     """
-    from portals.models import ClientProfile
+    from portals.models import PourvoyeurProfile
 
-    titulaire = User.objects.create_user(email="rh@gmail.com", password=MDP, role="CLIENT")
-    ClientProfile.objects.create(
+    titulaire = User.objects.create_user(email="rh@gmail.com", password=MDP, role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(
         user=titulaire, nom_entreprise="Ancienne entreprise", secteur_activite="Mines",
         email_pro="rh@gmail.com", telephone_pro="+22370000000", nom_contact="Awa Traoré",
         est_verifie=True,
     )
-    reponse = client.post("/inscription/?type=client", {**CLIENT, **antiabus}, follow=True)
+    reponse = client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus}, follow=True)
     html = reponse.content.decode()
     assert "Inscription enregistrée" in html and "existe déjà" not in html
-    assert ClientProfile.objects.filter(email_pro="rh@gmail.com").count() == 1
+    assert PourvoyeurProfile.objects.filter(email_pro="rh@gmail.com").count() == 1
     assert len(mailoutbox) == 1 and "existe déjà" in mailoutbox[0].subject
 
 

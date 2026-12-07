@@ -30,8 +30,8 @@ def _is_member(user):
     return user.role in MEMBER_ROLES and bool(membership and membership.est_membre_actif)
 
 
-def _is_client(user):
-    return _active(user) and user.role == "CLIENT"
+def _is_pourvoyeur(user):
+    return _active(user) and user.role == "POURVOYEUR"
 
 
 # --- règles: (utilisateur, objet) -> bool -------------------------------------
@@ -48,13 +48,13 @@ def _roster_public_cv(user, obj):
     # Le CV public se débloque quand le consultant a accepté la demande de mise en contact.
     from interactions.services import pourvoyeur_a_acces
 
-    return _roster_private_cv(user, obj) or (_is_client(user) and pourvoyeur_a_acces(user, obj.user))
+    return _roster_private_cv(user, obj) or (_is_pourvoyeur(user) and pourvoyeur_a_acces(user, obj.user))
 
 
 def _mission_document(user, obj):
     if not _active(user):
         return False
-    if obj.mission.client_id == user.pk or has_area_access(user, "bureau"):
+    if obj.mission.pourvoyeur_id == user.pk or has_area_access(user, "bureau"):
         return True
     if not _is_member(user):
         return False
@@ -70,7 +70,7 @@ def _mission_document(user, obj):
 def _proposition(user, obj):
     return _active(user) and (
         obj.consultant_id == user.pk
-        or obj.mission.client_id == user.pk
+        or obj.mission.pourvoyeur_id == user.pk
         or has_area_access(user, "bureau")
     )
 
@@ -85,7 +85,7 @@ def _avatar(user, obj):
     profil = getattr(obj, "profil_roster", None)
     if not _active(user):
         return False
-    if (user.role == "CLIENT" and profil and profil.publication_publique
+    if (user.role == "POURVOYEUR" and profil and profil.publication_publique
             and ConsultantProfile.publies().filter(pk=profil.pk).exists()):
         return True
     return (

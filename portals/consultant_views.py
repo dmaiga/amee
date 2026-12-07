@@ -21,9 +21,9 @@ def sollicitations_list(request):
         ContactRequest.objects
         .filter(
             consultant=request.user,
-            initie_par="CLIENT"
+            initie_par="POURVOYEUR"
         )
-        .select_related("mission", "client")
+        .select_related("mission", "pourvoyeur")
         .annotate(
             priority=Case(
                 When(statut="ENVOYE", then=Value(0)),  # décision requise en premier
@@ -64,14 +64,14 @@ def sollicitation_detail(request, pk):
             return redirect("sollicitations_list")
 
         Notification.objects.create(
-            user=contact.client,
+            user=contact.pourvoyeur,
             type="CONTACT_RESPONSE",
             message=(
                 f"Votre invitation pour la mission « {contact.mission.titre} » a été acceptée."
                 if action == "accept"
                 else f"Votre invitation pour la mission « {contact.mission.titre} » a été déclinée."
             ),
-            url=reverse("client_mission_detail", args=[contact.mission.id])
+            url=reverse("pourvoyeur_mission_detail", args=[contact.mission.id])
         )
 
         from workflow.transitions import transition_status
@@ -98,7 +98,7 @@ def consultant_missions(request):
             consultant=request.user,
             statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"]
         )
-        .select_related("mission", "client")
+        .select_related("mission", "pourvoyeur")
     )
 
     applications = list(
@@ -106,7 +106,7 @@ def consultant_missions(request):
         .filter(
             consultant=request.user,
         )
-        .select_related("mission", "mission__client")
+        .select_related("mission", "mission__pourvoyeur")
         .order_by("-cree_le")
     )
     contacts_by_mission = {
@@ -136,7 +136,7 @@ def mission_detail(request, pk):
     contact = get_object_or_404(
         ContactRequest.objects.select_related(
             "mission",
-            "client"
+            "pourvoyeur"
         ).prefetch_related(
             "mission__documents"
         ),

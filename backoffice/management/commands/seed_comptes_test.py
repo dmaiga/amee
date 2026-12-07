@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from cms.models import BoardMembership, BoardRole, Mandat
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile, DecisionEligibilite
 
 
@@ -19,7 +19,7 @@ COMPTES_TEST = (
     ("compta", "compta@example.test", "COMPTA", "Fatoumata", "Compta"),
     ("membre", "membre@example.test", "MEMBER", "Amadou", "Membre"),
     ("consultant", "consultant@example.test", "CONSULTANT", "Aminata", "Consultante"),
-    ("client", "client@example.test", "CLIENT", "Mariam", "Pourvoyeuse"),
+    ("pourvoyeur", "pourvoyeur@example.test", "POURVOYEUR", "Mariam", "Pourvoyeuse"),
 )
 
 User = get_user_model()
@@ -32,7 +32,7 @@ class Command(BaseCommand):
         "admin@example.test (admin, SUPERADMIN), bureau@example.test (bureau, BUREAU), "
         "compta@example.test (compta, COMPTA), membre@example.test (membre, MEMBER), "
         "consultant@example.test (consultant, CONSULTANT), "
-        "client@example.test (client, CLIENT)."
+        "pourvoyeur@example.test (pourvoyeur, POURVOYEUR)."
     )
 
     @transaction.atomic
@@ -161,13 +161,13 @@ class Command(BaseCommand):
             role=role_bureau_test,
         )
 
-        ClientProfile.objects.update_or_create(
-            user=utilisateurs["CLIENT"],
+        PourvoyeurProfile.objects.update_or_create(
+            user=utilisateurs["POURVOYEUR"],
             defaults={
                 "statut_onboarding": "VALIDE",
                 "nom_entreprise": "Organisation de test",
                 "secteur_activite": "Test",
-                "email_pro": utilisateurs["CLIENT"].email,
+                "email_pro": utilisateurs["POURVOYEUR"].email,
                 "telephone_pro": "+22300000000",
                 "nom_contact": "Mariam Pourvoyeuse",
                 "fonction_contact": "Compte de test",

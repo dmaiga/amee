@@ -1,0 +1,215 @@
+{% extends "base_pourvoyeur.html" %}
+
+{% block title %}Mes missions{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto space-y-10">
+
+    <!-- HEADER -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight">
+                Mes missions
+            </h1>
+            <p class="opacity-60 mt-1">
+                Suivez l’évolution de vos besoins et vos candidatures.
+            </p>
+        </div>
+
+        <a href="{% url 'pourvoyeur_mission_create' %}"
+           class="btn btn-primary gap-2 shadow-lg">
+            <i data-lucide="plus-circle" class="w-5 h-5"></i>
+            Nouvelle mission
+        </a>
+
+    </div>
+
+    <!-- KPI GLOBAL -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+        <div class="card bg-base-100 shadow p-6">
+            <div class="text-sm opacity-60">Total missions</div>
+            <div class="text-3xl font-bold mt-2">
+                {{ missions|length }}
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow p-6">
+            <div class="text-sm opacity-60">Missions actives</div>
+            <div class="text-3xl font-bold mt-2">
+                {{missions_actives }}
+            </div>
+        </div>
+
+        <div class="card bg-base-100 shadow p-6">
+            <div class="text-sm opacity-60">Total candidatures reçues</div>
+            <div class="text-3xl font-bold mt-2">
+                {{ total_applications }}
+            </div>
+        </div>
+
+    </div>
+
+
+    <!-- LISTE MISSIONS -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+
+    {% for mission in missions %}
+
+        <div class="card bg-base-100 border border-base-200 hover:border-primary/40 hover:shadow-xl transition-all duration-300 group">
+
+            <div class="card-body p-6 space-y-4">
+
+                <!-- Header mission -->
+                <div class="flex justify-between items-start">
+
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-widest text-primary opacity-80">
+                            {{ mission.domaine }}
+                        </span>
+
+                      <h2 class="text-xl font-bold mt-1 group-hover:text-primary transition-colors">
+    {{ mission.titre }}
+</h2>
+
+<div  >
+
+{% if mission.has_new_application %}
+<span class="badge badge-info badge-sm gap-1">
+<i data-lucide="user-plus" class="w-3 h-3"></i>
+Nouvelle candidature
+</span>
+{% endif %}
+
+</div>
+<div  >
+{% if mission.has_new_response %}
+<span class="badge badge-success badge-sm gap-1">
+<i data-lucide="check-circle" class="w-3 h-3"></i>
+Consultant disponible
+</span>
+{% endif %}
+
+</div>
+</div>
+
+                    <span class="badge
+                        {% if mission.statut == 'ACTIVE' %}
+                            badge-success
+                        {% elif mission.statut == 'BROUILLON' %}
+                            badge-warning
+                        {% elif mission.statut == 'TERMINEE' %}
+                            badge-neutral
+                        {% else %}
+                            badge-error
+                        {% endif %}
+                    ">
+                        {{ mission.get_statut_display }}
+                    </span>
+
+                </div>
+
+                <!-- Description -->
+                <p class="text-base opacity-70 line-clamp-3 min-h-[4rem]">
+                    {{ mission.description|truncatewords:25 }}
+                </p>
+
+                <!-- Infos clés -->
+                <div class="grid grid-cols-2 gap-4 text-sm">
+
+                    <div>
+                        <div class="opacity-60">Candidatures</div>
+                        <div class="font-semibold">
+                            {{ mission.nb_applications|default:0 }}
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="opacity-60">Invitations</div>
+                        <div class="font-semibold">
+                            {{ mission.nb_contacts|default:0 }}
+                        </div>
+                    </div>
+
+                    {% if mission.date_fin %}
+                    <div class="col-span-2">
+                        <div class="opacity-60">Date limite</div>
+                        <div class="
+                            {% if mission.date_fin < today %}
+                                text-error font-semibold
+                            {% endif %}
+                        ">
+                            {{ mission.date_fin }}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                </div>
+
+                <!-- Barre de progression simple -->
+                <div>
+                    <progress class="progress progress-primary w-full"
+                              value="{{ mission.nb_applications|default:0 }}"
+                              max="10">
+                    </progress>
+                </div>
+
+                <!-- Footer -->
+                <div class="flex items-center justify-between pt-4 border-t border-base-200">
+
+                    <div class="text-xs opacity-50">
+                        Créée le {{ mission.cree_le|date:"d M Y" }}
+                    </div>
+
+                    <a href="{% url 'pourvoyeur_mission_detail' mission.id %}"
+                       class="btn btn-ghost btn-circle hover:bg-primary hover:text-white">
+                        <i data-lucide="arrow-right" class="w-6 h-6"></i>
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% empty %}
+
+        <div class="col-span-full py-24 text-center bg-base-100 rounded-3xl border-2 border-dashed border-base-300">
+
+            <div class="flex flex-col items-center gap-4">
+
+                <div class="bg-base-200 p-6 rounded-full">
+                    <i data-lucide="briefcase" class="w-12 h-12 opacity-20"></i>
+                </div>
+
+                <div>
+                    <h3 class="text-xl font-bold">
+                        Aucune mission pour le moment
+                    </h3>
+                    <p class="opacity-60">
+                        Publiez votre premier besoin pour recevoir des candidatures.
+                    </p>
+                </div>
+
+                <a href="{% url 'pourvoyeur_mission_create' %}"
+                   class="btn btn-primary mt-2">
+                    Créer ma première mission
+                </a>
+
+            </div>
+
+        </div>
+
+    {% endfor %}
+
+    </div>
+
+</div>
+
+<script>
+  lucide.createIcons();
+</script>
+
+{% endblock %}

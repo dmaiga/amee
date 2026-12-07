@@ -16,7 +16,7 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 | Membres | Oui | Oui | Oui |
 | Bureau, roster, pourvoyeurs, missions, qualite, CMS | Oui | Oui | Oui |
 
-- Les comptes `CLIENT`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
+- Les comptes `POURVOYEUR`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
 - La page `/backoffice/tresorerie/audit/` et les instantanes d'audit sur le detail d'une transaction sont reserves au role `SUPERADMIN` (et au superuser systeme). La COMPTA peut enregistrer et supprimer une ecriture, mais ne peut pas consulter ces traces.
 - Les demandes de mise en contact sont consultees sous `/backoffice/demandes-contact/` par le Bureau, COMPTA et SUPERADMIN : statut, pourvoyeur, consultant, mission, volume de demandes et message. Les autres roles recoivent une erreur 403.
 - Sur la fiche d'un pourvoyeur valide ou d'un membre actif, un bouton POST permet de renvoyer un lien de definition de mot de passe. Le resultat de l'envoi est affiche ; aucun nouveau compte n'est cree.
@@ -72,12 +72,12 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 
 ## 5. Clients / pourvoyeurs
 
-- `/backoffice/clients/` : liste des profils clients, avec filtres de verification.
-- `/backoffice/clients/<pk>/` : fiche du client, missions et collaborations.
-- `/backoffice/clients/<pk>/valider/` : action de validation historique; une inscription publique est deja activee par la confirmation de l'email.
-- `/backoffice/clients/<pk>/renvoyer-acces/` (`POST`) : renvoi du lien de definition du mot de passe.
-- `/backoffice/clients/<pk>/refuser/` : refus du profil.
-- `/backoffice/clients/<pk>/suspendre/` (`POST`) : suspension ou reactivation par le Bureau.
+- `/backoffice/pourvoyeurs/` : liste des profils pourvoyeurs, avec filtres de verification.
+- `/backoffice/pourvoyeurs/<pk>/` : fiche du pourvoyeur, missions et collaborations.
+- `/backoffice/pourvoyeurs/<pk>/valider/` : action de validation historique; une inscription publique est deja activee par la confirmation de l'email.
+- `/backoffice/pourvoyeurs/<pk>/renvoyer-acces/` (`POST`) : renvoi du lien de definition du mot de passe.
+- `/backoffice/pourvoyeurs/<pk>/refuser/` : refus du profil.
+- `/backoffice/pourvoyeurs/<pk>/suspendre/` (`POST`) : suspension ou reactivation par le Bureau.
 
 ## 6. Espace roster
 

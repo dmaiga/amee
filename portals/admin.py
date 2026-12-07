@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.db import transaction
-from portals.models import ClientProfile, SecteurActivitePourvoyeur
+from portals.models import PourvoyeurProfile, SecteurActivitePourvoyeur
 from django.utils.html import format_html
 from amee.access import has_area_access
 
@@ -29,8 +29,8 @@ class SecteurActivitePourvoyeurAdmin(admin.ModelAdmin):
     ordering = ("ordre", "libelle")
 
 
-@admin.register(ClientProfile)
-class ClientProfileAdmin(admin.ModelAdmin):
+@admin.register(PourvoyeurProfile)
+class PourvoyeurProfileAdmin(admin.ModelAdmin):
 
     def has_module_permission(self, request):
         return has_area_access(request.user, "bureau") and super().has_module_permission(request)
@@ -78,7 +78,7 @@ class ClientProfileAdmin(admin.ModelAdmin):
     readonly_fields = (
         "cree_le",
     )
-    actions = ["valider_clients"]
+    actions = ["valider_pourvoyeurs"]
 
     # -----------------------------
     # ORGANISATION FORMULAIRE
@@ -138,20 +138,20 @@ class ClientProfileAdmin(admin.ModelAdmin):
         return "-"
 
     @admin.action(description="Valider les pourvoyeurs d'emploi sélectionnés")
-    def valider_clients(self, request, queryset):
-        for client in queryset:
+    def valider_pourvoyeurs(self, request, queryset):
+        for pourvoyeur in queryset:
             with transaction.atomic():
-                client.est_verifie = True
+                pourvoyeur.est_verifie = True
                 from workflow.transitions import transition_status
                 transition_status(
-                    client,
+                    pourvoyeur,
                     "VALIDE",
                     actor=request.user,
                     reason="Pourvoyeur validé par le Bureau",
                     field_name="statut_onboarding",
                 )
-                client.user.is_active = True
-                client.user.save()
-                client.save()
+                pourvoyeur.user.is_active = True
+                pourvoyeur.user.save()
+                pourvoyeur.save()
 
     readonly_fields = ("statut_onboarding",)

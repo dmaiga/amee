@@ -4,7 +4,7 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
 
 **Règle de fin de lot** : quand un lot est terminé, dans cet ordre : suite de tests complète verte, cases cochées, décisions et recommandations notées sous le lot, puis un commit (un par lot, sans attribution Claude). Ne pas enchaîner sur le lot suivant avant ce commit.
 
-**Règle de nommage** : dans le code neuf, le rôle s'appelle `pourvoyeur` (jamais `client`, réservé au client de test Django). Les entités de demande utilisent `demandeur` / `destinataire`.
+**Règle de nommage** : dans le code neuf, le rôle s'appelle `pourvoyeur` (jamais `client`, réservé au client de test Django). Les entités de demande utilisent `demandeur` / `destinataire`. Le renommage de l'existant est fait (lot 5 bis).
 
 **Règle de suivi** : une tâche cochée reste dans l'historique (contrairement à `suivi-ecarts-restants.md`, ce fichier n'est pas vidé au fil de l'eau) ; un lot entièrement coché peut être résumé en une ligne lors d'un nettoyage ultérieur plutôt que supprimé.
 
@@ -48,10 +48,12 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 - [x] `DemandeContact.pourvoyeur` / `.consultant` → `demandeur` / `destinataire` (migration `RenameField`, services, vues, gabarits, tests).
 - [x] Plafond de demandes en attente : paramètre du site (fait, `ParametresAssociation.max_demandes_contact_en_attente`).
-- [ ] Rôle `CLIENT` → `POURVOYEUR` (valeur stockée : migration de données réversible ; choix, permissions, décorateurs, `access_level`).
-- [ ] `ClientProfile` → `PourvoyeurProfile` (`RenameModel`), `client_profile` → `pourvoyeur_profile`, `Mission.client` et `ContactRequest.client` → `pourvoyeur`.
-- [ ] Vues, formulaires, noms d'URL et gabarits (`clients/` → `pourvoyeurs/`, `base_client.html` → `base_pourvoyeur.html`), préfixe d'URL `client/` → `pourvoyeur/` avec redirection permanente de l'ancien.
-- [ ] Ne pas toucher au client de test Django (`client` fixture, `self.client`) ni aux mots « client » qui ne désignent pas le rôle.
+- [x] Rôle `CLIENT` → `POURVOYEUR` (valeur stockée : migration de données réversible ; choix, permissions, décorateurs, `access_level`).
+- [x] `ClientProfile` → `PourvoyeurProfile` (`RenameModel`), `client_profile` → `pourvoyeur_profile`, `Mission.client` et `ContactRequest.client` → `pourvoyeur`.
+- [x] Vues, formulaires, noms d'URL et gabarits (`clients/` → `pourvoyeurs/`, `base_client.html` → `base_pourvoyeur.html`), préfixe d'URL `client/` → `pourvoyeur/` avec redirection permanente de l'ancien.
+- [x] Ne pas toucher au client de test Django (`client` fixture, `self.client`) ni aux mots « client » qui ne désignent pas le rôle.
+  - **Notes de fin de lot** : le dossier de stockage des logos reste `media/clients/logos/` (chemin de fichiers déjà écrits, pas un nom de code) ; les anciennes adresses `/portals/client/…` et `?type=client` redirigent vers les nouvelles ; `employeur_client_prive` et les textes « client du consultant » du roster sont volontairement conservés (autre sens : le client du consultant). Les libellés d'interface restants (« Espace pourvoyeur », e-mails…) sont à relire au lot 11.
+  - Migrations : renommages `RenameModel`/`RenameField` (sans perte de données) et migrations de données réversibles pour `User.role` et `ContactRequest.initie_par` (`CLIENT` → `POURVOYEUR`). **À vérifier au déploiement** : sauvegarder la base avant `migrate` (script de sauvegarde existant).
 
 ## Lot 6 — Visibilité des missions (après le lot 5)
 

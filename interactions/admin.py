@@ -8,7 +8,7 @@ class ContactRequestAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "mission",
-        "client",
+        "pourvoyeur",
         "consultant",
         "statut",
         "date_suivi_prevu",
@@ -23,7 +23,7 @@ class ContactRequestAdmin(admin.ModelAdmin):
     )
 
     search_fields = (
-        "client__email",
+        "pourvoyeur__email",
         "consultant__email",
         "mission__titre",
     )

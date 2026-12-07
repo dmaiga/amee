@@ -99,7 +99,7 @@
                         {% for contact in sollicitations_recentes %}
                             <a href="{% url 'consultant_sollicitation_detail' contact.id %}" class="block rounded-lg bg-base-200/50 p-3 hover:bg-base-200">
                                 <span class="block font-medium">{{ contact.mission.titre }}</span>
-                                <span class="block text-xs opacity-70">{{ contact.client.get_full_name|default:"Pourvoyeur d’emploi" }} · reçue {{ contact.cree_le|timesince }}</span>
+                                <span class="block text-xs opacity-70">{{ contact.pourvoyeur.get_full_name|default:"Pourvoyeur d’emploi" }} · reçue {{ contact.cree_le|timesince }}</span>
                                 <span class="block text-xs text-primary mt-1">Examiner et répondre →</span>
                             </a>
                         {% endfor %}

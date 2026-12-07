@@ -299,37 +299,37 @@ class ConsultantExpertiseAdmin(ConsultantDeclarationAdmin):
 
 @admin.register(ConsultantSecteur)
 class ConsultantSecteurAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "secteur", "origine", "partage_client")
-    list_filter = ("origine", "secteur", "partage_client")
+    list_display = ("profil", "secteur", "origine", "partage_pourvoyeur")
+    list_filter = ("origine", "secteur", "partage_pourvoyeur")
     search_fields = ("profil__user__email", "secteur__code", "secteur__libelle")
 
 
 @admin.register(ConsultantLangue)
 class ConsultantLangueAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "langue", "niveau_declare", "origine", "partage_client")
-    list_filter = ("origine", "langue", "niveau_declare", "partage_client")
+    list_display = ("profil", "langue", "niveau_declare", "origine", "partage_pourvoyeur")
+    list_filter = ("origine", "langue", "niveau_declare", "partage_pourvoyeur")
     search_fields = ("profil__user__email", "langue__code", "langue__libelle")
 
 
 @admin.register(ConsultantZoneGeographique)
 class ConsultantZoneGeographiqueAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "zone", "origine", "partage_client")
-    list_filter = ("origine", "zone__type_zone", "partage_client")
+    list_display = ("profil", "zone", "origine", "partage_pourvoyeur")
+    list_filter = ("origine", "zone__type_zone", "partage_pourvoyeur")
     search_fields = ("profil__user__email", "zone__code", "zone__libelle")
 
 
 @admin.register(ConsultantCertification)
 class ConsultantCertificationAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "intitule", "organisme", "date_expiration", "partage_client")
-    list_filter = ("partage_client",)
+    list_display = ("profil", "intitule", "organisme", "date_expiration", "partage_pourvoyeur")
+    list_filter = ("partage_pourvoyeur",)
     search_fields = ("profil__user__email", "intitule", "organisme", "domaine")
     readonly_fields = tuple(field.name for field in ConsultantCertification._meta.fields)
 
 
 @admin.register(ConsultantExperience)
 class ConsultantExperienceAdmin(ConsultantDeclarationAdmin):
-    list_display = ("profil", "titre_role", "date_debut", "date_fin", "partage_client")
-    list_filter = ("partage_client",)
+    list_display = ("profil", "titre_role", "date_debut", "date_fin", "partage_pourvoyeur")
+    list_filter = ("partage_pourvoyeur",)
     search_fields = ("profil__user__email", "titre_role", "resume_partageable")
     readonly_fields = tuple(field.name for field in ConsultantExperience._meta.fields)
 

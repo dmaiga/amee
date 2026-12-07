@@ -7,7 +7,7 @@ from django.urls import resolve
 from accounts.models import User
 from interactions.models import DemandeContact
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 
 def test_routes_corrigees_et_anciens_liens(client):
@@ -27,14 +27,14 @@ def test_routes_corrigees_et_anciens_liens(client):
     assert resolve("/backoffice/photo/7/supprimer/").func == resolve(
         reverse("photo_delete", args=[7])
     ).func
-    assert reverse("client_feedback", args=[7]) == "/portals/client/donner-feedback/7/"
-    assert reverse("client_feedback", args=["contact", 7]) == "/portals/client/feedback/contact/7/"
+    assert reverse("pourvoyeur_feedback", args=[7]) == "/portals/pourvoyeur/donner-feedback/7/"
+    assert reverse("pourvoyeur_feedback", args=["contact", 7]) == "/portals/pourvoyeur/feedback/contact/7/"
 
 
 @pytest.mark.django_db
 def test_demandes_contact_filtre_et_droits(client):
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
-    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
+    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="POURVOYEUR")
     consultant = User.objects.create_user(email="expert@example.test", password="secret", role="CONSULTANT")
     attente = DemandeContact.objects.create(demandeur=pourvoyeur, destinataire=consultant)
     DemandeContact.objects.create(demandeur=pourvoyeur, destinataire=consultant, statut="REFUSEE")
@@ -52,7 +52,7 @@ def test_demandes_contact_filtre_et_droits(client):
 def test_demandes_contact_signale_un_demandeur_proche_du_plafond(client):
     """Repérer un abus: un pourvoyeur avec beaucoup de demandes en attente simultanées est signalé."""
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
-    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
+    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="POURVOYEUR")
     for i in range(15):
         consultant = User.objects.create_user(
             email=f"expert{i}@example.test", password="secret", role="CONSULTANT",
@@ -73,12 +73,12 @@ def test_demandes_contact_signale_un_demandeur_proche_du_plafond(client):
 @pytest.mark.django_db
 def test_renvoi_acces_ne_cree_pas_de_compte_et_signale_echec(client):
     bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
-    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="CLIENT")
-    profil = ClientProfile.objects.create(
+    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="POURVOYEUR")
+    profil = PourvoyeurProfile.objects.create(
         user=pourvoyeur, nom_entreprise="Exemple", secteur_activite="Conseil",
         email_pro=pourvoyeur.email, nom_contact="Contact", est_verifie=True,
     )
-    url = reverse("bo_renvoyer_acces_client", args=[profil.pk])
+    url = reverse("bo_renvoyer_acces_pourvoyeur", args=[profil.pk])
     client.force_login(pourvoyeur)
     assert client.post(url).status_code == 403
     client.force_login(bureau)

@@ -119,28 +119,28 @@
     </div>
 </section>
 
-{% if clients %}
-<section class="section" aria-labelledby="clients-titre">
+{% if pourvoyeurs %}
+<section class="section" aria-labelledby="pourvoyeurs-titre">
     <div class="container">
         <div class="section__head">
             <p class="eyebrow">Recrutement et expertise</p>
-            <h2 class="display-lg" id="clients-titre">Ils recrutent via l'AMEE</h2>
+            <h2 class="display-lg" id="pourvoyeurs-titre">Ils recrutent via l'AMEE</h2>
         </div>
     </div>
     <div class="mq" role="region" aria-label="Pourvoyeurs d'emploi">
         <div class="mq-track">
             {% for _ in "xx" %}
             <div class="mq-set"{% if forloop.counter > 1 %} aria-hidden="true"{% endif %}>
-                {% for client in clients %}
+                {% for pourvoyeur in pourvoyeurs %}
                 <div class="card" style="flex-direction: row; align-items: center; min-width: 260px;">
-                    {% if client.logo %}
-                    <img src="{{ client.logo.url }}" alt="" width="40" height="40" style="width: 40px; height: 40px; object-fit: contain;">
+                    {% if pourvoyeur.logo %}
+                    <img src="{{ pourvoyeur.logo.url }}" alt="" width="40" height="40" style="width: 40px; height: 40px; object-fit: contain;">
                     {% else %}
-                    <span class="avatar avatar--initials" style="width: 40px; height: 40px; font-size: 16px;" aria-hidden="true">{{ client.nom_entreprise|slice:":2"|upper }}</span>
+                    <span class="avatar avatar--initials" style="width: 40px; height: 40px; font-size: 16px;" aria-hidden="true">{{ pourvoyeur.nom_entreprise|slice:":2"|upper }}</span>
                     {% endif %}
                     <span>
-                        <span class="label" style="display: block;">{{ client.nom_entreprise }}</span>
-                        {% if client.secteur_activite_affiche %}<span class="body-sm muted">{{ client.secteur_activite_affiche }}</span>{% endif %}
+                        <span class="label" style="display: block;">{{ pourvoyeur.nom_entreprise }}</span>
+                        {% if pourvoyeur.secteur_activite_affiche %}<span class="body-sm muted">{{ pourvoyeur.secteur_activite_affiche }}</span>{% endif %}
                     </span>
                 </div>
                 {% endfor %}

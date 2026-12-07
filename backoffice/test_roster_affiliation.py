@@ -36,8 +36,8 @@ def test_date_affiliation_verifiee_apres_saisie_autorisee(client):
     public = reverse("organization_detail", args=[organisation.pk])
     assert "Membre depuis" not in client.get(public).content.decode()
 
-    client_user = User.objects.create_user(email="client@test.ml", password="test-123", role="CLIENT")
-    client.force_login(client_user)
+    pourvoyeur_user = User.objects.create_user(email="client@test.ml", password="test-123", role="POURVOYEUR")
+    client.force_login(pourvoyeur_user)
     assert client.post(url, {"date_affiliation": "2020-01-15"}).status_code == 403
     organisation.refresh_from_db()
     assert not organisation.date_affiliation_verifiee

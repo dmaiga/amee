@@ -1,4 +1,4 @@
-"""Vues backoffice pour les membres, clients et profils du roster."""
+"""Vues backoffice pour les membres, pourvoyeurs et profils du roster."""
 
 from collections import defaultdict
 
@@ -17,7 +17,7 @@ from amee.mailing import send_password_setup_email, set_unknown_password
 from accounts.models import User
 from backoffice.permissions.roster import can_manage_roster
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from roster import referentiel
 from roster.forms import DecisionEligibiliteForm
 from roster.models import (
@@ -135,40 +135,40 @@ def renvoyer_acces_membre(request, user_id):
 
 
 @area_required("bureau")
-def clients_list(request):
+def pourvoyeurs_list(request):
 
     statut = request.GET.get("statut")
 
-    clients = ClientProfile.objects.select_related("user")
+    pourvoyeurs = PourvoyeurProfile.objects.select_related("user")
 
     if statut == "en_attente":
-        clients = clients.filter(est_verifie=False)
+        pourvoyeurs = pourvoyeurs.filter(est_verifie=False)
 
     elif statut == "verifies":
-        clients = clients.filter(est_verifie=True)
+        pourvoyeurs = pourvoyeurs.filter(est_verifie=True)
 
-    clients = clients.order_by("-cree_le")
+    pourvoyeurs = pourvoyeurs.order_by("-cree_le")
 
     return render(
         request,
-        "backoffice/clients/clients_list.html",
+        "backoffice/pourvoyeurs/pourvoyeurs_list.html",
         {
-            "clients": clients,
+            "pourvoyeurs": pourvoyeurs,
             "selected_statut": statut,
         }
     )
 
 
 @area_required("bureau")
-def client_detail(request, pk):
+def pourvoyeur_detail(request, pk):
 
-    client = get_object_or_404(
-        ClientProfile.objects.select_related("user"),
+    pourvoyeur = get_object_or_404(
+        PourvoyeurProfile.objects.select_related("user"),
         pk=pk
     )
 
-    user = client.user
-    contacts = user.demandes_clients
+    user = pourvoyeur.user
+    contacts = user.demandes_pourvoyeurs
 
     # -------------------------
     # MISSIONS
@@ -195,7 +195,7 @@ def client_detail(request, pk):
     )
 
     # -------------------------
-    # FEEDBACK DONNE PAR LE CLIENT
+    # FEEDBACK DONNE PAR LE POURVOYEUR
     # -------------------------
     feedback_stats = contacts.filter(
         feedback__isnull=False
@@ -209,42 +209,42 @@ def client_detail(request, pk):
     )
 
     # -------------------------
-    # STATUT CLIENT SIMPLE
+    # STATUT POURVOYEUR SIMPLE
     # -------------------------
     if collaboration_stats["consultants_uniques"] == 0:
-        statut_client = "INACTIF"
+        statut_pourvoyeur = "INACTIF"
     elif collaboration_stats["consultants_uniques"] < 3:
-        statut_client = "EN_DEMARRAGE"
+        statut_pourvoyeur = "EN_DEMARRAGE"
     else:
-        statut_client = "ACTIF"
+        statut_pourvoyeur = "ACTIF"
 
     return render(
         request,
-        "backoffice/clients/client_detail.html",
+        "backoffice/pourvoyeurs/pourvoyeur_detail.html",
         {
-            "client": client,
+            "pourvoyeur": pourvoyeur,
             "missions_stats": missions_stats,
             "collaboration_stats": collaboration_stats,
             "feedback_stats": feedback_stats,
-            "statut_client": statut_client,
+            "statut_pourvoyeur": statut_pourvoyeur,
         }
     )
 
 
 @area_required("bureau")
 @transaction.atomic
-def valider_client(request, pk):
+def valider_pourvoyeur(request, pk):
 
-    client = get_object_or_404(ClientProfile, pk=pk)
+    pourvoyeur = get_object_or_404(PourvoyeurProfile, pk=pk)
 
-    if client.est_verifie:
+    if pourvoyeur.est_verifie:
         messages.info(request, "Pourvoyeur d'emploi déjà validé.")
-        return redirect("client_detail", pk=pk)
+        return redirect("pourvoyeur_detail", pk=pk)
 
     # -----------------------------
     # Activation du compte
     # -----------------------------
-    user = client.user
+    user = pourvoyeur.user
     set_unknown_password(user)
     user.is_active = True
     user.save()
@@ -252,17 +252,17 @@ def valider_client(request, pk):
     # -----------------------------
     # Validation profil
     # -----------------------------
-    client.est_verifie = True
+    pourvoyeur.est_verifie = True
     from workflow.transitions import transition_status
     transition_status(
-        client,
+        pourvoyeur,
         "VALIDE",
         actor=request.user,
         reason="Pourvoyeur validé par le Bureau",
         field_name="statut_onboarding",
     )
-    client.valide_par = request.user
-    client.save()
+    pourvoyeur.valide_par = request.user
+    pourvoyeur.save()
 
     # -----------------------------
     # EMAIL ACCÈS (lien de définition du mot de passe)
@@ -271,7 +271,7 @@ def valider_client(request, pk):
         user,
         subject="Activation de votre espace pourvoyeur d'emploi AMEE",
         intro=(
-            f"Bonjour {client.nom_contact},\n\n"
+            f"Bonjour {pourvoyeur.nom_contact},\n\n"
             f"Votre entreprise a été validée par notre équipe."
         ),
     )
@@ -285,85 +285,85 @@ def valider_client(request, pk):
             "Il peut utiliser « Mot de passe oublié » sur la page de connexion.",
         )
 
-    return redirect("client_detail", pk=pk)
+    return redirect("pourvoyeur_detail", pk=pk)
 
 
 @require_POST
 @area_required("bureau")
-def renvoyer_acces_client(request, pk):
-    client = get_object_or_404(ClientProfile.objects.select_related("user"), pk=pk)
-    if not client.est_verifie or not client.user.is_active:
+def renvoyer_acces_pourvoyeur(request, pk):
+    pourvoyeur = get_object_or_404(PourvoyeurProfile.objects.select_related("user"), pk=pk)
+    if not pourvoyeur.est_verifie or not pourvoyeur.user.is_active:
         messages.error(request, "Le compte doit être validé avant l'envoi d'un accès.")
     elif send_password_setup_email(
-        client.user,
+        pourvoyeur.user,
         subject="Accès à votre espace pourvoyeur d'emploi AMEE",
-        intro=f"Bonjour {client.nom_contact},\n\nVoici un nouveau lien pour définir votre mot de passe.",
+        intro=f"Bonjour {pourvoyeur.nom_contact},\n\nVoici un nouveau lien pour définir votre mot de passe.",
     ):
         messages.success(request, "Un nouveau lien d'accès a été envoyé.")
     else:
         messages.error(request, "L'envoi du lien d'accès a échoué. Réessayez après vérification de la messagerie.")
-    return redirect("client_detail", pk=pk)
+    return redirect("pourvoyeur_detail", pk=pk)
 
 @require_POST
 @area_required("bureau")
 @transaction.atomic
-def suspendre_client(request, pk):
+def suspendre_pourvoyeur(request, pk):
     """Suspend un pourvoyeur d'emploi (abus signalé): son accès est coupé; la réactivation le rétablit."""
 
-    client = get_object_or_404(ClientProfile, pk=pk)
-    user = client.user
+    pourvoyeur = get_object_or_404(PourvoyeurProfile, pk=pk)
+    user = pourvoyeur.user
 
     if request.POST.get("action") == "reactiver":
         user.is_active = True
         from workflow.transitions import transition_status
         transition_status(
-            client,
+            pourvoyeur,
             "VALIDE",
             actor=request.user,
             reason="Compte réactivé par le Bureau",
             field_name="statut_onboarding",
         )
-        client.est_verifie = True
+        pourvoyeur.est_verifie = True
         messages.success(request, "Pourvoyeur d'emploi réactivé.")
     else:
         user.is_active = False
         from workflow.transitions import transition_status
         transition_status(
-            client,
+            pourvoyeur,
             "SUSPENDU",
             actor=request.user,
             reason="Compte suspendu par le Bureau",
             field_name="statut_onboarding",
         )
-        client.est_verifie = False
+        pourvoyeur.est_verifie = False
         messages.warning(request, "Pourvoyeur d'emploi suspendu: il ne peut plus se connecter.")
 
     user.save(update_fields=["is_active"])
-    client.save(update_fields=["est_verifie"])
-    return redirect("client_detail", pk=pk)
+    pourvoyeur.save(update_fields=["est_verifie"])
+    return redirect("pourvoyeur_detail", pk=pk)
 
 
 @area_required("bureau")
 @transaction.atomic
-def refuser_client(request, pk):
+def refuser_pourvoyeur(request, pk):
 
-    client = get_object_or_404(ClientProfile, pk=pk)
+    pourvoyeur = get_object_or_404(PourvoyeurProfile, pk=pk)
 
     from workflow.transitions import transition_status
     transition_status(
-        client,
+        pourvoyeur,
         "REFUSE",
         actor=request.user,
         reason="Pourvoyeur refusé par le Bureau",
         field_name="statut_onboarding",
     )
 
-    client.user.is_active = False
-    client.user.save()
+    pourvoyeur.user.is_active = False
+    pourvoyeur.user.save()
 
     messages.warning(request, "Pourvoyeur d'emploi refusé.")
 
-    return redirect("clients_list")
+    return redirect("pourvoyeurs_list")
 
 #-----------------------------
 #

@@ -45,14 +45,14 @@ class SecteurActivitePourvoyeur(models.Model):
         return self.libelle
 
 
-# Profil client  les entreprises,asso ong etc pouvoyeur d'emploie qui creer les missions ou utiliseront la plateforme pour d'autres services
+# Profil pourvoyeur  les entreprises,asso ong etc pouvoyeur d'emploie qui creer les missions ou utiliseront la plateforme pour d'autres services
 
-class ClientProfile(models.Model):
+class PourvoyeurProfile(models.Model):
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="client_profile"
+        related_name="pourvoyeur_profile"
     )
     statut_onboarding = models.CharField(
         max_length=20,
@@ -71,7 +71,7 @@ class ClientProfile(models.Model):
     nom_entreprise = models.CharField(max_length=255)
     secteur_activite = models.CharField(max_length=255, blank=True)
     secteur_activite_catalogue = models.ForeignKey(
-        SecteurActivitePourvoyeur, on_delete=models.PROTECT, null=True, blank=True, related_name="clients"
+        SecteurActivitePourvoyeur, on_delete=models.PROTECT, null=True, blank=True, related_name="pourvoyeurs"
     )
     secteur_activite_autre = models.CharField(
         max_length=160, blank=True, help_text="Secteur précisé quand « Autre » est choisi."
@@ -89,7 +89,7 @@ class ClientProfile(models.Model):
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name="clients_valides"
+        related_name="pourvoyeurs_valides"
     )
 
     cree_le = models.DateTimeField(auto_now_add=True)

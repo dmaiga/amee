@@ -247,7 +247,7 @@ def test_grille_de_photos_et_navigation_seulement_si_plusieurs_photos(client, se
 # ---------- Inscription ----------
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("query", ["", "?type=member", "?type=client"])
+@pytest.mark.parametrize("query", ["", "?type=member", "?type=pourvoyeur"])
 def test_inscription_utilise_la_base_du_site(client, query):
     html = client.get("/inscription/" + query).content.decode()
     assert "site-header" in html and "site-footer" in html
@@ -258,26 +258,26 @@ def test_inscription_utilise_la_base_du_site(client, query):
 @pytest.mark.django_db
 def test_inscription_employeur(client, mailoutbox, antiabus):
     from accounts.models import User
-    from portals.models import ClientProfile
+    from portals.models import PourvoyeurProfile
 
     donnees = {
-        "user_type": "client", "nom_entreprise": "Acme SARL",
+        "user_type": "pourvoyeur", "nom_entreprise": "Acme SARL",
         "secteur_activite_choix": "autre", "secteur_activite_autre": "BTP",
         "email_pro": "rh@acme-ml.com", "telephone_pro": "+22370000000",
         "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
     }
-    reponse = client.post("/inscription/?type=client", donnees)
+    reponse = client.post("/inscription/?type=pourvoyeur", donnees)
     assert reponse.status_code == 302
     user = User.objects.get(email="rh@acme-ml.com")
-    assert user.role == "CLIENT" and not user.is_active and not user.email_confirme_le
-    assert ClientProfile.objects.get(email_pro="rh@acme-ml.com").statut_onboarding == "EMAIL_A_CONFIRMER"
+    assert user.role == "POURVOYEUR" and not user.is_active and not user.email_confirme_le
+    assert PourvoyeurProfile.objects.get(email_pro="rh@acme-ml.com").statut_onboarding == "EMAIL_A_CONFIRMER"
     assert len(mailoutbox) == 1 and "/inscription/confirmer/" in mailoutbox[0].body
     # un doublon n'est pas révélé au visiteur: même réponse neutre qu'une inscription saine.
-    doublon = client.post("/inscription/?type=client", donnees, follow=True)
+    doublon = client.post("/inscription/?type=pourvoyeur", donnees, follow=True)
     assert doublon.status_code == 200
     assert "existe déjà" not in doublon.content.decode()
     assert "Inscription enregistrée" in doublon.content.decode()
-    assert ClientProfile.objects.filter(email_pro="rh@acme-ml.com").count() == 1
+    assert PourvoyeurProfile.objects.filter(email_pro="rh@acme-ml.com").count() == 1
 
 
 @pytest.mark.django_db
@@ -314,19 +314,19 @@ def test_inscription_candidat_exige_l_acceptation_des_donnees(client, antiabus):
 @pytest.mark.django_db
 def test_formulaires_d_inscription_portent_le_brouillon(client):
     assert 'data-draft="member-registration"' in client.get("/inscription/?type=member").content.decode()
-    assert 'data-draft="client-registration"' in client.get("/inscription/?type=client").content.decode()
+    assert 'data-draft="pourvoyeur-registration"' in client.get("/inscription/?type=pourvoyeur").content.decode()
 
 
 @pytest.mark.django_db
 def test_inscription_reussie_demande_l_effacement_du_brouillon(client, antiabus):
     donnees = {
-        "user_type": "client", "nom_entreprise": "Brouillon SARL",
+        "user_type": "pourvoyeur", "nom_entreprise": "Brouillon SARL",
         "secteur_activite_choix": "autre", "secteur_activite_autre": "BTP",
         "email_pro": "rh@brouillon-ml.com", "telephone_pro": "+22370000001",
         "nom_contact": "Awa", "fonction_contact": "RH", **antiabus,
     }
-    html = client.post("/inscription/?type=client", donnees, follow=True).content.decode()
-    assert 'data-clear-draft="client-registration"' in html
+    html = client.post("/inscription/?type=pourvoyeur", donnees, follow=True).content.decode()
+    assert 'data-clear-draft="pourvoyeur-registration"' in html
 
 
 # ---------- Connexion et mot de passe ----------
@@ -353,7 +353,7 @@ def test_connexion_affiche_l_erreur_et_garde_l_email(client):
 def test_connexion_reussie_redirige(client):
     from accounts.models import User
 
-    User.objects.create_user(email="client@test.ml", password="Secret-12345", role="CLIENT")
+    User.objects.create_user(email="client@test.ml", password="Secret-12345", role="POURVOYEUR")
     reponse = client.post("/login/", {"email": "client@test.ml", "password": "Secret-12345"})
     assert reponse.status_code == 302
 
@@ -364,7 +364,7 @@ def test_reinitialisation_du_mot_de_passe_de_bout_en_bout(client, mailoutbox):
 
     from accounts.models import User
 
-    user = User.objects.create_user(email="reset@test.ml", password="Ancien-12345", role="CLIENT")
+    user = User.objects.create_user(email="reset@test.ml", password="Ancien-12345", role="POURVOYEUR")
     assert client.post("/password-reset/", {"email": "reset@test.ml"}).status_code == 302
     assert len(mailoutbox) == 1
     lien = re.search(r"https?://[^/\s]+(/reset/[^\s]+)", mailoutbox[0].body).group(1)
@@ -595,7 +595,7 @@ def test_parametres_reserves_au_bureau(client):
     client.force_login(User.objects.create_user(email="admin-param@test.ml", password="x", role="SUPERADMIN"))
     assert client.get(reverse("bo_parametres")).status_code == 200
     client.logout()
-    client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="CLIENT"))
+    client.force_login(User.objects.create_user(email="c@test.ml", password="x", role="POURVOYEUR"))
     assert client.get(reverse("bo_parametres")).status_code == 403
 
 

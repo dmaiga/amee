@@ -19,7 +19,7 @@ from django.utils.html import strip_tags
 from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership
 from memberships.models import Membership
 from organizations.models import Organization
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
 from roster import reglement
 from amee import antiabus
@@ -168,7 +168,7 @@ def about_association(request):
         'president': president,
         'membres_bureau': membres_bureau,
         'partenaires': Organization.objects.filter(est_affilie=True, est_actif=True),
-        'clients': ClientProfile.objects.filter(statut_onboarding="VALIDE"),
+        'pourvoyeurs': PourvoyeurProfile.objects.filter(statut_onboarding="VALIDE"),
         'date_creation': parametres().date_creation,
         'siege': "Hamdallaye ACI 2000, Bamako, Mali",
     }
@@ -437,15 +437,15 @@ def _compte_actif(user):
 
 def roster_retire(request):
     """Les anciens liens de liste mènent à l'espace métier du pourvoyeur."""
-    if _compte_actif(request.user) and request.user.role == "CLIENT":
-        return redirect("client_experts")
+    if _compte_actif(request.user) and request.user.role == "POURVOYEUR":
+        return redirect("pourvoyeur_experts")
     return redirect("acceuil")
 
 
 def roster_detail_retire(request, pk):
     """Conserve les anciens liens de fiche sans rétablir une page publique."""
-    if _compte_actif(request.user) and request.user.role == "CLIENT":
-        return redirect("client_expert_detail", consultant_id=pk)
+    if _compte_actif(request.user) and request.user.role == "POURVOYEUR":
+        return redirect("pourvoyeur_expert_detail", consultant_id=pk)
     return redirect("acceuil")
 
 

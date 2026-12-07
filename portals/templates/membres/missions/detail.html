@@ -73,12 +73,12 @@
 </div>
 {% endif %}
 
-<!-- ================= CLIENT ================= -->
+<!-- ================= POURVOYEUR ================= -->
 
 <div class="card bg-base-100 shadow">
 <div class="card-body">
 <h2 class="card-title">👤 Pourvoyeur d'emploi</h2>
-<p>{{ contact.client.get_full_name|default:contact.client.email }}</p>
+<p>{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}</p>
 </div>
 </div>
 

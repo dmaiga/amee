@@ -313,7 +313,7 @@ Aucun dossier d’éligibilité enregistré.
       <li class="rounded-lg border p-3">
         <strong>{{ ligne.intitule }}</strong>{% if ligne.statut_declaration == "RETIRE" %} <span class="badge badge-sm">Retiré le {{ ligne.mis_a_jour_le|date:"d/m/Y" }}</span>{% endif %}
         {% if ligne.organisme %}<p class="text-sm">{{ ligne.organisme }}</p>{% endif %}
-        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
+        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_pourvoyeur %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
       </li>
       {% empty %}<li class="text-sm opacity-70">Aucune certification structurée.</li>{% endfor %}
     </ul>
@@ -327,7 +327,7 @@ Aucun dossier d’éligibilité enregistré.
         <p class="text-sm">{{ ligne.date_debut|date:"d/m/Y" }} – {{ ligne.date_fin|date:"d/m/Y"|default:"en cours" }}</p>
         <p class="text-sm">{{ ligne.employeur_client_prive|default:"Employeur/client non renseigné" }}</p>
         <p class="text-sm">Résumé partageable : {{ ligne.resume_partageable|default:"—"|linebreaksbr }}</p>
-        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_client %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
+        <p class="text-xs opacity-70">Partage autorisé : {% if ligne.partage_pourvoyeur %}oui{% else %}non{% endif %} · Justificatif privé : {% if ligne.preuve %}fourni{% else %}absent{% endif %}</p>
       </li>
       {% empty %}<li class="text-sm opacity-70">Aucune expérience structurée.</li>{% endfor %}
     </ul>

@@ -13,7 +13,7 @@
 <div class="flex flex-col md:flex-row justify-between items-start gap-4 mb-8">
     <div>
         <h1 class="text-3xl font-bold text-white-800">{{ mission.titre }}</h1>
-        <p class="text-sm text-gray-500">Publiée le {{ mission.cree_le|date:"d/m/Y" }} par <span class="font-semibold">{{ mission.client.email }}</span></p>
+        <p class="text-sm text-gray-500">Publiée le {{ mission.cree_le|date:"d/m/Y" }} par <span class="font-semibold">{{ mission.pourvoyeur.email }}</span></p>
     </div>
     <div class="badge badge-lg badge-outline gap-2">
          {{ mission.domaine }}

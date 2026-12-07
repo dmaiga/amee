@@ -1,0 +1,296 @@
+{% extends "base_pourvoyeur.html" %}
+
+{% block title %}Nouvelle mission{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-8">
+
+    <div class="mb-8">
+        <h1 class="text-3xl font-bold text-base-content">Publier un nouveau besoin</h1>
+        <p class="text-sm opacity-60">Décrivez votre mission pour attirer les meilleurs experts.</p>
+    </div>
+
+    <ul class="steps w-full mb-8 text-sm font-medium">
+        <li id="mission-step-1-label" class="step step-primary">Informations de base</li>
+        <li id="mission-step-2-label" class="step">Compétences &amp; secteur</li>
+        <li id="mission-step-3-label" class="step">Conditions</li>
+        <li id="mission-step-4-label" class="step">Visibilité &amp; récapitulatif</li>
+    </ul>
+
+    <form method="post" id="mission-form" class="card bg-base-100 shadow-xl border border-base-300" data-draft="mission-{{ request.user.pk }}" data-draft-files="none">
+        {% csrf_token %}
+
+        <div class="card-body space-y-5">
+
+            {% if form.non_field_errors %}
+                <div class="alert alert-error shadow-sm mb-4">
+                    {{ form.non_field_errors }}
+                </div>
+            {% endif %}
+
+            <div class="mission-step-content space-y-5" id="mission-step-1">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Titre de la mission</span>
+                    </label>
+                    {{ form.titre }}
+                    {% if form.titre.errors %}<span class="text-error text-xs mt-1">{{ form.titre.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Objectif</span>
+                    </label>
+                    {{ form.objectifs }}
+                    {% if form.objectifs.errors %}<span class="text-error text-xs mt-1">{{ form.objectifs.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Description détaillée</span>
+                    </label>
+                    {{ form.description }}
+                    {% if form.description.errors %}<span class="text-error text-xs mt-1">{{ form.description.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+
+            <div class="mission-step-content hidden space-y-5" id="mission-step-2">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Domaine d'expertise</span>
+                    </label>
+                    {{ form.domaine }}
+                    {% if form.domaine.errors %}<span class="text-error text-xs mt-1">{{ form.domaine.errors.0 }}</span>{% endif %}
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Niveau d'expérience requis</span>
+                    </label>
+                    {{ form.niveau_experience_requis }}
+                </div>
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Livrables attendus</span>
+                    </label>
+                    {{ form.livrables_attendus }}
+                    {% if form.livrables_attendus.errors %}<span class="text-error text-xs mt-1">{{ form.livrables_attendus.errors.0 }}</span>{% endif %}
+                </div>
+            </div>
+
+            <div class="mission-step-content hidden space-y-5" id="mission-step-3">
+                <div class="form-control">
+                    <label class="label">
+                        <span class="label-text font-semibold text-base-content">Localisation</span>
+                    </label>
+                    {{ form.localisation }}
+                </div>
+
+                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Charge estimée (Jours/Homme)</span>
+                        </label>
+                        {{ form.duree_estimee_jours }}
+                    </div>
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Mode de travail</span>
+                        </label>
+                        {{ form.mode_travail }}
+                    </div>
+                </div>
+
+                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Budget prévisionnel</span>
+                        </label>
+                        {{ form.budget_estime }}
+                    </div>
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Devise</span>
+                        </label>
+                        {{ form.devise }}
+                    </div>
+                </div>
+            </div>
+
+            <div class="mission-step-content hidden space-y-5" id="mission-step-4">
+                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Type de mission</span>
+                        </label>
+                        {{ form.type_publication }}
+                        <label class="label">
+                            <span class="label-text-alt text-base-content/70">
+                                Choisissez si la mission est publique (visible par tous les consultants)
+                                ou ciblée (adressée à un consultant spécifique).
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="form-control">
+                        <label class="label">
+                            <span class="label-text font-semibold text-base-content italic">Date limite de candidature</span>
+                        </label>
+                        {{ form.date_fin }}
+                        <label class="label">
+                            <span class="label-text-alt text-base-content/70">
+                                Après cette date, la mission ne sera plus visible aux consultants.
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="border-t border-base-200 pt-5">
+                    <h2 class="font-semibold text-base-content mb-3">Récapitulatif</h2>
+                    <p class="text-xs opacity-60 mb-3">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
+                    <div id="mission-recap" class="space-y-4 text-sm"></div>
+                </div>
+            </div>
+
+            <div class="card-actions justify-between pt-6 border-t border-base-200">
+                <button type="button" id="mission-prev-btn" class="btn btn-ghost invisible">
+                    <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> Précédent
+                </button>
+                <button type="button" id="mission-next-btn" class="btn btn-primary px-8">
+                    Suivant <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+                </button>
+                <button type="submit" id="mission-submit-btn" class="btn btn-primary px-10 hidden">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Créer la mission
+                </button>
+            </div>
+
+        </div>
+    </form>
+</div>
+
+<script>
+(function () {
+    var currentStep = 1;
+    var totalSteps = 4;
+
+    var recapSections = [
+        {
+            titre: "Informations de base", step: 1,
+            champs: [
+                { label: "Titre", id: "{{ form.titre.id_for_label }}" },
+                { label: "Objectif", id: "{{ form.objectifs.id_for_label }}" },
+                { label: "Description", id: "{{ form.description.id_for_label }}" },
+            ],
+        },
+        {
+            titre: "Compétences & secteur", step: 2,
+            champs: [
+                { label: "Domaine d'expertise", id: "{{ form.domaine.id_for_label }}" },
+                { label: "Niveau d'expérience requis", id: "{{ form.niveau_experience_requis.id_for_label }}", select: true },
+                { label: "Livrables attendus", id: "{{ form.livrables_attendus.id_for_label }}" },
+            ],
+        },
+        {
+            titre: "Conditions", step: 3,
+            champs: [
+                { label: "Localisation", id: "{{ form.localisation.id_for_label }}" },
+                { label: "Charge estimée (jours/homme)", id: "{{ form.duree_estimee_jours.id_for_label }}" },
+                { label: "Mode de travail", id: "{{ form.mode_travail.id_for_label }}", select: true },
+                { label: "Budget prévisionnel", id: "{{ form.budget_estime.id_for_label }}" },
+                { label: "Devise", id: "{{ form.devise.id_for_label }}", select: true },
+            ],
+        },
+        {
+            titre: "Visibilité", step: 4,
+            champs: [
+                { label: "Type de mission", id: "{{ form.type_publication.id_for_label }}", select: true },
+                { label: "Date limite de candidature", id: "{{ form.date_fin.id_for_label }}" },
+            ],
+        },
+    ];
+
+    function updateStepper() {
+        document.querySelectorAll(".mission-step-content").forEach(function (el) { el.classList.add("hidden"); });
+        document.getElementById("mission-step-" + currentStep).classList.remove("hidden");
+
+        document.querySelectorAll('[id^="mission-step-"][id$="-label"]').forEach(function (el, index) {
+            el.classList.toggle("step-primary", index + 1 <= currentStep);
+        });
+
+        document.getElementById("mission-prev-btn").classList.toggle("invisible", currentStep === 1);
+
+        if (currentStep === totalSteps) {
+            document.getElementById("mission-next-btn").classList.add("hidden");
+            document.getElementById("mission-submit-btn").classList.remove("hidden");
+            renderRecap();
+        } else {
+            document.getElementById("mission-next-btn").classList.remove("hidden");
+            document.getElementById("mission-submit-btn").classList.add("hidden");
+        }
+    }
+
+    function texteDuChamp(champ) {
+        var el = document.getElementById(champ.id);
+        if (!el) return "";
+        if (champ.select) {
+            var option = el.options[el.selectedIndex];
+            return option ? option.textContent.trim() : "";
+        }
+        return (el.value || "").trim();
+    }
+
+    function renderRecap() {
+        var container = document.getElementById("mission-recap");
+        container.innerHTML = "";
+        recapSections.forEach(function (section) {
+            var bloc = document.createElement("div");
+            bloc.className = "rounded-lg border border-base-200 p-3";
+
+            var entete = document.createElement("div");
+            entete.className = "flex items-center justify-between gap-3 mb-2";
+            var titre = document.createElement("span");
+            titre.className = "font-semibold";
+            titre.textContent = section.titre;
+            var modifier = document.createElement("button");
+            modifier.type = "button";
+            modifier.className = "btn btn-xs btn-outline";
+            modifier.textContent = "Modifier";
+            modifier.addEventListener("click", function () {
+                currentStep = section.step;
+                updateStepper();
+                window.scrollTo(0, 0);
+            });
+            entete.appendChild(titre);
+            entete.appendChild(modifier);
+            bloc.appendChild(entete);
+
+            section.champs.forEach(function (champ) {
+                var valeur = texteDuChamp(champ);
+                var ligne = document.createElement("div");
+                ligne.className = "flex flex-wrap gap-2";
+                var label = document.createElement("span");
+                label.className = "opacity-60";
+                label.textContent = champ.label + " :";
+                var val = document.createElement("span");
+                val.className = "font-medium";
+                val.textContent = valeur || "—";
+                ligne.appendChild(label);
+                ligne.appendChild(val);
+                bloc.appendChild(ligne);
+            });
+
+            container.appendChild(bloc);
+        });
+    }
+
+    document.getElementById("mission-next-btn").addEventListener("click", function () {
+        if (currentStep < totalSteps) { currentStep++; updateStepper(); window.scrollTo(0, 0); }
+    });
+    document.getElementById("mission-prev-btn").addEventListener("click", function () {
+        if (currentStep > 1) { currentStep--; updateStepper(); window.scrollTo(0, 0); }
+    });
+
+    updateStepper();
+})();
+</script>
+{% endblock %}

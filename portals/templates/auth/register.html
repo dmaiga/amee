@@ -17,38 +17,38 @@
                 <span class="h3">Candidat à l'adhésion</span>
                 <span class="body-sm muted">Je suis un professionnel de l'environnement et je souhaite devenir membre de l'AMEE.</span>
             </a>
-            <a href="?type=client" class="choice-card{% if user_type == 'client' %} choice-card--on{% endif %}"{% if user_type == 'client' %} aria-current="true"{% endif %}>
+            <a href="?type=pourvoyeur" class="choice-card{% if user_type == 'pourvoyeur' %} choice-card--on{% endif %}"{% if user_type == 'pourvoyeur' %} aria-current="true"{% endif %}>
                 <span class="h3">Pourvoyeur d'emploi</span>
                 <span class="body-sm muted">Je représente une entreprise, une ONG ou une institution qui recherche des experts en évaluation environnementale.</span>
             </a>
         </nav>
 
-        {% if user_type == "member" or user_type == "client" %}
+        {% if user_type == "member" or user_type == "pourvoyeur" %}
         <div class="signup">
             <div class="card">
-                {% if user_type == "client" %}
-                <form method="post" class="stack" novalidate data-draft="client-registration" data-draft-files="none">
+                {% if user_type == "pourvoyeur" %}
+                <form method="post" class="stack" novalidate data-draft="pourvoyeur-registration" data-draft-files="none">
                     {% csrf_token %}
-                    <input type="hidden" name="user_type" value="client">
+                    <input type="hidden" name="user_type" value="pourvoyeur">
                     {% include "auth/_antiabus.html" %}
                     <h2 class="h2">Créer l'espace pourvoyeur d'emploi</h2>
-                    {% if client_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
+                    {% if pourvoyeur_form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
                     <div class="grid grid--2">
-                        {% include "web_public/components/form_field.html" with field=client_form.nom_entreprise %}
+                        {% include "web_public/components/form_field.html" with field=pourvoyeur_form.nom_entreprise %}
                         <div class="field">
-                            <label for="{{ client_form.secteur_activite_choix.id_for_label }}" class="field__label">Secteur d'activité <span class="field__req" aria-hidden="true">*</span></label>
-                            {{ client_form.secteur_activite_choix }}
-                            {% for error in client_form.secteur_activite_choix.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                            <label for="{{ pourvoyeur_form.secteur_activite_choix.id_for_label }}" class="field__label">Secteur d'activité <span class="field__req" aria-hidden="true">*</span></label>
+                            {{ pourvoyeur_form.secteur_activite_choix }}
+                            {% for error in pourvoyeur_form.secteur_activite_choix.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
                         </div>
-                        <div class="field" id="secteur-activite-autre-champ"{% if client_form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
-                            <label for="{{ client_form.secteur_activite_autre.id_for_label }}" class="field__label">{{ client_form.secteur_activite_autre.label }}</label>
-                            {{ client_form.secteur_activite_autre }}
-                            {% for error in client_form.secteur_activite_autre.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                        <div class="field" id="secteur-activite-autre-champ"{% if pourvoyeur_form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+                            <label for="{{ pourvoyeur_form.secteur_activite_autre.id_for_label }}" class="field__label">{{ pourvoyeur_form.secteur_activite_autre.label }}</label>
+                            {{ pourvoyeur_form.secteur_activite_autre }}
+                            {% for error in pourvoyeur_form.secteur_activite_autre.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
                         </div>
-                        {% include "web_public/components/form_field.html" with field=client_form.nom_contact %}
-                        {% include "web_public/components/form_field.html" with field=client_form.fonction_contact %}
-                        {% include "web_public/components/form_field.html" with field=client_form.email_pro hint="Nous vous envoyons un lien de confirmation à cette adresse." %}
-                        {% include "web_public/components/form_field.html" with field=client_form.telephone_pro %}
+                        {% include "web_public/components/form_field.html" with field=pourvoyeur_form.nom_contact %}
+                        {% include "web_public/components/form_field.html" with field=pourvoyeur_form.fonction_contact %}
+                        {% include "web_public/components/form_field.html" with field=pourvoyeur_form.email_pro hint="Nous vous envoyons un lien de confirmation à cette adresse." %}
+                        {% include "web_public/components/form_field.html" with field=pourvoyeur_form.telephone_pro %}
                     </div>
                     <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace pourvoyeur d'emploi</button></div>
                 </form>
@@ -108,7 +108,7 @@
 </section>
 <script>
 (function () {
-    var select = document.getElementById("{{ client_form.secteur_activite_choix.id_for_label }}");
+    var select = document.getElementById("{{ pourvoyeur_form.secteur_activite_choix.id_for_label }}");
     var champ = document.getElementById("secteur-activite-autre-champ");
     if (!select || !champ) return;
     select.addEventListener("change", function () {

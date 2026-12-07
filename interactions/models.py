@@ -15,7 +15,7 @@ class ContactRequest(models.Model):
     )
     TYPE_INITIATIVE = (
         ("CONSULTANT", "Candidature consultant"),
-        ("CLIENT", "Invitation client"),
+        ("POURVOYEUR", "Invitation pourvoyeur"),
     )
     
     initie_par = models.CharField(
@@ -23,10 +23,10 @@ class ContactRequest(models.Model):
         choices=TYPE_INITIATIVE
     )
 
-    client = models.ForeignKey(
+    pourvoyeur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name='demandes_clients'
+        related_name='demandes_pourvoyeurs'
     )
 
     consultant = models.ForeignKey(
@@ -73,7 +73,7 @@ class ContactRequest(models.Model):
     date_suivi_reel = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return f"{self.client} → {self.consultant} ({self.statut})"
+        return f"{self.pourvoyeur} → {self.consultant} ({self.statut})"
 
     class Meta:
         constraints = [
@@ -87,7 +87,7 @@ class ContactRequest(models.Model):
         super().save(*args, **kwargs)
         if self.statut in ('MISSION_CONFIRME', 'MISSION_TERMINEE'):
             from interactions.services import accorder_acces
-            accorder_acces(self.mission.client, self.consultant, mission=self.mission)
+            accorder_acces(self.mission.pourvoyeur, self.consultant, mission=self.mission)
 
     @property
     def est_collaboration_validee(self):

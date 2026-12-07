@@ -67,7 +67,7 @@ def missions_list(request):
     missions_ciblees = (
         Mission.objects
         .filter(contacts__isnull=False)
-        .select_related("client")
+        .select_related("pourvoyeur")
         .annotate(
             nb_consultants=Count("contacts", distinct=True)
         )
@@ -79,7 +79,7 @@ def missions_list(request):
     missions_publiques = (
         Mission.objects
         .filter(applications__statut="RETENU")
-        .select_related("client")
+        .select_related("pourvoyeur")
         .annotate(
             nb_consultants=Count(
                 "applications",
@@ -104,7 +104,7 @@ def missions_list(request):
 def mission_detail(request, mission_id):
 
     mission = get_object_or_404(
-        Mission.objects.select_related("client"),
+        Mission.objects.select_related("pourvoyeur"),
         pk=mission_id
     )
 
@@ -171,7 +171,7 @@ Merci de partager votre retour :
 AMEE – Qualité réseau
 """,
         from_email="noreply@amee.org",
-        recipient_list=[contact.client.email],
+        recipient_list=[contact.pourvoyeur.email],
     )
 
     contact.suivi_envoye = True

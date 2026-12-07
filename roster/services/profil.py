@@ -17,11 +17,11 @@ from roster.models import (
 def _retirer_declaration(declaration, *, acteur, motif):
     avant = _snapshot_instance(declaration)
     declaration.statut_declaration = "RETIRE"
-    declaration.partage_client = False
+    declaration.partage_pourvoyeur = False
     declaration.declare_par = acteur
     declaration.declare_le = timezone.now()
     declaration.save(update_fields=[
-        "statut_declaration", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
+        "statut_declaration", "partage_pourvoyeur", "declare_par", "declare_le", "mis_a_jour_le",
     ])
     ProfileDataHistory.enregistrer(
         declaration,
@@ -51,7 +51,7 @@ def _synchroniser_ligne(
             **champs_declares,
             origine="CONSULTANT",
             declare_par=acteur,
-            partage_client=True,
+            partage_pourvoyeur=True,
         )
         relation.full_clean()
         relation.save()
@@ -75,7 +75,7 @@ def _synchroniser_ligne(
     relation.declare_le = timezone.now()
     if etait_retiree:
         relation.statut_declaration = "ACTIF"
-        relation.partage_client = True
+        relation.partage_pourvoyeur = True
     relation.full_clean()
     relation.save()
     ProfileDataHistory.enregistrer(
@@ -240,11 +240,11 @@ def sauvegarder_formsets_declarations(profil, acteur, formsets):
                 if supprimer:
                     if instance.statut_declaration != "RETIRE":
                         instance.statut_declaration = "RETIRE"
-                        instance.partage_client = False
+                        instance.partage_pourvoyeur = False
                         instance.declare_par = acteur
                         instance.declare_le = timezone.now()
                         instance.save(update_fields=[
-                            "statut_declaration", "partage_client", "declare_par", "declare_le", "mis_a_jour_le",
+                            "statut_declaration", "partage_pourvoyeur", "declare_par", "declare_le", "mis_a_jour_le",
                         ])
                         _enregistrer_historique_repetable(
                             instance, "MODIFICATION_DECLARATION", acteur=acteur,

@@ -1,0 +1,206 @@
+{% extends "base_pourvoyeur.html" %}
+
+{% block title %}Trouver un Expert{% endblock %}
+
+{% block content %}
+
+<div class="max-w-7xl mx-auto space-y-8 pb-10">
+
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+            <h1 class="text-3xl font-extrabold tracking-tight">Annuaire des experts</h1>
+            <p class="opacity-60">Accédez aux meilleurs consultants certifiés du réseau AMEE.</p>
+        </div>
+        
+        {% if selected_mission %}
+        <div class="alert alert-info bg-primary/10 border-primary/20 text-primary-content shadow-sm flex gap-4 py-2 px-4">
+            <i data-lucide="info" class="w-5 h-5 text-primary"></i>
+            <span class="text-sm font-medium">Vous cherchez pour la mission : <strong>{{ selected_mission.titre }}</strong></span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card bg-base-100 shadow-sm border border-base-200">
+        <div class="card-body p-4">
+            <form method="get" class="flex flex-col lg:flex-row gap-4">
+                {% if request.GET.mission %}
+                    <input type="hidden" name="mission" value="{{ request.GET.mission }}">
+                {% endif %}
+
+                <div class="relative flex-1">
+                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-40"></i>
+                    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Nom, compétence ou mot-clé..." class="input input-bordered w-full pl-10" />
+                </div>
+
+                <div class="relative flex-1 max-w-xs">
+                    <i data-lucide="map-pin" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-40"></i>
+                    <input type="text" name="localisation" value="{{ request.GET.localisation }}" placeholder="Localisation" class="input input-bordered w-full pl-10" />
+                </div>
+
+                <select name="secteur" class="select select-bordered max-w-xs" aria-label="Filtrer par secteur d’activité">
+                    <option value="">Tous les secteurs</option>
+                    {% for terme in secteurs_catalogue %}
+                    <option value="{{ terme.code }}" {% if request.GET.secteur == terme.code %}selected{% endif %}>{{ terme.libelle }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="filtre" class="select select-bordered font-medium">
+                    <option value="">Tous les experts</option>
+                    <option value="connus" {% if request.GET.filtre == "connus" %}selected{% endif %}>🤝 Déjà collaboré</option>
+                    <option value="nouveaux" {% if request.GET.filtre == "nouveaux" %}selected{% endif %}>✨ Nouveaux experts</option>
+                    <option value="recommandes" {% if request.GET.filtre == "recommandes" %}selected{% endif %}>⭐ Recommandés par l'AMEE</option>
+                </select>
+
+                <button class="btn btn-primary px-8">
+                    Appliquer
+                </button>
+            </form>
+        </div>
+    </div>
+
+    {% if filtres_actifs %}
+    <p class="text-sm opacity-70">{{ nombre_experts }} résultat{{ nombre_experts|pluralize }} selon :
+        {% if request.GET.q %}<span class="badge badge-ghost">Texte : {{ request.GET.q }}</span>{% endif %}
+        {% if secteur_selectionne %}<span class="badge badge-ghost">Secteur : {{ secteur_selectionne.libelle }}</span>{% endif %}
+        {% if request.GET.localisation %}<span class="badge badge-ghost">Localisation : {{ request.GET.localisation }}</span>{% endif %}
+        Les termes libres « Autre » sont aussi recherchés.
+    </p>
+    {% else %}
+    <p class="text-sm opacity-60">{{ nombre_experts }} consultant{{ nombre_experts|pluralize }} visible{{ nombre_experts|pluralize }}. Les filtres portent sur les informations partagées dans leur profil.</p>
+    {% endif %}
+
+
+
+
+    <!-- ================= LISTE ================= -->
+    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+
+    {% for expert in experts %}
+    <div class="card bg-base-100 border border-base-200 hover:shadow-xl transition-all duration-300 group">
+        
+        <div class="card-body p-6">
+
+            <!-- HEADER -->
+            <div class="flex gap-4 items-start mb-4">
+<div class="avatar">
+
+{% if expert.user.photo and expert.acces_contact or expert.user.photo and expert.publication_publique %}
+    <img src="{{ expert.user.photo_miniature.url|default:expert.user.photo.url }}"
+         class="w-16 h-16 rounded-xl object-cover border-2 border-base-300">
+{% else %}
+    <div class="bg-base-200 text-base-content rounded-xl w-16 h-16 border-2 border-base-300 flex items-center justify-center">
+        <span class="text-xl font-bold">
+            {% if expert.acces_contact or expert.publication_publique %}{{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}{% else %}?{% endif %}
+        </span>
+    </div>
+{% endif %}
+
+</div>
+                <div class="flex-1">
+                    <h2 class="font-bold text-lg">
+                        {% if expert.acces_contact or expert.publication_publique %}{{ expert.user.get_full_name }}{% else %}Expert certifié AMEE{% endif %}
+                    </h2>
+
+                    <!-- ✅ CORRIGÉ -->
+                    <p class="text-sm font-semibold text-primary/80">
+                        {{ expert.titre_professionnel }}
+                    </p>
+
+                    <p class="text-[10px] uppercase opacity-40 mt-1">
+                        {{ expert.annees_experience_ees }} ans d'expérience
+                    </p>
+                </div>
+
+                {% if expert.niveau_seniorite %}
+                <div class="badge badge-outline text-[10px] font-bold">
+                    {{ expert.get_niveau_seniorite_display }}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- BADGES -->
+            <div class="flex flex-wrap gap-2 mb-4">
+
+                {% if expert.recommande_amee %}
+                <div class="badge badge-success text-[10px] font-bold py-3 text-white">
+                    ⭐ RECOMMANDÉ AMEE
+                </div>
+                {% endif %}
+
+
+<div class="badge badge-outline text-[10px] font-bold py-3">
+    Disponible : {{ expert.get_statut_professionnel_display }}
+</div>
+            </div>
+
+            <!-- DESCRIPTION -->
+            <p class="text-sm opacity-70 line-clamp-3 min-h-[4.5rem]">
+                {{ expert.resume_public|default:"Aucune description disponible."|truncatewords:15 }}
+            </p>
+
+<p class="text-xs opacity-60 mt-2">
+    <span class="font-semibold opacity-50">Secteurs :</span>
+    {{ expert.secteurs_pour_pourvoyeurs|join:", "|truncatechars:60 }}
+</p>
+            <!-- INFOS RAPIDES -->
+<!-- INFOS RAPIDES -->
+<div class="grid grid-cols-1 gap-3 mt-6 py-4 border-t border-b rounded-lg px-3 text-[12px] bg-base-50/40">
+
+    <!-- LANGUES -->
+    <div class="flex items-start gap-2">
+        <span class="opacity-50 font-semibold w-28 shrink-0">
+            Langues :
+        </span>
+        <span class="font-medium">
+            {{ expert.langues|default:"Non renseigné" }}
+        </span>
+    </div>
+
+    <!-- ZONES D'INTERVENTION -->
+    <div class="flex items-start gap-2">
+        <span class="opacity-50 font-semibold w-28 shrink-0">
+            Zones d’intervention :
+        </span>
+        <span class="font-medium">
+            {{ expert.zones_pour_pourvoyeurs|join:", "|default:"—" }}
+        </span>
+    </div>
+
+    <!-- DISPONIBILITÉ -->
+    <div class="flex items-start gap-2">
+        <span class="opacity-50 font-semibold w-28 shrink-0">
+            Disponibilité :
+        </span>
+        <span class="font-medium">
+            {{ expert.get_statut_professionnel_display|default:"Non précisé" }}
+        </span>
+    </div>
+
+</div>
+
+            <!-- ACTION -->
+            <div class="card-actions justify-between items-center mt-6">
+                <a href="{% url 'pourvoyeur_expert_detail' expert.id %}"
+                   class="btn btn-primary btn-sm px-6">
+                    Contacter
+                </a>
+            </div>
+
+        </div>
+    </div>
+
+    {% empty %}
+    <div class="col-span-full text-center py-16">
+        Aucun expert trouvé
+    </div>
+    {% endfor %}
+
+    </div>
+
+</div>
+
+<script>
+    lucide.createIcons();
+</script>
+
+{% endblock %}

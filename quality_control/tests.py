@@ -20,7 +20,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def pourvoyeur():
-    return User.objects.create_user(email="pourvoyeur@test.ml", password="x", role="CLIENT")
+    return User.objects.create_user(email="pourvoyeur@test.ml", password="x", role="POURVOYEUR")
 
 
 @pytest.fixture
@@ -37,11 +37,11 @@ def consultant():
 
 
 def _incident(consultant, pourvoyeur, enqueteur=None):
-    mission = Mission.objects.create(client=pourvoyeur, titre=f"M{Mission.objects.count()}", description="d",
+    mission = Mission.objects.create(pourvoyeur=pourvoyeur, titre=f"M{Mission.objects.count()}", description="d",
                                      domaine="Eau", duree_estimee_jours=5, budget_estime=100)
-    contact = ContactRequest.objects.create(initie_par="CLIENT", client=pourvoyeur, consultant=consultant,
+    contact = ContactRequest.objects.create(initie_par="POURVOYEUR", pourvoyeur=pourvoyeur, consultant=consultant,
                                             mission=mission, statut="MISSION_TERMINEE")
-    Feedback.objects.create(contact_request=contact, client=pourvoyeur, note=1,
+    Feedback.objects.create(contact_request=contact, pourvoyeur=pourvoyeur, note=1,
                             incident_signale=True, description_incident="Problème grave")
     incident = IncidentReview.objects.get(contact_request=contact)
     if enqueteur:
@@ -297,11 +297,11 @@ from quality_control.resume import SEUIL_EVALUATIONS, resume_evaluations  # noqa
 
 def _evaluations(consultant, pourvoyeur, notes, commentaire="Très bon travail"):
     for note in notes:
-        mission = Mission.objects.create(client=pourvoyeur, titre=f"R{Mission.objects.count()}", description="d",
+        mission = Mission.objects.create(pourvoyeur=pourvoyeur, titre=f"R{Mission.objects.count()}", description="d",
                                          domaine="Eau", duree_estimee_jours=5, budget_estime=100)
-        contact = ContactRequest.objects.create(initie_par="CLIENT", client=pourvoyeur, consultant=consultant,
+        contact = ContactRequest.objects.create(initie_par="POURVOYEUR", pourvoyeur=pourvoyeur, consultant=consultant,
                                                 mission=mission, statut="MISSION_TERMINEE")
-        Feedback.objects.create(contact_request=contact, client=pourvoyeur, note=note, commentaire=commentaire)
+        Feedback.objects.create(contact_request=contact, pourvoyeur=pourvoyeur, note=note, commentaire=commentaire)
 
 
 def test_resume_indisponible_sous_le_seuil_et_sans_aucun_detail(consultant, pourvoyeur):

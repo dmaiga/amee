@@ -41,7 +41,7 @@ class MissionAdmin(admin.ModelAdmin):
     # Colonnes affichées dans la liste
     list_display = (
         'titre', 
-        'client', 
+        'pourvoyeur', 
         'domaine', 
         'statut', 
         'budget_estime', 
@@ -53,12 +53,12 @@ class MissionAdmin(admin.ModelAdmin):
     readonly_fields = ('statut',)
     
     # Barre de recherche
-    search_fields = ('titre', 'client__email', 'client__last_name', 'domaine')
+    search_fields = ('titre', 'pourvoyeur__email', 'pourvoyeur__last_name', 'domaine')
     
     # Organisation des champs dans le formulaire d'édition
     fieldsets = (
         ("Informations générales", {
-            'fields': ('titre', 'client', 'statut')
+            'fields': ('titre', 'pourvoyeur', 'statut')
         }),
         ("Détails de la mission", {
             'fields': ('description', 'objectifs', 'livrables_attendus', 'domaine')

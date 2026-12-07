@@ -11,7 +11,7 @@ from interactions import services
 from interactions.models import Blocage, DemandeContact
 from interactions.services import DemandeImpossible
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
 
 pytestmark = pytest.mark.django_db
@@ -31,8 +31,8 @@ def _consultant(email, prenom="Aminata", nom="KONATE", publier=False, titre="Sp√
 
 
 def _pourvoyeur(email="rh@entreprise.ml"):
-    user = User.objects.create_user(email=email, password="mdp-de-test-123", role="CLIENT")
-    ClientProfile.objects.create(user=user, email_pro=email, nom_entreprise="Entreprise SA", secteur_activite="Mines",
+    user = User.objects.create_user(email=email, password="mdp-de-test-123", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(user=user, email_pro=email, nom_entreprise="Entreprise SA", secteur_activite="Mines",
                                  nom_contact="Awa", telephone_pro="1", est_verifie=True, statut_onboarding="VALIDE")
     return user
 
@@ -189,10 +189,10 @@ def test_bloquer_depuis_les_ecrans_et_liste_des_bloques(client, a, b):
 def test_le_pourvoyeur_ne_voit_plus_un_consultant_qui_l_a_bloque(client, a):
     rh = _pourvoyeur()
     client.force_login(rh)
-    assert client.get(reverse("client_expert_detail", args=[a[1].pk])).status_code == 200
+    assert client.get(reverse("pourvoyeur_expert_detail", args=[a[1].pk])).status_code == 200
     services.bloquer(a[0], rh)
-    assert client.get(reverse("client_expert_detail", args=[a[1].pk])).status_code == 404
-    assert a[1].titre_professionnel not in client.get(reverse("client_experts")).content.decode()
+    assert client.get(reverse("pourvoyeur_expert_detail", args=[a[1].pk])).status_code == 404
+    assert a[1].titre_professionnel not in client.get(reverse("pourvoyeur_experts")).content.decode()
 
 
 def test_retour_de_redirection_limite_aux_pages_connues(client, a, b):

@@ -13,10 +13,10 @@ from amee.mailing import absolute_url, login_url, send_mail_logged
 from portals.forms import (
     AdhesionDossierForm,
     CandidatRegistrationForm,
-    ClientRegistrationForm,
+    PourvoyeurRegistrationForm,
     CustomSetPasswordForm,
 )
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 
 def _message_inscription(request, tag, envoye, efface_brouillon=True):
@@ -60,8 +60,10 @@ def register_view(request):
     """
 
     user_type = request.GET.get("type")
+    if user_type == "client":  # ancien paramètre des liens déjà diffusés
+        user_type = "pourvoyeur"
 
-    client_form = ClientRegistrationForm()
+    pourvoyeur_form = PourvoyeurRegistrationForm()
     member_form = CandidatRegistrationForm()
 
     if request.method == "POST":
@@ -69,35 +71,35 @@ def register_view(request):
         user_type = request.POST.get("user_type")
 
         # ================= POURVOYEUR D'EMPLOI =================
-        if user_type == "client":
+        if user_type == "pourvoyeur":
 
-            client_form = ClientRegistrationForm(request.POST)
+            pourvoyeur_form = PourvoyeurRegistrationForm(request.POST)
 
-            if client_form.is_valid():
+            if pourvoyeur_form.is_valid():
 
-                data = client_form.cleaned_data
+                data = pourvoyeur_form.cleaned_data
                 email = data["email_pro"].lower()
 
                 raison = antiabus.controler_formulaire(request, "inscription", email)
                 if raison:
                     # Réponse identique à une inscription normale, sans compte ni email.
                     antiabus.journaliser_blocage(request, "inscription", raison)
-                    _message_inscription(request, "client-registration", True, efface_brouillon=False)
+                    _message_inscription(request, "pourvoyeur-registration", True, efface_brouillon=False)
                     return redirect("login")
 
                 if User.objects.filter(email=email).exists():
                     antiabus.enregistrer_soumission(request, "inscription", email)
                     _notifier_compte_existant(email)
-                    _message_inscription(request, "client-registration", True)
+                    _message_inscription(request, "pourvoyeur-registration", True)
                     return redirect("login")
 
                 else:
                     antiabus.enregistrer_soumission(request, "inscription", email)
 
                     user = inscription.creer_compte_inactif(
-                        email=email, role="CLIENT", first_name=data["nom_contact"],
+                        email=email, role="POURVOYEUR", first_name=data["nom_contact"],
                     )
-                    ClientProfile.objects.create(
+                    PourvoyeurProfile.objects.create(
                         user=user,
                         est_verifie=False,
                         statut_onboarding="EMAIL_A_CONFIRMER",
@@ -105,7 +107,7 @@ def register_view(request):
                     )
 
                     envoye = inscription.envoyer_confirmation(user)
-                    _message_inscription(request, "client-registration", envoye)
+                    _message_inscription(request, "pourvoyeur-registration", envoye)
                     return redirect("login")
 
         # ================= CANDIDAT A L'ADHESION =================
@@ -144,7 +146,7 @@ def register_view(request):
                     return redirect("login")
 
     return render(request, "auth/register.html", {
-        "client_form": client_form,
+        "pourvoyeur_form": pourvoyeur_form,
         "member_form": member_form,
         "user_type": user_type,
         "antiabus_jeton": antiabus.jeton_formulaire(),
@@ -283,9 +285,9 @@ def redirect_user_by_role(user):
     if has_area_access(user, "tableau_de_bord"):
         return redirect("bo_dashboard")
 
-    # 1. Le client va sur son interface dédiée
-    if user.role == "CLIENT":
-        return redirect("client-dashboard")
+    # 1. Le pourvoyeur va sur son interface dédiée
+    if user.role == "POURVOYEUR":
+        return redirect("pourvoyeur-dashboard")
 
     # 2. Les Membres et Consultants vont sur le portail unique /espace/
 

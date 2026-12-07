@@ -64,7 +64,7 @@ class User(AbstractUser):
        
         ('MEMBER', 'Membre Adhérent'),
         ('CONSULTANT', 'Expert Roster'),
-        ('CLIENT', "Pourvoyeur d'emploi"),
+        ('POURVOYEUR', "Pourvoyeur d'emploi"),
         ('VISITEUR', 'Visiteur'),
     )
 
@@ -133,7 +133,7 @@ class User(AbstractUser):
     role = models.CharField(
         max_length=20,
         choices=ROLE_CHOICES,
-        default='CLIENT'
+        default='POURVOYEUR'
     )
 
     is_active_account = models.BooleanField(default=True)

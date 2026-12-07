@@ -121,10 +121,10 @@ class ConsultantFeedback(models.Model):
         on_delete=models.CASCADE
     )
 
-    client = models.ForeignKey(
+    pourvoyeur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
-        related_name="client_feedbacks"
+        related_name="pourvoyeur_feedbacks"
     )
 
     mission = models.ForeignKey(
@@ -158,7 +158,7 @@ class Feedback(models.Model):
         related_name="feedback"
     )
 
-    client = models.ForeignKey(
+    pourvoyeur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE
     )
@@ -195,9 +195,9 @@ class Feedback(models.Model):
         # cas mission ciblée
         if self.contact_request:
 
-            if self.contact_request.client != self.client:
+            if self.contact_request.pourvoyeur != self.pourvoyeur:
                 raise ValidationError(
-                    "Ce client ne correspond pas à la mission."
+                    "Ce pourvoyeur ne correspond pas à la mission."
                 )
 
             if self.contact_request.statut != "MISSION_TERMINEE":
@@ -208,9 +208,9 @@ class Feedback(models.Model):
         # cas mission publique
         elif self.application:
 
-            if self.application.mission.client != self.client:
+            if self.application.mission.pourvoyeur != self.pourvoyeur:
                 raise ValidationError(
-                    "Ce client ne correspond pas à la mission."
+                    "Ce pourvoyeur ne correspond pas à la mission."
                 )
 
         else:

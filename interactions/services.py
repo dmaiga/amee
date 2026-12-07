@@ -33,7 +33,7 @@ def acces_contact_annotation(pourvoyeur, consultant_ref="user"):
 
 
 def pourvoyeur_a_acces(pourvoyeur, consultant):
-    if (not pourvoyeur.is_authenticated or pourvoyeur.role != "CLIENT"
+    if (not pourvoyeur.is_authenticated or pourvoyeur.role != "POURVOYEUR"
             or not pourvoyeur.is_active or not pourvoyeur.is_active_account):
         return False
     return DemandeContact.objects.filter(
@@ -81,8 +81,8 @@ def _verifier_demandeur(demandeur, destinataire, mission):
     if destinataire.role != "CONSULTANT":
         raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en contact.")
 
-    if demandeur.role == "CLIENT":
-        if mission is not None and mission.client_id != demandeur.pk:
+    if demandeur.role == "POURVOYEUR":
+        if mission is not None and mission.pourvoyeur_id != demandeur.pk:
             raise DemandeImpossible("Cette mission ne vous appartient pas.")
     elif demandeur.role == "CONSULTANT":
         profil = getattr(demandeur, "profil_roster", None)
@@ -104,7 +104,7 @@ def creer_demande(demandeur, destinataire, message="", mission=None):
     existante = DemandeContact.objects.filter(demandeur=demandeur, destinataire=destinataire)
     if existante.filter(statut="ACCEPTEE").exists():
         raise DemandeImpossible(
-            "Vous avez déjà accès aux informations de ce consultant." if demandeur.role == "CLIENT"
+            "Vous avez déjà accès aux informations de ce consultant." if demandeur.role == "POURVOYEUR"
             else "Vous êtes déjà en relation avec ce consultant."
         )
     if existante.filter(statut="EN_ATTENTE").exists():
@@ -162,8 +162,8 @@ def retirer_acces(demande):
 
 
 def _peut_bloquer(bloqueur, cible):
-    return (bloqueur.pk != cible.pk and bloqueur.role in ("CLIENT", "CONSULTANT")
-            and cible.role in ("CLIENT", "CONSULTANT") and bloqueur.is_active and bloqueur.is_active_account)
+    return (bloqueur.pk != cible.pk and bloqueur.role in ("POURVOYEUR", "CONSULTANT")
+            and cible.role in ("POURVOYEUR", "CONSULTANT") and bloqueur.is_active and bloqueur.is_active_account)
 
 
 @transaction.atomic

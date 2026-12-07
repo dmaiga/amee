@@ -1,6 +1,6 @@
 from django import forms
 from missions.models import Mission
-from portals.models import ClientProfile, SecteurActivitePourvoyeur
+from portals.models import PourvoyeurProfile, SecteurActivitePourvoyeur
 from amee import uploads
 
 
@@ -81,10 +81,10 @@ class MissionCreateForm(forms.ModelForm):
             else:
                 field.widget.attrs.update({"class": "input input-bordered w-full bg-base-100"})
 
-class ClientProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
+class PourvoyeurProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
 
     class Meta:
-        model = ClientProfile
+        model = PourvoyeurProfile
         fields = [
             "nom_entreprise",
             "secteur_activite_autre",
@@ -128,10 +128,10 @@ class ClientProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
 
 
 from django import forms
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 from django import forms
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 
 class DesignSystemFormMixin:
@@ -145,10 +145,10 @@ class DesignSystemFormMixin:
                 attrs["required"] = True
 
 
-class ClientRegistrationForm(SecteurActiviteFormMixin, DesignSystemFormMixin, forms.ModelForm):
+class PourvoyeurRegistrationForm(SecteurActiviteFormMixin, DesignSystemFormMixin, forms.ModelForm):
 
     class Meta:
-        model = ClientProfile
+        model = PourvoyeurProfile
         fields = [
             "nom_entreprise",
             "secteur_activite_autre",
@@ -197,7 +197,7 @@ class ClientRegistrationForm(SecteurActiviteFormMixin, DesignSystemFormMixin, fo
         """Email déjà utilisé: la vue d'inscription gère ce cas sans le révéler au visiteur.
 
         Sans cette exclusion, le contrôle d'unicité automatique de Django sur
-        ClientProfile.email_pro ferait échouer le formulaire avec un message
+        PourvoyeurProfile.email_pro ferait échouer le formulaire avec un message
         "existe déjà", ce qui trahirait l'existence du compte avant même que
         la vue n'ait eu l'occasion d'y répondre de façon neutre.
         """

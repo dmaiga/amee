@@ -8,7 +8,7 @@ silencieuse, sans tester la logique métier déjà couverte ailleurs.
 import pytest
 from django.urls import reverse
 
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 
 ECRANS_MEMBRE_CONSULTANT = [
     "portal_dashboard",
@@ -26,21 +26,21 @@ ECRANS_MEMBRE_CONSULTANT = [
 ]
 
 ECRANS_POURVOYEUR = [
-    "client-dashboard",
-    "client_experts",
-    "client_missions",
-    "client_collaborations",
-    "client_feedback_list",
-    "client_profile_settings",
+    "pourvoyeur-dashboard",
+    "pourvoyeur_experts",
+    "pourvoyeur_missions",
+    "pourvoyeur_collaborations",
+    "pourvoyeur_feedback_list",
+    "pourvoyeur_profile_settings",
 ]
 
 
 @pytest.fixture
 def pourvoyeur_verifie(db, django_user_model):
     user = django_user_model.objects.create_user(
-        email="pourvoyeur-rendu@test.ml", password="mdp-de-test-123", role="CLIENT",
+        email="pourvoyeur-rendu@test.ml", password="mdp-de-test-123", role="POURVOYEUR",
     )
-    ClientProfile.objects.create(
+    PourvoyeurProfile.objects.create(
         user=user, nom_entreprise="Exemple SARL", secteur_activite="Conseil",
         email_pro=user.email, telephone_pro="+22300000000", nom_contact="Contact Test",
         fonction_contact="Directeur", est_verifie=True,

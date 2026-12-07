@@ -12,7 +12,7 @@ from accounts.models import User
 from interactions import services
 from interactions.models import DemandeContact
 from memberships.models import Membership
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
 
 PDF = b"%PDF-1.4 cv"
@@ -48,8 +48,8 @@ def profil(consultant):
 
 
 def _pourvoyeur(email="rh@entreprise.ml"):
-    user = User.objects.create_user(email=email, password="mdp-de-test-123", role="CLIENT")
-    ClientProfile.objects.create(
+    user = User.objects.create_user(email=email, password="mdp-de-test-123", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(
         user=user, email_pro=email, nom_entreprise="Entreprise SA", secteur_activite="Mines",
         nom_contact="Awa", telephone_pro="1", est_verifie=True, statut_onboarding="VALIDE")
     return user
@@ -113,9 +113,9 @@ def test_mission_confirmee_accorde_l_acces(consultant, pourvoyeur):
     from interactions.models import ContactRequest
     from missions.models import Mission
 
-    mission = Mission.objects.create(client=pourvoyeur, titre="EIES", description="d", domaine="Eau",
+    mission = Mission.objects.create(pourvoyeur=pourvoyeur, titre="EIES", description="d", domaine="Eau",
                                      duree_estimee_jours=10, budget_estime=1000)
-    ContactRequest.objects.create(initie_par="CLIENT", client=pourvoyeur, consultant=consultant,
+    ContactRequest.objects.create(initie_par="POURVOYEUR", pourvoyeur=pourvoyeur, consultant=consultant,
                                   mission=mission, statut="MISSION_CONFIRME")
     assert services.pourvoyeur_a_acces(pourvoyeur, consultant)
 
@@ -123,7 +123,7 @@ def test_mission_confirmee_accorde_l_acces(consultant, pourvoyeur):
 # ---------- Parcours complet ----------
 
 def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeur, mailoutbox):
-    detail = reverse("client_expert_detail", args=[profil.pk])
+    detail = reverse("pourvoyeur_expert_detail", args=[profil.pk])
 
     # Avant: ni nom, ni coordonnées, ni lien vers le CV.
     client.force_login(pourvoyeur)
@@ -132,7 +132,7 @@ def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeu
     assert "Demander une mise en contact" in html
 
     # Demande.
-    reponse = client.post(reverse("client_demander_contact", args=[profil.pk]), {"message": "Mission EIES"})
+    reponse = client.post(reverse("pourvoyeur_demander_contact", args=[profil.pk]), {"message": "Mission EIES"})
     assert reponse.status_code == 302
     demande = DemandeContact.objects.get()
     assert demande.statut == "EN_ATTENTE"
@@ -169,8 +169,8 @@ def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeu
 
 def test_profil_inactif_disparait_de_la_liste_et_du_detail(client, profil, consultant, pourvoyeur):
     client.force_login(pourvoyeur)
-    liste = reverse("client_experts")
-    detail = reverse("client_expert_detail", args=[profil.pk])
+    liste = reverse("pourvoyeur_experts")
+    detail = reverse("pourvoyeur_expert_detail", args=[profil.pk])
 
     consultant.membership.date_expiration = timezone.now().date() - timedelta(days=1)
     consultant.membership.save(update_fields=["date_expiration"])
@@ -193,8 +193,8 @@ def test_pourvoyeur_desactive_ne_voit_plus_le_roster_ni_le_cv(client, profil, co
 
     client.force_login(pourvoyeur)
     assert client.get(profil.cv_public.url).status_code == 403
-    assert client.get(reverse("client_experts")).status_code == 302
-    assert client.get(reverse("client_expert_detail", args=[profil.pk])).status_code == 302
+    assert client.get(reverse("pourvoyeur_experts")).status_code == 302
+    assert client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).status_code == 302
     assert not services.pourvoyeur_a_acces(pourvoyeur, consultant)
 
 
@@ -213,7 +213,7 @@ def test_un_pourvoyeur_ne_peut_pas_demander_pour_un_profil_non_publie(client, pr
     profil.statut = "SOUMIS"
     profil.save()
     client.force_login(pourvoyeur)
-    assert client.post(reverse("client_demander_contact", args=[profil.pk])).status_code == 404
+    assert client.post(reverse("pourvoyeur_demander_contact", args=[profil.pk])).status_code == 404
 
 
 # ---------- Publication facultative ----------
@@ -225,7 +225,7 @@ def test_identite_reserve_aux_pourvoyeurs_connectes_si_publication(client, profi
     assert profil.publication_acceptee_le
     assert client.get(consultant.photo.url).status_code == 302  # jamais public
     client.force_login(pourvoyeur)
-    html = client.get(reverse("client_experts")).content.decode()
+    html = client.get(reverse("pourvoyeur_experts")).content.decode()
     consultant.refresh_from_db()
     assert "Aminata KONATE" in html and consultant.photo_miniature.url in html
     assert consultant.email not in html and "linkedin.com/in/aminata" not in html
@@ -234,7 +234,7 @@ def test_identite_reserve_aux_pourvoyeurs_connectes_si_publication(client, profi
 
     profil.definir_publication(False)
     assert profil.publication_acceptee_le is None
-    assert "Aminata" not in client.get(reverse("client_experts")).content.decode()
+    assert "Aminata" not in client.get(reverse("pourvoyeur_experts")).content.decode()
 
 
 def test_la_publication_se_choisit_sans_revalidation(client, profil, consultant):
@@ -251,7 +251,7 @@ def test_la_publication_se_choisit_sans_revalidation(client, profil, consultant)
 
 def test_nom_visible_du_pourvoyeur_si_publication(client, profil, pourvoyeur):
     client.force_login(pourvoyeur)
-    detail = reverse("client_expert_detail", args=[profil.pk])
+    detail = reverse("pourvoyeur_expert_detail", args=[profil.pk])
     assert "Aminata" not in client.get(detail).content.decode()
     profil.definir_publication(True)
     html = client.get(detail).content.decode()

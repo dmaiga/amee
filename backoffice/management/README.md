@@ -8,7 +8,7 @@ Pour afficher les arguments d'une commande : `python manage.py help <commande>`.
 
 | Commande | Usage | Précaution |
 |---|---|---|
-| `seed_comptes_test` | Crée les comptes locaux SUPERADMIN, BUREAU, COMPTA, MEMBER, CONSULTANT et CLIENT; le compte BUREAU couvre aussi le parcours membre-consultant. | Base locale et `DEBUG=True` seulement. Tous ont le mot de passe `test1234`. Identifiants listés dans `help` et [docs/deploy.md](../../../docs/deploy.md). |
+| `seed_comptes_test` | Crée les comptes locaux SUPERADMIN, BUREAU, COMPTA, MEMBER, CONSULTANT et POURVOYEUR; le compte BUREAU couvre aussi le parcours membre-consultant. | Base locale et `DEBUG=True` seulement. Tous ont le mot de passe `test1234`. Identifiants listés dans `help` et [docs/deploy.md](../../../docs/deploy.md). |
 | `seed_mandat` | Crée/active le mandat de départ. | Vérifier le mandat actif et son texte avant usage. |
 | `seed_board_roles` | Crée les fonctions du Bureau manquantes. | Ajoute les fonctions manquantes; ne supprime pas celles déjà présentes. |
 | `seed_members_be --password <mot-de-passe>` | Importe les membres prévus pour le Bureau et leurs adhésions/cotisations. | Données nominatives réelles. Le mot de passe est exigé seulement quand des comptes manquent; aucun email n'est envoyé. Ne pas réutiliser le mot de passe de test. |

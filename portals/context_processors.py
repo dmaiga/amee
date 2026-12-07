@@ -52,32 +52,32 @@ def portal_state(request):
     }
 
 
-def client_notifications(request):
+def pourvoyeur_notifications(request):
 
     if not request.user.is_authenticated:
         return {}
 
-    if not hasattr(request.user, "client_profile"):
+    if not hasattr(request.user, "pourvoyeur_profile"):
         return {}
 
     since = timezone.now() - timedelta(hours=24)
 
     # candidatures sur missions publiques
     postulations = MissionApplication.objects.filter(
-        mission__client=request.user,
+        mission__pourvoyeur=request.user,
         cree_le__gte=since
     ).count()
 
     # consultant qui accepte collaboration
     collaborations_confirmees = ContactRequest.objects.filter(
-        mission__client=request.user,
+        mission__pourvoyeur=request.user,
         statut="MISSION_CONFIRME",
         cree_le__gte=since
     ).count()
 
     # feedback à faire (collaboration terminée)
     feedbacks_a_faire = ContactRequest.objects.filter(
-        mission__client=request.user,
+        mission__pourvoyeur=request.user,
         statut="MISSION_TERMINEE",
         feedback__isnull=True
     ).count()
@@ -196,7 +196,7 @@ def notifications(request):
     return {}
 
 
-from portals.models import ClientProfile
+from portals.models import PourvoyeurProfile
 from memberships.models import Membership
 from roster.models import ConsultantProfile
 from quality_control.models import IncidentReview
@@ -209,7 +209,7 @@ def backoffice_counts(request):
     return {
 
         # Entreprises en attente validation
-        "bo_new_clients": ClientProfile.objects.filter(
+        "bo_new_pourvoyeurs": PourvoyeurProfile.objects.filter(
             statut_onboarding="EN_ATTENTE"
         ).count(),
 

@@ -41,22 +41,22 @@ def portal_dashboard(request):
         ContactRequest.objects
         .select_related(
                 "mission",
-                "client",
-                "client__client_profile"
+                "pourvoyeur",
+                "pourvoyeur__pourvoyeur_profile"
             )
-        .filter(consultant=user, initie_par="CLIENT", statut="ENVOYE")
+        .filter(consultant=user, initie_par="POURVOYEUR", statut="ENVOYE")
         .order_by("-cree_le")[:5]
     )
 
     demandes_directes_recentes = (
         DemandeContact.objects
-        .select_related("demandeur__client_profile", "mission")
+        .select_related("demandeur__pourvoyeur_profile", "mission")
         .filter(destinataire=user, statut="EN_ATTENTE")
         .order_by("-cree_le")[:5]
     )
 
     nb_sollicitations_en_attente = ContactRequest.objects.filter(
-        consultant=user, initie_par="CLIENT", statut="ENVOYE"
+        consultant=user, initie_par="POURVOYEUR", statut="ENVOYE"
     ).count()
     nb_demandes_directes_en_attente = DemandeContact.objects.filter(
         destinataire=user, statut="EN_ATTENTE"
@@ -168,10 +168,10 @@ class ConsultantMissionDetailView(
             application.mission = mission
             application.consultant = request.user
             Notification.objects.create(
-                user=mission.client,
+                user=mission.pourvoyeur,
                 type="MISSION_APPLICATION",
                 message=f"{request.user.get_full_name()} a postulé à la mission « {mission.titre} »",
-                url=reverse("client_mission_detail", args=[mission.id])
+                url=reverse("pourvoyeur_mission_detail", args=[mission.id])
             )            
             application.save()
 

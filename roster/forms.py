@@ -82,13 +82,13 @@ class ConsultantCertificationForm(forms.ModelForm):
         model = ConsultantCertification
         fields = (
             "intitule", "organisme", "domaine", "date_obtention", "date_expiration",
-            "reference_verification", "preuve", "partage_client",
+            "reference_verification", "preuve", "partage_pourvoyeur",
         )
         widgets = {
             "date_obtention": forms.DateInput(attrs={"type": "date"}),
             "date_expiration": forms.DateInput(attrs={"type": "date"}),
             "preuve": forms.ClearableFileInput(),
-            "partage_client": forms.CheckboxInput(),
+            "partage_pourvoyeur": forms.CheckboxInput(),
         }
         labels = {
             "intitule": "Certification ou qualification",
@@ -98,12 +98,12 @@ class ConsultantCertificationForm(forms.ModelForm):
             "date_expiration": "Date d’expiration (facultatif)",
             "reference_verification": "Lien de vérification (facultatif)",
             "preuve": "Justificatif privé",
-            "partage_client": "Autoriser l’affichage de ce titre aux pourvoyeurs",
+            "partage_pourvoyeur": "Autoriser l’affichage de ce titre aux pourvoyeurs",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["partage_client"].initial = self.instance.partage_client
+        self.fields["partage_pourvoyeur"].initial = self.instance.partage_pourvoyeur
         for name, field in self.fields.items():
             if isinstance(field.widget, forms.CheckboxInput):
                 field.widget.attrs["class"] = "checkbox checkbox-sm"
@@ -120,7 +120,7 @@ class ConsultantExperienceForm(forms.ModelForm):
         model = ConsultantExperience
         fields = (
             "titre_role", "resume_partageable", "date_debut", "date_fin",
-            "secteurs", "expertises", "zones", "employeur_client_prive", "preuve", "partage_client",
+            "secteurs", "expertises", "zones", "employeur_client_prive", "preuve", "partage_pourvoyeur",
         )
         widgets = {
             "resume_partageable": forms.Textarea(attrs={"rows": 3}),
@@ -130,7 +130,7 @@ class ConsultantExperienceForm(forms.ModelForm):
             "expertises": forms.CheckboxSelectMultiple(),
             "zones": forms.CheckboxSelectMultiple(),
             "preuve": forms.ClearableFileInput(),
-            "partage_client": forms.CheckboxInput(),
+            "partage_pourvoyeur": forms.CheckboxInput(),
         }
         labels = {
             "titre_role": "Rôle ou intitulé de mission",
@@ -142,7 +142,7 @@ class ConsultantExperienceForm(forms.ModelForm):
             "zones": "Zones concernées",
             "employeur_client_prive": "Employeur ou client (privé)",
             "preuve": "Pièce justificative privée (facultatif)",
-            "partage_client": "Autoriser le partage du résumé avec les pourvoyeurs",
+            "partage_pourvoyeur": "Autoriser le partage du résumé avec les pourvoyeurs",
         }
         help_texts = {
             "employeur_client_prive": "Cette information n’est jamais affichée aux pourvoyeurs.",

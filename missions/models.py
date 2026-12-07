@@ -39,7 +39,7 @@ class Mission(models.Model):
         default="PUBLIQUE"
     )
 
-    client = models.ForeignKey(
+    pourvoyeur = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
         related_name="missions"

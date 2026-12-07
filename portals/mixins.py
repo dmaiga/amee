@@ -5,7 +5,7 @@ from django.contrib import messages
 
 class PortalAccessMixin:
 
-    access_level = None  # "client" | "member" | "consultant"
+    access_level = None  # "pourvoyeur" | "member" | "consultant"
 
     def dispatch(self, request, *args, **kwargs):
 
@@ -25,10 +25,10 @@ class PortalAccessMixin:
             return redirect("login")
 
         # -------------------
-        # CLIENT
+        # POURVOYEUR
         # -------------------
-        if self.access_level == "client":
-            if user.role != "CLIENT":
+        if self.access_level == "pourvoyeur":
+            if user.role != "POURVOYEUR":
                 logout(request)
                 return redirect("login")
 

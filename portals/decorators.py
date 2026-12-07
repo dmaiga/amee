@@ -40,9 +40,9 @@ def portal_access_required(level):
 
 
 
-            # CLIENT CHECK
-            if level == "client":
-                if user.role != "CLIENT":
+            # POURVOYEUR CHECK
+            if level == "pourvoyeur":
+                if user.role != "POURVOYEUR":
                     logout(request)
                     return redirect("login")
 
