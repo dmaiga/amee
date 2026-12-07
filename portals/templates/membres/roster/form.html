@@ -177,29 +177,69 @@
                         {% for error in form.zones_autres.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
                     </label>
                     {% if profil.experience_geographique %}
-                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable; vous pouvez la remplacer ou la préciser avec le catalogue et « Autres zones ».</span></div>
+                    <div class="alert alert-info mt-3 text-xs flex-col items-start gap-2">
+                        <span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable tant qu'elle n'est pas remplacée.</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" class="btn btn-xs btn-outline" data-reprendre-zone-legacy="{{ profil.experience_geographique }}">Reprendre dans « Autres zones »</button>
+                            <button type="submit" name="effacer_ancienne_zone" value="1" formnovalidate class="btn btn-xs btn-ghost">Effacer cette ancienne saisie</button>
+                        </div>
+                    </div>
                     {% endif %}
                 </fieldset>
                 <fieldset class="p-4 border rounded-xl space-y-3">
                     <legend class="label-text font-semibold px-1">Langues de travail et niveau (CECRL) <span class="text-error">*</span></legend>
-                    <p class="text-xs opacity-70">Les langues sélectionnées servent à la recherche des pourvoyeurs. Une langue libre n’entre pas dans les filtres tant qu’elle n’est pas ajoutée au référentiel.</p>
+                    <p class="text-xs opacity-70">Ajoutez chaque langue que vous utilisez professionnellement, avec votre niveau réel. Les langues ajoutées servent à la recherche des pourvoyeurs.</p>
                     {% if form.niveaux_langues_non_references %}
                     <div class="alert alert-warning text-xs">Des anciennes langues ne sont pas encore rapprochées du catalogue. Elles sont conservées et ne sont pas utilisées dans les filtres.</div>
                     {% endif %}
-                    <div class="grid md:grid-cols-2 gap-4">
-                        {% for champ in form.champs_langues %}
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">{{ champ.label }}</span>
-                            {{ champ }}
-                            {% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
+                    {% for e in form.non_field_errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
+
+                    {{ form.langues_formset.management_form }}
+                    <div id="langues-rows" class="space-y-3">
+                        {% for langue_form in form.langues_formset %}
+                        <div class="grid md:grid-cols-4 gap-3 items-end p-3 rounded-lg bg-base-200" data-langue-row>
+                            {% for hidden in langue_form.hidden_fields %}{{ hidden }}{% endfor %}
+                            <label class="form-control">
+                                <span class="label-text mb-1 italic text-xs">Langue</span>
+                                {{ langue_form.langue }}
+                                {% for e in langue_form.langue.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                            </label>
+                            <label class="form-control">
+                                <span class="label-text mb-1 italic text-xs">Niveau</span>
+                                {{ langue_form.niveau }}
+                                {% for e in langue_form.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                            </label>
+                            <label class="form-control langue-nom-autre"{% if langue_form.langue.value != "autre" %} hidden{% endif %}>
+                                <span class="label-text mb-1 italic text-xs">Nom de la langue</span>
+                                {{ langue_form.nom_autre }}
+                                {% for e in langue_form.nom_autre.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+                            </label>
+                            <label class="label cursor-pointer justify-start gap-2 text-xs">
+                                {{ langue_form.DELETE }} Retirer cette langue
+                            </label>
+                        </div>
                         {% endfor %}
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Nom de l'autre langue</span>
-                            {{ form.langue_autre_nom }}
-                            {% for e in form.langue_autre_nom.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
                     </div>
+                    <template id="langue-empty-form">
+                        <div class="grid md:grid-cols-4 gap-3 items-end p-3 rounded-lg bg-base-200" data-langue-row>
+                            <label class="form-control">
+                                <span class="label-text mb-1 italic text-xs">Langue</span>
+                                {{ form.langues_formset.empty_form.langue }}
+                            </label>
+                            <label class="form-control">
+                                <span class="label-text mb-1 italic text-xs">Niveau</span>
+                                {{ form.langues_formset.empty_form.niveau }}
+                            </label>
+                            <label class="form-control langue-nom-autre" hidden>
+                                <span class="label-text mb-1 italic text-xs">Nom de la langue</span>
+                                {{ form.langues_formset.empty_form.nom_autre }}
+                            </label>
+                            <label class="label cursor-pointer justify-start gap-2 text-xs">
+                                {{ form.langues_formset.empty_form.DELETE }} Retirer cette langue
+                            </label>
+                        </div>
+                    </template>
+                    <button type="button" id="langue-add-btn" class="btn btn-outline btn-sm">+ Ajouter une langue</button>
                 </fieldset>
                 <div class="rounded-lg border border-primary/30 bg-base-200 p-4 space-y-3">
                     <div>
@@ -411,5 +451,46 @@
     document.getElementById('prev-btn').addEventListener('click', () => {
         if (currentStep > 1) { currentStep--; updateStepper(); window.scrollTo(0,0); }
     });
+
+    (function () {
+        var container = document.getElementById('langues-rows');
+        var addBtn = document.getElementById('langue-add-btn');
+        var emptyTemplate = document.getElementById('langue-empty-form');
+        var totalInput = document.querySelector('input[name="{{ form.langues_formset.prefix }}-TOTAL_FORMS"]');
+        if (!container || !addBtn || !emptyTemplate || !totalInput) return;
+
+        function bindRow(row) {
+            var select = row.querySelector('select[name$="-langue"]');
+            var nomField = row.querySelector('.langue-nom-autre');
+            if (!select || !nomField) return;
+            select.addEventListener('change', function () {
+                nomField.hidden = select.value !== 'autre';
+            });
+        }
+        container.querySelectorAll('[data-langue-row]').forEach(bindRow);
+
+        addBtn.addEventListener('click', function () {
+            var index = parseInt(totalInput.value, 10);
+            var html = emptyTemplate.innerHTML.replace(/__prefix__/g, index);
+            var wrapper = document.createElement('div');
+            wrapper.innerHTML = html.trim();
+            var row = wrapper.firstElementChild;
+            container.appendChild(row);
+            bindRow(row);
+            totalInput.value = index + 1;
+        });
+    })();
+
+    (function () {
+        var zoneTextarea = document.getElementById('{{ form.zones_autres.id_for_label }}');
+        document.querySelectorAll('[data-reprendre-zone-legacy]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                if (!zoneTextarea) return;
+                var valeur = btn.dataset.reprendreZoneLegacy;
+                zoneTextarea.value = zoneTextarea.value ? zoneTextarea.value + '\n' + valeur : valeur;
+                zoneTextarea.focus();
+            });
+        });
+    })();
 </script>
 {% endblock %}

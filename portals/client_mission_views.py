@@ -15,7 +15,6 @@ from django.utils import timezone
 from django.views.generic import CreateView, DetailView, ListView
 
 from accounts.models import User
-from cms.models import Article
 from interactions.models import ContactRequest, DemandeContact
 from missions.forms import MissionCreateForm
 from missions.models import Mission, MissionApplication, MissionDocument
@@ -45,11 +44,6 @@ def client_dashboard(request):
         feedback__isnull=True
     ).count()
 
-    articles_recents = Article.objects.filter(
-        publie=True,
-        date_publication__lte=timezone.now(),
-    ).order_by("-date_publication")[:3]
-
     candidatures_a_traiter = MissionApplication.objects.filter(
         mission__client=request.user,
         statut="EN_ATTENTE",
@@ -77,7 +71,6 @@ def client_dashboard(request):
             "candidatures_a_traiter": candidatures_a_traiter,
             "demandes_directes_en_attente": demandes_directes_en_attente,
             "derniers_contacts": derniers_contacts,
-            "articles_recents": articles_recents,
         },
     )
 

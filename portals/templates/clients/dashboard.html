@@ -145,27 +145,6 @@
         </div>
     </section>
 
-    {% if articles_recents %}
-    <section class="card bg-base-100 shadow-sm border border-base-200">
-        <div class="card-body p-4 md:p-6">
-            <div class="flex items-center justify-between gap-3">
-                <div>
-                    <h2 class="card-title text-lg">Nouveautés AMEE</h2>
-                    <p class="text-sm opacity-60">Informations récentes de la plateforme.</p>
-                </div>
-                <a href="{% url 'article_list' %}" class="btn btn-sm btn-ghost">Toutes les actualités</a>
-            </div>
-            <div class="grid md:grid-cols-3 gap-3 mt-2">
-                {% for article in articles_recents %}
-                    <div class="rounded-xl border border-base-200 p-4">
-                        <div class="text-xs opacity-50">{{ article.get_type_display }} · {{ article.date_publication|date:"d/m/Y" }}</div>
-                        <div class="font-semibold mt-1">{{ article.titre }}</div>
-                    </div>
-                {% endfor %}
-            </div>
-        </div>
-    </section>
-    {% endif %}
 </div>
 
 <script>lucide.createIcons();</script>

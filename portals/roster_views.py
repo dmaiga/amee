@@ -132,6 +132,12 @@ def roster_profile(request):
         user=request.user
     )
 
+    if request.method == "POST" and request.POST.get("effacer_ancienne_zone"):
+        profil.experience_geographique = ""
+        profil.save(update_fields=["experience_geographique"])
+        messages.success(request, "L'ancienne saisie de zone géographique a été effacée.")
+        return redirect("roster_profile")
+
     form = ConsultantApplicationForm(
         request.POST or None,
         request.FILES or None,

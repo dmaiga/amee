@@ -74,9 +74,19 @@ def test_identifiants_consultants_se_suivent(membre_actif, bureau):
 # ---------- Règlement et revalidation ----------
 
 def _donnees(profil, **extra):
+    # Compatibilité des anciens tests : langue_fr="B2" etc. décrivent une ligne du formset "langues".
+    overrides = {
+        cle[len("langue_"):]: extra.pop(cle)
+        for cle in list(extra)
+        if cle.startswith("langue_") and cle not in ("langue_autre_nom",)
+    }
+    langue_autre_nom = extra.pop("langue_autre_nom", None)
+    langues = {"fr": "MATERNELLE", "en": "B2"}
+    langues.update(overrides)
+
     donnees = dict(
         titre_professionnel=profil.titre_professionnel, resume_public=profil.resume_public,
-        mots_cles=["eau", "mines"], langue_fr="MATERNELLE", langue_en="B2",
+        mots_cles=["eau", "mines"],
         annees_experience_ees=profil.annees_experience_ees, niveau_seniorite=profil.niveau_seniorite,
         diplome_principal_niveau=profil.diplome_principal_niveau, diplome_principal_intitule=profil.diplome_principal_intitule,
         diplome_principal_environnement="on", annee_diplome_principal=profil.annee_diplome_principal,
@@ -84,6 +94,17 @@ def _donnees(profil, **extra):
         certifications="", attestations="", lien_linkedin="", accepte_reglement="on",
     )
     donnees.update(extra)
+
+    donnees["langues-TOTAL_FORMS"] = str(len(langues))
+    donnees["langues-INITIAL_FORMS"] = "0"
+    donnees["langues-MIN_NUM_FORMS"] = "0"
+    donnees["langues-MAX_NUM_FORMS"] = "1000"
+    for index, (code, niveau) in enumerate(langues.items()):
+        donnees[f"langues-{index}-langue"] = code
+        donnees[f"langues-{index}-niveau"] = niveau
+        if code == "autre" and langue_autre_nom:
+            donnees[f"langues-{index}-nom_autre"] = langue_autre_nom
+
     for expertise in Expertise.objects.filter(code__in=donnees.get("mots_cles", [])):
         donnees.setdefault(f"niveau_expertise_{expertise.pk}", "AUTONOME")
     return donnees
@@ -357,7 +378,11 @@ def test_decision_depuis_le_backoffice(client, membre_actif, bureau, pourvoyeur)
 # ---------- Formulaire: diplômes ----------
 
 def _donnees_formulaire(profil, **extra):
-    donnees = _donnees(profil)
+    langue_kwargs = {
+        cle: extra.pop(cle) for cle in list(extra)
+        if cle.startswith("langue_")
+    }
+    donnees = _donnees(profil, **langue_kwargs)
     donnees.update(
         diplome_principal_niveau="MASTER", diplome_principal_intitule="Gestion de l'environnement",
         diplome_principal_environnement="on", annee_diplome_principal="2015", annees_experience_ees="6",
@@ -473,8 +498,13 @@ def test_formulaire_exige_un_domaine_et_une_langue(membre_actif):
     sans_domaine.pop("mots_cles")
     assert "mots_cles" in ConsultantApplicationForm(sans_domaine, instance=profil).errors
 
-    sans_langue = {k: v for k, v in _donnees_formulaire(profil).items() if not k.startswith("langue_")}
-    assert "langue_fr" in ConsultantApplicationForm(sans_langue, instance=profil).errors
+    sans_langue = _donnees_formulaire(profil)
+    sans_langue["langues-TOTAL_FORMS"] = "0"
+    for cle in [k for k in sans_langue if k.startswith("langues-0-")]:
+        sans_langue.pop(cle)
+    form = ConsultantApplicationForm(sans_langue, instance=profil)
+    assert not form.is_valid()
+    assert any("au moins une langue" in e for e in form.non_field_errors())
 
 
 def test_formulaire_refuse_trop_de_domaines_et_une_valeur_hors_liste(membre_actif):
@@ -487,7 +517,8 @@ def test_formulaire_refuse_trop_de_domaines_et_une_valeur_hors_liste(membre_acti
 def test_autre_langue_exige_son_nom(membre_actif):
     profil = _profil(membre_actif, statut="BROUILLON")
     form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1"), instance=profil)
-    assert not form.is_valid() and "langue_autre_nom" in form.errors
+    assert not form.is_valid()
+    assert any(ligne.errors.get("nom_autre") for ligne in form.langues_formset)
     form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1", langue_autre_nom="Soninké"), instance=profil)
     assert form.is_valid(), form.errors
     assert "Soninké (B1" in form.save(membre_actif).langues
@@ -544,4 +575,4 @@ def test_page_du_formulaire_roster_affiche_les_nouveaux_champs(client, membre_ac
     client.force_login(membre_actif)
     page = client.get(reverse("roster_profile")).content.decode()
     assert "CECRL" in page and "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
-    assert "Contacts professionnels" in page and 'name="mots_cles"' in page and 'name="langue_fr"' in page
+    assert "Contacts professionnels" in page and 'name="mots_cles"' in page and 'name="langues-TOTAL_FORMS"' in page

@@ -190,6 +190,32 @@ ConsultantExperienceFormSet = forms.modelformset_factory(
 )
 
 
+class LangueDeclarationForm(forms.Form):
+    """Une ligne du formset répétable « langues parlées » : pas de valeur pré-remplie."""
+
+    langue = forms.ChoiceField(label="Langue", choices=())
+    niveau = forms.ChoiceField(label="Niveau", choices=referentiel.NIVEAUX_CECRL)
+    nom_autre = forms.CharField(label="Nom de la langue", required=False, max_length=60)
+
+    def __init__(self, *args, langue_choices=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["langue"].choices = langue_choices
+        for name, field in self.fields.items():
+            field.widget.attrs["class"] = (
+                "select select-bordered w-full" if isinstance(field.widget, forms.Select)
+                else "input input-bordered w-full"
+            )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("langue") == "autre" and not cleaned.get("nom_autre"):
+            self.add_error("nom_autre", "Indiquez le nom de cette autre langue.")
+        return cleaned
+
+
+LangueFormSet = forms.formset_factory(LangueDeclarationForm, extra=0, can_delete=True)
+
+
 class ConsultantApplicationForm(ModelForm):
     """Formulaire d'intégration au roster.
 
@@ -245,7 +271,6 @@ class ConsultantApplicationForm(ModelForm):
             "zones_autres",
             "statut_professionnel",
             "domaines_autres",
-            "langue_autre_nom",
 
             "cv_public",
              
@@ -386,10 +411,9 @@ class ConsultantApplicationForm(ModelForm):
         return [dict(row, champ=choix[index]) for index, row in enumerate(self.expertise_rows)]
 
     def _preparer_langues(self):
+        """Formset répétable, sans ligne pré-remplie : l'utilisateur ajoute les langues qu'il parle réellement."""
         niveaux = self.instance.langues_niveaux or {}
-        choix = [("", "Je ne parle pas cette langue")] + referentiel.NIVEAUX_CECRL
         relations = list(self.instance.langues_structurees.select_related("langue")) if self.instance.pk else []
-        relation_par_code = {relation.langue.code: relation for relation in relations}
         relation_ids = [relation.langue_id for relation in relations]
         self.langue_terms = list(
             Langue.objects.filter(Q(est_actif=True) | Q(pk__in=relation_ids)).order_by("ordre", "libelle")
@@ -399,21 +423,27 @@ class ConsultantApplicationForm(ModelForm):
             code: niveau for code, niveau in niveaux.items()
             if code != "autre" and code not in codes_references
         }
-        for term in self.langue_terms:
-            relation = relation_par_code.get(term.code)
-            champ = forms.ChoiceField(choices=choix, required=False, label=term.libelle)
-            champ.widget.attrs["class"] = "select select-bordered w-full"
-            if relation:
-                champ.initial = relation.niveau_declare if relation.statut_declaration != "RETIRE" else ""
-            else:
-                champ.initial = niveaux.get(term.code, "")
-            self.fields[f"langue_{term.code}"] = champ
+        langue_choices = [(term.code, term.libelle) for term in self.langue_terms] + [("autre", "Autre langue")]
 
-        for code, libelle in [("autre", "Autre langue")]:
-            champ = forms.ChoiceField(choices=choix, required=False, label=libelle)
-            champ.widget.attrs["class"] = "select select-bordered w-full"
-            champ.initial = niveaux.get(code, "")
-            self.fields[f"langue_{code}"] = champ
+        initial = [
+            {"langue": relation.langue.code, "niveau": relation.niveau_declare}
+            for relation in relations
+            if relation.statut_declaration != "RETIRE"
+        ]
+        if niveaux.get("autre"):
+            initial.append({
+                "langue": "autre",
+                "niveau": niveaux["autre"],
+                "nom_autre": self.instance.langue_autre_nom,
+            })
+
+        prefix = f"{self.prefix}-langues" if self.prefix else "langues"
+        self.langues_formset = LangueFormSet(
+            self.data if self.is_bound else None,
+            initial=initial,
+            prefix=prefix,
+            form_kwargs={"langue_choices": langue_choices},
+        )
 
     def _preparer_secteurs_zones(self):
         relations_secteurs = list(self.instance.secteurs_structures.select_related("secteur")) if self.instance.pk else []
@@ -462,10 +492,6 @@ class ConsultantApplicationForm(ModelForm):
     def clean_zones_autres(self):
         return "\n".join(dict.fromkeys(" ".join(ligne.split()) for ligne in self.cleaned_data.get("zones_autres", "").splitlines() if ligne.strip()))
 
-    @property
-    def champs_langues(self):
-        return [self[f"langue_{term.code}"] for term in self.langue_terms] + [self["langue_autre"]]
-
     def clean_mots_cles(self):
         codes = self.cleaned_data["mots_cles"]
         if len(codes) > referentiel.MAX_MOTS_CLES:
@@ -486,19 +512,29 @@ class ConsultantApplicationForm(ModelForm):
     def clean(self):
         cleaned = super().clean()
         niveaux = {}
-        for term in self.langue_terms:
-            niveau = cleaned.get(f"langue_{term.code}")
-            if niveau:
-                niveaux[term.code] = niveau
-        niveau_autre = cleaned.get("langue_autre")
-        if niveau_autre:
-            niveaux["autre"] = niveau_autre
-        if not niveaux:
-            champ_erreur = f"langue_{self.langue_terms[0].code}" if self.langue_terms else "langue_autre"
-            self.add_error(champ_erreur, "Indiquez au moins une langue de travail avec votre niveau.")
-        if niveaux.get("autre") and not cleaned.get("langue_autre_nom"):
-            self.add_error("langue_autre_nom", "Indiquez le nom de cette autre langue.")
+        langue_autre_nom = ""
+        if self.langues_formset.is_valid():
+            codes_vus = set()
+            for ligne in self.langues_formset:
+                if ligne.cleaned_data.get("DELETE"):
+                    continue
+                code = ligne.cleaned_data.get("langue")
+                niveau = ligne.cleaned_data.get("niveau")
+                if not code or not niveau:
+                    continue
+                if code in codes_vus:
+                    ligne.add_error("langue", "Cette langue a déjà été ajoutée.")
+                    continue
+                codes_vus.add(code)
+                niveaux[code] = niveau
+                if code == "autre":
+                    langue_autre_nom = ligne.cleaned_data.get("nom_autre", "")
+            if not niveaux:
+                self.add_error(None, "Ajoutez au moins une langue de travail avec votre niveau.")
+        else:
+            self.add_error(None, "Vérifiez les langues renseignées : chaque ligne doit avoir une langue et un niveau.")
         self._niveaux_langues = niveaux
+        self._langue_autre_nom = langue_autre_nom
 
         for term in self.expertise_terms:
             niveau = cleaned.get(f"niveau_expertise_{term.pk}")
@@ -540,7 +576,8 @@ class ConsultantApplicationForm(ModelForm):
         profil = self.instance
         etait_valide = profil.statut == "VALIDE"
         champs_modifies = set(self.changed_data) - {"accepte_reglement"}
-        modification_apres_validation = bool(profil.date_validation and champs_modifies)
+        langues_modifiees = self.langues_formset.has_changed()
+        modification_apres_validation = bool(profil.date_validation and (champs_modifies or langues_modifiees))
         etat_avant = {}
         if modification_apres_validation and profil.pk:
             profil_initial = ConsultantProfile.objects.get(pk=profil.pk)
@@ -548,6 +585,7 @@ class ConsultantApplicationForm(ModelForm):
 
         profil = super().save(commit=False)
         profil.user = user
+        profil.langue_autre_nom = self._langue_autre_nom
 
         # Les relations sont la source; les champs JSON/texte sont des projections de compatibilité.
         termes_expertise = {term.code: term for term in self.expertise_terms}
