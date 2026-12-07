@@ -570,9 +570,11 @@ def test_modifier_les_parametres_change_le_site(client):
         "adresse": "Nouveau siège\nBamako", "telephone": "70 00 00 00", "telephone_href": "+22370000000",
         "email": "nouveau@amee-ml.com", "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12",
         "frais_adhesion": "7500", "cotisation_annuelle": "12000", "cotisation_bureau_etude": "150000",
+        "max_demandes_contact_en_attente": "25",
     }
     reponse = client.post(reverse("bo_parametres"), donnees)
     assert reponse.status_code == 302
+    assert ParametresAssociation.charger().max_demandes_contact_en_attente == 25
     client.logout()
 
     contact = client.get(reverse("contact")).content.decode()

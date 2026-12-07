@@ -37,6 +37,12 @@ class ParametresAssociation(models.Model):
     cotisation_bureau_etude = models.PositiveIntegerField(
         "Cotisation annuelle d'un bureau d'études (FCFA)", default=100000, validators=[MinValueValidator(0)])
 
+    # --- Réseau de contacts ---
+    max_demandes_contact_en_attente = models.PositiveIntegerField(
+        "Plafond de demandes de mise en contact en attente", default=20, validators=[MinValueValidator(1)],
+        help_text="Nombre maximal de demandes en attente de réponse qu'un pourvoyeur ou un consultant peut avoir en même temps.",
+    )
+
     modifie_le = models.DateTimeField(auto_now=True)
 
     class Meta:

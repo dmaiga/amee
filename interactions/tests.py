@@ -99,8 +99,10 @@ def test_seul_un_pourvoyeur_peut_demander(consultant):
         services.creer_demande(autre, consultant)
 
 
-def test_plafond_de_demandes_en_attente(pourvoyeur, monkeypatch):
-    monkeypatch.setattr(services, "MAX_DEMANDES_EN_ATTENTE", 2)
+def test_plafond_de_demandes_en_attente(pourvoyeur):
+    from web_public.models import ParametresAssociation
+
+    ParametresAssociation.objects.update_or_create(pk=1, defaults={"max_demandes_contact_en_attente": 2})
     for i in range(2):
         services.creer_demande(pourvoyeur, User.objects.create_user(email=f"c{i}@test.ml", password="x", role="CONSULTANT"))
     with pytest.raises(services.DemandeImpossible, match="demandes en attente"):

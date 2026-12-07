@@ -2,6 +2,10 @@
 
 Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.md](docs/audit/pistes-ux-reseau-contact.md) et des tâches prêtes de [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md). Organisées en lots dans l'ordre de dépendance : un lot peut démarrer une fois les lots dont il dépend fermés. Dans un même lot, l'ordre des tâches est indicatif, pas obligatoire.
 
+**Règle de fin de lot** : quand un lot est terminé, dans cet ordre : suite de tests complète verte, cases cochées, décisions et recommandations notées sous le lot, puis un commit (un par lot, sans attribution Claude). Ne pas enchaîner sur le lot suivant avant ce commit.
+
+**Règle de nommage** : dans le code neuf, le rôle s'appelle `pourvoyeur` (jamais `client`, réservé au client de test Django). Les entités de demande utilisent `demandeur` / `destinataire`.
+
 **Règle de suivi** : une tâche cochée reste dans l'historique (contrairement à `suivi-ecarts-restants.md`, ce fichier n'est pas vidé au fil de l'eau) ; un lot entièrement coché peut être résumé en une ligne lors d'un nettoyage ultérieur plutôt que supprimé.
 
 ## Lot 1 — Corrections rapides, indépendant
@@ -37,6 +41,17 @@ Tâches issues des décisions actées dans [docs/audit/pistes-ux-reseau-contact.
     - Entre consultants, l'acceptation crée une **relation de réseau sans partage de coordonnées ni de CV** (`pourvoyeur_a_acces` reste réservé aux pourvoyeurs). Avant acceptation le demandeur apparaît sous son identifiant consultant et son titre ; son nom n'est révélé qu'après acceptation. Aucun doublon dans les deux sens (une demande reçue bloque l'envoi inverse).
     - Le blocage est **réciproque côté visibilité** (chacun disparaît des listes de l'autre), clôt les demandes en cours (en attente → refusée, acceptée → retirée), n'avertit pas la personne bloquée et ne touche pas aux collaborations de mission déjà confirmées (`ContactRequest`). Distinct du signalement du lot 9. Ouvert aux pourvoyeurs et aux consultants, jamais au Bureau.
     - Nouvelle vue de liste : `ReseauConsultantsView` (réseau des consultants), même `PortalAccessMixin` que `ExpertListView` (niveau `consultant`) et `ConsultantProfile.publies()` ; identité masquée si `publication_publique` est faux et relation non acceptée.
+
+## Lot 5 bis — Alignement des noms dans le code, avant le lot 6
+
+Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu'à la fin, car chaque lot suivant (6 à 12) ajoute du code qui devrait être renommé ensuite. Le garde-fou est la suite de tests (400+).
+
+- [ ] `DemandeContact.pourvoyeur` / `.consultant` → `demandeur` / `destinataire` (migration `RenameField`, services, vues, gabarits, tests).
+- [ ] Plafond de demandes en attente : paramètre du site (fait, `ParametresAssociation.max_demandes_contact_en_attente`).
+- [ ] Rôle `CLIENT` → `POURVOYEUR` (valeur stockée : migration de données réversible ; choix, permissions, décorateurs, `access_level`).
+- [ ] `ClientProfile` → `PourvoyeurProfile` (`RenameModel`), `client_profile` → `pourvoyeur_profile`, `Mission.client` et `ContactRequest.client` → `pourvoyeur`.
+- [ ] Vues, formulaires, noms d'URL et gabarits (`clients/` → `pourvoyeurs/`, `base_client.html` → `base_pourvoyeur.html`), préfixe d'URL `client/` → `pourvoyeur/` avec redirection permanente de l'ancien.
+- [ ] Ne pas toucher au client de test Django (`client` fixture, `self.client`) ni aux mots « client » qui ne désignent pas le rôle.
 
 ## Lot 6 — Visibilité des missions (après le lot 5)
 

@@ -8,13 +8,17 @@ from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from interactions.models import ContactRequest, DemandeContact
-from interactions.services import MAX_DEMANDES_EN_ATTENTE
+from interactions.services import plafond_demandes_en_attente
 from missions.models import Mission
 from quality_control.models import IncidentReview
 
-# Seuil à partir duquel un pourvoyeur est signalé au Bureau comme à surveiller,
-# avant qu'il n'atteigne le plafond de demandes en attente (repérer un abus en amont).
-SEUIL_ALERTE_PLAFOND_DEMANDES = 15
+# Un demandeur est signalé au Bureau comme à surveiller à 75 % du plafond de demandes en attente
+# (repérer un abus en amont); le plafond lui-même se règle dans les paramètres du site.
+PART_ALERTE_PLAFOND_DEMANDES = 0.75
+
+
+def seuil_alerte_demandes():
+    return max(1, int(plafond_demandes_en_attente() * PART_ALERTE_PLAFOND_DEMANDES))
 
 
 @area_required("bureau")
@@ -32,7 +36,7 @@ def demandes_contact_list(request):
         DemandeContact.objects.filter(statut="EN_ATTENTE")
         .values("pourvoyeur_id", "pourvoyeur__first_name", "pourvoyeur__last_name", "pourvoyeur__email")
         .annotate(nb_en_attente=Count("id"))
-        .filter(nb_en_attente__gte=SEUIL_ALERTE_PLAFOND_DEMANDES)
+        .filter(nb_en_attente__gte=seuil_alerte_demandes())
         .order_by("-nb_en_attente")
     )
     incidents = (
@@ -49,8 +53,8 @@ def demandes_contact_list(request):
         "statut_filtre": statut,
         "pourvoyeur_filtre": pourvoyeur,
         "pourvoyeurs_a_surveiller": pourvoyeurs_a_surveiller,
-        "plafond_demandes": MAX_DEMANDES_EN_ATTENTE,
-        "seuil_alerte": SEUIL_ALERTE_PLAFOND_DEMANDES,
+        "plafond_demandes": plafond_demandes_en_attente(),
+        "seuil_alerte": seuil_alerte_demandes(),
         "incidents": incidents,
         "statuts_incident": IncidentReview.STATUTS,
         "statut_incident_filtre": statut_incident,

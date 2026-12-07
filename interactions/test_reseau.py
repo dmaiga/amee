@@ -76,12 +76,18 @@ def test_un_consultant_non_valide_ne_peut_pas_solliciter(a, b):
         services.creer_demande(User.objects.get(pk=a[0].pk), b[0])
 
 
-def test_plafond_de_demandes_en_attente_identique_pour_les_consultants(a):
-    for i in range(services.MAX_DEMANDES_EN_ATTENTE):
+def test_plafond_de_demandes_en_attente_vient_des_parametres_du_site(a):
+    from web_public.models import ParametresAssociation
+
+    assert services.plafond_demandes_en_attente() == 20  # valeur par défaut
+    parametres = ParametresAssociation.charger()
+    parametres.max_demandes_contact_en_attente = 2
+    parametres.save()
+    for i in range(2):
         cible, _ = _consultant(f"c{i}@test.ml", titre=f"Titre {i}")
         services.creer_demande(a[0], cible)
     derniere, _ = _consultant("derniere@test.ml")
-    with pytest.raises(DemandeImpossible, match="demandes en attente"):
+    with pytest.raises(DemandeImpossible, match="2 demandes en attente"):
         services.creer_demande(a[0], derniere)
 
 

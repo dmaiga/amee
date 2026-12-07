@@ -12,7 +12,12 @@ from django.db import transaction
 from interactions.models import Blocage, DemandeContact
 
 DELAI_NOUVELLE_DEMANDE_JOURS = 30
-MAX_DEMANDES_EN_ATTENTE = 20
+
+
+def plafond_demandes_en_attente():
+    """Plafond modifiable depuis le back-office (paramètres de l'association)."""
+    from web_public.models import ParametresAssociation
+    return ParametresAssociation.charger().max_demandes_contact_en_attente
 
 
 class DemandeImpossible(Exception):
@@ -123,9 +128,10 @@ def creer_demande(pourvoyeur, consultant, message="", mission=None):
             )
 
     en_attente = DemandeContact.objects.filter(pourvoyeur=pourvoyeur, statut="EN_ATTENTE").count()
-    if en_attente >= MAX_DEMANDES_EN_ATTENTE:
+    plafond = plafond_demandes_en_attente()
+    if en_attente >= plafond:
         raise DemandeImpossible(
-            f"Vous avez déjà {MAX_DEMANDES_EN_ATTENTE} demandes en attente. Attendez des réponses avant d'en faire d'autres."
+            f"Vous avez déjà {plafond} demandes en attente. Attendez des réponses avant d'en faire d'autres."
         )
 
     return DemandeContact.objects.create(
