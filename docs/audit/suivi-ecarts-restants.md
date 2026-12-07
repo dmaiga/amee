@@ -11,6 +11,12 @@ Mis à jour le 2026-12-07. Liste de travail courante : ne contient **que des tâ
 | APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans les informations du site. La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
 | Exploitation | Configurer et vérifier sur LWS les tâches planifiées (purge des inscriptions, levée des suspensions et newsletter), puis effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
 
+## P2 — Important
+
+| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
+|---|---|---|
+| Wizard roster | Transformer `ConsultantApplicationForm` / vue `roster_profile` (`portals/roster_views.py:129`), aujourd'hui une page unique d'environ 20 champs, en wizard à 5 étapes déjà décidé : 1) Éligibilité & CV, 2) Formation (diplômes), 3) Profil professionnel, 4) Langues & mots-clés (répétables), 5) Coordonnées pro, visibilité & règlement. Détail de la décision : [pistes-ux-reseau-contact.md](pistes-ux-reseau-contact.md#décisions-prises-le-2026-12-07-suite-même-journée). | Récapitulatif modifiable avant envoi final ; pas de régression sur les candidatures déjà en cours (profils à statut non `VALIDE` avec des champs partiellement remplis). |
+
 ## P3 — Confort
 
 | Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
