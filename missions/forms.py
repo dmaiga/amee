@@ -1,9 +1,19 @@
 
 from django import forms
+from accounts.models import User
 from missions.models import Mission,MissionApplication
+from missions.services import consultants_partageables
 
 
 class MissionCreateForm(forms.ModelForm):
+    consultants_designes = forms.ModelMultipleChoiceField(
+        label="Consultants désignés",
+        queryset=None,
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text="Uniquement les consultants avec qui vous êtes déjà en relation. Vous pourrez en ajouter ou en retirer plus tard.",
+    )
+
     class Meta:
         model = Mission
         fields = [
@@ -28,12 +38,20 @@ class MissionCreateForm(forms.ModelForm):
             "date_fin": forms.DateInput(attrs={"type": "date"}),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, pourvoyeur=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["consultants_designes"].queryset = (
+            consultants_partageables(pourvoyeur) if pourvoyeur is not None else User.objects.none()
+        )
+        self.fields["consultants_designes"].label_from_instance = (
+            lambda user: user.get_full_name() or user.email
+        )
 
         # Appliquer classes DaisyUI
         for field_name, field in self.fields.items():
-            if isinstance(field.widget, forms.Textarea):
+            if isinstance(field.widget, forms.CheckboxSelectMultiple):
+                field.widget.attrs.update({"class": "checkbox checkbox-sm"})
+            elif isinstance(field.widget, forms.Textarea):
                 field.widget.attrs.update({
                     "class": "textarea textarea-bordered w-full bg-base-100"
                 })

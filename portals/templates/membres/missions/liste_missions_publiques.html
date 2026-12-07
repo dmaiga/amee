@@ -45,6 +45,7 @@
                     <h2 class="text-lg font-bold text-slate-900 leading-snug group-hover:text-primary transition-colors line-clamp-2 min-h-[3.5rem]">
                         {{ mission.titre }}
                     </h2>
+                    {% if mission.type_publication == "PRIVEE" %}<span class="badge badge-warning badge-outline badge-sm mt-1">Réservée à vous</span>{% endif %}
                     <p class="text-[11px] font-bold text-primary uppercase tracking-widest mt-2 flex items-center gap-1">
                         <i class="fa-solid fa-layer-group opacity-60"></i>
                         {{ mission.domaine|truncatechars:30 }}

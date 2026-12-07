@@ -4,7 +4,7 @@ from portals.registration_views import plateforme_logout
 from portals.pourvoyeur_mission_views import (
     PourvoyeurMissionCreateView, PourvoyeurMissionDetailView, PourvoyeurMissionListView,
     application_update_status, pourvoyeur_dashboard, detail_postulation_consultant,
-    mission_add_document, mission_close,
+    mission_add_document, mission_close, mission_partager, mission_retirer_partage,
 )
 from portals.network_views import (
     ReseauConsultantsView, bloques_pourvoyeur, bloques_membre, bloquer_utilisateur,
@@ -54,6 +54,8 @@ urlpatterns = [
     path("pourvoyeur/missions/", PourvoyeurMissionListView.as_view(), name="pourvoyeur_missions"),
     path("pourvoyeur/missions/create/", PourvoyeurMissionCreateView.as_view(), name="pourvoyeur_mission_create"),
     path("pourvoyeur/missions/<int:pk>/close/", mission_close, name="mission_close"),
+    path("pourvoyeur/missions/<int:pk>/partager/", mission_partager, name="mission_partager"),
+    path("pourvoyeur/missions/<int:pk>/partage/<int:consultant_id>/retirer/", mission_retirer_partage, name="mission_retirer_partage"),
 
     path("pourvoyeur/missions/detail/<int:pk>/", PourvoyeurMissionDetailView.as_view(), name="pourvoyeur_mission_detail"),
     path("pourvoyeur/missions/<int:mission_id>/add-document/", mission_add_document, name="mission_add_document"),

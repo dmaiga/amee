@@ -57,8 +57,14 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 ## Lot 6 — Visibilité des missions (après le lot 5)
 
-- [ ] Mission publique par défaut, option privée choisie par le pourvoyeur.
-- [ ] Partage nommé à des consultants désignés (« déjà travaillé avec ») : portée exacte (réseau accepté du lot 5, ou saisie libre) à définir à l'implémentation.
+- [x] Mission publique par défaut, option privée choisie par le pourvoyeur.
+- [x] Partage nommé à des consultants désignés (« déjà travaillé avec ») : portée exacte (réseau accepté du lot 5, ou saisie libre) à définir à l'implémentation.
+  - **Décisions (recommandations Claude)** :
+    - Valeur `CIBLEE` renommée `PRIVEE` (« Mission privée ») : le mot « ciblée » désignait une invitation à un consultant, ce qui prêtait à confusion avec les sollicitations (`ContactRequest`). Migration de données réversible.
+    - **Portée du partage nommé = le réseau du pourvoyeur** : les consultants avec qui une demande de mise en contact a été **acceptée** (ce qui inclut automatiquement ceux avec qui une mission a été confirmée, donc « déjà travaillé avec »). Pas de saisie libre : désigner quelqu'un suppose un compte identifiable, et le consentement du consultant (acceptation de la demande) est déjà acquis. Un consultant qui retire son accès ou qui bloque le pourvoyeur n'est plus proposé ; les partages déjà posés restent jusqu'à retrait manuel.
+    - Une mission privée sans consultant désigné n'est visible de personne (le formulaire l'accepte et le dit ; on peut désigner ensuite depuis la fiche mission). La date limite n'est obligatoire que pour une mission publique.
+    - **Correctif au passage** : la création d'une mission notifiait *tous* les consultants validés, même pour une mission non publique. Seules les missions publiques notifient désormais tout le monde ; une mission privée ne notifie que les consultants désignés (`MISSION_PRIVEE`).
+    - Non fait (hors lot) : passer une mission existante de publique à privée (ou l'inverse) après création.
 
 ## Lot 7 — Ticket Bureau ↔ utilisateurs, conception + build
 

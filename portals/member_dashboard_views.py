@@ -66,7 +66,7 @@ def portal_dashboard(request):
     # missions publiques
     # -------------------------
 
-    missions_publiques = Mission.objects.visibles().filter(statut="ACTIVE")[:5]
+    missions_publiques = Mission.objects.visibles_pour(user).filter(statut="ACTIVE")[:5]
 
     # -------------------------
     # CMS
@@ -114,7 +114,7 @@ class ConsultantMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
     context_object_name = "missions"
 
     def get_queryset(self):
-        return Mission.objects.visibles()
+        return Mission.objects.visibles_pour(self.request.user)
 
 class ConsultantMissionDetailView(
     PortalAccessMixin,
@@ -127,7 +127,7 @@ class ConsultantMissionDetailView(
     context_object_name = "mission"
 
     def get_queryset(self):
-        visibles = Mission.objects.visibles().values("pk")
+        visibles = Mission.objects.visibles_pour(self.request.user).values("pk")
         candidatures = Mission.objects.filter(applications__consultant=self.request.user).values("pk")
         return Mission.objects.filter(Q(pk__in=visibles) | Q(pk__in=candidatures)).distinct()
 

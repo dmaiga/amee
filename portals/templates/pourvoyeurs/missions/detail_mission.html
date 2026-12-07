@@ -346,6 +346,45 @@ En attente de réponse
 
         <div class="space-y-8">
             <div class="card bg-base-100 shadow border border-base-200">
+                <div class="card-body p-6 space-y-3">
+                    <h2 class="card-title flex gap-2">
+                        <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
+                        Visibilité
+                    </h2>
+                    {% if mission.type_publication == "PRIVEE" %}
+                    <p class="text-sm">Mission <strong>privée</strong> : seuls les consultants ci-dessous la voient.</p>
+                    <ul class="space-y-2">
+                        {% for p in partages %}
+                        <li class="flex items-center justify-between gap-2 text-sm">
+                            <span>{{ p.consultant.get_full_name|default:p.consultant.email }}</span>
+                            <form method="post" action="{% url 'mission_retirer_partage' mission.pk p.consultant_id %}">
+                                {% csrf_token %}
+                                <button class="btn btn-ghost btn-xs text-error">Retirer</button>
+                            </form>
+                        </li>
+                        {% empty %}
+                        <li class="text-xs opacity-60">Personne n'a encore accès à cette mission.</li>
+                        {% endfor %}
+                    </ul>
+                    {% if partageables %}
+                    <form method="post" action="{% url 'mission_partager' mission.pk %}" class="space-y-2 border-t border-base-200 pt-3">
+                        {% csrf_token %}
+                        <p class="text-xs opacity-70">Désigner d'autres consultants avec qui vous êtes en relation :</p>
+                        {% for c in partageables %}
+                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="consultants" value="{{ c.pk }}" class="checkbox checkbox-sm"> {{ c.get_full_name|default:c.email }}</label>
+                        {% endfor %}
+                        <button class="btn btn-primary btn-sm w-full">Partager</button>
+                    </form>
+                    {% else %}
+                    <p class="text-xs opacity-60 border-t border-base-200 pt-3">Aucun autre consultant en relation avec vous à désigner.</p>
+                    {% endif %}
+                    {% else %}
+                    <p class="text-sm">Mission <strong>publique</strong> : visible par tous les consultants jusqu'à la date limite.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card bg-base-100 shadow border border-base-200">
                 <div class="card-body p-6">
                     <h2 class="card-title mb-4 flex gap-2">
                         <i data-lucide="paperclip" class="w-5 h-5 text-primary"></i>

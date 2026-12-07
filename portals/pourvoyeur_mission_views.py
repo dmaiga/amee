@@ -17,6 +17,7 @@ from django.views.generic import CreateView, DetailView, ListView
 from accounts.models import User
 from interactions.models import ContactRequest, DemandeContact
 from missions.forms import MissionCreateForm
+from missions.services import PartageImpossible, consultants_partageables, partager, retirer_partage
 from missions.models import Mission, MissionApplication, MissionDocument
 from portals.mixins import PortalAccessMixin
 from portals.models import Notification
@@ -81,29 +82,71 @@ class PourvoyeurMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateVi
     form_class = MissionCreateForm
     template_name = "pourvoyeurs/missions/create_mission.html"
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs["pourvoyeur"] = self.request.user
+        return kwargs
+
     def form_valid(self, form):
         form.instance.pourvoyeur = self.request.user
-        if form.instance.type_publication == "PUBLIQUE":
-            form.instance.publie_le = timezone.now()
-        consultants = User.objects.filter(
-            role="CONSULTANT",
-            profil_roster__statut="VALIDE"
-        )
+        form.instance.publie_le = timezone.now()
+        response = super().form_valid(form)
+        mission = self.object
 
-        for consultant in consultants:
-            Notification.objects.create(
-                user=consultant,
-                type="MISSION_PUBLIQUE",
-                message=f"Nouvelle mission publiée : {form.instance.titre}",
-                url=reverse("consultant_mission_list")
+        if mission.type_publication == "PUBLIQUE":
+            consultants = User.objects.filter(
+                role="CONSULTANT",
+                profil_roster__statut="VALIDE"
             )
-        return super().form_valid(form)
+            for consultant in consultants:
+                Notification.objects.create(
+                    user=consultant,
+                    type="MISSION_PUBLIQUE",
+                    message=f"Nouvelle mission publiée : {mission.titre}",
+                    url=reverse("consultant_mission_list")
+                )
+        else:
+            designes = form.cleaned_data.get("consultants_designes") or []
+            try:
+                partager(mission, designes)
+            except PartageImpossible as erreur:
+                messages.error(self.request, str(erreur))
+        return response
 
     def get_success_url(self):
         return reverse(
             "pourvoyeur_mission_detail",
             kwargs={"pk": self.object.id},
         )
+
+@login_required
+@portal_access_required("pourvoyeur")
+@require_POST
+def mission_partager(request, pk):
+    mission = get_object_or_404(Mission, pk=pk, pourvoyeur=request.user)
+    ids = [i for i in request.POST.getlist("consultants") if i.isdecimal()]
+    consultants = list(User.objects.filter(pk__in=ids))
+    if not consultants:
+        messages.info(request, "Choisissez au moins un consultant.")
+        return redirect("pourvoyeur_mission_detail", pk=pk)
+    try:
+        ajoutes = partager(mission, consultants)
+    except PartageImpossible as erreur:
+        messages.error(request, str(erreur))
+    else:
+        messages.success(request, f"Mission partagée avec {len(ajoutes)} consultant(s).")
+    return redirect("pourvoyeur_mission_detail", pk=pk)
+
+
+@login_required
+@portal_access_required("pourvoyeur")
+@require_POST
+def mission_retirer_partage(request, pk, consultant_id):
+    mission = get_object_or_404(Mission, pk=pk, pourvoyeur=request.user)
+    if retirer_partage(mission, get_object_or_404(User, pk=consultant_id)):
+        messages.success(request, "Le consultant ne voit plus cette mission.")
+    return redirect("pourvoyeur_mission_detail", pk=pk)
+
 
 @login_required
 @portal_access_required("pourvoyeur")
@@ -256,6 +299,14 @@ class PourvoyeurMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVi
 
             if today > date_limite_cloture and mission.statut != "TERMINEE":
                 mission_en_retard = True
+
+        if mission.type_publication == "PRIVEE":
+            partages = list(mission.partages.select_related("consultant"))
+            deja = {p.consultant_id for p in partages}
+            context["partages"] = partages
+            context["partageables"] = [
+                c for c in consultants_partageables(self.request.user) if c.pk not in deja
+            ]
 
         context["mission_en_retard"] = mission_en_retard
         context["date_limite_cloture"] = date_limite_cloture

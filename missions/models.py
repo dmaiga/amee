@@ -18,6 +18,18 @@ class MissionQuerySet(models.QuerySet):
             Q(date_fin__gte=today) | Q(date_fin__isnull=True)
         ).order_by('-cree_le')
 
+    def visibles_pour(self, consultant):
+        """Missions publiques, plus les missions privées partagées nommément avec ce consultant."""
+        today = timezone.now().date()
+        partagees = self.filter(
+            type_publication="PRIVEE",
+            partages__consultant=consultant,
+            statut__in=["ACTIVE", "TERMINEE"],
+        ).filter(Q(date_fin__gte=today) | Q(date_fin__isnull=True))
+        return self.filter(
+            Q(pk__in=self.visibles().values("pk")) | Q(pk__in=partagees.values("pk"))
+        ).order_by("-cree_le")
+
 
 class Mission(models.Model):
 
@@ -28,8 +40,8 @@ class Mission(models.Model):
     ("ANNULEE", "Annulée"),
     )
     TYPE_PUBLICATION = (
-        ("PUBLIQUE", "Mission publique"),
-        ("CIBLEE", "Mission ciblée"),
+        ("PUBLIQUE", "Mission publique : visible par tous les consultants"),
+        ("PRIVEE", "Mission privée : visible uniquement par les consultants que vous désignez"),
     )
     objects = MissionQuerySet.as_manager()
     
@@ -118,6 +130,25 @@ class Mission(models.Model):
         if self.date_fin and self.date_fin < timezone.now().date():
             return False
         return True
+
+class MissionPartage(models.Model):
+    """Consultant désigné nommément par le pourvoyeur pour voir une mission privée."""
+
+    mission = models.ForeignKey(Mission, on_delete=models.CASCADE, related_name="partages")
+    consultant = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="missions_partagees"
+    )
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["cree_le"]
+        constraints = [
+            models.UniqueConstraint(fields=["mission", "consultant"], name="unique_partage_mission_consultant"),
+        ]
+
+    def __str__(self):
+        return f"{self.mission} → {self.consultant}"
+
 
 class MissionDocument(models.Model):
 

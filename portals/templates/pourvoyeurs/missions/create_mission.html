@@ -123,8 +123,8 @@
                         {{ form.type_publication }}
                         <label class="label">
                             <span class="label-text-alt text-base-content/70">
-                                Choisissez si la mission est publique (visible par tous les consultants)
-                                ou ciblée (adressée à un consultant spécifique).
+                                Une mission est publique par défaut. Choisissez « privée » pour ne la montrer
+                                qu'aux consultants que vous désignez.
                             </span>
                         </label>
                     </div>
@@ -140,6 +140,21 @@
                             </span>
                         </label>
                     </div>
+                </div>
+
+                <div id="mission-designes" class="rounded-xl border border-base-300 p-4 space-y-2"{% if form.type_publication.value != "PRIVEE" %} hidden{% endif %}>
+                    <span class="label-text font-semibold text-base-content">{{ form.consultants_designes.label }}</span>
+                    <p class="text-xs opacity-70">{{ form.consultants_designes.help_text }}</p>
+                    {% if form.consultants_designes.field.queryset %}
+                    <div class="grid sm:grid-cols-2 gap-2">
+                        {% for choix in form.consultants_designes %}
+                        <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="text-sm opacity-70">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en contact depuis la liste des experts : la mission restera invisible tant que vous n'aurez désigné personne.</p>
+                    {% endif %}
+                    {% for e in form.consultants_designes.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
                 </div>
 
                 <div class="border-t border-base-200 pt-5">
@@ -205,6 +220,7 @@
             champs: [
                 { label: "Type de mission", id: "{{ form.type_publication.id_for_label }}", select: true },
                 { label: "Date limite de candidature", id: "{{ form.date_fin.id_for_label }}" },
+                { label: "Consultants désignés", group: "consultants_designes" },
             ],
         },
     ];
@@ -230,6 +246,12 @@
     }
 
     function texteDuChamp(champ) {
+        if (champ.group) {
+            var type = document.getElementById("{{ form.type_publication.id_for_label }}");
+            if (!type || type.value !== "PRIVEE") return "Sans objet (mission publique)";
+            return Array.from(document.querySelectorAll('input[name="' + champ.group + '"]:checked'))
+                .map(function (i) { return (i.closest("label") || i.parentNode).textContent.trim(); }).join(", ");
+        }
         var el = document.getElementById(champ.id);
         if (!el) return "";
         if (champ.select) {
@@ -289,6 +311,13 @@
     document.getElementById("mission-prev-btn").addEventListener("click", function () {
         if (currentStep > 1) { currentStep--; updateStepper(); window.scrollTo(0, 0); }
     });
+
+    (function () {
+        var type = document.getElementById("{{ form.type_publication.id_for_label }}");
+        var bloc = document.getElementById("mission-designes");
+        if (!type || !bloc) return;
+        type.addEventListener("change", function () { bloc.hidden = type.value !== "PRIVEE"; });
+    })();
 
     updateStepper();
 })();

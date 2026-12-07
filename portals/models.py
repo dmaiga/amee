@@ -9,6 +9,7 @@ class Notification(models.Model):
 
     TYPES = (
         ("MISSION_PUBLIQUE", "Mission publique"),
+        ("MISSION_PRIVEE", "Mission privée partagée"),
         ("MISSION_APPLICATION", "Candidature mission"),
         ("NEW_SOLLICITATION", "Nouvelle sollicitation"),
         ("CONTACT_RESPONSE", "Réponse sollicitation"),
