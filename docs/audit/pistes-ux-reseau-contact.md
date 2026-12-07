@@ -127,12 +127,18 @@ Arbitrage des points « à confirmer » listés ci-dessus, pris en échange avec
 | Signalement intégré, enquête, sanction (7) | **Oui, on l'intègre maintenant** : changement de périmètre assumé par rapport à la décision « hors système pour cette phase ». Reste à cadrer : traçabilité des actions du Bureau, statut compte restreint/suspendu réutilisable pour pourvoyeur et consultant, articulation avec l'incident de mission déjà existant (`incident_signale`, `description_incident`). |
 | Préférence d'affichage liste/carte (9) | **Mémorisation globale avec possibilité d'override par section.** |
 
-### Points encore ouverts (restent à trancher avant développement)
+### Décisions prises le 2026-12-07 (suite, même journée)
 
-- **Champs « standard international » de la mission (section 2)** : proposition à valider ou amender — durée estimée, devise, mode de travail (distance/présentiel/hybride), niveau d'expérience requis.
-- **Champs enrichis des profils pourvoyeur et consultant (section 8)** : aucune liste encore arrêtée, à fournir par le responsable du projet.
-- **Découpage du wizard mission (section 2)** : proposition informations de base → compétences/secteur → conditions → visibilité, à confirmer.
-- **Découpage du wizard du profil consultant (section 2)** : pas de proposition dans les notes initiales ; **demande explicite d'en élaborer un**, distinct de celui de la mission.
+| Point (section) | Décision |
+|---|---|
+| Champs « standard international » de la mission (2) | **Validée telle que proposée** : durée estimée, devise, mode de travail (distance/présentiel/hybride), niveau d'expérience requis. |
+| Champs enrichis des profils pourvoyeur et consultant (8) | **On reste sur l'existant.** Le responsable du projet s'en remet au jugement de Claude ; les champs actuels des deux profils sont jugés déjà suffisants. Pas d'enrichissement pour cette phase. |
+| Découpage du wizard mission (2) | **Validé tel que proposé** : informations de base → compétences/secteur → conditions → visibilité, récapitulatif final modifiable. |
+| Wizard du profil consultant — en fait le formulaire de candidature au roster (2) | **Oui, un wizard en 5 étapes**, après vérification qu'il n'existait aucune trace de ce travail (ni commit, ni doc) : 1) Éligibilité & CV, 2) Formation (diplômes), 3) Profil professionnel (titre, résumé, secteurs, séniorité, domaines), 4) Langues & mots-clés (répétables), 5) Coordonnées pro, visibilité & règlement, avec récapitulatif modifiable avant envoi. Formulaire concerné : `ConsultantApplicationForm` / vue `roster_profile` (`portals/roster_views.py:129`), ~20 champs sur une seule page aujourd'hui. Le profil membre de base (`member_profile`/`edit_profile`) reste court et ne justifie pas de wizard : pas de changement là. |
+| Quota global de stockage de la messagerie (6) | **Pas de quota global pour le lancement.** On reste sur la seule limite déjà actée (5 Mo max par fichier) pour le MVP ; un quota global sera chiffré plus tard selon les retours d'usage réels. |
+| RGPD/APDP pour la messagerie (6) | **L'APDP est la conformité exigée** (obligatoire, pages légales adaptées en conséquence pour couvrir messages et fichiers échangés). **Le RGPD est suivi en alignement, pas en exigence stricte** : appliqué quand ça ne contraint pas le produit, sans objectif de conformité RGPD complète pour cette phase. |
+| Signalement intégré (7) — précision du périmètre | **Changement de modèle confirmé** : le signalement devient une action possible **depuis une mission**, ouverte au pourvoyeur comme au consultant impliqués. Il **remplace** le signalement actuel porté par le feedback de fin de mission (`incident_signale`, `description_incident` dans `quality_control`) plutôt que de s'y ajouter : un seul circuit de signalement au lieu de deux. Reste à cadrer avant développement : migration/suppression des champs `incident_signale`/`description_incident` ou réutilisation de leurs données, traçabilité des actions du Bureau, statut compte restreint/suspendu pour pourvoyeur et consultant. |
+| Design system / formulaires (point ajouté hors périmètre initial) | **Confirmé : au fil du temps**, pas de chantier ni de priorisation d'écran séparée pour l'instant. |
 
 ### Point ajouté hors périmètre initial des notes : absence de design system pour les formulaires
 
