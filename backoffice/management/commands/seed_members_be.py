@@ -1,7 +1,7 @@
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
-from tresorerie.services import TresorerieService
+from tresorerie.services import TresorerieService, generate_member_id
 from roster.models import ConsultantProfile, generer_id_consultant
 from django.utils import timezone
 
@@ -49,9 +49,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, password=None, **kwargs):
 
-        existants = set(User.objects.filter(
-            email__in=[e for _, e in MEMBRES]
-        ).values_list("email", flat=True))
+        comptes_existants = {
+            user.email: user
+            for user in User.objects.filter(email__in=[e for _, e in MEMBRES])
+        }
+        existants = set(comptes_existants)
         a_creer = [email for _, email in MEMBRES if email not in existants]
 
         if a_creer and not password:
@@ -67,10 +69,16 @@ class Command(BaseCommand):
         for nom_complet, email in MEMBRES:
 
             # -------------------------
-            # COMPTE EXISTANT: aucune donnée liée au compte n'est modifiée
+            # COMPTE EXISTANT: rien n'est modifié hormis un identifiant membre manquant
             # -------------------------
             if email in existants:
-                self.stdout.write(f" {nom_complet}: compte déjà présent, ignoré sans modification")
+                user = comptes_existants[email]
+                if not user.id_membre_association:
+                    user.id_membre_association = generate_member_id()
+                    user.save(update_fields=["id_membre_association"])
+                    self.stdout.write(f" {nom_complet}: compte déjà présent, identifiant complété")
+                else:
+                    self.stdout.write(f" {nom_complet}: compte déjà présent, ignoré sans modification")
                 continue
 
             # -------------------------
@@ -104,6 +112,7 @@ class Command(BaseCommand):
                         "categorie": "ADHESION",
                         "montant": 5000,
                         "membre": user,
+                        "email_payeur": user.email,
                         "description": "Seed BE",
                     },
                     envoyer_email=False,

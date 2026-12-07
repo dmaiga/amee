@@ -213,7 +213,8 @@ def appliquer_transaction(transaction, envoyer_email=True):
 def valider_transaction(transaction, par=None, envoyer_email=True):
     """Passe un brouillon à « validée » et applique ses effets, en une seule opération."""
     with db_transaction.atomic():
-        transaction = Transaction.objects.select_for_update().get(pk=transaction.pk)
+        Transaction.objects.select_for_update().get(pk=transaction.pk)
+        transaction.refresh_from_db()
         if transaction.statut != "VALIDEE":
             avant = _instantane_transaction(transaction)
             from workflow.transitions import transition_status
@@ -258,7 +259,8 @@ def _appliquer_effets(transaction, envoyer_email=True):
     if transaction.categorie == "ADHESION" and user:
 
         membership, _ = Membership.objects.get_or_create(user=user)
-        user = User.objects.select_for_update().get(pk=user.pk)
+        User.objects.select_for_update().get(pk=user.pk)
+        user.refresh_from_db()
 
         is_new = False
 

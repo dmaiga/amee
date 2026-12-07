@@ -141,7 +141,9 @@ def test_espace_candidat_reserve_aux_visiteurs(client):
     assert client.get(reverse("adhesion_dossier")).status_code == 302  # anonyme -> connexion
 
 
-def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(client, mailoutbox, antiabus):
+def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(
+    client, mailoutbox, antiabus, django_capture_on_commit_callbacks
+):
     from tresorerie.services import TresorerieService
 
     lien = _inscrire_candidat(client, mailoutbox, antiabus)
@@ -149,9 +151,10 @@ def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(client, mai
     candidat = User.objects.get(email="moussa@yahoo.fr")
     mailoutbox.clear()
 
-    TresorerieService.enregistrer_paiement(
-        user=None, data={"type_transaction": "ENTREE", "categorie": "ADHESION", "montant": 5000,
-                         "email_payeur": candidat.email, "membre": candidat})
+    with django_capture_on_commit_callbacks(execute=True):
+        TresorerieService.enregistrer_paiement(
+            user=None, data={"type_transaction": "ENTREE", "categorie": "ADHESION", "montant": 5000,
+                             "email_payeur": candidat.email, "membre": candidat})
     candidat.refresh_from_db()
     assert candidat.check_password(MDP)  # pas écrasé
     assert candidat.role == "MEMBER" and candidat.id_membre_association

@@ -397,7 +397,9 @@ def test_valider_depuis_l_admin_applique_les_effets(client, admin_django, db):
     assert User.objects.get(email="admin-flow@test.ml").id_membre_association
 
 
-def test_enregistrement_direct_dans_l_admin_applique_les_effets(client, admin_django, db):
+def test_enregistrement_direct_dans_l_admin_est_bloque(client, admin_django, db):
+    """La création directe d'une transaction en admin est désactivée (phase 2): seul le
+    service qui crée une opération idempotente peut en produire une."""
     from tresorerie.models import Transaction
 
     client.force_login(admin_django)
@@ -405,9 +407,8 @@ def test_enregistrement_direct_dans_l_admin_applique_les_effets(client, admin_dj
         "statut": "VALIDEE", "type_transaction": "ENTREE", "categorie": "ADHESION", "montant": "5000",
         "description": "", "date_transaction": "2026-11-02", "email_payeur": "direct@test.ml",
     })
-    assert reponse.status_code == 302, reponse.context["adminform"].form.errors.as_json()
-    assert Transaction.objects.get(email_payeur="direct@test.ml").appliquee_le
-    assert User.objects.get(email="direct@test.ml").role == "MEMBER"
+    assert reponse.status_code == 403
+    assert not Transaction.objects.filter(email_payeur="direct@test.ml").exists()
 
 
 def test_annuler_dans_l_admin_ne_touche_pas_une_transaction_validee(client, admin_django, db):
@@ -540,6 +541,7 @@ def test_seed_membres_cree_avec_mot_de_passe_sans_email(db, mailoutbox):
 
     from backoffice.management.commands.seed_members_be import MEMBRES
 
+    User.objects.create_superuser(email="root-seed@test.ml", password="mdp-de-test-123")
     call_command("seed_members_be", "--password", "Defaut-123")
 
     assert mailoutbox == []
@@ -602,6 +604,7 @@ def test_seed_membres_mixte_exige_le_mot_de_passe_pour_les_manquants(db):
         call_command("seed_members_be")
     assert User.objects.get(email=MEMBRES[0][1]).id_membre_association is None  # rien écrit
 
+    User.objects.create_superuser(email="root-seed@test.ml", password="mdp-de-test-123")
     call_command("seed_members_be", "--password", "Defaut-123")
     existant = User.objects.get(email=MEMBRES[0][1])
     assert existant.id_membre_association and existant.check_password("Mdp-existant-1")
