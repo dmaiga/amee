@@ -33,8 +33,14 @@ verifier_env_production
 [ -f "$DUMP" ] || echec "Dump introuvable: $DUMP"
 if [ "$SANS_MEDIA" = 0 ]; then
     [ -f "$MEDIAS" ] || echec "Archive des médias introuvable: $MEDIAS"
-    tar tzf "$MEDIAS" | head -n 1 | grep -q '^media' || echec "L'archive doit contenir un dossier racine « media/ »."
-    ok "archive des médias lisible"
+    # Lecture complète du listing (jamais `head`/`grep -q` sur le tube: sous pipefail, tar tué par SIGPIPE fait échouer le test).
+    LISTE="$(tar tzf "$MEDIAS" 2>&1)" || echec "Archive illisible ou corrompue: $MEDIAS (comparer sha256sum avec celui de l'ancien serveur)."
+    NB_MEDIA="$(printf '%s\n' "$LISTE" | grep -Ec '^(\./)?media(/|$)' || true)"
+    if [ "$NB_MEDIA" -eq 0 ]; then
+        echo "Premières entrées de l'archive:" >&2; printf '%s\n' "$LISTE" | sed -n '1,5p' >&2
+        echec "L'archive doit contenir un dossier racine « media/ » (refaire: cd <ancien site> && tar czf amee_media.tar.gz media)."
+    fi
+    ok "archive des médias lisible ($NB_MEDIA entrées sous media/)"
 fi
 grep -q "INSERT INTO \`accounts_user\`" "$DUMP" || echec "Ce dump ne contient pas accounts_user: est-ce bien la base AMEE ?"
 if grep -qE "^INSERT INTO \`[a-z_]+\` \(" "$DUMP"; then
