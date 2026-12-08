@@ -134,6 +134,7 @@ def statuer_incident(request, incident_id):
 
             incident.decision = decision
             incident.date_cloture = timezone.now()
+            incident.save(update_fields=["rapport_enquete", "decision", "date_cloture"])
 
             if decision != "NON_LIEU":
                 incident.creer_sanction(

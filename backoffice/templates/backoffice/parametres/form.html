@@ -55,6 +55,21 @@
 </div></div>
 
 <div class="card bg-base-100 border"><div class="card-body space-y-3">
+<h3 class="font-bold">Durées de conservation</h3>
+<p class="text-xs opacity-70">Au-delà de ces durées, la commande planifiée <code>purger_donnees_anciennes</code> supprime les données concernées. Elles sont affichées dans la politique de confidentialité.</p>
+{% for champ in form %}
+{% if champ.name in "conservation_messages_mois conservation_tickets_mois conservation_incidents_sans_suite_mois conservation_incidents_sanction_mois conservation_notifications_mois" %}
+<label class="form-control">
+<span class="label-text font-semibold">{{ champ.label }}</span>
+{{ champ }}
+{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
+{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</label>
+{% endif %}
+{% endfor %}
+</div></div>
+
+<div class="card bg-base-100 border"><div class="card-body space-y-3">
 <h3 class="font-bold">Réseau de contacts</h3>
 {% for champ in form %}
 {% if champ.name == "max_demandes_contact_en_attente" %}

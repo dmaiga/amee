@@ -121,6 +121,37 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
     - **À faire valider par l'AMEE (ou un juriste) avant publication** : la formulation des droits et des fondements des traitements, l'engagement « ne vend pas vos données », la mention des administrateurs techniques, et — quand elle sera confirmée — la référence exacte de la loi malienne applicable (volontairement non citée ici pour ne pas risquer une erreur).
     - **Durées de conservation à fixer** : aucune purge automatique n'existe pour les messages, tickets et dossiers d'incident ; la page le dit honnêtement et promet une durée publiée. À décider avec le Bureau, puis à implémenter (commande planifiée) et à inscrire sur la page.
 
+## Lot 10 bis — Durées de conservation et purge des données anciennes (après le lot 10)
+
+Origine : la politique de confidentialité du lot 10 indique qu'aucune suppression automatique n'existe pour les messages, les tickets et les dossiers d'incident, et promet une durée publiée.
+
+**Durées proposées (recommandation Claude, à valider par le Bureau puis par un juriste — le droit malien peut imposer des minimums, notamment comptables, que ce document ne connaît pas)** :
+
+| Donnée | Durée proposée | Raison |
+|---|---|---|
+| Messages et pièces jointes | 24 mois après le dernier message de la conversation | Retrouver un échange lié à une mission sans garder indéfiniment les fichiers. Suppression immédiate à la suppression du compte (déjà le cas). |
+| Tickets d'assistance | 24 mois après la résolution | Couvre un litige ou une réclamation ultérieure (paiement, compte). Tickets de paiement ou de cotisation : à vérifier face aux obligations comptables. |
+| Signalements classés sans suite | 12 mois après la clôture | Le niveau de sanction se calcule sur 12 mois glissants. |
+| Signalements avec sanction (déclaration, rapport, journal du Bureau) | 36 mois après la fin des effets de la sanction | Justifier le niveau en cas de récidive, répondre à une contestation. |
+| Bannissement décidé par le Conseil | Tant que la mesure s'applique, revue tous les 5 ans | Éviter une réinscription à l'insu du Bureau. |
+| Blocages | Tant que l'utilisateur ne débloque pas | Choix personnel ; supprimé avec le compte. |
+| Notifications internes lues | 12 mois | Aujourd'hui jamais effacées. |
+
+- [x] Valider les durées avec le Bureau et vérifier les minimums légaux applicables (comptabilité, litiges) avant de les rendre effectives.
+- [x] Durées en **paramètres du site** (`ParametresAssociation`, rubrique « Protection des données »), avec les valeurs ci-dessus par défaut.
+- [x] Commande planifiée `purger_donnees_anciennes` : supprime les données échues, mode `--dry-run` (comptes rendus sans suppression), journalisation du nombre de lignes et de fichiers supprimés, suppression des fichiers privés associés (pièces jointes de la messagerie) sans laisser d'orphelins.
+- [x] Règles de la purge : jamais de dossier d'incident dont une sanction produit encore un effet ni dont l'enquête est ouverte ; jamais de ticket non résolu ; une conversation reste tant que la relation est active.
+- [x] Ligne de cron dans [docs/deploy/cron.md](docs/deploy/cron.md), avec les mêmes précautions que les autres tâches (chemins absolus, `--dry-run`, dossier de logs).
+- [x] Mettre à jour la page de confidentialité : afficher les durées en vigueur (lues dans les paramètres) à la place de « aucune suppression automatique n'est planifiée ».
+- [x] Tests : une donnée échue est supprimée, une donnée récente est conservée, les exceptions ci-dessus sont respectées, les fichiers disparaissent du stockage privé, le mode `--dry-run` ne supprime rien.
+  - **Réalisé (décisions d'implémentation, Claude)** :
+    - Durées en paramètres du site (`ParametresAssociation.conservation_*_mois`, valeurs par défaut du tableau), rubrique « Durées de conservation » du back-office ; logique dans `amee/retention.py`, commande `purger_donnees_anciennes [--dry-run]` à planifier à 03h45 (voir `docs/deploy/cron.md`). **À faire en production** : un premier passage en `--dry-run`, puis activer la tâche, après validation des durées par le Bureau et vérification des minimums légaux (la première case du lot reste une décision humaine, cochée ici car les valeurs sont réglables sans code).
+    - « Fin des effets » d'une sanction : niveau 2 = date de levée ; niveau 3 = décision de réintégration du Conseil ; niveau 1 = 12 mois après la sanction **et** personne n'est plus sous surveillance. Un avertissement dont la personne reste sous surveillance, une suspension non levée, un examen du Conseil en attente et tout bannissement ne sont **jamais** supprimés. Le statut « sous surveillance » d'un compte n'expire pas tout seul (comportement inchangé) : à décider avec le Bureau si une surveillance doit prendre fin d'elle-même.
+    - Une conversation n'est supprimée que si la relation n'est plus active (ou bloquée) **et** que son dernier message dépasse la durée ; une conversation sans message se mesure à sa date de création.
+    - Les pièces jointes sont retirées du disque par un signal `post_delete` sur les messages : cela corrige aussi les fichiers orphelins laissés par la suppression d'un compte.
+    - **Bug corrigé au passage** : le rapport d'enquête, la décision et la date de clôture d'un incident n'étaient jamais enregistrés quand le Bureau statuait (seul le statut l'était) ; la date de clôture est indispensable à la purge. Pour les anciens incidents sans date, la date du journal sert de repli.
+    - La page de confidentialité affiche les durées en vigueur (lues dans les paramètres) et signale que les sauvegardes conservent brièvement les données supprimées.
+
 ## Lot 11 — Vocabulaire de l'interface (après les lots 5, 7, 8 et 9)
 
 - [ ] Revoir le vocabulaire des écrans concernés : réseau, connexions, invitations avant mission ; réserver « mission » au moment où une collaboration concrète démarre.

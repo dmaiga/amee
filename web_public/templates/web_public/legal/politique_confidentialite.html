@@ -76,7 +76,16 @@
 
   <section class="card stack"><h2 class="h2">Durées de conservation</h2>
     <p>Les comptes jamais confirmés et certains dossiers abandonnés sont soumis à une purge prévue respectivement après 7 et 60 jours, sous réserve de l'absence d'activité métier. Le journal de prévention des abus est purgé après 7 jours. Les demandes de newsletter non confirmées sont purgées après 7 jours ; un abonné confirmé peut se désabonner depuis chaque email et demander la suppression de son adresse.</p>
-    <p>Les autres données sont conservées tant qu'elles sont nécessaires à la gestion de l'adhésion, du dossier, des missions ou des obligations applicables. Pour les messages, les tickets et les dossiers d'incident, aucune suppression automatique n'est planifiée à ce jour : l'AMEE fixera une durée et la publiera ici. Vous pouvez demander la durée applicable à votre dossier à l'adresse ci-dessous.</p>
+    <p>Les messages, tickets et dossiers d'incident sont supprimés automatiquement une fois les durées suivantes écoulées :</p>
+    <ul class="stack">
+      <li><b>Messages et pièces jointes :</b> {{ params.conservation_messages_mois }} mois après le dernier message, dès lors que la relation entre les deux personnes n'est plus active. Une conversation reste tant que la relation est active, et disparaît immédiatement avec la suppression du compte.</li>
+      <li><b>Tickets d'assistance :</b> {{ params.conservation_tickets_mois }} mois après leur résolution. Un ticket non résolu n'est jamais supprimé.</li>
+      <li><b>Signalements classés sans suite :</b> {{ params.conservation_incidents_sans_suite_mois }} mois après la clôture du dossier.</li>
+      <li><b>Signalements ayant donné lieu à une sanction</b> (déclaration, rapport d'enquête, journal des actions du Bureau) : {{ params.conservation_incidents_sanction_mois }} mois après la fin des effets de la sanction. Un dossier dont l'enquête est ouverte ou dont la sanction produit encore un effet est conservé.</li>
+      <li><b>Bannissement prononcé par le Conseil :</b> conservé tant que la mesure s'applique, afin d'éviter une réinscription à l'insu du Bureau, et réexaminé tous les 5 ans.</li>
+      <li><b>Notifications internes lues :</b> {{ params.conservation_notifications_mois }} mois.</li>
+    </ul>
+    <p>Lorsque des sauvegardes techniques sont réalisées, elles sont elles-mêmes supprimées au bout d'un délai limité : une donnée effacée peut y subsister brièvement. Les autres données sont conservées tant qu'elles sont nécessaires à la gestion de l'adhésion, du dossier, des missions ou des obligations applicables. Vous pouvez demander la durée applicable à votre dossier à l'adresse ci-dessous.</p>
   </section>
 
   <section class="card stack"><h2 class="h2">Sécurité</h2>

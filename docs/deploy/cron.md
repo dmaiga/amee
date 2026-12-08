@@ -6,8 +6,9 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 
 - [ ] Purge des inscriptions abandonnées — quotidienne, 03h15
 - [ ] Levée des suspensions échues — quotidienne, 03h30
+- [ ] Purge des données échues (messages, tickets, signalements, notifications) — quotidienne, 03h45
 - [ ] Envoi de la lettre d'information — hebdomadaire ou mensuelle (au choix du Bureau), ex. lundi 09h00
-- [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les trois tâches ci-dessus
+- [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les tâches ci-dessus
 
 ## Précautions communes à toutes les tâches
 
@@ -40,6 +41,21 @@ Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à 
 ```
 
 - Sans cette tâche, un consultant suspendu le reste après sa date de fin, sauf levée manuelle depuis « Sanctions » dans le backoffice.
+
+## Purge des données échues: quotidienne
+
+Supprime, selon les durées réglées dans le back-office (Paramètres du site, « Durées de conservation ») : les conversations de la messagerie dont la relation n'est plus active et dont le dernier message est échu (avec leurs pièces jointes sur le disque), les tickets résolus échus, les signalements classés sans suite échus, les signalements avec sanction échus après la fin de ses effets, et les notifications lues échues.
+
+```cron
+# Tous les jours à 03h45
+45 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py purger_donnees_anciennes >> /var/log/amee/purge-donnees.log 2>&1
+```
+
+- Premier passage en `--dry-run` : affiche le nombre d'éléments par catégorie sans rien supprimer. À faire avant d'activer la tâche, puis après tout changement de durée.
+- Ne supprime **jamais** : un ticket non résolu, un dossier d'incident dont l'enquête est ouverte, une sanction qui produit encore un effet (suspension non levée, examen du Conseil en attente, personne encore sous surveillance), un bannissement, ni une conversation dont la relation est active.
+- Les pièces jointes de la messagerie sont retirées du stockage privé en même temps que les messages (signal `post_delete`), sans fichier orphelin.
+- Raccourcir une durée supprime au prochain passage tout ce qui devient échu : vérifier avec `--dry-run` d'abord.
+- Les sauvegardes déjà réalisées contiennent encore les données supprimées jusqu'à leur propre expiration (`BACKUP_RETENTION_JOURS`).
 
 ## Envoi de la lettre d'information: hebdomadaire ou mensuelle
 

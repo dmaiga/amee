@@ -571,6 +571,9 @@ def test_modifier_les_parametres_change_le_site(client):
         "email": "nouveau@amee-ml.com", "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12",
         "frais_adhesion": "7500", "cotisation_annuelle": "12000", "cotisation_bureau_etude": "150000",
         "max_demandes_contact_en_attente": "25",
+        "conservation_messages_mois": "24", "conservation_tickets_mois": "24",
+        "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
+        "conservation_notifications_mois": "12",
     }
     reponse = client.post(reverse("bo_parametres"), donnees)
     assert reponse.status_code == 302

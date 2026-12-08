@@ -44,6 +44,20 @@ class ParametresAssociation(models.Model):
                   "les pages légales indiquent que la démarche est en cours.",
     )
 
+    # --- Durées de conservation (mois) ---
+    conservation_messages_mois = models.PositiveIntegerField(
+        "Messages et pièces jointes (mois après le dernier message)", default=24, validators=[MinValueValidator(1)],
+        help_text="Une conversation dont la relation n'est plus active est supprimée après cette durée.")
+    conservation_tickets_mois = models.PositiveIntegerField(
+        "Tickets d'assistance résolus (mois après la résolution)", default=24, validators=[MinValueValidator(1)])
+    conservation_incidents_sans_suite_mois = models.PositiveIntegerField(
+        "Signalements classés sans suite (mois après la clôture)", default=12, validators=[MinValueValidator(1)])
+    conservation_incidents_sanction_mois = models.PositiveIntegerField(
+        "Signalements avec sanction (mois après la fin des effets)", default=36, validators=[MinValueValidator(1)],
+        help_text="Un bannissement n'est jamais supprimé automatiquement.")
+    conservation_notifications_mois = models.PositiveIntegerField(
+        "Notifications lues (mois)", default=12, validators=[MinValueValidator(1)])
+
     # --- Réseau de contacts ---
     max_demandes_contact_en_attente = models.PositiveIntegerField(
         "Plafond de demandes de mise en contact en attente", default=20, validators=[MinValueValidator(1)],
