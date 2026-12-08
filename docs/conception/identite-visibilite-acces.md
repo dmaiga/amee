@@ -1,6 +1,6 @@
 # Conception : identité, visibilité et accès
 
-**État : brouillon de conception, à valider avant tout code.** Ce document remplace la logique « nom et photo masqués par défaut » de [membre-consultant.md](membre-consultant.md) et prépare la révision de [bureau-et-roles.md](bureau-et-roles.md). Il se précise au fil du temps; les décisions prises et ce qui reste à préciser sont en fin de document.
+**État : brouillon de conception, à valider avant tout code.** Ce document remplace la logique « nom et photo masqués par défaut » de [membre-consultant.md](../parcours/membre-consultant.md) et prépare la révision de [bureau-et-roles.md](../parcours/bureau-et-roles.md). Il se précise au fil du temps; les décisions prises et ce qui reste à préciser sont en fin de document.
 
 ## Pourquoi cette révision
 

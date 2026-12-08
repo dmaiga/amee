@@ -1,0 +1,12 @@
+# Conception
+
+Documents de réflexion avant code : principes, user stories, décisions et points ouverts. Un document passe de « brouillon » à « validé » quand les points ouverts sont tranchés; les parcours validés vivent dans [../parcours/](../parcours/).
+
+| Document | Sujet | État |
+|---|---|---|
+| [identite-visibilite-acces.md](identite-visibilite-acces.md) | Profil privé, registre, groupe de gestion, bascule d'espace | Décisions prises, à valider |
+| [navigation-pourvoyeur.md](navigation-pourvoyeur.md) | Menu et pages du pourvoyeur : missions, demandes, collaborations | Brouillon |
+| Messagerie | Démarrer un message, entrée par l'annuaire consultant | À faire |
+| Contenus et publication | Menu « Nouveau » avec choix du type | À faire |
+| Charte des pages | Cartes, sections, ombres, fiche article | À faire |
+| Navigation consultant et membre | Menu par intention, assistance membre, logo | À faire |
