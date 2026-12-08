@@ -31,7 +31,7 @@ Pourvoyeur ─► Appel à mission ─► Candidature ─► Invitation ─► M
 | `POURVOYEUR` | Pourvoyeur d'emploi (organisation) | Inscription publique, adresse e-mail confirmée |
 | `BUREAU`, `COMPTA`, `SUPERADMIN` | Équipe de l'association | Attribué par l'administration |
 
-Les membres du **mandat en cours** (avec une adhésion active) accèdent aussi aux écrans du Bureau, sans changer de rôle.
+Les membres du **mandat en cours** (avec une adhésion active) accèdent aussi aux écrans du Bureau, y compris les paramètres du site et la file d'e-mails, sans changer de rôle. **Passage de mandat sans contrainte** : le mandat « en cours » est le mandat actif s'il a déjà ses membres, sinon le dernier mandat qui en a. La date de fin ne coupe rien (les mandats sont souvent reconduits) et activer ou clôturer un mandat vide n'enferme personne dehors : l'équipe sortante garde son accès jusqu'à ce que le nouveau Bureau soit saisi, ce qu'elle peut faire elle-même dans « Mandats ».
 
 Chaque compte porte un **statut qualité** : `NORMAL`, `SURVEILLANCE`, `SUSPENDU` ou `BANNI` (voir §12). Un compte suspendu ou banni est **restreint** : il garde l'accès à ses données mais ne peut plus engager de nouvelle relation.
 

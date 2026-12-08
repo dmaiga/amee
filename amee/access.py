@@ -34,7 +34,7 @@ def has_area_access(user, area):
         return True
     # Un membre consultant peut aussi siéger au Bureau. Son mandat courant,
     # avec une adhésion encore active, ouvre les écrans Bureau sans changer son rôle.
-    if area in {"tableau_de_bord", "bureau", "membres"}:
+    if area in {"tableau_de_bord", "bureau", "membres", "parametres"}:
         return bool(getattr(user, "est_membre_bureau_actif", False))
     return False
 

@@ -218,12 +218,12 @@ class User(AbstractUser):
     @property
     def est_membre_bureau_actif(self):
         from cms.models import Mandat, BoardMembership
-    
-        mandat_actif = Mandat.objects.filter(actif=True).first()
-    
+
+        mandat_actif = Mandat.mandat_du_bureau()
+
         if not mandat_actif:
             return False
-    
+
         adhesion = getattr(self, "membership", None)
         if not adhesion or not adhesion.est_membre_actif:
             return False

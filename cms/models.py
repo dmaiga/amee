@@ -222,7 +222,23 @@ class Mandat(models.Model):
                     }
         self.full_clean()
         super().save(*args, **kwargs)
-        
+
+    @classmethod
+    def mandat_du_bureau(cls):
+        """Le mandat dont les membres siègent au Bureau en ce moment.
+
+        C'est le mandat actif, s'il a déjà ses membres. Sinon (nouveau mandat encore vide, ou ancien
+        mandat clôturé sans suite), le dernier mandat qui a des membres: l'équipe sortante garde son
+        accès au back-office tant que le nouveau Bureau n'est pas saisi, personne n'est enfermé dehors.
+        La date de fin ne coupe rien: les mandats sont souvent reconduits, c'est la saisie du mandat suivant
+        qui fait passer la main.
+        """
+        actif = cls.objects.filter(actif=True).first()
+        if actif and BoardMembership.objects.filter(mandat=actif).exists():
+            return actif
+        return cls.objects.filter(boardmembership__isnull=False).order_by("-date_debut", "-pk").distinct().first()
+
+
 class BoardRole(models.Model):
     titre = models.CharField(max_length=150, unique=True)
     ordre = models.PositiveIntegerField(default=0)
