@@ -46,7 +46,15 @@ grep -q "INSERT INTO \`accounts_user\`" "$DUMP" || echec "Ce dump ne contient pa
 if grep -qE "^INSERT INTO \`[a-z_]+\` \(" "$DUMP"; then
     echec "Dump avec INSERT à colonnes nommées (--complete-insert): refaire le dump sans cette option."
 fi
-manage check >/dev/null && ok "configuration Django valide, base joignable"
+manage check >/dev/null && ok "configuration Django valide"
+ERREUR_BASE="$(mktemp)"
+if manage shell -c "from django.db import connection; connection.ensure_connection()" >/dev/null 2>"$ERREUR_BASE"; then
+    ok "connexion à PostgreSQL réussie (base $(lire_env DB_NAME), utilisateur $(lire_env DB_USER))"
+else
+    echo "Dernière ligne de l'erreur: $(grep -E 'OperationalError|FATAL' "$ERREUR_BASE" | tail -n 1 | cut -c1-300)" >&2
+    echec "Connexion à PostgreSQL impossible. Sur cPanel (PostgreSQL Databases): 1) copier le nom EXACT de la base et de l'utilisateur tels qu'affichés (le préfixe du compte est ajouté une seule fois), 2) « Add User To Database » avec ALL PRIVILEGES (sans cela: « no pg_hba.conf entry »), 3) vérifier DB_NAME, DB_USER, DB_PASSWORD, DB_HOST dans .env."
+fi
+rm -f "$ERREUR_BASE"
 
 etape "2. Création du schéma (migrate)"
 manage migrate --noinput

@@ -12,6 +12,7 @@ Ordre à suivre, du premier déploiement (reprise de l'ancien site MariaDB) aux 
 
 ## A. Avant le jour J
 
+- [ ] **Base PostgreSQL sur cPanel** (PostgreSQL Databases) : créer la base et l'utilisateur, puis **« Add User To Database » avec ALL PRIVILEGES** (sans cela l'erreur est « no pg_hba.conf entry »). cPanel ajoute lui-même le préfixe du compte (`c2769971c_`) : ne pas le retaper, et reporter dans `.env` les noms **exactement** comme affichés.
 - [ ] **PostgreSQL 14 ou plus** disponible chez l'hébergeur (Django 5.2 l'exige ; la 13 ne suffit pas) et base **vide** créée, avec son utilisateur.
 - [ ] Python de l'hébergeur compatible, environnement virtuel créé : `python -m venv .venv && .venv/bin/pip install -r requirements.txt` (pas d'`uv`, pas de Django 6).
 - [ ] Domaine en **HTTPS** valide ; si le site est derrière un proxy : `SECURE_PROXY_SSL_HEADER_ENABLED=True`.
