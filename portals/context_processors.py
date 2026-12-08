@@ -200,6 +200,7 @@ from portals.models import PourvoyeurProfile
 from memberships.models import Membership
 from roster.models import ConsultantProfile
 from quality_control.models import IncidentReview
+from tickets.models import Ticket
 
 def backoffice_counts(request):
 
@@ -227,4 +228,7 @@ def backoffice_counts(request):
         "bo_open_incidents": IncidentReview.objects.filter(
             statut="OUVERT"
         ).count(),
+
+        # Tickets d'assistance à traiter
+        "bo_tickets_ouverts": Ticket.objects.filter(statut="OUVERT").count(),
     }

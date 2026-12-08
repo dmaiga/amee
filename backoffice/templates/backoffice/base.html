@@ -89,6 +89,8 @@
                 <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Missions</span></a></li>
                 <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes et signalements"><i data-lucide="messages-square"></i><span class="nav-label">Demandes et signalements</span></a></li>
 
+                <li><a href="{% url 'ticket_liste' %}" title="Tickets d'assistance"><i data-lucide="life-buoy"></i><span class="nav-label">Tickets d'assistance</span>{% if bo_tickets_ouverts > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_tickets_ouverts }}</span>{% endif %}</a></li>
+
                 <li class="menu-title"><span>QUALITÉ</span></li>
                 <li><a href="{% url 'bo_incidents' %}" title="Incidents"><i data-lucide="shield-alert"></i><span class="nav-label">Incidents</span>{% if bo_open_incidents > 0 %}<span class="badge badge-error badge-sm ml-auto nav-badge">{{ bo_open_incidents }}</span>{% endif %}</a></li>
                 <li><a href="{% url 'bo_sanctions' %}" title="Sanctions"><i data-lucide="shield-ban"></i><span class="nav-label">Sanctions</span></a></li>

@@ -68,9 +68,17 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 ## Lot 7 — Ticket Bureau ↔ utilisateurs, conception + build
 
-- [ ] Modèle de données (sujet, statut, fil de suivi), dans les deux sens (utilisateur → Bureau, Bureau → utilisateur), accessible aussi entre membres du Bureau.
-- [ ] Écrans : ouverture, liste, détail/fil, côté utilisateur et côté Bureau.
-- [ ] Frontière avec la messagerie (lot 8) déjà actée : le ticket reste réservé aux échanges avec le Bureau.
+- [x] Modèle de données (sujet, statut, fil de suivi), dans les deux sens (utilisateur → Bureau, Bureau → utilisateur), accessible aussi entre membres du Bureau.
+- [x] Écrans : ouverture, liste, détail/fil, côté utilisateur et côté Bureau.
+- [x] Frontière avec la messagerie (lot 8) déjà actée : le ticket reste réservé aux échanges avec le Bureau.
+  - **Décisions (recommandations Claude)** :
+    - Nouvelle application `tickets` : `Ticket` (sujet, catégorie, statut, `utilisateur`, `ouvert_par`, `assigne_a`, `interne`) et `TicketMessage` (le fil). Une contrainte de base impose « interne sans utilisateur » ou « non interne avec utilisateur » : un ticket est toujours un échange avec le Bureau, jamais entre deux utilisateurs (frontière avec la messagerie du lot 8 tenue par construction).
+    - Trois statuts seulement : Ouvert → En cours → Résolu. La première réponse du Bureau passe le ticket en cours ; une réponse de l'utilisateur sur un ticket résolu le rouvre. L'utilisateur ne peut que marquer sa demande résolue ; le Bureau peut tout changer (journalisé via `workflow`).
+    - « Le Bureau » = les rôles SUPERADMIN, BUREAU, COMPTA **et** les membres du mandat en cours (même règle que l'accès aux écrans Bureau). Un membre du Bureau ouvre des tickets côté Bureau, pas comme simple utilisateur.
+    - Accessible aux membres, consultants et pourvoyeurs, **même adhésion expirée** (pour pouvoir écrire au Bureau afin de la renouveler) ; les visiteurs ne sont pas concernés (formulaire de contact public).
+    - Un seul jeu d'écrans (`/tickets/`) dont le gabarit de base dépend du rôle (espace membre, espace pourvoyeur, back-office). Liens « Assistance » dans les deux espaces, « Tickets d'assistance » avec compteur dans le back-office.
+    - Notifications internes pour chaque message ; e-mail à l'utilisateur quand le Bureau lui écrit, **sans reproduire le contenu** (il reste sur la plateforme). À basculer sur le canal différé au lot 12.
+    - Non fait (hors lot) : pièces jointes (lot 8 pour la gestion des fichiers), notes internes dans un ticket utilisateur (un ticket interne séparé suffit), plafond de tickets ouverts par utilisateur.
 
 ## Lot 8 — Réseau de contacts : messagerie interne (après le lot 5)
 

@@ -63,6 +63,7 @@ urlpatterns = [
     path("reset/done/", auth_views.PasswordResetCompleteView.as_view(template_name="auth/password_reset_complete.html"), name="password_reset_complete"),
 
     path("portals/", include("portals.urls")),
+    path("tickets/", include("tickets.urls")),
     path("web/", include("web_public.urls")),
     path("backoffice/", include("backoffice.urls")),
 ]

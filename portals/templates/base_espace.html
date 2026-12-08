@@ -153,6 +153,9 @@
                             <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
                             {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
                         </a>
+                        <a href="{% url 'ticket_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
+                        </a>
                         <a href="{% url 'reseau_consultants' %}" class="nav-link">
                             <i class="fa-solid fa-users w-5 text-center"></i> Réseau
                         </a>

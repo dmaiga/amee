@@ -23,6 +23,11 @@ TRANSITIONS = {
     ("missions", "missionapplication", "statut"): {
         "EN_ATTENTE": {"RETENU", "REFUSE", "MISSION_CLOTUREE"},
     },
+    ("tickets", "ticket", "statut"): {
+        "OUVERT": {"EN_COURS", "RESOLU"},
+        "EN_COURS": {"OUVERT", "RESOLU"},
+        "RESOLU": {"OUVERT"},
+    },
     ("missions", "mission", "statut"): {
         "BROUILLON": {"ACTIVE", "ANNULEE"},
         "ACTIVE": {"TERMINEE", "ANNULEE"},
