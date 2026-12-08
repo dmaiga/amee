@@ -59,7 +59,7 @@ Documentation detaillee:
 
 - `docs/backoffice.md`
 - `backoffice/management/README.md` — catalogue central des commandes de gestion du projet.
-- `TODO.md` — état de clôture de la reprise P4; les prochains travaux sont dans `docs/audit/suivi-ecarts-restants.md`.
+- `TODO.md` — aucun lot ouvert (lots 1 à 12 livrés); le reste à faire (exploitation) est dans `docs/audit/suivi-ecarts-restants.md`.
 
 ---
 
