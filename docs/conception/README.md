@@ -9,4 +9,4 @@ Documents de réflexion avant code : principes, user stories, décisions et poin
 | [messagerie.md](messagerie.md) | Démarrer un message depuis la personne, qui écrit à qui | Décisions prises, à valider |
 | [contenus-publication.md](contenus-publication.md) | Menu « Nouveau » (quatre familles), onglets, états et audiences | Décisions prises, à valider |
 | [charte-pages-formulaires.md](charte-pages-formulaires.md) | Cartes, sections, élévation, formulaires, rendu commun | Décisions prises, à valider |
-| Navigation consultant et membre | Menu par intention, assistance membre, logo | À faire |
+| [navigation-membre-consultant.md](navigation-membre-consultant.md) | Menu adapté à la situation, assistance membre, bascule d'espace, logo | Brouillon avec recommandations |
