@@ -26,13 +26,18 @@ SECRET_KEY = env("SECRET_KEY")
 DEBUG = env.bool("DEBUG", default=False)
 ROSTER_REGLEMENT_APPROUVE = env.bool("ROSTER_REGLEMENT_APPROUVE", default=True)
 
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[])
+# Les listes tolèrent espaces et virgule finale (une entrée vide est ignorée).
+ALLOWED_HOSTS = [h.strip() for h in env.list("ALLOWED_HOSTS", default=[]) if h.strip()]
 
-CSRF_TRUSTED_ORIGINS = env.list("CSRF_TRUSTED_ORIGINS", default=[])
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in env.list("CSRF_TRUSTED_ORIGINS", default=[]) if o.strip()]
 
-EMAIL_BACKEND = env(
-    "EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend"
-)
+# En développement (DEBUG=True), les e-mails s'affichent dans la console; en production (DEBUG=False), ils
+# partent par le SMTP du fournisseur (EMAIL_HOST...). EMAIL_BACKEND dans .env impose un autre choix.
+EMAIL_BACKEND = env("EMAIL_BACKEND", default="") or (
+    "django.core.mail.backends.console.EmailBackend"
+    if DEBUG
+    else "django.core.mail.backends.smtp.EmailBackend"
+)  # `EMAIL_BACKEND=` vide dans .env vaut « non renseigné »
 EMAIL_HOST = env("EMAIL_HOST", default="")
 EMAIL_PORT = env.int("EMAIL_PORT", default=587)
 EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)

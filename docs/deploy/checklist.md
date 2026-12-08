@@ -26,7 +26,7 @@ namei -l ~/repositories/amee/passenger_wsgi.py     # en cas de doute: montre le 
 ```
 
 - [ ] Code déposé sur le serveur (`git clone`), branche `main`, tests verts en développement.
-- [ ] `.env` créé à partir de `.env.example` (jamais versionné) avec au minimum :
+- [ ] `.env` créé à partir de **`.env.production.example`** (`cp .env.production.example .env && chmod 600 .env`, jamais versionné ; ne pas modifier le modèle sur le serveur) avec au minimum :
 
 ```dotenv
 SECRET_KEY=<générée : python -c "from django.core.management.utils import get_random_secret_key as g; print(g())">
@@ -39,13 +39,14 @@ DB_USER=...
 DB_PASSWORD=...
 DB_HOST=localhost
 DB_PORT=5432
-EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
-EMAIL_HOST=...
-EMAIL_PORT=587
-EMAIL_USE_TLS=True
-EMAIL_HOST_USER=...
+# EMAIL_BACKEND: ne rien mettre, DEBUG=False choisit le SMTP
+EMAIL_HOST=mail.amee-ml.com
+EMAIL_PORT=465
+EMAIL_USE_SSL=True
+EMAIL_USE_TLS=False
+EMAIL_HOST_USER=support@amee-ml.com
 EMAIL_HOST_PASSWORD=...
-DEFAULT_FROM_EMAIL=AMEE <contact@domaine.tld>
+DEFAULT_FROM_EMAIL=AMEE <support@amee-ml.com>
 CONTACT_EMAIL=contact@domaine.tld
 PRIVATE_MEDIA_ROOT=/chemin/absolu/private_media
 BACKUP_DIR=/chemin/absolu/backups
@@ -54,6 +55,7 @@ REDEMARRAGE=touch tmp/restart.txt        # commande qui relance l'application (P
 # SECURE_PROXY_SSL_HEADER_ENABLED=True   # seulement derrière un proxy HTTPS
 ```
 
+- [ ] **Serveur de test avec les vraies données** : ne pas installer le cron de la lettre d'information ni renvoyer d'accès à de vrais comptes depuis `test.amee-ml.com` (les e-mails partent pour de bon).
 - [ ] **Ne pas activer** `SECURE_HSTS_INCLUDE_SUBDOMAINS` ni `SECURE_HSTS_PRELOAD` (voir [attentions.md](attentions.md)).
 
 ## B. Copie de l'ancien site (jour J, sur l'ancien serveur)

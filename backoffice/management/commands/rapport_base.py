@@ -46,6 +46,11 @@ class Command(BaseCommand):
             avertissements.append("aucun mandat avec des membres : personne n'accède au back-office par mandat (seed_mandat, seed_board_roles, seed_board_membership)")
         else:
             self.stdout.write(f"Mandat du Bureau : « {mandat.nom} » ({BoardMembership.objects.filter(mandat=mandat).count()} membres)")
+        from django.conf import settings
+        if not settings.DEBUG and ("console" in settings.EMAIL_BACKEND or "locmem" in settings.EMAIL_BACKEND):
+            avertissements.append("les e-mails ne partent pas (backend console/test en production) : aucune inscription ne peut aboutir")
+        elif not settings.DEBUG and "smtp" in settings.EMAIL_BACKEND and not (settings.EMAIL_HOST and settings.EMAIL_HOST_USER and settings.EMAIL_HOST_PASSWORD):
+            avertissements.append("SMTP incomplet (EMAIL_HOST, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD) : aucun e-mail ne peut partir, donc aucune inscription ne peut aboutir")
         if not ParametresAssociation.objects.exists():
             avertissements.append("paramètres du site pas encore créés (ils le seront à la première visite) : vérifier coordonnées et tarifs")
 

@@ -46,6 +46,11 @@ verifier_env_production() {
         [ -n "$(lire_env "$variable")" ] || echec "$variable absent de .env."
     done
     [ "$(lire_env SECRET_KEY)" != "change-me" ] || echec "SECRET_KEY est encore « change-me »."
+    case "$(lire_env SITE_URL)" in https://*|http://*) ;; *) echec "SITE_URL doit commencer par https:// (deux barres), valeur actuelle: $(lire_env SITE_URL)";; esac
+    [ "$(lire_env DEBUG)" != "False" ] || case "$(lire_env SITE_URL)" in https://*) ;; *) alerte "SITE_URL n'est pas en https:// alors que DEBUG=False." ;; esac
+    for origine in $(lire_env CSRF_TRUSTED_ORIGINS | tr ',' ' '); do
+        case "$origine" in https://*|http://*) ;; *) echec "CSRF_TRUSTED_ORIGINS: « $origine » doit commencer par https://";; esac
+    done
     [ -n "$(lire_env PRIVATE_MEDIA_ROOT)" ] || alerte "PRIVATE_MEDIA_ROOT non défini : les fichiers privés iront dans <projet>/private_media."
     [ -n "$(lire_env BACKUP_GPG_PASSPHRASE)" ] || alerte "BACKUP_GPG_PASSPHRASE absent : les sauvegardes ne seront pas chiffrées."
 }
