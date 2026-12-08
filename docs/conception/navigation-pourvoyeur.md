@@ -1,51 +1,38 @@
 # Conception : navigation du pourvoyeur
 
-**État : brouillon de conception, à valider avant tout code.** Complète [../parcours/pourvoyeur-client.md](../parcours/pourvoyeur-client.md) sans le remplacer. Vocabulaire : [../vocabulaire.md](../vocabulaire.md).
+**État : décisions prises, à valider.** Complète [../parcours/pourvoyeur-client.md](../parcours/pourvoyeur-client.md) sans le remplacer. Les mots de l'interface suivent [../vocabulaire.md](../vocabulaire.md) : appel à mission, candidature, invitation, mise en relation, mission (réservé à la collaboration confirmée).
 
 ## Constat
 
-Le menu actuel est :
-
-| Entrée | Contenu réel |
+| Entrée actuelle | Contenu réel |
 |---|---|
 | Tableau de bord | Résumé |
-| Appels à mission | Les missions que le pourvoyeur publie |
+| Appels à mission | Les appels que le pourvoyeur publie |
 | Trouver un consultant | Annuaire des consultants visibles |
-| **Missions et invitations** | **Trois choses mélangées** : collaborations suivies, candidatures reçues aux appels publics, demandes de mise en relation envoyées |
+| **Missions et invitations** | **Trois choses mélangées** : candidatures reçues aux appels publics, demandes de mise en relation envoyées, missions suivies |
 | Feedbacks, Messagerie, Assistance, Mes signalements | Outils |
 
-« Appels à mission » et « Missions et invitations » portent des noms presque identiques pour des objets différents. Le pourvoyeur ne sait pas où chercher la réponse à « qui m'a répondu ? » ou « où en est ma demande ? ». Le menu reflète l'organisation technique (une vue par modèle), pas ses questions.
+Le pourvoyeur ne sait pas où trouver la réponse à « qui a candidaté ? », « où en est ma demande ? » ou « où en est ma mission ? ». Le menu reflète une vue par modèle, pas ses questions.
 
-## Les questions du pourvoyeur
+## Le parcours que le menu doit suivre
 
-1. J'ai un besoin : **comment le publier et suivre les réponses ?**
-2. Je cherche quelqu'un : **comment trouver un consultant et le solliciter ?**
-3. J'ai sollicité ou été sollicité : **où en sont mes échanges ?**
-4. Une collaboration est en cours ou terminée : **comment la suivre et donner mon retour ?**
+```
+Trouver un consultant → mise en relation (accord, coordonnées)
+                      → invitation à un appel à mission → mission en cours → retour d'expérience
+Appel à mission publié → candidatures → invitation acceptée → mission
+```
 
-## Proposition : trois entrées distinctes pour l'activité
-
-| Entrée | Réponse à | Contenu |
-|---|---|---|
-| **Mes missions** | « J'ai un besoin » | Création et clôture de missions. Chaque mission a sa fiche avec ses candidatures, ses documents et les consultants à qui elle a été partagée. |
-| **Mes demandes** | « J'ai sollicité » | Demandes de mise en relation envoyées (avec ou sans mission) et leur état : en attente, acceptée, refusée, accès retiré. |
-| **Collaborations** | « Ça avance » | Mises en relation acceptées et missions en cours ou terminées : coordonnées partagées, relances, clôture, retour d'expérience. |
-
-Les **candidatures** aux appels publics ne forment plus une entrée : elles apparaissent dans la fiche de la mission concernée, avec un compteur « nouvelles candidatures » dans la liste.
-
-« Invitations » (partager une mission à un consultant précis) devient une **action** de la fiche mission et de la fiche consultant, pas une page à part. Le suivi des invitations est dans la fiche mission.
-
-### Menu cible
+## Menu cible
 
 ```
 Tableau de bord
 ── Besoin ──
-Mes missions            (+ pastille : nouvelles candidatures)
-Trouver un consultant
+Appels à mission        (+ pastille : nouvelles candidatures)
+Trouver un consultant   (onglets : Annuaire | Mes mises en relation)
 ── Suivi ──
-Mes demandes            (+ pastille : réponses reçues)
-Collaborations
-Retours d'expérience
+Invitations             (+ pastille : réponses reçues)
+Missions                (en cours et terminées)
+Retours d'expérience    (+ pastille : à donner)
 ── Échanges ──
 Messagerie              (+ pastille : non lus)
 ── Aide ──
@@ -53,36 +40,40 @@ Assistance
 Mes signalements
 ```
 
-Les titres de section remplacent « Menu Principal ». Les pastilles disent au pourvoyeur où agir sans ouvrir chaque page.
+| Entrée | Réponse à | Contenu |
+|---|---|---|
+| **Appels à mission** | « J'ai un besoin » | Publication et clôture. La fiche de chaque appel porte ses candidatures, ses documents et les consultants invités. |
+| **Trouver un consultant** | « Je cherche quelqu'un » | Annuaire, et un onglet **Mes mises en relation** : demandes envoyées et leur état (en attente du consultant, acceptée, refusée, accès retiré). Une demande acceptée affiche « Écrire » et les coordonnées partagées. |
+| **Invitations** | « J'ai invité » | Invitations envoyées à un consultant pour un appel, avec leur état. Se crée depuis la fiche d'un appel ou d'un consultant. |
+| **Missions** | « Ça avance » | Missions confirmées, en cours ou terminées : documents, relances, clôture. |
+| **Retours d'expérience** | « Ma mission est finie » | Historique et retours à donner. |
+
+Les **candidatures** ne forment pas une entrée : elles se lisent dans la fiche de l'appel concerné, avec un compteur dans la liste.
 
 ## Tableau de bord
 
-Orienté actions, comme décidé dans le parcours validé. Quatre blocs, chacun avec son lien :
-- missions ouvertes et nouvelles candidatures ;
-- réponses reçues à mes demandes ;
-- collaborations en cours à suivre ou à clôturer ;
-- retours d'expérience à donner.
-
-Aucun bloc vide sans guide : un bloc sans élément propose l'action suivante (« Publier une mission », « Trouver un consultant »).
+Orienté actions. Quatre blocs, chacun avec son lien : appels ouverts et nouvelles candidatures; réponses reçues (invitations, mises en relation); missions en cours à suivre ou à clôturer; retours à donner. Un bloc vide propose l'action suivante (« Publier un appel à mission », « Trouver un consultant »).
 
 ## Principes de page
 
-- Un titre de page = le libellé du menu. Plus de « Suivi des missions et des invitations ».
-- Les listes sont découpées en cartes ou sections séparées (voir la charte des pages à venir), jamais plusieurs tableaux empilés sur une seule page.
+- Le titre d'une page est le libellé du menu. Plus de « Suivi des missions et des invitations ».
+- Une page = un tableau ou une liste. Pas de tableaux empilés (charte des pages à venir).
 - Les statuts s'écrivent en français courant (« En attente du consultant »), pas en majuscules techniques (« EN ATTENTE », « SANS SUITE »).
+- Les mots « collaboration » et « demande de contact » disparaissent de l'écran (voir vocabulaire).
 
 ## User stories
 
-- En tant que pourvoyeur, je publie une mission et je vois sur sa fiche qui a candidaté, sans chercher ailleurs.
-- En tant que pourvoyeur, je partage une mission à un consultant depuis sa fiche, et je vois si l'invitation est vue ou acceptée.
-- En tant que pourvoyeur, je retrouve toutes mes demandes de mise en relation et leur réponse sur une seule page.
-- En tant que pourvoyeur, je suis alerté par une pastille quand une réponse ou une candidature arrive.
-- En tant que pourvoyeur, je clôture une collaboration et je donne mon retour depuis la même page.
+- En tant que pourvoyeur, je publie un appel à mission et je vois sur sa fiche qui a candidaté.
+- En tant que pourvoyeur, j'invite un consultant depuis la fiche d'un appel et je vois si l'invitation est acceptée.
+- En tant que pourvoyeur, je retrouve toutes mes mises en relation et leur état au même endroit que l'annuaire.
+- En tant que pourvoyeur, une pastille m'indique quand une réponse ou une candidature arrive.
+- En tant que pourvoyeur, je clôture une mission et je donne mon retour depuis la même page.
 - En tant que pourvoyeur, je n'ai jamais deux entrées de menu qui semblent faire la même chose.
 
 ## Décisions prises
 
-1. **« Mes demandes » et « Collaborations » restent deux pages.** Une demande attend la réponse du consultant; une collaboration est acceptée et se suit dans la durée. Dans « Mes demandes », une demande acceptée affiche un lien « Voir la collaboration ».
-2. **« Retours d'expérience » reste une entrée de menu, avec une pastille** pour ceux qui restent à donner. Le retour se donne depuis la collaboration terminée. Si le menu devient trop chargé, c'est la première entrée à retirer, en gardant le bloc du tableau de bord.
-3. **Libellé « Mes missions »** dans l'espace. « Appel à mission » reste le terme du site public et du titre d'une fiche de mission publiée.
-4. **Pourvoyeur restreint ou suspendu : toutes les entrées restent visibles en lecture seule.** Seuls les boutons d'action (publier, inviter, demander, écrire) sont désactivés, avec la raison affichée. Il peut toujours ouvrir un ticket d'assistance.
+1. **Quatre objets, quatre endroits** : appel à mission, mise en relation, invitation, mission. La page « Missions et invitations » disparaît.
+2. **Les mises en relation vivent dans « Trouver un consultant »** (onglet), car elles prolongent la recherche.
+3. **« Retours d'expérience » reste une entrée de menu, avec pastille.** Si le menu devient trop chargé, c'est la première entrée à retirer, en gardant le bloc du tableau de bord.
+4. **Libellé « Appels à mission »** dans l'espace, comme sur le site public. Le mot « mission » ne désigne que la collaboration confirmée.
+5. **Pourvoyeur restreint ou suspendu : toutes les entrées restent visibles en lecture seule.** Seuls les boutons d'action (publier, inviter, demander, écrire) sont désactivés, avec la raison affichée. L'assistance reste ouverte.
