@@ -155,6 +155,7 @@ scripts/verifier_deploiement.sh https://domaine.tld
 ## G. Les 48 premières heures
 
 - [ ] Page « File d'e-mails » du back-office : aucun échec qui s'accumule ; sinon vérifier SMTP et plafond.
+- [ ] **Retrouver une erreur 500** : la page affiche une référence (8 caractères). La trace complète est dans `logs/amee.log` du projet : `grep -B2 -A40 RÉFÉRENCE ~/repositories/amee/logs/amee.log`. Avant ce journal, la trace partait seulement dans le journal Passenger de l'hébergeur (`~/logs/`).
 - [ ] Journaux de l'application et des crons (`/var/log/amee/`) : pas d'« Échec d'envoi », pas d'erreur 500.
 - [ ] `python manage.py rapport_base` : aucun point bloquant.
 - [ ] Les premières inscriptions arrivent et sont traitées par le Bureau.

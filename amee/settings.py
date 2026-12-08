@@ -235,11 +235,29 @@ if not DEBUG:
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 # Journalisation des échecs d'envoi d'emails et autres erreurs applicatives.
+# Journal d'application: erreurs 500 (avec la référence affichée à l'utilisateur et la trace complète) et
+# échecs d'envoi, dans <projet>/logs/amee.log (rotation 5 x 5 Mo). Retrouver une erreur: grep RÉFÉRENCE logs/amee.log
+LOG_DIR = Path(env("LOG_DIR", default=str(BASE_DIR / "logs")))
+_handlers = {"console": {"class": "logging.StreamHandler"}}
+try:
+    LOG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    _handlers["fichier"] = {
+        "class": "logging.handlers.RotatingFileHandler",
+        "filename": str(LOG_DIR / "amee.log"),
+        "maxBytes": 5 * 1024 * 1024,
+        "backupCount": 5,
+        "encoding": "utf-8",
+        "formatter": "standard",
+    }
+except OSError:  # dossier non inscriptible: on garde la console (journal de l'hébergeur)
+    pass
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"amee": {"handlers": ["console"], "level": "INFO"}},
+    "formatters": {"standard": {"format": "%(asctime)s %(levelname)s %(name)s: %(message)s"}},
+    "handlers": _handlers,
+    "root": {"handlers": list(_handlers), "level": "WARNING"},
+    "loggers": {"amee": {"handlers": list(_handlers), "level": "INFO", "propagate": False}},
 }
 
 
