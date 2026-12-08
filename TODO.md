@@ -165,18 +165,97 @@ Origine : la politique de confidentialité du lot 10 indique qu'aucune suppressi
     - **Suite (demandée par l'utilisateur)** : pages du Bureau alignées (journal des missions, fiche d'un appel à mission, fiche pourvoyeur, évaluation, incidents, tableau de bord) et **revue détaillée des e-mails** (voir ci-dessous).
     - **Revue des e-mails** : salutation sans espace parasite (« Bonjour, » quand le prénom est inconnu), objets homogènes « … - AMEE », signature unique, vocabulaire du glossaire, réinitialisation du mot de passe en français aux couleurs de l'AMEE (modèles `auth/password_reset_*`). **Défauts corrigés** : le lien de la demande de retour d'expérience pointait vers une adresse inexistante (`/feedback/<id>/`, sans domaine) ; les e-mails de mission confirmée et de retour étaient expédiés depuis une adresse écrite en dur (`noreply@amee.org`), sans gestion d'erreur d'envoi, et **renvoyés à chaque enregistrement** de la demande ; l'e-mail de confirmation annonçait « confirmée par AMEE » alors que c'est le consultant qui accepte. Désormais : un e-mail par partie à l'entrée dans le statut (suivi enregistré dans `suivi_envoye`), liens absolus, envoi via `send_mail_logged`, relance du Bureau qui ne double pas l'envoi automatique.
 
-## Lot 12 — Refonte de l'envoi d'e-mails (Outbox / batch), indépendant
+## Lot 12 — Envoi d'e-mails par file d'attente et par lots, indépendant
 
-Architecture applicative (service métier + commande dédiée appelée par un cron), pas un script ad hoc. Base actuelle : `amee/mailing.py` (`send_mail_logged`, `send_password_setup_email`) et les emails envoyés directement dans les vues/services (inscription, confirmation, notifications diverses).
+Mis à jour le 8 décembre 2026 d'après le code (lots 1 à 11 livrés). Architecture applicative : un service métier, une file en base et une commande planifiée, pas un script ad hoc.
 
-- [ ] **Avant tout développement** : formaliser dans ce lot la liste exacte des types d'e-mails de chaque canal (ci-dessous une première proposition à partir du code actuel, à valider/compléter) :
-  - **Canal transactionnel immédiat** (jamais mis en file) : confirmation d'inscription, choix/réinitialisation de mot de passe, connexion/OTP ou lien magique si introduit plus tard, validation de compte.
-  - **Canal différé (`box_letter`, batch de 30)** : notification « compte existe déjà », renvoi d'accès déclenché par le Bureau, newsletter (déjà en lots via `--lot` dans `envoyer_newsletter`, à voir si elle rejoint ce canal unique ou reste à part), notifications de mise en contact/messagerie/ticket (lots 5, 7, 8) une fois construites.
-- [ ] Modèle `box_letter` (ou `EmailEnFile`) : destinataire, sujet, corps, statut (en attente/envoyé/échoué), horodatages.
-- [ ] Service métier d'envoi : dépose en file pour le canal différé, envoie directement pour le canal transactionnel (ne passe jamais par la file).
-- [ ] Commande dédiée appelée par cron : si la file est vide, elle s'arrête immédiatement sans traitement ; sinon elle traite un lot de 30 au plus, le reste attend le passage suivant.
-- [ ] Cron à ajouter dans [docs/deploy/cron.md](docs/deploy/cron.md) une fois la commande construite, avec les mêmes précautions que les autres tâches planifiées (chemins absolus, `--dry-run`, dossier de logs).
-- [ ] Migrer les emails différables déjà identifiés vers le nouveau canal ; vérifier qu'aucun email transactionnel (confirmation, mot de passe) ne passe par erreur dans la file différée.
+### Constat
+
+Tous les e-mails partent aujourd'hui **dans la requête web**, par `amee/mailing.py::send_mail_logged` (qui renvoie un booléen et journalise l'échec), `send_password_setup_email`, `EmailMessage.send` (newsletter, contact) ou le formulaire Django de mot de passe oublié. Conséquences : une requête lente ou en erreur si le serveur SMTP l'est, un e-mail perdu après un échec (seulement journalisé, jamais repris) et aucune maîtrise du plafond horaire de l'hébergeur (100 à 500 e-mails par heure en mutualisé), sauf pour la lettre d'information (`NEWSLETTER_LOT_MAX`).
+
+### Règle de classement proposée (à valider)
+
+- **Immédiat, jamais en file** : (1) tout e-mail qui porte un **lien secret** (confirmation d'adresse, définition ou réinitialisation de mot de passe), **y compris quand le Bureau le déclenche** — le jeton ne doit pas être recopié en base et le Bureau voit le résultat tout de suite ; (2) tout e-mail dont le destinataire est la personne qui l'a déclenché et **attend le résultat à l'écran**.
+- **Différé** : tout le reste.
+
+*Ce classement change deux points de la première version de ce lot : « renvoi d'accès déclenché par le Bureau » et « validation de compte » passent en immédiat, parce qu'ils portent un lien secret.*
+
+### Les 13 e-mails actuels
+
+| # | Type (code) | E-mail | Où il part aujourd'hui | Canal |
+|---|---|---|---|---|
+| 1 | `CONFIRMATION_INSCRIPTION` | Confirmez votre adresse (inscription, renvoi du lien) | `amee/inscription.py::envoyer_confirmation` | **Immédiat** |
+| 2 | `ACCES_MOT_DE_PASSE` | Lien pour définir le mot de passe : validation d'un pourvoyeur, renvois d'accès (membre, pourvoyeur), réinitialisation par l'administration, nouveau membre créé par la trésorerie | `amee/mailing.py::send_password_setup_email` ← `backoffice/member_views.py` (3 appels), `accounts/admin.py`, `tresorerie/services.py` | **Immédiat** |
+| 3 | `REINITIALISATION_MOT_DE_PASSE` | Mot de passe oublié | `ReinitialisationLimitee` (formulaire Django, `portals/member_dashboard_views.py`) | **Immédiat** (hors file) |
+| 4 | `NEWSLETTER_CONFIRMATION` | Confirmation d'abonnement | `web_public/newsletter.py::envoyer_confirmation` | **Immédiat** |
+| 5 | `CONTACT_SITE` | Message du formulaire de contact, vers l'association | `web_public/views.py` (erreur affichée au visiteur) | **Immédiat** |
+| 6 | `COMPTE_EXISTANT` | « Un compte existe déjà pour cette adresse » | `portals/registration_views.py::_notifier_compte_existant` | Différé (et temps de réponse identique à une inscription normale : meilleur contre l'énumération de comptes) |
+| 7 | `ADHESION_ENREGISTREE` | Adhésion enregistrée (membre déjà actif) | `tresorerie/services.py` (variante sans lien) | Différé |
+| 8 | `MISE_EN_RELATION_DEMANDEE` | Demande de mise en relation reçue | `portals/pourvoyeur_expert_views.py` et `portals/network_views.py` | Différé |
+| 9 | `MISE_EN_RELATION_REPONSE` | Réponse (acceptée ou déclinée) | `portals/pourvoyeur_collaboration_views.py` | Différé |
+| 10 | `MISSION_CONFIRMEE` | Mission confirmée (un e-mail par partie) | `interactions/emails.py::envoyer_mission_confirmee` | Différé |
+| 11 | `DEMANDE_RETOUR` | Demande de retour d'expérience (automatique, et relance du Bureau) | `interactions/emails.py::envoyer_demande_feedback` | Différé |
+| 12 | `TICKET` | Le Bureau a écrit ou ouvert un ticket | `tickets/services.py::_prevenir_utilisateur` | Différé |
+| 13 | `SANCTION` | Information sur une sanction | `quality_control/sanctions.py::_prevenir` | Différé |
+
+**Hors file** : l'envoi de la lettre d'information (`envoyer_edition`) garde son circuit propre — il suit déjà chaque abonné et chaque édition (`EnvoiNewsletter`) et se limite par `--lot`. Il partage seulement le **même plafond horaire** que la file (voir « Capacité »).
+
+### Modèle et service
+
+- [ ] Nouvelle application `courrier`, modèle `EmailEnFile` : `type` (code ci-dessus), `destinataire`, `utilisateur` (clé étrangère facultative, `SET_NULL`), `sujet`, `corps`, `statut` (`EN_ATTENTE`, `ENVOYE`, `ECHEC`), `tentatives`, `derniere_erreur`, `prochain_essai_le`, `cree_le`, `envoye_le`, `reference` (clé d'idempotence, unique quand renseignée, ex. `mission-confirmee:<demande>:<destinataire>`). Index sur `(statut, prochain_essai_le)`.
+- [ ] Service `amee/courrier.py` : un **catalogue** `type → canal` et une seule fonction publique `envoyer(type, destinataire, sujet, corps, utilisateur=None, reference=None)`. Canal immédiat : envoi direct (comportement actuel de `send_mail_logged`, renvoie le succès). Canal différé : dépose en file et renvoie `True`. Un type absent du catalogue lève une erreur : impossible d'envoyer un e-mail non classé.
+- [ ] Retrait des appels directs : plus aucun appel à `send_mail_logged` / `EmailMessage.send` dans le code métier, sauf les 5 types immédiats (qui passent par la même fonction `envoyer`). Test de garde qui échoue sinon.
+
+### Commande planifiée
+
+- [ ] `envoyer_courrier_en_file [--dry-run] [--lot N]` : si **aucun** e-mail n'est dû (`EN_ATTENTE` et `prochain_essai_le` passé), elle s'arrête aussitôt (une seule requête) ; sinon elle traite au plus un lot (**30** par défaut, réglable dans les paramètres du site : `ParametresAssociation.courrier_taille_lot`) et laisse le reste au passage suivant.
+- [ ] Verrouillage `select_for_update(skip_locked=True)` : deux passages qui se chevauchent n'envoient jamais deux fois le même e-mail. Connexion SMTP unique pour tout le lot.
+- [ ] Reprises : 5 tentatives au plus, avec attente croissante (5 min, 30 min, 2 h, 12 h) ; puis `ECHEC`. Une erreur d'envoi ne bloque jamais le reste du lot.
+- [ ] À l'envoi réussi : `statut=ENVOYE`, `envoye_le` renseigné et **`corps` vidé** (on ne garde pas le contenu des e-mails une fois partis).
+- [ ] Sortie claire pour le journal : « N envoyé(s), M en échec, K restant(s) ».
+
+### Capacité (à chiffrer avec l'hébergeur)
+
+- [ ] Relever le plafond horaire réel de LWS. Règle : *passages par heure × taille du lot de la file + passages de newsletter × `NEWSLETTER_LOT_MAX` ≤ plafond*. Exemple : un cron toutes les 5 minutes avec un lot de 30 donne jusqu'à 360 e-mails par heure, **trop pour un plafond de 100** : il faut alors un lot de 8. Documenter le calcul et les valeurs retenues dans `docs/deploy/cron.md`.
+
+### Écrans et exploitation
+
+- [ ] Page « File d'e-mails » du back-office (`/backoffice/courrier/`, réservée au SUPERADMIN comme les paramètres) : compteurs par statut et par type, derniers échecs avec leur erreur, actions « Remettre en file » et « Abandonner ». Alerte sur le tableau de bord du back-office quand des e-mails sont en `ECHEC`.
+- [ ] Ligne de cron dans [docs/deploy/cron.md](docs/deploy/cron.md) : toutes les 5 minutes, mêmes précautions que les autres tâches (chemins absolus, premier passage en `--dry-run`, dossier de logs), à placer **avant** la sauvegarde.
+
+### Migration des e-mails différés
+
+- [ ] Remplacer les appels des types 6 à 13 par `courrier.envoyer(...)` avec `reference` pour les types 10 et 11 (les signaux ne doivent jamais créer de doublon).
+- [ ] Adapter les messages d'écran qui annonçaient un envoi : la relance du Bureau (`backoffice/web_views.py::demander_feedback`) dit « mise en file d'envoi » et marque `suivi_envoye` au dépôt.
+- [ ] E-mails 1 à 5 : seul le point d'entrée change (`courrier.envoyer`), le comportement et les messages d'erreur à l'écran restent identiques.
+
+### Données personnelles et conservation
+
+- [ ] Les lignes `ENVOYE` sont supprimées après **30 jours** (`conservation_courrier_jours` dans les paramètres), les `ECHEC` après **90 jours**, par `purger_donnees_anciennes` (nouvelle catégorie, avec `--dry-run`).
+- [ ] Politique de confidentialité : ajouter le journal d'envoi (destinataire, objet, statut ; contenu supprimé à l'envoi) et ses durées.
+- [ ] `docs/workflow.md` §14 et `docs/deploy/cron.md` : décrire les deux canaux et la commande.
+
+### Tests
+
+- [ ] Catalogue : chaque type a un canal ; les 5 types à lien secret ou à retour d'écran sont **immédiats** ; un type inconnu est refusé.
+- [ ] Immédiat : l'e-mail part dans la requête, jamais écrit en base.
+- [ ] Différé : l'e-mail est déposé, **rien ne part** avant la commande ; la commande traite au plus un lot ; file vide = sortie immédiate sans requête d'envoi.
+- [ ] Reprises : échec puis succès au passage suivant ; 5 échecs = `ECHEC` ; une erreur n'arrête pas le lot ; deux passages simultanés n'envoient pas deux fois.
+- [ ] Idempotence : même `reference` = un seul e-mail (signal de mission confirmée déclenché deux fois).
+- [ ] Le corps est vidé après l'envoi ; la purge supprime les lignes échues et épargne les `EN_ATTENTE`.
+- [ ] Test de garde : aucun appel direct d'envoi hors `amee/courrier.py` et des 5 types immédiats.
+- [ ] **Tests existants à adapter** (11 fichiers, environ 160 vérifications de `mailoutbox`) : seuls les e-mails des types 6 à 13 deviennent différés, donc `interactions/test_reseau.py`, `interactions/tests.py`, `tickets/tests.py`, `quality_control/tests.py`, `quality_control/test_signalements.py`, `amee/test_emails.py` (mission confirmée, demande de retour), `portals/test_inscriptions.py` (compte existant) et `web_public/tests.py` doivent appeler un utilitaire de test `vider_la_file()` avant de lire `mailoutbox`. Les tests de la newsletter, du mot de passe oublié et de la sécurité des inscriptions ne changent pas.
+
+### Décisions à valider avant de commencer
+
+1. La règle de classement ci-dessus (lien secret ou attente à l'écran = immédiat).
+2. Les durées de conservation du journal d'envoi (30 et 90 jours).
+3. Le plafond horaire de l'hébergeur, pour fixer la taille du lot et la fréquence du cron.
+4. La page de suivi réservée au SUPERADMIN (ou ouverte aussi au Bureau).
+
+### Ordre de réalisation
+
+1. Modèle, catalogue et service (tests du catalogue et de l'idempotence). 2. Commande, reprises et verrouillage. 3. Migration des appels 6 à 13 et adaptation des tests. 4. Page du back-office et alerte. 5. Purge, paramètres, politique de confidentialité et documentation.
 
 **Why** : certains lots ont pris plus de clarification que prévu (ex. moteur de base de données, portée réelle du signalement) — organiser le reste en lots explicites évite de redécouvrir les mêmes questions en cours de route et donne un ordre d'attaque clair.
 
