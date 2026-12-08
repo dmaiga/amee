@@ -684,3 +684,11 @@ def test_lecture_comptee_une_fois_par_session(client):
     client.get(url)
     a.refresh_from_db()
     assert a.lectures == 1
+
+
+@pytest.mark.django_db
+def test_un_hote_non_autorise_donne_une_400_propre_et_non_une_500(client):
+    """Visite sur un nom de domaine absent de ALLOWED_HOSTS (ex. www.): page 400, pas d'erreur serveur."""
+    reponse = client.get("/", HTTP_HOST="www.domaine-inconnu.example")
+    assert reponse.status_code == 400
+    assert "Requête invalide" in reponse.content.decode()

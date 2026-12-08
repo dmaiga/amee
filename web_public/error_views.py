@@ -58,9 +58,21 @@ def _generic_message(status):
 def render_error(request, status, **extra):
     """Rend la page d'erreur générique avec le bon code HTTP."""
     title, message, hint = MESSAGES.get(status) or _generic_message(status)
+    if not hasattr(request, "user"):
+        # Erreur levée avant l'authentification (ex. hôte non autorisé => 400): les processeurs de contexte
+        # lisent `request.user`; sans lui, la page d'erreur provoquait elle-même une 500.
+        from django.contrib.auth.models import AnonymousUser
+
+        request.user = AnonymousUser()
     context = {"code": status, "title": title, "message": message, "hint": hint}
     context.update(extra)
-    return render(request, "error.html", context, status=status)
+    try:
+        return render(request, "error.html", context, status=status)
+    except Exception:
+        # Hôte non autorisé et autres requêtes malformées: les processeurs de contexte (qui lisent l'hôte ou
+        # la session) échouent à leur tour. On rend alors la page sans contexte de requête plutôt qu'une 500.
+        logger.warning("Page d'erreur %s rendue sans contexte de requête", status, exc_info=True)
+        return HttpResponse(loader.render_to_string("error.html", context), status=status)
 
 
 def bad_request(request, exception=None):
