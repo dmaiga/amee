@@ -16,7 +16,16 @@ Ordre à suivre, du premier déploiement (reprise de l'ancien site MariaDB) aux 
 - [ ] Python de l'hébergeur compatible, environnement virtuel créé : `python -m venv .venv && .venv/bin/pip install -r requirements.txt` (pas d'`uv`, pas de Django 6).
 - [ ] Domaine en **HTTPS** valide ; si le site est derrière un proxy : `SECURE_PROXY_SSL_HEADER_ENABLED=True`.
 - [ ] SMTP réel testé (envoi d'un message depuis le serveur) ; SPF et DKIM configurés pour le domaine de `DEFAULT_FROM_EMAIL`.
-- [ ] Dossier des fichiers privés créé, inscriptible par l'application et **hors de ce que le serveur web publie** (`PRIVATE_MEDIA_ROOT`).
+- [ ] **Fichiers privés** : par défaut `<projet>/private_media` (rien à renseigner), jamais dans le dossier publié par le serveur web ; les scripts le passent en `chmod 700`. Les **sauvegardes**, elles, vont **hors du dossier du code** (`BACKUP_DIR=~/amee_backups`) et, idéalement, aussi copiées hors du serveur.
+- [ ] **Fichiers statiques et médias servis par Apache** (Django ne les sert pas quand `DEBUG=False`) : dans le dossier racine du domaine (cPanel > Domaines > « Racine du document »), créer deux liens vers le code. Sans eux, le site s'affiche sans style ni images.
+
+```bash
+RACINE=~/test.amee-ml.com        # à remplacer par la « racine du document » réelle du domaine
+ln -s ~/repositories/amee/staticfiles "$RACINE/static"
+ln -s ~/repositories/amee/media       "$RACINE/media"
+# jamais de lien vers private_media
+```
+
 - [ ] **Permissions** (hébergement cPanel/Passenger) : Passenger doit pouvoir *traverser* les dossiers jusqu'à l'application, sans pouvoir les lister. Sinon : « Passengerfile.json … Permission denied (errno=13) ».
 
 ```bash
@@ -48,8 +57,8 @@ EMAIL_HOST_USER=support@amee-ml.com
 EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=AMEE <support@amee-ml.com>
 CONTACT_EMAIL=contact@domaine.tld
-PRIVATE_MEDIA_ROOT=/chemin/absolu/private_media
-BACKUP_DIR=/chemin/absolu/backups
+# PRIVATE_MEDIA_ROOT: ne rien mettre (défaut <projet>/private_media)
+BACKUP_DIR=/home/c2769971c/amee_backups
 BACKUP_GPG_PASSPHRASE=<phrase longue, gardée aussi hors du serveur>
 REDEMARRAGE=touch tmp/restart.txt        # commande qui relance l'application (Passenger/cPanel)
 # SECURE_PROXY_SSL_HEADER_ENABLED=True   # seulement derrière un proxy HTTPS

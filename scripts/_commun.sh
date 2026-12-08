@@ -51,6 +51,12 @@ verifier_env_production() {
     for origine in $(lire_env CSRF_TRUSTED_ORIGINS | tr ',' ' '); do
         case "$origine" in https://*|http://*) ;; *) echec "CSRF_TRUSTED_ORIGINS: « $origine » doit commencer par https://";; esac
     done
-    [ -n "$(lire_env PRIVATE_MEDIA_ROOT)" ] || alerte "PRIVATE_MEDIA_ROOT non défini : les fichiers privés iront dans <projet>/private_media."
     [ -n "$(lire_env BACKUP_GPG_PASSPHRASE)" ] || alerte "BACKUP_GPG_PASSPHRASE absent : les sauvegardes ne seront pas chiffrées."
+}
+
+proteger_fichiers_prives() {
+    # Fichiers privés: dossier créé si besoin et fermé à tout autre utilisateur que le propriétaire
+    # (Apache n'en a pas besoin: seule l'application les délivre, après contrôle des droits).
+    local prive; prive="$(lire_env PRIVATE_MEDIA_ROOT)"; prive="${prive:-$PROJET_DIR/private_media}"
+    mkdir -p "$prive" && chmod 700 "$prive" && ok "fichiers privés protégés (chmod 700): $prive"
 }

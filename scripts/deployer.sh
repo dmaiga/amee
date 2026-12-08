@@ -50,6 +50,8 @@ manage migrate --plan | tail -n 25
 confirmer "Appliquer ces migrations ?"
 manage migrate --noinput
 
+proteger_fichiers_prives
+
 etape "6. Fichiers statiques"
 manage collectstatic --noinput
 

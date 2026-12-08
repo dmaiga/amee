@@ -69,7 +69,7 @@ if [ "$SANS_MEDIA" = 0 ]; then
     fi
     tar xzf "$MEDIAS" -C "$PROJET_DIR"
     ok "médias extraits dans $PROJET_DIR/media"
-    PRIVE="$(lire_env PRIVATE_MEDIA_ROOT)"; [ -z "$PRIVE" ] || mkdir -p "$PRIVE"
+    proteger_fichiers_prives
     echo "Fichiers privés à déplacer hors de media/ (simulation):"
     manage fichiers_prives --dry-run
     alerte "La recompression des images est irréversible: l'archive d'origine ($MEDIAS) est votre copie de secours, ne pas la supprimer."
@@ -86,6 +86,8 @@ echo "seed_members_be --password (voir docs/deploy/checklist.md) puis seed_board
 etape "7. Miniatures"
 manage regenerer_miniatures
 manage generer_miniatures_avatars
+
+proteger_fichiers_prives
 
 etape "8. Fichiers statiques"
 manage collectstatic --noinput
