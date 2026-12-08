@@ -21,6 +21,7 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 | Commande | Usage | Précaution |
 |---|---|---|
 | `reprise_donnees_importees [--appliquer]` | Rejoue sur les données importées de l'ancienne base l'effet des migrations de données (comptes confirmés, rôle `CLIENT` -> `POURVOYEUR`, galeries, périodes de cotisation, opérations de caisse, identifiants consultants). | Simulation par défaut ; à lancer une fois, juste après `scripts/import_legacy_mariadb.py` (fait par `scripts/migrer_depuis_mariadb.sh`). |
+| `tester_email ADRESSE` | Envoie un e-mail de test avec la configuration SMTP réelle et affiche le serveur, le port et l'expéditeur utilisés (jamais le mot de passe). | Envoi réel quand `DEBUG=False` ; à lancer avant d'ouvrir le site. |
 | `rapport_base` | Effectifs de la base et points bloquants, sans donnée personnelle (code de sortie 1 si bloquant). | Lecture seule ; à lancer après chaque migration ou déploiement important. |
 | `corriger_ids_membres [--dry-run]` | Attribue les identifiants `MEM-AAAA-NNN` manquants. | Utiliser `--dry-run` avant écriture. |
 | `regenerer_miniatures [--force]` | Prépare les miniatures WebP des images publiques. | `--force` remplace les miniatures dérivées; les originaux restent inchangés. |
