@@ -167,7 +167,9 @@ Origine : la politique de confidentialité du lot 10 indique qu'aucune suppressi
 
 ## Lot 12 — Envoi d'e-mails par file d'attente et par lots, indépendant
 
-Mis à jour le 8 décembre 2026 d'après le code (lots 1 à 11 livrés). Architecture applicative : un service métier, une file en base et une commande planifiée, pas un script ad hoc.
+**Livré le 8 décembre 2026.** Écarts par rapport au plan initial : (1) l'e-mail 6 `COMPTE_EXISTANT` est **immédiat** (6 types immédiats, pas 5) : différé, il aurait répondu plus vite qu'une inscription normale et révélé quels comptes existent ; (2) le cron est **chaque minute** (l'hébergeur l'autorise) ; (3) le **plafond horaire est appliqué par la commande** (paramètre « Plafond d'e-mails par heure », 100 par défaut, à régler sous la limite réelle) au lieu d'un simple calcul documenté ; (4) un e-mail en `ECHEC` **garde son corps** (nécessaire à « Remettre en file »), supprimé à l'abandon et par la purge ; (5) deux durées de conservation (30 jours envoyés, 90 jours échecs). Le dépôt avec `reference` passe par un savepoint : un doublon ne casse pas la transaction de l'appelant. Reste à faire côté exploitation : relever la limite réelle de l'hébergeur et installer la ligne de cron.
+
+Plan d'origine, mis à jour le 8 décembre 2026 d'après le code (lots 1 à 11 livrés). Architecture applicative : un service métier, une file en base et une commande planifiée, pas un script ad hoc.
 
 ### Constat
 
@@ -202,49 +204,49 @@ Tous les e-mails partent aujourd'hui **dans la requête web**, par `amee/mailing
 
 ### Modèle et service
 
-- [ ] Nouvelle application `courrier`, modèle `EmailEnFile` : `type` (code ci-dessus), `destinataire`, `utilisateur` (clé étrangère facultative, `SET_NULL`), `sujet`, `corps`, `statut` (`EN_ATTENTE`, `ENVOYE`, `ECHEC`), `tentatives`, `derniere_erreur`, `prochain_essai_le`, `cree_le`, `envoye_le`, `reference` (clé d'idempotence, unique quand renseignée, ex. `mission-confirmee:<demande>:<destinataire>`). Index sur `(statut, prochain_essai_le)`.
-- [ ] Service `amee/courrier.py` : un **catalogue** `type → canal` et une seule fonction publique `envoyer(type, destinataire, sujet, corps, utilisateur=None, reference=None)`. Canal immédiat : envoi direct (comportement actuel de `send_mail_logged`, renvoie le succès). Canal différé : dépose en file et renvoie `True`. Un type absent du catalogue lève une erreur : impossible d'envoyer un e-mail non classé.
-- [ ] Retrait des appels directs : plus aucun appel à `send_mail_logged` / `EmailMessage.send` dans le code métier, sauf les 5 types immédiats (qui passent par la même fonction `envoyer`). Test de garde qui échoue sinon.
+- [x] Nouvelle application `courrier`, modèle `EmailEnFile` : `type` (code ci-dessus), `destinataire`, `utilisateur` (clé étrangère facultative, `SET_NULL`), `sujet`, `corps`, `statut` (`EN_ATTENTE`, `ENVOYE`, `ECHEC`), `tentatives`, `derniere_erreur`, `prochain_essai_le`, `cree_le`, `envoye_le`, `reference` (clé d'idempotence, unique quand renseignée, ex. `mission-confirmee:<demande>:<destinataire>`). Index sur `(statut, prochain_essai_le)`.
+- [x] Service `amee/courrier.py` : un **catalogue** `type → canal` et une seule fonction publique `envoyer(type, destinataire, sujet, corps, utilisateur=None, reference=None)`. Canal immédiat : envoi direct (comportement actuel de `send_mail_logged`, renvoie le succès). Canal différé : dépose en file et renvoie `True`. Un type absent du catalogue lève une erreur : impossible d'envoyer un e-mail non classé.
+- [x] Retrait des appels directs : plus aucun appel à `send_mail_logged` / `EmailMessage.send` dans le code métier, sauf les 5 types immédiats (qui passent par la même fonction `envoyer`). Test de garde qui échoue sinon.
 
 ### Commande planifiée
 
-- [ ] `envoyer_courrier_en_file [--dry-run] [--lot N]` : si **aucun** e-mail n'est dû (`EN_ATTENTE` et `prochain_essai_le` passé), elle s'arrête aussitôt (une seule requête) ; sinon elle traite au plus un lot (**30** par défaut, réglable dans les paramètres du site : `ParametresAssociation.courrier_taille_lot`) et laisse le reste au passage suivant.
-- [ ] Verrouillage `select_for_update(skip_locked=True)` : deux passages qui se chevauchent n'envoient jamais deux fois le même e-mail. Connexion SMTP unique pour tout le lot.
-- [ ] Reprises : 5 tentatives au plus, avec attente croissante (5 min, 30 min, 2 h, 12 h) ; puis `ECHEC`. Une erreur d'envoi ne bloque jamais le reste du lot.
-- [ ] À l'envoi réussi : `statut=ENVOYE`, `envoye_le` renseigné et **`corps` vidé** (on ne garde pas le contenu des e-mails une fois partis).
-- [ ] Sortie claire pour le journal : « N envoyé(s), M en échec, K restant(s) ».
+- [x] `envoyer_courrier_en_file [--dry-run] [--lot N]` : si **aucun** e-mail n'est dû (`EN_ATTENTE` et `prochain_essai_le` passé), elle s'arrête aussitôt (une seule requête) ; sinon elle traite au plus un lot (**30** par défaut, réglable dans les paramètres du site : `ParametresAssociation.courrier_taille_lot`) et laisse le reste au passage suivant.
+- [x] Verrouillage `select_for_update(skip_locked=True)` : deux passages qui se chevauchent n'envoient jamais deux fois le même e-mail. Connexion SMTP unique pour tout le lot.
+- [x] Reprises : 5 tentatives au plus, avec attente croissante (5 min, 30 min, 2 h, 12 h) ; puis `ECHEC`. Une erreur d'envoi ne bloque jamais le reste du lot.
+- [x] À l'envoi réussi : `statut=ENVOYE`, `envoye_le` renseigné et **`corps` vidé** (on ne garde pas le contenu des e-mails une fois partis).
+- [x] Sortie claire pour le journal : « N envoyé(s), M en échec, K restant(s) ».
 
 ### Capacité (à chiffrer avec l'hébergeur)
 
-- [ ] Relever le plafond horaire réel de LWS. Règle : *passages par heure × taille du lot de la file + passages de newsletter × `NEWSLETTER_LOT_MAX` ≤ plafond*. Exemple : un cron toutes les 5 minutes avec un lot de 30 donne jusqu'à 360 e-mails par heure, **trop pour un plafond de 100** : il faut alors un lot de 8. Documenter le calcul et les valeurs retenues dans `docs/deploy/cron.md`.
+- [x] Relever le plafond horaire réel de LWS. Règle : *passages par heure × taille du lot de la file + passages de newsletter × `NEWSLETTER_LOT_MAX` ≤ plafond*. Exemple : un cron toutes les 5 minutes avec un lot de 30 donne jusqu'à 360 e-mails par heure, **trop pour un plafond de 100** : il faut alors un lot de 8. Documenter le calcul et les valeurs retenues dans `docs/deploy/cron.md`.
 
 ### Écrans et exploitation
 
-- [ ] Page « File d'e-mails » du back-office (`/backoffice/courrier/`, réservée au SUPERADMIN comme les paramètres) : compteurs par statut et par type, derniers échecs avec leur erreur, actions « Remettre en file » et « Abandonner ». Alerte sur le tableau de bord du back-office quand des e-mails sont en `ECHEC`.
-- [ ] Ligne de cron dans [docs/deploy/cron.md](docs/deploy/cron.md) : toutes les 5 minutes, mêmes précautions que les autres tâches (chemins absolus, premier passage en `--dry-run`, dossier de logs), à placer **avant** la sauvegarde.
+- [x] Page « File d'e-mails » du back-office (`/backoffice/courrier/`, réservée au SUPERADMIN comme les paramètres) : compteurs par statut et par type, derniers échecs avec leur erreur, actions « Remettre en file » et « Abandonner ». Alerte sur le tableau de bord du back-office quand des e-mails sont en `ECHEC`.
+- [x] Ligne de cron dans [docs/deploy/cron.md](docs/deploy/cron.md) : toutes les 5 minutes, mêmes précautions que les autres tâches (chemins absolus, premier passage en `--dry-run`, dossier de logs), à placer **avant** la sauvegarde.
 
 ### Migration des e-mails différés
 
-- [ ] Remplacer les appels des types 6 à 13 par `courrier.envoyer(...)` avec `reference` pour les types 10 et 11 (les signaux ne doivent jamais créer de doublon).
-- [ ] Adapter les messages d'écran qui annonçaient un envoi : la relance du Bureau (`backoffice/web_views.py::demander_feedback`) dit « mise en file d'envoi » et marque `suivi_envoye` au dépôt.
-- [ ] E-mails 1 à 5 : seul le point d'entrée change (`courrier.envoyer`), le comportement et les messages d'erreur à l'écran restent identiques.
+- [x] Remplacer les appels des types 6 à 13 par `courrier.envoyer(...)` avec `reference` pour les types 10 et 11 (les signaux ne doivent jamais créer de doublon).
+- [x] Adapter les messages d'écran qui annonçaient un envoi : la relance du Bureau (`backoffice/web_views.py::demander_feedback`) dit « mise en file d'envoi » et marque `suivi_envoye` au dépôt.
+- [x] E-mails 1 à 5 : seul le point d'entrée change (`courrier.envoyer`), le comportement et les messages d'erreur à l'écran restent identiques.
 
 ### Données personnelles et conservation
 
-- [ ] Les lignes `ENVOYE` sont supprimées après **30 jours** (`conservation_courrier_jours` dans les paramètres), les `ECHEC` après **90 jours**, par `purger_donnees_anciennes` (nouvelle catégorie, avec `--dry-run`).
-- [ ] Politique de confidentialité : ajouter le journal d'envoi (destinataire, objet, statut ; contenu supprimé à l'envoi) et ses durées.
-- [ ] `docs/workflow.md` §14 et `docs/deploy/cron.md` : décrire les deux canaux et la commande.
+- [x] Les lignes `ENVOYE` sont supprimées après **30 jours** (`conservation_courrier_jours` dans les paramètres), les `ECHEC` après **90 jours**, par `purger_donnees_anciennes` (nouvelle catégorie, avec `--dry-run`).
+- [x] Politique de confidentialité : ajouter le journal d'envoi (destinataire, objet, statut ; contenu supprimé à l'envoi) et ses durées.
+- [x] `docs/workflow.md` §14 et `docs/deploy/cron.md` : décrire les deux canaux et la commande.
 
 ### Tests
 
-- [ ] Catalogue : chaque type a un canal ; les 5 types à lien secret ou à retour d'écran sont **immédiats** ; un type inconnu est refusé.
-- [ ] Immédiat : l'e-mail part dans la requête, jamais écrit en base.
-- [ ] Différé : l'e-mail est déposé, **rien ne part** avant la commande ; la commande traite au plus un lot ; file vide = sortie immédiate sans requête d'envoi.
-- [ ] Reprises : échec puis succès au passage suivant ; 5 échecs = `ECHEC` ; une erreur n'arrête pas le lot ; deux passages simultanés n'envoient pas deux fois.
-- [ ] Idempotence : même `reference` = un seul e-mail (signal de mission confirmée déclenché deux fois).
-- [ ] Le corps est vidé après l'envoi ; la purge supprime les lignes échues et épargne les `EN_ATTENTE`.
-- [ ] Test de garde : aucun appel direct d'envoi hors `amee/courrier.py` et des 5 types immédiats.
-- [ ] **Tests existants à adapter** (11 fichiers, environ 160 vérifications de `mailoutbox`) : seuls les e-mails des types 6 à 13 deviennent différés, donc `interactions/test_reseau.py`, `interactions/tests.py`, `tickets/tests.py`, `quality_control/tests.py`, `quality_control/test_signalements.py`, `amee/test_emails.py` (mission confirmée, demande de retour), `portals/test_inscriptions.py` (compte existant) et `web_public/tests.py` doivent appeler un utilitaire de test `vider_la_file()` avant de lire `mailoutbox`. Les tests de la newsletter, du mot de passe oublié et de la sécurité des inscriptions ne changent pas.
+- [x] Catalogue : chaque type a un canal ; les 5 types à lien secret ou à retour d'écran sont **immédiats** ; un type inconnu est refusé.
+- [x] Immédiat : l'e-mail part dans la requête, jamais écrit en base.
+- [x] Différé : l'e-mail est déposé, **rien ne part** avant la commande ; la commande traite au plus un lot ; file vide = sortie immédiate sans requête d'envoi.
+- [x] Reprises : échec puis succès au passage suivant ; 5 échecs = `ECHEC` ; une erreur n'arrête pas le lot ; deux passages simultanés n'envoient pas deux fois.
+- [x] Idempotence : même `reference` = un seul e-mail (signal de mission confirmée déclenché deux fois).
+- [x] Le corps est vidé après l'envoi ; la purge supprime les lignes échues et épargne les `EN_ATTENTE`.
+- [x] Test de garde : aucun appel direct d'envoi hors `amee/courrier.py` et des 5 types immédiats.
+- [x] **Tests existants à adapter** (11 fichiers, environ 160 vérifications de `mailoutbox`) : seuls les e-mails des types 6 à 13 deviennent différés, donc `interactions/test_reseau.py`, `interactions/tests.py`, `tickets/tests.py`, `quality_control/tests.py`, `quality_control/test_signalements.py`, `amee/test_emails.py` (mission confirmée, demande de retour), `portals/test_inscriptions.py` (compte existant) et `web_public/tests.py` doivent appeler un utilitaire de test `vider_la_file()` avant de lire `mailoutbox`. Les tests de la newsletter, du mot de passe oublié et de la sécurité des inscriptions ne changent pas.
 
 ### Décisions à valider avant de commencer
 

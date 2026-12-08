@@ -10,6 +10,13 @@
     <p class="text-sm opacity-60">{{ today|date:"d F Y" }}</p>
 </div>
 
+{% if courrier_en_echec %}
+<div class="alert alert-warning mb-6" role="alert">
+    <span>{{ courrier_en_echec }} e-mail{{ courrier_en_echec|pluralize }} n'{{ courrier_en_echec|pluralize:"a,ont" }} pas pu être envoyé{{ courrier_en_echec|pluralize }}.</span>
+    <a class="btn btn-sm" href="{% url 'bo_courrier' %}">Voir la file d'e-mails</a>
+</div>
+{% endif %}
+
 <section class="mb-8" aria-labelledby="priorites-title">
     <div class="flex flex-wrap items-end justify-between gap-3 mb-4">
         <div>

@@ -13,6 +13,7 @@ from interactions.services import DemandeImpossible
 from memberships.models import Membership
 from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 PDF = b"%PDF-1.4 cv"
@@ -164,6 +165,7 @@ def test_parcours_demande_acceptation_entre_consultants(client, a, b, mailoutbox
     client.force_login(a[0])
     client.post(reverse("reseau_demander", args=[b[1].pk]), {"message": "Bonjour"})
     assert DemandeContact.objects.get().statut == "EN_ATTENTE"
+    vider_la_file()
     assert len(mailoutbox) == 1 and "Aminata" not in mailoutbox[0].body and "TRAORE" not in mailoutbox[0].body
 
     client.force_login(b[0])

@@ -9,7 +9,9 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from accounts.models import User
 from amee import antiabus, inscription
 from amee.access import has_area_access
-from amee.mailing import absolute_url, login_url, send_mail_logged
+from amee.mailing import absolute_url, login_url
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from portals.forms import (
     AdhesionDossierForm,
     CandidatRegistrationForm,
@@ -48,7 +50,7 @@ def _notifier_compte_existant(email):
         "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.\n\n"
         "L'équipe AMEE"
     )
-    send_mail_logged("Un compte existe déjà pour cette adresse - AMEE", message, email)
+    envoyer(TypeCourrier.COMPTE_EXISTANT, email, "Un compte existe déjà pour cette adresse - AMEE", message)
 
 
 def register_view(request):

@@ -54,15 +54,15 @@ def canal(type_courrier):
         raise ValueError(f"Type d'e-mail non classé : {type_courrier!r}. Ajoutez-le à amee.courrier.CANAUX.") from None
 
 
-def envoyer(type_courrier, destinataire, sujet, corps, utilisateur=None, reference=None):
+def envoyer(type_courrier, destinataire, sujet, corps, utilisateur=None, reference=None, reply_to=None):
     """Envoie ou dépose un e-mail selon le canal de son type. Renvoie True si c'est fait (envoyé ou déposé).
 
     Canal immédiat: renvoie le succès de l'envoi, l'appelant peut afficher une erreur à l'écran.
     Canal différé: renvoie True au dépôt; `reference` rend le dépôt idempotent (un second dépôt avec la
-    même référence ne crée rien, même sans avoir envoyé le premier).
+    même référence ne crée rien, même sans avoir envoyé le premier). `reply_to` ne vaut que pour l'immédiat.
     """
     if canal(type_courrier) == IMMEDIAT:
-        return send_mail_logged(sujet, corps, destinataire)
+        return send_mail_logged(sujet, corps, destinataire, reply_to=reply_to)
 
     donnees = dict(
         type=type_courrier, destinataire=destinataire, sujet=sujet, corps=corps,

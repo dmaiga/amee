@@ -11,6 +11,7 @@ from memberships.models import Membership
 from portals.models import Notification, PourvoyeurProfile
 from tickets import services
 from tickets.models import Ticket
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 
@@ -61,6 +62,7 @@ def test_le_bureau_ouvre_un_ticket_pour_un_utilisateur_avec_mail_et_notification
     ticket = services.ouvrir_par_bureau(bureau, "Pièce manquante", "COMPTE", "Merci d'envoyer…", utilisateur=pourvoyeur)
     assert ticket.utilisateur == pourvoyeur and ticket.ouvert_par == bureau
     assert Notification.objects.filter(user=pourvoyeur, type="TICKET").count() == 1
+    vider_la_file()
     assert len(mailoutbox) == 1 and mailoutbox[0].to == [pourvoyeur.email]
 
 
@@ -106,6 +108,7 @@ def test_reponse_du_bureau_passe_en_cours_et_previent_l_utilisateur(consultant, 
     ticket.refresh_from_db()
     assert ticket.statut == "EN_COURS" and ticket.messages.count() == 2
     assert Notification.objects.filter(user=consultant, type="TICKET").exists()
+    vider_la_file()
     assert len(mailoutbox) == 1 and "Voici la réponse" not in mailoutbox[0].body  # le contenu reste sur la plateforme
 
 

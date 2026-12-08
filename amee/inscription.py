@@ -4,7 +4,9 @@ from django.core import signing
 from django.urls import reverse
 from django.utils import timezone
 
-from amee.mailing import absolute_url, salutation, send_mail_logged, set_unknown_password
+from amee.mailing import absolute_url, salutation, set_unknown_password
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 
 SALT = "amee.inscription.confirmation"
 VALIDITE = 7 * 24 * 3600
@@ -61,7 +63,9 @@ def envoyer_confirmation(user):
         f"Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.\n\n"
         f"L'équipe AMEE"
     )
-    return send_mail_logged("Confirmez votre adresse email - AMEE", message, user.email)
+    return envoyer(
+        TypeCourrier.CONFIRMATION_INSCRIPTION, user.email, "Confirmez votre adresse email - AMEE", message, utilisateur=user,
+    )
 
 
 @transaction.atomic

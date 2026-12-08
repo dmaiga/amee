@@ -191,6 +191,8 @@ Un **ticket** est un échange avec le Bureau, jamais entre deux utilisateurs : u
 
 **Notifications internes** : invitations, candidatures, mises en relation, appels à mission, tickets, signalements, sanctions. Un e-mail ne part que pour les événements qui l'exigent : confirmation d'adresse, lien d'accès ou de réinitialisation, mise en relation demandée ou décidée, mission confirmée, demande de retour, réponse du Bureau à un ticket, sanction, newsletter.
 
+**Envoi des e-mails.** Deux canaux. *Immédiat* : ce qui porte un lien secret (confirmation d'adresse, lien de mot de passe, mot de passe oublié, confirmation d'abonnement à la lettre), le formulaire de contact et « un compte existe déjà » ; l'e-mail part dans la requête et n'est jamais écrit en base. *Différé* : tout le reste ; l'e-mail est déposé dans une file et part dans la minute, par lots, sans dépasser le plafond horaire de l'hébergeur. Un e-mail ne peut être envoyé que par `amee/courrier.py::envoyer`, qui refuse un type non classé. Suivi dans « File d'e-mails » (SUPERADMIN). Détail : `docs/deploy/cron.md`.
+
 **Conservation.** Les durées se règlent dans les paramètres du site (valeurs par défaut) et la commande planifiée `purger_donnees_anciennes` supprime les données échues :
 
 | Donnée | Durée |
@@ -200,6 +202,7 @@ Un **ticket** est un échange avec le Bureau, jamais entre deux utilisateurs : u
 | Signalements classés sans suite | 12 mois après la clôture |
 | Signalements avec sanction | 36 mois après la fin des effets de la sanction |
 | Notifications lues | 12 mois |
+| Journal des e-mails (destinataire, objet, statut ; contenu supprimé à l'envoi) | 30 jours (90 pour un échec) |
 | Bannissement | tant que la mesure s'applique (revue tous les 5 ans) |
 
 Sont aussi purgés : comptes jamais confirmés (7 jours), candidats sans dossier (60 jours), journal anti-abus (7 jours), abonnements newsletter non confirmés (7 jours). Détail : `docs/deploy/cron.md`.

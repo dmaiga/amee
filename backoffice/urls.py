@@ -1,7 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
-from . import cms_views, gallery_views, member_views, organization_views, treasury_views, web_views
+from . import cms_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
@@ -100,6 +100,8 @@ urlpatterns = [
     path('photo/<int:pk>/supprimer/', gallery_views.gallery_photo_delete),
     path('cms/galleries/image/<int:pk>/delete/', gallery_views.gallery_image_delete, name='gallery_image_delete'),
     path("parametres/", organization_views.parametres_association, name="bo_parametres"),
+    path("courrier/", courrier_views.courrier_file, name="bo_courrier"),
+    path("courrier/<int:pk>/action/", courrier_views.courrier_action, name="bo_courrier_action"),
     path("newsletter/", cms_views.newsletter_abonnes, name="bo_newsletter"),
     path("newsletter/export/", cms_views.newsletter_export, name="bo_newsletter_export"),
     path("newsletter/<int:pk>/", cms_views.newsletter_abonne_action, name="bo_newsletter_action"),

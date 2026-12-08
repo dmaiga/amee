@@ -1,7 +1,9 @@
 """E-mails du cycle de vie d'une mission: confirmation, puis demande de retour d'expérience."""
 from django.urls import reverse
 
-from amee.mailing import absolute_url, salutation, send_mail_logged
+from amee.mailing import absolute_url, salutation
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 
 
 def _nom_pourvoyeur(pourvoyeur):
@@ -39,7 +41,10 @@ def envoyer_mission_confirmee(contact):
             f"{salutation(destinataire.first_name)}\n\n{phrase}\n\n"
             f"{resume}\nVotre interlocuteur\n{interlocuteur}\n\n{suite}"
         )
-        send_mail_logged(f"Mission confirmée : {mission.titre} - AMEE", corps, destinataire.email)
+        envoyer(
+            TypeCourrier.MISSION_CONFIRMEE, destinataire.email, f"Mission confirmée : {mission.titre} - AMEE", corps,
+            utilisateur=destinataire, reference=f"mission-confirmee:{contact.pk}:{destinataire.pk}",
+        )
 
 
 def envoyer_demande_feedback(contact):
@@ -54,4 +59,7 @@ def envoyer_demande_feedback(contact):
         f"Un problème sérieux s'est produit pendant la mission ? Signalez-le au Bureau depuis la fiche de la mission.\n\n"
         f"L'équipe AMEE"
     )
-    return send_mail_logged(f"Évaluez la mission « {mission.titre} » - AMEE", corps, pourvoyeur.email)
+    return envoyer(
+        TypeCourrier.DEMANDE_RETOUR, pourvoyeur.email, f"Évaluez la mission « {mission.titre} » - AMEE", corps,
+        utilisateur=pourvoyeur, reference=f"demande-retour:{contact.pk}",
+    )

@@ -2,7 +2,8 @@ import logging
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.mail import EmailMessage
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404, redirect
 from django.http import Http404, HttpResponse
@@ -359,17 +360,13 @@ def contact_view(request):
 
             antiabus.enregistrer_soumission(request, "contact", data["email"])
 
-            message = EmailMessage(
-                subject=f"[Contact Site AMEE] {data['subject']}",
-                body=f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
-                from_email=None,  # DEFAULT_FROM_EMAIL: l'adresse de l'association
-                to=[settings.CONTACT_EMAIL or parametres().email],
-                reply_to=[data["email"]],
-            )
-            try:
-                message.send(fail_silently=False)
-            except Exception:
-                logger.exception("Échec d'envoi du message de contact de %s", data["email"])
+            if not envoyer(
+                TypeCourrier.CONTACT_SITE,
+                settings.CONTACT_EMAIL or parametres().email,
+                f"[Contact Site AMEE] {data['subject']}",
+                f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
+                reply_to=data["email"],
+            ):
                 messages.error(request, "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.")
                 return render_contact(request, form)
 

@@ -1,0 +1,54 @@
+{% extends "backoffice/base.html" %}
+{% block title %}File d'e-mails{% endblock %}
+{% block content %}
+<div class="p-6 space-y-6">
+<div>
+<h1 class="text-2xl font-semibold">File d'e-mails</h1>
+<p class="text-sm opacity-70">Les e-mails différés partent au passage de la commande <code>envoyer_courrier_en_file</code> (chaque minute), par lots et sans dépasser le plafond horaire réglé dans les <a class="link" href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p>
+</div>
+
+<div class="stats shadow border">
+{% for valeur, libelle in statuts %}
+<div class="stat"><div class="stat-title">{{ libelle }}</div><div class="stat-value text-2xl">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</div></div>
+{% endfor %}
+</div>
+
+<div class="overflow-x-auto">
+<table class="table table-zebra table-sm">
+<thead><tr><th>Type</th><th>En attente</th><th>Envoyés</th><th>En échec</th></tr></thead>
+<tbody>
+{% for l in lignes_types %}
+<tr><td>{{ l.libelle }}</td><td>{{ l.EN_ATTENTE }}</td><td>{{ l.ENVOYE }}</td><td>{{ l.ECHEC }}</td></tr>
+{% empty %}
+<tr><td colspan="4" class="text-center opacity-60">Aucun e-mail dans le journal.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2 class="text-lg font-semibold">Derniers échecs</h2>
+<div class="overflow-x-auto">
+<table class="table table-zebra table-sm">
+<thead><tr><th>Date</th><th>Type</th><th>Destinataire</th><th>Objet</th><th>Tentatives</th><th>Dernière erreur</th><th></th></tr></thead>
+<tbody>
+{% for m in echecs %}
+<tr>
+<td>{{ m.cree_le|date:"d/m/Y H:i" }}</td>
+<td>{{ m.get_type_display }}</td>
+<td>{{ m.destinataire }}</td>
+<td>{{ m.sujet }}</td>
+<td>{{ m.tentatives }}</td>
+<td class="text-xs">{{ m.derniere_erreur }}</td>
+<td class="flex gap-2">
+<form method="post" action="{% url 'bo_courrier_action' m.pk %}">{% csrf_token %}<button name="action" value="remettre" class="btn btn-xs btn-outline">Remettre en file</button></form>
+<form method="post" action="{% url 'bo_courrier_action' m.pk %}" onsubmit="return confirm('Abandonner cet e-mail ? Il ne sera jamais envoyé.')">{% csrf_token %}<button name="action" value="abandonner" class="btn btn-xs btn-outline btn-error">Abandonner</button></form>
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="7" class="text-center opacity-60">Aucun échec.</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+{% endblock %}

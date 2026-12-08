@@ -14,6 +14,7 @@ from interactions.models import DemandeContact
 from memberships.models import Membership
 from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
+from courrier.testing import vider_la_file
 
 PDF = b"%PDF-1.4 cv"
 
@@ -136,6 +137,7 @@ def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeu
     assert reponse.status_code == 302
     demande = DemandeContact.objects.get()
     assert demande.statut == "EN_ATTENTE"
+    vider_la_file()
     assert len(mailoutbox) == 1 and mailoutbox[0].to == [consultant.email]
     assert "Demande envoyée" in client.get(detail).content.decode()
 

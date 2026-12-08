@@ -9,6 +9,9 @@ from datetime import timedelta
 
 from django.db import transaction
 from django.core.mail import EmailMessage, get_connection
+
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from django.urls import reverse
 from django.utils import timezone
 
@@ -62,23 +65,18 @@ def demander_abonnement(email, langue="fr"):
 
 
 def envoyer_confirmation(abonne):
-    message = EmailMessage(
-        subject="Confirmez votre abonnement à la lettre d'information de l'AMEE",
-        body=(
+    return envoyer(
+        TypeCourrier.NEWSLETTER_CONFIRMATION,
+        abonne.email,
+        "Confirmez votre abonnement à la lettre d'information de l'AMEE",
+        (
             "Bonjour,\n\n"
             "Vous avez demandé à recevoir la lettre d'information de l'AMEE (actualités, appels d'offres, événements).\n\n"
             f"Pour confirmer votre abonnement, cliquez sur ce lien :\n{lien_confirmation(abonne)}\n\n"
             "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email: "
             "vous ne recevrez rien.\n\nL'équipe AMEE"
         ),
-        to=[abonne.email],
     )
-    try:
-        message.send(fail_silently=False)
-    except Exception:
-        logger.exception("Échec d'envoi de la confirmation de newsletter à %s", abonne.email)
-        return False
-    return True
 
 
 @transaction.atomic

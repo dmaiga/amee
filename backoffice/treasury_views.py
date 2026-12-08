@@ -23,6 +23,7 @@ from organizations.models import Organization
 from portals.models import Notification
 from quality_control.models import IncidentReview
 from roster.models import ConsultantProfile
+from courrier.models import EmailEnFile
 from tresorerie.forms import ActivationDigitaleForm, EnrolementPaiementForm, PaiementSimpleForm
 from tresorerie.models import Transaction
 from tresorerie.services import TresorerieService, supprimer_transaction
@@ -127,6 +128,10 @@ def dashboard(request):
         "communications": communications,
         "activite_recente": activite_recente,
         "peut_voir_finance": peut_voir_finance,
+        "courrier_en_echec": (
+            EmailEnFile.objects.filter(statut="ECHEC").count()
+            if request.user.is_superuser or request.user.role == "SUPERADMIN" else 0
+        ),
     }
     return render(request, "backoffice/dashboard.html", context)
 

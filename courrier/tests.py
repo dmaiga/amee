@@ -202,3 +202,90 @@ def test_la_purge_respecte_les_durees_des_parametres():
     EmailEnFile.objects.filter(pk=vieux.pk).update(statut="ENVOYE", cree_le=timezone.now() - timedelta(days=31))
     retention.purger()
     assert list(EmailEnFile.objects.values_list("pk", flat=True)) == [recent.pk]
+
+
+def test_aucun_envoi_direct_hors_du_service_courrier():
+    """Tout e-mail passe par `amee.courrier.envoyer` (sauf la lettre d'information, qui suit ses abonnés)."""
+    import re
+    from pathlib import Path
+
+    racine = Path(__file__).resolve().parent.parent
+    autorises = {
+        "amee/courrier.py", "amee/mailing.py",            # le service et son envoi direct
+        "web_public/newsletter.py",                        # circuit propre de la lettre d'information
+        "courrier/tests.py",
+    }
+    motif = re.compile(r"send_mail_logged|(?<!def )send_mail\(|EmailMessage|EmailMultiAlternatives|\.send\(|mail_admins|mail_managers")
+    fautifs = []
+    for chemin in racine.rglob("*.py"):
+        relatif = chemin.relative_to(racine).as_posix()
+        if relatif.startswith((".venv", "venv", "node_modules")) or "/migrations/" in relatif or relatif in autorises:
+            continue
+        if re.search(r"(^|/)(tests?|test_[^/]*|[^/]*_tests?|conftest)\.py$", relatif):
+            continue
+        if motif.search(chemin.read_text(encoding="utf-8")):
+            fautifs.append(relatif)
+    assert not fautifs, f"Envoi direct d'e-mail hors de amee/courrier.py : {fautifs}"
+
+
+# --- Page du back-office -----------------------------------------------------------------
+
+@pytest.fixture
+def superadmin(db):
+    from django.contrib.auth import get_user_model
+
+    return get_user_model().objects.create_user(email="sa@test.ml", password="x", role="SUPERADMIN")
+
+
+def _en_echec():
+    deposer()
+    EmailEnFile.objects.update(statut="ECHEC", tentatives=5, derniere_erreur="OSError: SMTP")
+    return EmailEnFile.objects.get()
+
+
+def test_la_page_de_la_file_est_reservee_au_superadmin(client, superadmin):
+    from django.contrib.auth import get_user_model
+    from django.urls import reverse
+
+    bureau = get_user_model().objects.create_user(email="b@test.ml", password="x", role="BUREAU")
+    client.force_login(bureau)
+    assert client.get(reverse("bo_courrier")).status_code == 403
+    client.force_login(superadmin)
+    assert client.get(reverse("bo_courrier")).status_code == 200
+
+
+def test_la_page_montre_les_echecs_sans_le_contenu(client, superadmin):
+    from django.urls import reverse
+
+    _en_echec()
+    client.force_login(superadmin)
+    page = client.get(reverse("bo_courrier")).content.decode()
+    assert "u0@test.ml" in page and "OSError: SMTP" in page and "Corps secret" not in page
+
+
+def test_remettre_en_file_puis_envoi(client, superadmin):
+    from django.urls import reverse
+
+    ligne = _en_echec()
+    client.force_login(superadmin)
+    client.post(reverse("bo_courrier_action", args=[ligne.pk]), {"action": "remettre"})
+    call_command("envoyer_courrier_en_file")
+    assert len(mail.outbox) == 1 and EmailEnFile.objects.get().statut == "ENVOYE"
+
+
+def test_abandonner_retire_l_email(client, superadmin):
+    from django.urls import reverse
+
+    ligne = _en_echec()
+    client.force_login(superadmin)
+    client.post(reverse("bo_courrier_action", args=[ligne.pk]), {"action": "abandonner"})
+    assert EmailEnFile.objects.count() == 0 and mail.outbox == []
+
+
+def test_alerte_du_tableau_de_bord_en_cas_d_echec(client, superadmin):
+    from django.urls import reverse
+
+    client.force_login(superadmin)
+    assert "pas pu être envoyé" not in client.get(reverse("bo_dashboard")).content.decode()
+    _en_echec()
+    assert "pas pu être envoyé" in client.get(reverse("bo_dashboard")).content.decode()

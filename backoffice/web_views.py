@@ -157,12 +157,12 @@ def demander_feedback(request, contact_id):
         return redirect("bo_mission_detail", mission_id=contact.mission.id)
 
     if not envoyer_demande_feedback(contact):
-        messages.error(request, "L'e-mail n'a pas pu être envoyé. Réessayez après vérification de la messagerie.")
+        messages.error(request, "La demande n'a pas pu être mise en file d'envoi.")
         return redirect("bo_mission_detail", mission_id=contact.mission.id)
 
     contact.suivi_envoye = True
     contact.save(update_fields=["suivi_envoye"])
 
-    messages.success(request, "Demande de feedback envoyée.")
+    messages.success(request, "Demande de feedback mise en file d'envoi : elle partira dans la minute.")
 
     return redirect("bo_mission_detail", mission_id=contact.mission.id)

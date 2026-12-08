@@ -13,6 +13,7 @@ from interactions.models import ContactRequest
 from memberships.models import Membership
 from missions.models import Mission
 from portals.models import PourvoyeurProfile
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 INTERDITS = re.compile(r"sollicit|mise en contact|Bonjour ,", re.I)
@@ -55,6 +56,7 @@ def test_la_confirmation_de_mission_previent_chaque_partie_une_seule_fois(mailou
 
     from workflow.transitions import transition_status
     transition_status(contact, "MISSION_CONFIRME", reason="test")
+    vider_la_file()
     assert sorted(m.to[0] for m in mailoutbox) == sorted([pourvoyeur.email, consultant.email])
     pour_pourvoyeur = next(m for m in mailoutbox if m.to == [pourvoyeur.email])
     pour_consultant = next(m for m in mailoutbox if m.to == [consultant.email])
@@ -76,9 +78,11 @@ def test_la_demande_de_retour_pointe_vers_une_page_existante_et_part_une_fois(ma
     contact = _invitation(pourvoyeur, consultant)
     contact.statut = "MISSION_CONFIRME"
     contact.save(update_fields=["statut"])
+    vider_la_file()
     mailoutbox.clear()
 
     contact.terminer(par=pourvoyeur)
+    vider_la_file()
     assert len(mailoutbox) == 1
     mail = mailoutbox[0]
     assert mail.to == [pourvoyeur.email] and mail.subject == "Évaluez la mission « Audit eau » - AMEE"
@@ -100,6 +104,7 @@ def test_la_relance_du_bureau_ne_double_pas_l_envoi_automatique(client, mailoutb
     contact.statut = "MISSION_CONFIRME"
     contact.save(update_fields=["statut"])
     contact.terminer(par=pourvoyeur)
+    vider_la_file()
     mailoutbox.clear()
 
     client.force_login(bureau)
@@ -108,7 +113,8 @@ def test_la_relance_du_bureau_ne_double_pas_l_envoi_automatique(client, mailoutb
 
     ContactRequest.objects.filter(pk=contact.pk).update(suivi_envoye=False)
     client.post(reverse("bo_demander_feedback", args=[contact.pk]))
-    assert len(mailoutbox) == 1
+    vider_la_file()
+    assert not mailoutbox  # même sans le drapeau, la référence de l'e-mail empêche tout doublon
     contact.refresh_from_db()
     assert contact.suivi_envoye is True
 

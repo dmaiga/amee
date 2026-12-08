@@ -14,6 +14,7 @@ from portals.models import Notification
 from quality_control import sanctions, signalements
 from quality_control.models import Feedback, IncidentReview, Sanction
 from roster.models import ConsultantProfile
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 
@@ -87,6 +88,7 @@ def test_niveau_1_surveillance_visible_et_prevenu(consultant, pourvoyeur, mailou
     assert signalement.niveau == 1 and consultant.statut_qualite == "SURVEILLANCE"
     assert consultant.profil_roster in ConsultantProfile.publies()  # reste visible
     assert Notification.objects.filter(user=consultant, type="SANCTION").exists()
+    vider_la_file()
     prevenus = [m for m in mailoutbox if "votre profil" in m.subject.lower()]
     assert len(prevenus) == 1 and prevenus[0].to == [consultant.email]
 
@@ -133,6 +135,7 @@ def test_suspension_masque_le_consultant_jusqu_a_la_date_de_fin(consultant, pour
 def test_la_suspension_est_levee_a_l_echeance(consultant, pourvoyeur, mailoutbox):
     _sanctionner(consultant, pourvoyeur)
     suspension = _sanctionner(consultant, pourvoyeur, duree=1)
+    vider_la_file()
     mailoutbox.clear()
 
     assert sanctions.lever_suspensions_echues() == 0  # pas encore échue
@@ -147,6 +150,7 @@ def test_la_suspension_est_levee_a_l_echeance(consultant, pourvoyeur, mailoutbox
     profil = ConsultantProfile.objects.get(user=consultant)
     assert consultant.statut_qualite == "NORMAL" and suspension.levee_le
     assert profil.est_disponible and profil in ConsultantProfile.publies()
+    vider_la_file()
     assert len([m for m in mailoutbox if "votre profil" in m.subject.lower()]) == 1  # le consultant est prévenu
     assert sanctions.lever_suspensions_echues() == 0  # idempotent
 

@@ -11,6 +11,7 @@ from accounts.models import Tentative, User
 from amee import antiabus as module_antiabus
 from memberships.models import Membership
 from portals.models import PourvoyeurProfile
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 
@@ -150,6 +151,7 @@ def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(
     lien = _inscrire_candidat(client, mailoutbox, antiabus)
     client.post(lien, {"new_password1": MDP, "new_password2": MDP})
     candidat = User.objects.get(email="moussa@yahoo.fr")
+    vider_la_file()
     mailoutbox.clear()
 
     with django_capture_on_commit_callbacks(execute=True):
@@ -159,6 +161,7 @@ def test_paiement_de_l_adhesion_respecte_le_mot_de_passe_du_candidat(
     candidat.refresh_from_db()
     assert candidat.check_password(MDP)  # pas écrasé
     assert candidat.role == "MEMBER" and candidat.id_membre_association
+    vider_la_file()
     assert len(mailoutbox) == 1 and "/reset/" not in mailoutbox[0].body  # pas de lien de mot de passe
 
 
@@ -231,6 +234,7 @@ def test_aucune_donnee_en_clair_dans_le_journal(client, antiabus, mailoutbox):
 
 def test_renvoi_du_lien_pour_un_compte_non_confirme(client, mailoutbox, antiabus):
     client.post("/inscription/?type=pourvoyeur", {**POURVOYEUR, **antiabus})
+    vider_la_file()
     mailoutbox.clear()
     reponse = client.post("/inscription/renvoyer/", {"email": "rh@gmail.com", **module_antiabus_champs()}, follow=True)
     assert len(mailoutbox) == 1 and "/inscription/confirmer/" in mailoutbox[0].body

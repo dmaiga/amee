@@ -4,6 +4,7 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 
 ## À installer
 
+- [ ] Envoi des e-mails en file — **chaque minute** (voir « File d'e-mails »)
 - [ ] Purge des inscriptions abandonnées — quotidienne, 03h15
 - [ ] Levée des suspensions échues — quotidienne, 03h30
 - [ ] Purge des données échues (messages, tickets, signalements, notifications) — quotidienne, 03h45
@@ -16,6 +17,23 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 - Les commandes Django lisent le `.env` du projet : toujours `cd` vers la racine du projet avant de les lancer.
 - Créer le dossier de logs (`/var/log/amee/`) et vérifier ses droits ; surveiller les fichiers de log, une erreur n'est visible que là.
 - Si l'hébergeur (cPanel) propose « Tâches Cron » plutôt qu'un vrai crontab : coller la commande telle quelle, avec le chemin absolu de l'environnement virtuel.
+
+## File d'e-mails: chaque minute
+
+Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais écrit en base) : confirmation d'adresse, lien de mot de passe (définition, renvoi, réinitialisation), « mot de passe oublié », confirmation d'abonnement à la lettre, formulaire de contact et « un compte existe déjà » (qui doit répondre aussi lentement qu'une inscription normale). **Différé** : tout le reste (mises en relation, mission confirmée, demande de retour, tickets, sanctions, adhésion enregistrée). Un e-mail différé est déposé dans la file et part au passage suivant de la commande.
+
+```cron
+# Chaque minute
+* * * * * cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_courrier_en_file >> /var/log/amee/courrier.log 2>&1
+```
+
+- Quand rien n'est dû, la commande s'arrête aussitôt (une requête). Sinon elle envoie au plus un lot (`--lot N`, sinon « E-mails par passage » des paramètres du site, 30 par défaut).
+- **Plafond horaire** : « Plafond d'e-mails par heure » (paramètres du site, 100 par défaut). La commande déduit ce qu'elle a déjà envoyé dans la dernière heure : le plafond ne peut pas être dépassé par la file, quel que soit le rythme du cron. À régler **sous** la limite réelle de l'hébergeur, avec une marge pour ce qui n'y passe pas : e-mails immédiats et lettre d'information (`NEWSLETTER_LOT_MAX` par passage).
+- Reprises : 5 tentatives (attentes de 5 min, 30 min, 2 h, 12 h) puis statut « Échec » ; une erreur n'arrête jamais le reste du lot. Deux passages simultanés ne prennent jamais le même e-mail (verrou PostgreSQL).
+- Le contenu est supprimé dès l'envoi ; un e-mail en échec le garde jusqu'à sa remise en file, son abandon ou sa purge.
+- Suivi : « File d'e-mails » dans le back-office (SUPERADMIN), avec « Remettre en file » et « Abandonner » ; une alerte apparaît sur le tableau de bord en cas d'échec.
+- Premier passage en `--dry-run` : annonce ce qui partirait, sans rien envoyer.
+- Un passage qui plante en plein envoi peut, rarement, renvoyer un e-mail déjà parti (au moins une fois, jamais zéro).
 
 ## Purge des inscriptions abandonnées: quotidienne
 
@@ -44,7 +62,7 @@ Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à 
 
 ## Purge des données échues: quotidienne
 
-Supprime, selon les durées réglées dans le back-office (Paramètres du site, « Durées de conservation ») : les conversations de la messagerie dont la relation n'est plus active et dont le dernier message est échu (avec leurs pièces jointes sur le disque), les tickets résolus échus, les signalements classés sans suite échus, les signalements avec sanction échus après la fin de ses effets, et les notifications lues échues.
+Supprime, selon les durées réglées dans le back-office (Paramètres du site, « Durées de conservation ») : les conversations de la messagerie dont la relation n'est plus active et dont le dernier message est échu (avec leurs pièces jointes sur le disque), les tickets résolus échus, les signalements classés sans suite échus, les signalements avec sanction échus après la fin de ses effets, les notifications lues échues et le journal des e-mails (30 jours pour les envoyés, 90 pour les échecs, réglables ; un e-mail encore en attente n'est jamais supprimé).
 
 ```cron
 # Tous les jours à 03h45

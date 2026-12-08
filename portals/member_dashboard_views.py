@@ -7,6 +7,8 @@ from portals.decorators import portal_access_required
 from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import views as auth_views
+from django.contrib.auth.forms import PasswordResetForm
+from django.template import loader
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +17,8 @@ from django.utils import timezone
 from django.views.generic import DetailView, ListView
 
 from amee import antiabus
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from cms.models import Article, Opportunity, Resource
 from interactions.models import ContactRequest, DemandeContact
 from missions.forms import MissionApplicationForm
@@ -289,6 +293,16 @@ def notification_redirect(request, notif_id):
 
     return redirect("portal_dashboard")
 
+class FormulaireReinitialisation(PasswordResetForm):
+    """Même formulaire que Django, mais l'envoi passe par `courrier.envoyer` (canal immédiat, jamais en base)."""
+
+    def send_mail(self, subject_template_name, email_template_name, context, from_email, to_email,
+                  html_email_template_name=None):
+        sujet = "".join(loader.render_to_string(subject_template_name, context).splitlines())
+        corps = loader.render_to_string(email_template_name, context)
+        envoyer(TypeCourrier.REINITIALISATION_MOT_DE_PASSE, to_email, sujet, corps, utilisateur=context.get("user"))
+
+
 class ReinitialisationLimitee(auth_views.PasswordResetView):
     """Demande de réinitialisation du mot de passe, avec les limites anti-abus des autres formulaires.
 
@@ -296,6 +310,7 @@ class ReinitialisationLimitee(auth_views.PasswordResetView):
     ne part: on ne révèle ni les limites ni l'existence du compte.
     """
 
+    form_class = FormulaireReinitialisation
     email_template_name = "auth/password_reset_email.txt"
     subject_template_name = "auth/password_reset_subject.txt"
     extra_email_context = {"jours": settings.PASSWORD_RESET_TIMEOUT // 86400}

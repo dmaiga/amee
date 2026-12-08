@@ -10,7 +10,9 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import DetailView, ListView
 
-from amee.mailing import absolute_url, salutation, send_mail_logged
+from amee.mailing import absolute_url, salutation
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from interactions import services as contacts
 from interactions.models import ContactRequest
 from interactions.services import (
@@ -206,14 +208,16 @@ def demander_mise_en_contact(request, consultant_id):
         message=f"{organisme} souhaite entrer en relation avec vous.",
         url=lien,
     )
-    send_mail_logged(
+    envoyer(
+        TypeCourrier.MISE_EN_RELATION_DEMANDEE,
+        profil.user.email,
         "Une demande de mise en relation vous attend - AMEE",
         (
             f"{salutation(profil.user.first_name)}\n\n{organisme} souhaite entrer en relation avec vous via la plateforme de l'AMEE.\n"
             f"Vous décidez de l'accepter ou de la refuser; rien n'est partagé avant votre réponse.\n\n"
             f"Répondre : {absolute_url(lien)}\n\nL'équipe AMEE"
         ),
-        profil.user.email,
+        utilisateur=profil.user,
     )
 
     messages.success(request, "Votre demande a été envoyée. Le consultant décidera de l'accepter ou non.")

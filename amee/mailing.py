@@ -6,7 +6,7 @@ import secrets
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage, send_mail
 from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -39,10 +39,15 @@ def salutation(prenom=""):
     return f"Bonjour {prenom}," if prenom else "Bonjour,"
 
 
-def send_mail_logged(subject, message, recipient):
-    """Envoie un email. Renvoie True si l'envoi a réussi, False sinon (erreur journalisée)."""
+def send_mail_logged(subject, message, recipient, reply_to=None):
+    """Envoi direct, réservé à `amee.courrier` (canal immédiat): tout le reste passe par `courrier.envoyer`.
+
+    Renvoie True si l'envoi a réussi, False sinon (erreur journalisée)."""
     try:
-        send_mail(subject, message, None, [recipient], fail_silently=False)
+        if reply_to:
+            EmailMessage(subject, message, None, [recipient], reply_to=[reply_to]).send(fail_silently=False)
+        else:
+            send_mail(subject, message, None, [recipient], fail_silently=False)
     except Exception:
         logger.exception("Échec d'envoi de l'email « %s » à %s", subject, recipient)
         return False
@@ -59,4 +64,6 @@ def send_password_setup_email(user, subject, intro):
         f"Ensuite, connectez-vous ici : {login_url()}\n\n"
         f"L'équipe AMEE"
     )
-    return send_mail_logged(subject, message, user.email)
+    from amee import courrier
+
+    return courrier.envoyer(courrier.TypeCourrier.ACCES_MOT_DE_PASSE, user.email, subject, message, utilisateur=user)

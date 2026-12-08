@@ -11,7 +11,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from amee.mailing import absolute_url, salutation, send_mail_logged
+from amee.mailing import absolute_url, salutation
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 from interactions import services as contacts
 from interactions.models import ContactRequest, DemandeContact
 from interactions.services import DemandeImpossible
@@ -97,7 +99,10 @@ def mise_en_contact_repondre(request, pk):
         Notification.objects.create(
             user=demande.demandeur, type="CONTACT_RESPONSE", message=message_notification, url=lien_reponse,
         )
-        send_mail_logged("Réponse à votre demande de mise en relation - AMEE", corps, demande.demandeur.email)
+        envoyer(
+            TypeCourrier.MISE_EN_RELATION_REPONSE, demande.demandeur.email,
+            "Réponse à votre demande de mise en relation - AMEE", corps, utilisateur=demande.demandeur,
+        )
 
     return redirect("mises_en_contact")
 

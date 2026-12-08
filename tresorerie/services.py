@@ -11,7 +11,9 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.db import transaction as db_transaction
-from amee.mailing import login_url, salutation, send_mail_logged, send_password_setup_email, set_unknown_password
+from amee.mailing import login_url, salutation, send_password_setup_email, set_unknown_password
+from amee.courrier import envoyer
+from courrier.models import TypeCourrier
 
 User = get_user_model()
 
@@ -145,7 +147,9 @@ def envoyer_email_enrolement(user):
     journalisé, il ne bloque pas la transaction.
     """
     if user.email_confirme_le:
-        return send_mail_logged(
+        return envoyer(
+            TypeCourrier.ADHESION_ENREGISTREE,
+            user.email,
             "Votre adhésion est enregistrée - AMEE",
             (
                 f"{salutation(user.first_name)}\n\n"
@@ -153,7 +157,7 @@ def envoyer_email_enrolement(user):
                 f"{user.id_membre_association}.\n\n"
                 f"Connectez-vous avec votre mot de passe : {login_url()}\n\nL'équipe AMEE"
             ),
-            user.email,
+            utilisateur=user,
         )
     return send_password_setup_email(
         user,

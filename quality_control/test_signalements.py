@@ -19,6 +19,7 @@ from quality_control.models import Feedback, IncidentReview, JournalIncident, Sa
 from quality_control.restrictions import compte_restreint
 from quality_control.resume import resume_evaluations
 from roster.models import ConsultantProfile
+from courrier.testing import vider_la_file
 
 pytestmark = pytest.mark.django_db
 TEXTE = "Les livrables prévus n'ont pas été remis malgré plusieurs relances."
@@ -203,6 +204,7 @@ def test_surveillance_d_un_pourvoyeur_ne_restreint_rien(consultant, pourvoyeur, 
     pourvoyeur.refresh_from_db()
     assert pourvoyeur.statut_qualite == "SURVEILLANCE" and not compte_restreint(pourvoyeur)
     assert "surveillance" in Notification.objects.get(user=pourvoyeur, type="SANCTION").message
+    vider_la_file()
     assert any(m.to == [pourvoyeur.email] for m in mailoutbox)
     assert sanctions.sanction_active(pourvoyeur) == sanction
 

@@ -108,6 +108,7 @@
                 {% if request.user.role == 'SUPERADMIN' or request.user.is_superuser %}
                 <li class="menu-title"><span>ADMINISTRATION</span></li>
                 <li><a href="{% url 'bo_parametres' %}" title="Paramètres du site"><i data-lucide="settings"></i><span class="nav-label">Paramètres du site</span></a></li>
+                <li><a href="{% url 'bo_courrier' %}" title="File d'e-mails"><i data-lucide="mail"></i><span class="nav-label">File d'e-mails</span></a></li>
                 {% endif %}
             </ul>
             <div class="sidebar-footer p-3 border-t border-base-300 space-y-1">
