@@ -10,7 +10,7 @@ from django.views.decorators.http import require_POST
 from django.views.generic import ListView
 
 from accounts.models import User
-from amee.mailing import absolute_url, send_mail_logged
+from amee.mailing import absolute_url, salutation, send_mail_logged
 from interactions import services as contacts
 from interactions.models import Blocage, DemandeContact
 from interactions.services import DemandeImpossible
@@ -111,7 +111,7 @@ def reseau_demander(request, profil_id):
     send_mail_logged(
         "Une demande de mise en relation vous attend - AMEE",
         (
-            f"Bonjour,\n\nUn consultant du roster souhaite entrer en relation avec vous via la plateforme de l'AMEE.\n"
+            f"{salutation(profil.user.first_name)}\n\nUn consultant du roster souhaite entrer en relation avec vous via la plateforme de l'AMEE.\n"
             f"Vous décidez de l'accepter ou de la refuser; aucune coordonnée n'est partagée.\n\n"
             f"Répondre : {absolute_url(lien)}\n\nL'équipe AMEE"
         ),

@@ -10,7 +10,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.views.generic import DetailView, ListView
 
-from amee.mailing import absolute_url, send_mail_logged
+from amee.mailing import absolute_url, salutation, send_mail_logged
 from interactions import services as contacts
 from interactions.models import ContactRequest
 from interactions.services import (
@@ -203,13 +203,13 @@ def demander_mise_en_contact(request, consultant_id):
     Notification.objects.create(
         user=profil.user,
         type="NEW_SOLLICITATION",
-        message=f"{organisme} souhaite entrer en contact avec vous.",
+        message=f"{organisme} souhaite entrer en relation avec vous.",
         url=lien,
     )
     send_mail_logged(
         "Une demande de mise en relation vous attend - AMEE",
         (
-            f"Bonjour,\n\n{organisme} souhaite entrer en contact avec vous via la plateforme de l'AMEE.\n"
+            f"{salutation(profil.user.first_name)}\n\n{organisme} souhaite entrer en relation avec vous via la plateforme de l'AMEE.\n"
             f"Vous décidez de l'accepter ou de la refuser; rien n'est partagé avant votre réponse.\n\n"
             f"Répondre : {absolute_url(lien)}\n\nL'équipe AMEE"
         ),

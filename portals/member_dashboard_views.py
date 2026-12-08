@@ -296,6 +296,10 @@ class ReinitialisationLimitee(auth_views.PasswordResetView):
     ne part: on ne révèle ni les limites ni l'existence du compte.
     """
 
+    email_template_name = "auth/password_reset_email.txt"
+    subject_template_name = "auth/password_reset_subject.txt"
+    extra_email_context = {"jours": settings.PASSWORD_RESET_TIMEOUT // 86400}
+
     def form_valid(self, form):
         email = form.cleaned_data["email"].strip().lower()
         ip = antiabus.ip_client(self.request)

@@ -4,8 +4,6 @@ from pathlib import Path
 
 RACINE = Path(__file__).resolve().parent.parent
 EXCLUS = ("/.venv/", "/node_modules/", "/migrations/", "/static/", "/theme/")
-# Texte du règlement du roster: validé par l'AMEE, il garde sa formulation d'origine.
-REGLEMENT = "web_public/roster/reglement.html"
 
 INTERDITS = [
     (r"mises? en contact", "« mise en relation »"),
@@ -30,7 +28,7 @@ def test_les_gabarits_n_emploient_pas_l_ancien_vocabulaire():
     problemes = []
     for chemin in RACINE.rglob("templates/**/*.html"):
         nom = str(chemin)
-        if any(x in nom for x in EXCLUS) or nom.endswith(REGLEMENT):
+        if any(x in nom for x in EXCLUS):
             continue
         texte = _texte_visible(chemin.read_text(encoding="utf-8"))
         for motif, remplacement in INTERDITS:

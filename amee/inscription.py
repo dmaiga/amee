@@ -4,7 +4,7 @@ from django.core import signing
 from django.urls import reverse
 from django.utils import timezone
 
-from amee.mailing import absolute_url, send_mail_logged, set_unknown_password
+from amee.mailing import absolute_url, salutation, send_mail_logged, set_unknown_password
 
 SALT = "amee.inscription.confirmation"
 VALIDITE = 7 * 24 * 3600
@@ -53,7 +53,7 @@ def envoyer_confirmation(user):
         intro = "Votre demande d'adhésion à l'AMEE a bien été reçue."
         suite = "Après confirmation, vous compléterez votre dossier (éligibilité et pièces justificatives) dans votre espace."
     message = (
-        f"Bonjour {user.first_name or ''},\n\n"
+        f"{salutation(user.first_name)}\n\n"
         f"{intro}\n\n"
         f"Confirmez votre adresse email et choisissez votre mot de passe avec ce lien "
         f"(valable {jours} jours, à usage unique) :\n{lien_confirmation(user)}\n\n"

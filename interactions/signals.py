@@ -1,65 +1,37 @@
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_save
 from django.dispatch import receiver
-from django.core.mail import send_mail
+
+from interactions.emails import envoyer_demande_feedback, envoyer_mission_confirmee
 from interactions.models import ContactRequest
 
-@receiver(post_save, sender=ContactRequest)
-def envoyer_email_mise_en_relation(sender, instance, created, **kwargs):
 
-    if created or instance.statut != "MISSION_CONFIRME":
-        return
+@receiver(pre_save, sender=ContactRequest)
+def memoriser_statut_precedent(sender, instance, **kwargs):
+    """Les e-mails partent à l'entrée dans un statut, pas à chaque enregistrement qui le conserve."""
+    precedent = None
+    if instance.pk:
+        precedent = ContactRequest.objects.filter(pk=instance.pk).values_list("statut", flat=True).first()
+    instance._statut_precedent = precedent
 
-    pourvoyeur = instance.pourvoyeur
-    consultant = instance.consultant
-    mission = instance.mission
 
-    message = f"""
-Bonjour,
-
-La mission est confirmée par l'AMEE.
-
-MISSION CONFIRMÉE
------------------
-Titre : {mission.titre}
-Domaine : {mission.domaine}
-Durée estimée : {mission.duree_estimee_jours or "Non précisée"} jours
-
-CONTACTS
---------
-Pourvoyeur : {pourvoyeur.get_full_name()} ({pourvoyeur.email})
-Consultant : {consultant.get_full_name()} ({consultant.email})
-
-PROCHAINES ÉTAPES
------------------
-Vous pouvez désormais échanger directement afin de finaliser
-les modalités de la mission.
-
-AMEE reste disponible pour tout accompagnement.
-
-Cordialement,
-Equipe AMEE
-"""
-
-    send_mail(
-        subject=f"Mission confirmée – {mission.titre}",
-        message=message,
-        from_email="noreply@amee.org",
-        recipient_list=[pourvoyeur.email, consultant.email],
+def _vient_d_entrer_dans(instance, created, statut):
+    return (
+        not created and instance.statut == statut
+        and getattr(instance, "_statut_precedent", None) not in (None, statut)
     )
 
 
 @receiver(post_save, sender=ContactRequest)
-def demander_feedback(sender, instance, **kwargs):
+def prevenir_mission_confirmee(sender, instance, created, **kwargs):
+    if _vient_d_entrer_dans(instance, created, "MISSION_CONFIRME"):
+        envoyer_mission_confirmee(instance)
 
-    if instance.statut != "MISSION_TERMINEE":
+
+@receiver(post_save, sender=ContactRequest)
+def demander_feedback(sender, instance, created, **kwargs):
+    if not _vient_d_entrer_dans(instance, created, "MISSION_TERMINEE"):
         return
-
-    if hasattr(instance, "feedback"):
+    if hasattr(instance, "feedback") or instance.suivi_envoye:
         return
-
-    send_mail(
-        subject="Merci d'évaluer votre mission",
-        message=f"Lien feedback : /feedback/{instance.id}/",
-        recipient_list=[instance.pourvoyeur.email],
-        from_email="noreply@amee.org"
-    )
+    if envoyer_demande_feedback(instance):
+        ContactRequest.objects.filter(pk=instance.pk).update(suivi_envoye=True)

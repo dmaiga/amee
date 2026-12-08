@@ -18,4 +18,4 @@ Principe : « mission » est réservé au moment où une collaboration concrète
 | **assistance / ticket** | Échange avec le Bureau uniquement. | |
 | **messagerie** | Échange entre deux personnes en relation. | |
 
-Texte du règlement du roster : il est validé par l'AMEE (`ROSTER_REGLEMENT_APPROUVE`) et conserve sa formulation d'origine (« mise en contact ») tant que l'AMEE n'a pas approuvé une nouvelle version.
+Le règlement du roster suit le même vocabulaire. Une simple mise en cohérence des mots ne change pas `roster/reglement.py::VERSION` (sinon tous les consultants devraient le ré-accepter) ; une modification de fond, oui.

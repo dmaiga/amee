@@ -5,7 +5,7 @@
 <div class="text-sm breadcrumbs mb-4 text-gray-500">
     <ul>
         <li><a href="{% url 'bo_missions' %}">Missions</a></li>
-        <li>Détail Mission #{{ mission.id }}</li>
+        <li>Appel à mission #{{ mission.id }}</li>
     </ul>
     
 </div>
@@ -57,7 +57,7 @@
     
     <div>
         <div class="flex items-center gap-2 mb-4">
-            <h2 class="text-xl font-bold"> Suivi des Collaborations & Qualité</h2>
+            <h2 class="text-xl font-bold"> Suivi des invitations, des missions et de la qualité</h2>
             <div class="h-px flex-1 bg-base-300"></div>
         </div>
 
@@ -67,7 +67,7 @@
                     <thead class="bg-base-200">
                         <tr>
                             <th>Consultant</th>
-                            <th>Statut Mission</th>
+                            <th>Statut de l'appel</th>
                             <th>Qualité (Feedback)</th>
                             <th class="text-center">Alerte Incident</th>
                         </tr>
@@ -214,7 +214,7 @@ Aucune invitation ni mission enregistrée pour cet appel à mission.
 
 <div>
     <div class="flex items-center gap-2 mb-4">
-        <h2 class="text-xl font-bold"> Candidatures retenues (Mission publique)</h2>
+        <h2 class="text-xl font-bold"> Candidatures retenues (appel public)</h2>
         <div class="h-px flex-1 bg-base-300"></div>
     </div>
 
@@ -248,7 +248,7 @@ Aucune invitation ni mission enregistrée pour cet appel à mission.
                 {% empty %}
                     <tr>
                         <td colspan="3" class="py-6 text-center opacity-40 italic">
-                            Aucun consultant retenu pour cette mission.
+                            Aucun consultant retenu pour cet appel à mission.
                         </td>
                     </tr>
                 {% endfor %}

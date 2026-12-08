@@ -11,7 +11,7 @@ from datetime import timedelta
 from django.contrib.auth import get_user_model
 from django.db.models import Sum
 from django.db import transaction as db_transaction
-from amee.mailing import login_url, send_mail_logged, send_password_setup_email, set_unknown_password
+from amee.mailing import login_url, salutation, send_mail_logged, send_password_setup_email, set_unknown_password
 
 User = get_user_model()
 
@@ -148,7 +148,7 @@ def envoyer_email_enrolement(user):
         return send_mail_logged(
             "Votre adhésion est enregistrée - AMEE",
             (
-                f"Bonjour {user.first_name or ''},\n\n"
+                f"{salutation(user.first_name)}\n\n"
                 f"Votre adhésion a été enregistrée par la trésorerie. Votre identifiant membre est "
                 f"{user.id_membre_association}.\n\n"
                 f"Connectez-vous avec votre mot de passe : {login_url()}\n\nL'équipe AMEE"
@@ -157,8 +157,8 @@ def envoyer_email_enrolement(user):
         )
     return send_password_setup_email(
         user,
-        subject="Bienvenue — Activation de votre compte membre",
-        intro=f"Bonjour {user.first_name or ''},\n\nVotre adhésion a été enregistrée.",
+        subject="Activation de votre compte membre - AMEE",
+        intro=f"{salutation(user.first_name)}\n\nVotre adhésion a été enregistrée par la trésorerie de l'AMEE.",
     )
 
 

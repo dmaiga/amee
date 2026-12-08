@@ -48,7 +48,7 @@ def _notifier_compte_existant(email):
         "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email.\n\n"
         "L'équipe AMEE"
     )
-    send_mail_logged("Votre compte AMEE existe déjà", message, email)
+    send_mail_logged("Un compte existe déjà pour cette adresse - AMEE", message, email)
 
 
 def register_view(request):

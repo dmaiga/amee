@@ -6,7 +6,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from amee.access import has_area_access
-from amee.mailing import absolute_url, send_mail_logged
+from amee.mailing import absolute_url, salutation, send_mail_logged
 from portals.models import Notification
 from tickets.models import Ticket, TicketMessage
 from workflow.transitions import InvalidStatusTransition, transition_status
@@ -80,8 +80,8 @@ def _prevenir_utilisateur(ticket, texte_mail):
     utilisateur = ticket.utilisateur
     _notifier([utilisateur], ticket, f"Le Bureau vous a écrit : {ticket.sujet}")
     send_mail_logged(
-        f"Assistance AMEE : {ticket.sujet}",
-        f"Bonjour,\n\n{texte_mail}\n\nConsulter et répondre : {absolute_url(_url(ticket))}\n\nL'équipe AMEE",
+        f"Assistance : {ticket.sujet} - AMEE",
+        f"{salutation(utilisateur.first_name)}\n\n{texte_mail}\n\nConsulter et répondre : {absolute_url(_url(ticket))}\n\nL'équipe AMEE",
         utilisateur.email,
     )
 

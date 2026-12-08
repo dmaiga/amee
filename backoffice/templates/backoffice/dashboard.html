@@ -85,7 +85,7 @@
             <div class="flex flex-col items-start gap-3 mt-2">
                 <a class="link link-primary" href="{% url 'bo_cms_dashboard' %}">Gérer les communications →</a>
                 <a class="link link-primary" href="{% url 'bo_demandes_contact' %}">Demandes de mise en relation et signalements →</a>
-                <a class="link link-primary" href="{% url 'bo_missions' %}">Journal des missions →</a>
+                <a class="link link-primary" href="{% url 'bo_missions' %}">Journal des appels à mission et des missions →</a>
                 <a class="link link-primary" href="{% url 'bo_membres' %}">Gestion des membres →</a>
             </div>
         </div>
@@ -120,7 +120,7 @@
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Adhésions actives</div><div class="stat-value text-2xl">{{ membres_actifs }}</div></div>
         <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Profils roster validés</div><div class="stat-value text-2xl">{{ consultants }}</div></div>
-        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Missions actives</div><div class="stat-value text-2xl">{{ missions_ouvertes }}</div><div class="stat-desc">{{ total_contacts }} collaborations confirmées ou terminées</div></div>
+        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Appels à mission ouverts</div><div class="stat-value text-2xl">{{ missions_ouvertes }}</div><div class="stat-desc">{{ total_contacts }} missions confirmées ou terminées</div></div>
         <div class="stat rounded-xl bg-primary text-primary-content shadow-sm"><div class="stat-title text-primary-content/70">Trésorerie</div><div class="stat-value text-2xl">{{ solde }} FCFA</div><div class="stat-desc text-primary-content/70">+{{ entrees_mois }} FCFA encaissés sur 30 jours</div>{% if peut_voir_finance %}<div class="stat-actions"><a href="{% url 'bo_transactions' %}" class="btn btn-xs btn-outline text-primary-content">Détails</a></div>{% endif %}</div>
     </div>
 </section>

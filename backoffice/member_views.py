@@ -13,7 +13,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from amee.access import area_required
-from amee.mailing import send_password_setup_email, set_unknown_password
+from amee.mailing import salutation, send_password_setup_email, set_unknown_password
 from accounts.models import User
 from backoffice.permissions.roster import can_manage_roster
 from memberships.models import Membership
@@ -125,8 +125,8 @@ def renvoyer_acces_membre(request, user_id):
         messages.error(request, "Le compte membre doit être actif avant l'envoi d'un accès.")
     elif send_password_setup_email(
         membre,
-        subject="Accès à votre espace membre AMEE",
-        intro=f"Bonjour {membre.first_name or ''},\n\nVoici un nouveau lien pour définir votre mot de passe.",
+        subject="Accès à votre espace membre - AMEE",
+        intro=f"{salutation(membre.first_name)}\n\nVoici un nouveau lien pour définir votre mot de passe.",
     ):
         messages.success(request, "Un nouveau lien d'accès a été envoyé.")
     else:
@@ -267,10 +267,10 @@ def valider_pourvoyeur(request, pk):
     # -----------------------------
     envoye = send_password_setup_email(
         user,
-        subject="Activation de votre espace pourvoyeur d'emploi AMEE",
+        subject="Activation de votre espace pourvoyeur d'emploi - AMEE",
         intro=(
-            f"Bonjour {pourvoyeur.nom_contact},\n\n"
-            f"Votre entreprise a été validée par notre équipe."
+            f"{salutation(pourvoyeur.nom_contact)}\n\n"
+            f"Le Bureau de l'AMEE a validé votre entreprise : votre espace pourvoyeur d'emploi est prêt."
         ),
     )
 
@@ -294,8 +294,8 @@ def renvoyer_acces_pourvoyeur(request, pk):
         messages.error(request, "Le compte doit être validé avant l'envoi d'un accès.")
     elif send_password_setup_email(
         pourvoyeur.user,
-        subject="Accès à votre espace pourvoyeur d'emploi AMEE",
-        intro=f"Bonjour {pourvoyeur.nom_contact},\n\nVoici un nouveau lien pour définir votre mot de passe.",
+        subject="Accès à votre espace pourvoyeur d'emploi - AMEE",
+        intro=f"{salutation(pourvoyeur.nom_contact)}\n\nVoici un nouveau lien pour définir votre mot de passe.",
     ):
         messages.success(request, "Un nouveau lien d'accès a été envoyé.")
     else:

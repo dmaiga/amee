@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 
 from accounts.models import User
-from amee.mailing import send_password_setup_email
+from amee.mailing import salutation, send_password_setup_email
 
 
 def desactiver_utilisateurs(modeladmin, request, queryset):
@@ -16,8 +16,8 @@ def reset_password(modeladmin, request, queryset):
     for user in queryset:
         envoye = send_password_setup_email(
             user,
-            subject="Réinitialisation de votre mot de passe AMEE",
-            intro="Un administrateur a demandé la réinitialisation de votre mot de passe.",
+            subject="Réinitialisation de votre mot de passe - AMEE",
+            intro=f"{salutation(user.first_name)}\n\nL'équipe d'administration de l'AMEE a demandé la réinitialisation de votre mot de passe.",
         )
         if envoye:
             messages.success(request, f"{user.email} → lien de réinitialisation envoyé.")

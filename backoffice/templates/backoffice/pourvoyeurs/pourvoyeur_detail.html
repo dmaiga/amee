@@ -96,7 +96,7 @@
 <div class="grid md:grid-cols-4 gap-4">
 
 <div class="stat bg-base-100 border">
-<div class="stat-title">Missions créées</div>
+<div class="stat-title">Appels à mission publiés</div>
 <div class="stat-value">{{ missions_stats.total|default:0 }}</div>
 </div>
 
@@ -108,7 +108,7 @@
 </div>
 
 <div class="stat bg-base-100 border">
-<div class="stat-title">Collaborations</div>
+<div class="stat-title">Missions confirmées</div>
 <div class="stat-value">
 {{ collaboration_stats.collaborations|default:0 }}
 </div>
@@ -135,9 +135,9 @@
 
 <h2 class="card-title">Activité plateforme</h2>
 
-<p><b>Missions actives :</b> {{ missions_stats.actives|default:0 }}</p>
+<p><b>Appels à mission ouverts :</b> {{ missions_stats.actives|default:0 }}</p>
 <p><b>Missions terminées :</b>{{ collaboration_stats.missions_terminees|default:0 }}</p>
-<p><b>Collaborations validées :</b> {{ collaboration_stats.collaborations|default:0 }}</p>
+<p><b>Missions confirmées :</b> {{ collaboration_stats.collaborations|default:0 }}</p>
 
 </div>
 </div>
@@ -146,7 +146,7 @@
 <div class="card bg-base-100 border">
 <div class="card-body">
 
-<h2 class="card-title">Qualité collaboration</h2>
+<h2 class="card-title">Qualité des missions</h2>
 
 <p><b>Feedbacks donnés :</b>
 {{ feedback_stats.total_feedback|default:0 }}</p>
@@ -159,7 +159,7 @@
 
 {% if feedback_stats.incidents %}
 <div class="alert alert-warning mt-3">
-⚠️ Ce pourvoyeur d'emploi a signalé des incidents durant certaines missions.
+⚠️ Ce pourvoyeur d'emploi a déposé des signalements durant certaines missions.
 </div>
 {% endif %}
 

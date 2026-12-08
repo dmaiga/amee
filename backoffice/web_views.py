@@ -3,10 +3,10 @@
 
 from amee.access import area_required
 from django.contrib import messages
-from django.core.mail import send_mail
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
+from interactions.emails import envoyer_demande_feedback
 from interactions.models import ContactRequest, DemandeContact
 from interactions.services import plafond_demandes_en_attente
 from missions.models import Mission
@@ -151,29 +151,14 @@ def demander_feedback(request, contact_id):
         messages.warning(request, "Feedback déjà reçu.")
         return redirect("bo_mission_detail", mission_id=contact.mission.id)
 
-    # 🔴 empêche double relance
+    # empêche double relance
     if contact.suivi_envoye:
         messages.info(request, "Une demande de feedback a déjà été envoyée.")
         return redirect("bo_mission_detail", mission_id=contact.mission.id)
 
-    # envoi email
-    lien = f"/feedback/{contact.id}/"
-
-    send_mail(
-        subject="Merci d'évaluer votre mission AMEE",
-        message=f"""
-Bonjour,
-
-Votre mission est terminée.
-Merci de partager votre retour :
-
-{lien}
-
-AMEE – Qualité réseau
-""",
-        from_email="noreply@amee.org",
-        recipient_list=[contact.pourvoyeur.email],
-    )
+    if not envoyer_demande_feedback(contact):
+        messages.error(request, "L'e-mail n'a pas pu être envoyé. Réessayez après vérification de la messagerie.")
+        return redirect("bo_mission_detail", mission_id=contact.mission.id)
 
     contact.suivi_envoye = True
     contact.save(update_fields=["suivi_envoye"])

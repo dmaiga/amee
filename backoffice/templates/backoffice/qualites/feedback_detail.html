@@ -24,7 +24,7 @@
     </div>
 
     <div class="badge badge-outline">
-        Collaboration #{{ feedback.contact_request.id }}
+        Mission #{{ feedback.contact_request.id }}
     </div>
 
 </div>
@@ -37,7 +37,7 @@
 <div class="card-body">
 
 <h2 class="card-title text-base-content/70">
-Acteurs de la collaboration
+Parties de la mission
 </h2>
 
 <div class="grid md:grid-cols-2 gap-6 mt-4">
@@ -104,12 +104,12 @@ Acteurs de la collaboration
 <div class="card bg-base-100 shadow">
 <div class="card-body">
 
-<h2 class="card-title">Contexte de collaboration</h2>
+<h2 class="card-title">Contexte de la mission</h2>
 
 <div class="grid md:grid-cols-3 gap-6 text-sm mt-2">
 
 <div>
-<div class="opacity-60">Statut mission</div>
+<div class="opacity-60">Statut de la mission</div>
 <div class="font-medium">
 {{ feedback.contact_request.get_statut_display }}
 </div>
@@ -123,7 +123,7 @@ Acteurs de la collaboration
 </div>
 
 <div>
-<div class="opacity-60">Collaboration validée</div>
+<div class="opacity-60">Mission confirmée</div>
 <div class="font-medium">
 {% if feedback.contact_request.est_collaboration_validee %}
 ✅ Oui

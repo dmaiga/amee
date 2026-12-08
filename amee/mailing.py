@@ -33,6 +33,12 @@ def password_setup_url(user):
     return absolute_url(reverse("password_reset_confirm", args=[uid, token]))
 
 
+def salutation(prenom=""):
+    """« Bonjour Aminata, » ou « Bonjour, » sans espace parasite quand le prénom est inconnu."""
+    prenom = (prenom or "").strip()
+    return f"Bonjour {prenom}," if prenom else "Bonjour,"
+
+
 def send_mail_logged(subject, message, recipient):
     """Envoie un email. Renvoie True si l'envoi a réussi, False sinon (erreur journalisée)."""
     try:

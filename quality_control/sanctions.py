@@ -19,7 +19,7 @@ from django.db import transaction
 from django.urls import reverse
 from django.utils import timezone
 
-from amee.mailing import absolute_url, send_mail_logged
+from amee.mailing import absolute_url, salutation, send_mail_logged
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +69,7 @@ def _prevenir(sanction, message):
     Notification.objects.create(user=cible, type="SANCTION", message=message, url=lien)
     send_mail_logged(
         "Information sur votre compte - AMEE" if _est_pourvoyeur(cible) else "Information sur votre profil - AMEE",
-        f"Bonjour {cible.first_name or ''},\n\n{message}\n\n"
+        f"{salutation(cible.first_name)}\n\n{message}\n\n"
         f"Vous pouvez consulter votre situation ici : {absolute_url(lien)}\n"
         f"Pour toute question, ouvrez un ticket d'assistance auprès du Bureau de l'AMEE.\n\nL'équipe AMEE",
         cible.email,

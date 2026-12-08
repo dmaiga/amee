@@ -11,7 +11,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from amee.mailing import absolute_url, send_mail_logged
+from amee.mailing import absolute_url, salutation, send_mail_logged
 from interactions import services as contacts
 from interactions.models import ContactRequest, DemandeContact
 from interactions.services import DemandeImpossible
@@ -77,7 +77,7 @@ def mise_en_contact_repondre(request, pk):
                 "Un consultant a accepté votre demande de mise en relation." if accepte
                 else "Un consultant a décliné votre demande de mise en relation."
             )
-            corps = "Bonjour,\n\nVotre demande de mise en relation a été " + (
+            corps = f"{salutation(demande.demandeur.first_name)}\n\nVotre demande de mise en relation a été " + (
                 "acceptée. Vous êtes désormais en relation sur la plateforme :\n" + absolute_url(lien_reponse)
                 if accepte else "déclinée par le consultant."
             ) + "\n\nL'équipe AMEE"
@@ -88,7 +88,7 @@ def mise_en_contact_repondre(request, pk):
                 else "Un consultant a décliné votre demande de mise en relation."
             )
             corps = (
-                "Bonjour,\n\nVotre demande de mise en relation a été "
+                f"{salutation(demande.demandeur.first_name)}\n\nVotre demande de mise en relation a été "
                 + ("acceptée. Vous pouvez consulter les coordonnées et le CV du consultant depuis son profil :\n"
                    + absolute_url(lien_reponse)
                    if accepte else "déclinée par le consultant.")
