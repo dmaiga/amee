@@ -80,9 +80,9 @@ Aucun bloc vide sans guide : un bloc sans élément propose l'action suivante (�
 - En tant que pourvoyeur, je clôture une collaboration et je donne mon retour depuis la même page.
 - En tant que pourvoyeur, je n'ai jamais deux entrées de menu qui semblent faire la même chose.
 
-## Points ouverts
+## Décisions prises
 
-1. « Mes demandes » et « Collaborations » : à fusionner en une page à deux onglets si l'usage montre qu'elles se confondent ?
-2. Les retours d'expérience restent-ils une entrée de menu, ou se donnent-ils uniquement depuis la collaboration terminée ?
-3. Libellé final : « Mes missions » ou « Appels à mission » (terme du site public) ?
-4. Un pourvoyeur restreint ou suspendu : quelles entrées restent visibles en lecture seule ?
+1. **« Mes demandes » et « Collaborations » restent deux pages.** Une demande attend la réponse du consultant; une collaboration est acceptée et se suit dans la durée. Dans « Mes demandes », une demande acceptée affiche un lien « Voir la collaboration ».
+2. **« Retours d'expérience » reste une entrée de menu, avec une pastille** pour ceux qui restent à donner. Le retour se donne depuis la collaboration terminée. Si le menu devient trop chargé, c'est la première entrée à retirer, en gardant le bloc du tableau de bord.
+3. **Libellé « Mes missions »** dans l'espace. « Appel à mission » reste le terme du site public et du titre d'une fiche de mission publiée.
+4. **Pourvoyeur restreint ou suspendu : toutes les entrées restent visibles en lecture seule.** Seuls les boutons d'action (publier, inviter, demander, écrire) sont désactivés, avec la raison affichée. Il peut toujours ouvrir un ticket d'assistance.
