@@ -17,6 +17,14 @@ Ordre à suivre, du premier déploiement (reprise de l'ancien site MariaDB) aux 
 - [ ] Domaine en **HTTPS** valide ; si le site est derrière un proxy : `SECURE_PROXY_SSL_HEADER_ENABLED=True`.
 - [ ] SMTP réel testé (envoi d'un message depuis le serveur) ; SPF et DKIM configurés pour le domaine de `DEFAULT_FROM_EMAIL`.
 - [ ] Dossier des fichiers privés créé, inscriptible par l'application et **hors de ce que le serveur web publie** (`PRIVATE_MEDIA_ROOT`).
+- [ ] **Permissions** (hébergement cPanel/Passenger) : Passenger doit pouvoir *traverser* les dossiers jusqu'à l'application, sans pouvoir les lister. Sinon : « Passengerfile.json … Permission denied (errno=13) ».
+
+```bash
+chmod 711 ~ ~/repositories ~/repositories/amee     # traversée seulement (rwx--x--x)
+chmod 600 ~/repositories/amee/.env                 # le secret reste lisible par le seul propriétaire
+namei -l ~/repositories/amee/passenger_wsgi.py     # en cas de doute: montre le dossier qui bloque
+```
+
 - [ ] Code déposé sur le serveur (`git clone`), branche `main`, tests verts en développement.
 - [ ] `.env` créé à partir de `.env.example` (jamais versionné) avec au minimum :
 
