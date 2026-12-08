@@ -11,6 +11,8 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 - [ ] Envoi de la lettre d'information — hebdomadaire ou mensuelle (au choix du Bureau), ex. lundi 09h00
 - [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les tâches ci-dessus
 
+**Serveur LWS : texte prêt à coller** (`crontab -e`), avec les chemins réels du projet et de l'environnement virtuel : [crontab.serveur.txt](crontab.serveur.txt).
+
 ## Précautions communes à toutes les tâches
 
 - Utiliser des **chemins absolus** et l'interpréteur de l'environnement virtuel (`.venv/bin/python`) : cron n'a pas le même environnement qu'un terminal.

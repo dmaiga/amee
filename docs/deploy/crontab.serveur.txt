@@ -1,0 +1,35 @@
+# ======================================================================================
+# Tâches planifiées AMEE (serveur LWS, test.amee-ml.com puis amee-ml.com)
+# À coller tel quel avec :  crontab -e     (ou ligne par ligne dans cPanel > Tâches Cron)
+# Vérifier ensuite avec :   crontab -l
+#
+# Chemins de ce serveur (à adapter seulement si l'installation change) :
+#   projet  /home/c2769971c/repositories/amee
+#   python  /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python
+# Chaque ligne se place d'abord dans le projet (cd) : Django y lit le fichier .env.
+# Les heures sont celles du serveur.
+# ======================================================================================
+
+SHELL=/bin/bash
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=""
+
+# --- File d'e-mails : CHAQUE MINUTE (indispensable : sans elle, aucun e-mail différé ne part) -------
+# flock -n : si un passage dure plus d'une minute, le suivant ne se lance pas (pas de chevauchement).
+# La sortie normale est jetée ; seules les erreurs vont dans logs/cron-courrier.log.
+* * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-courrier.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_courrier_en_file > /dev/null 2>> logs/cron-courrier.log
+
+# --- Purges et levées : chaque nuit ---------------------------------------------------------------
+# 03h15 : inscriptions abandonnées et journal anti-abus
+15 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_inscriptions >> logs/cron-purges.log 2>&1
+# 03h30 : fin des suspensions de consultants arrivées à échéance
+30 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py lever_suspensions >> logs/cron-purges.log 2>&1
+# 03h45 : données échues (messages, tickets, signalements, notifications lues, journal d'e-mails)
+45 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_donnees_anciennes >> logs/cron-purges.log 2>&1
+
+# --- Sauvegarde : APRÈS les purges (base + media + fichiers privés, dans ~/amee_backups) -----------
+0 4 * * * cd /home/c2769971c/repositories/amee && ./scripts/sauvegarder.sh >> logs/cron-sauvegarde.log 2>&1
+
+# --- Lettre d'information : chaque lundi 09h00 --------------------------------------------------
+# NE PAS ACTIVER sur le serveur de test (il contient les vraies adresses) : à décommenter sur amee-ml.com.
+# 0 9 * * 1 cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_newsletter >> logs/cron-newsletter.log 2>&1
