@@ -18,4 +18,4 @@ Principe : « mission » est réservé au moment où une collaboration concrète
 | **assistance / ticket** | Échange avec le Bureau uniquement. | |
 | **messagerie** | Échange entre deux personnes en relation. | |
 
-Le règlement du roster suit le même vocabulaire. Une simple mise en cohérence des mots ne change pas `roster/reglement.py::VERSION` (sinon tous les consultants devraient le ré-accepter) ; une modification de fond, oui.
+Le règlement du roster suit le même vocabulaire. Attention à `roster/reglement.py::VERSION` : la modifier invite tous les consultants ayant accepté une version antérieure à la ré-accepter ; à réserver aux modifications de fond une fois le roster en usage.

@@ -18,7 +18,7 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 
 - Les comptes `POURVOYEUR`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
 - La page `/backoffice/tresorerie/audit/` et les instantanes d'audit sur le detail d'une transaction sont reserves au role `SUPERADMIN` (et au superuser systeme). La COMPTA peut enregistrer et supprimer une ecriture, mais ne peut pas consulter ces traces.
-- Les demandes de mise en contact sont consultees sous `/backoffice/demandes-contact/` par le Bureau, COMPTA et SUPERADMIN : statut, pourvoyeur, consultant, mission, volume de demandes et message. Les autres roles recoivent une erreur 403.
+- Les demandes de mise en relation sont consultees sous `/backoffice/demandes-contact/` par le Bureau, COMPTA et SUPERADMIN : statut, pourvoyeur, consultant, mission, volume de demandes et message. Les autres roles recoivent une erreur 403.
 - Sur la fiche d'un pourvoyeur valide ou d'un membre actif, un bouton POST permet de renvoyer un lien de definition de mot de passe. Le resultat de l'envoi est affiche ; aucun nouveau compte n'est cree.
 
 Les images publiques des articles et galeries utilisent des miniatures WebP derivees (640 px pour les cartes, 96 px disponibles pour les petits formats). Elles sont creees au premier affichage ; `python manage.py regenerer_miniatures` les prepare en lot et `--force` les recalcule. Les fichiers originaux ne sont pas reecrits.
@@ -65,7 +65,7 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 ## 4. Espace membres
 
 - `/backoffice/membres/`
-  - liste des fiches d'adhesion `Membership` (les clients se gerent dans l'espace clients ci-dessous).
+  - liste des fiches d'adhesion `Membership` (les pourvoyeurs d'emploi se gerent dans leur propre espace, ci-dessous).
   - filtre par statut d'adhesion.
 - `/backoffice/membres/<user_id>/`
   - detail membre, adhesion, periodes d'adhesion, derniere transaction et statut roster.
@@ -93,24 +93,28 @@ Les anciens chemins contenant deux fois `backoffice/` redirigent vers ces routes
 ## 7. Missions et suivi
 
 - `/backoffice/missions/`
-  - liste missions avec compteur d'incidents signales.
+  - liste des appels a mission, des invitations et des missions confirmees, avec compteur d'incidents.
 - `/backoffice/missions/<mission_id>/`
-  - detail mission + contacts associes + feedback/incidents.
+  - detail d'un appel a mission + invitations, missions, feedbacks et incidents (avec lien vers le dossier de chaque incident).
 - `/backoffice/contacts/<contact_id>/demander-feedback/`
-  - declenche l'email de demande de feedback si mission terminee.
+  - declenche l'email de demande de retour d'experience si la mission est terminee et que la demande n'est pas deja partie (elle part automatiquement a la fin de la mission).
 
 ## 8. Qualite et incidents
 
 - `/backoffice/qualite/incidents/`
-  - liste des incidents.
+  - liste des signalements et incidents (filtre par statut).
+- `/backoffice/qualite/incidents/<incident_id>/`
+  - dossier d'un incident: declaration (categorie, description, auteur), personne visee, instruction, sanction et journal des actions du Bureau (qui, quoi, quand).
 - `/backoffice/qualite/feedback/<feedback_id>/`
-  - detail feedback client.
-- `/backoffice/qualite/sanctions/` et `/backoffice/qualite/sanctions/<signalement_id>/`
-  - liste des sanctions et traitement d'un signalement.
+  - detail du feedback donne par le pourvoyeur d'emploi.
+- `/backoffice/qualite/sanctions/` et `/backoffice/qualite/sanctions/<sanction_id>/`
+  - liste des sanctions (consultants et pourvoyeurs) et actions du Bureau: mediation, levee de suspension, decision du Conseil.
 - `/backoffice/qualite/incidents/<incident_id>/affecter/`
   - affectation de l'enqueteur.
 - `/backoffice/qualite/incidents/<incident_id>/statuer/`
-  - cloture incident et creation eventuelle d'un signalement.
+  - cloture de l'incident par l'enqueteur: non-lieu ou creation d'une sanction.
+
+Les signalements sont deposes par le pourvoyeur ou le consultant d'une mission (voir [workflow.md](workflow.md), section 11). Les tickets d'assistance se traitent sous `/tickets/` et les parametres du site (dont les durees de conservation) sous `/backoffice/parametres/`.
 
 ## 9. CMS interne
 
