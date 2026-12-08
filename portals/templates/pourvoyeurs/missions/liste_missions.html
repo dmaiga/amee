@@ -1,6 +1,6 @@
 {% extends "base_pourvoyeur.html" %}
 
-{% block title %}Mes missions{% endblock %}
+{% block title %}Mes appels à mission{% endblock %}
 
 {% block content %}
 
@@ -11,17 +11,17 @@
 
         <div>
             <h1 class="text-3xl font-extrabold tracking-tight">
-                Mes missions
+                Mes appels à mission
             </h1>
             <p class="opacity-60 mt-1">
-                Suivez l’évolution de vos besoins et vos candidatures.
+                Suivez vos appels à mission et leurs candidatures.
             </p>
         </div>
 
         <a href="{% url 'pourvoyeur_mission_create' %}"
            class="btn btn-primary gap-2 shadow-lg">
             <i data-lucide="plus-circle" class="w-5 h-5"></i>
-            Nouvelle mission
+            Nouvel appel à mission
         </a>
 
     </div>
@@ -30,14 +30,14 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
 
         <div class="card bg-base-100 shadow p-6">
-            <div class="text-sm opacity-60">Total missions</div>
+            <div class="text-sm opacity-60">Total des appels</div>
             <div class="text-3xl font-bold mt-2">
                 {{ missions|length }}
             </div>
         </div>
 
         <div class="card bg-base-100 shadow p-6">
-            <div class="text-sm opacity-60">Missions actives</div>
+            <div class="text-sm opacity-60">Appels actifs</div>
             <div class="text-3xl font-bold mt-2">
                 {{missions_actives }}
             </div>
@@ -186,7 +186,7 @@ Consultant disponible
 
                 <div>
                     <h3 class="text-xl font-bold">
-                        Aucune mission pour le moment
+                        Aucun appel à mission pour le moment
                     </h3>
                     <p class="opacity-60">
                         Publiez votre premier besoin pour recevoir des candidatures.
@@ -195,7 +195,7 @@ Consultant disponible
 
                 <a href="{% url 'pourvoyeur_mission_create' %}"
                    class="btn btn-primary mt-2">
-                    Créer ma première mission
+                    Publier mon premier appel à mission
                 </a>
 
             </div>

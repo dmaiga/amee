@@ -6,7 +6,7 @@
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div class="space-y-1">
             <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">
-                Missions disponibles
+                Appels à mission disponibles
             </h1>
             <p class="text-sm text-slate-500">
                 {{ missions|length }} opportunité{{ missions|length|pluralize }} correspond{% if missions|length > 1 %}ent{% endif %} à votre expertise.
@@ -45,7 +45,7 @@
                     <h2 class="text-lg font-bold text-slate-900 leading-snug group-hover:text-primary transition-colors line-clamp-2 min-h-[3.5rem]">
                         {{ mission.titre }}
                     </h2>
-                    {% if mission.type_publication == "PRIVEE" %}<span class="badge badge-warning badge-outline badge-sm mt-1">Réservée à vous</span>{% endif %}
+                    {% if mission.type_publication == "PRIVEE" %}<span class="badge badge-warning badge-outline badge-sm mt-1">Réservé à vous</span>{% endif %}
                     <p class="text-[11px] font-bold text-primary uppercase tracking-widest mt-2 flex items-center gap-1">
                         <i class="fa-solid fa-layer-group opacity-60"></i>
                         {{ mission.domaine|truncatechars:30 }}
@@ -87,7 +87,7 @@
             <div class="bg-white w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
                 <i class="fa-solid fa-briefcase text-slate-300 text-2xl"></i>
             </div>
-            <h3 class="text-slate-900 font-bold">Aucune mission disponible</h3>
+            <h3 class="text-slate-900 font-bold">Aucun appel à mission disponible</h3>
             <p class="text-slate-500 text-sm mt-1">Revenez plus tard ou mettez à jour votre profil.</p>
         </div>
         {% endfor %}

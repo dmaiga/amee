@@ -1,4 +1,4 @@
-"""Vues des sollicitations et missions du consultant."""
+"""Vues des invitations et des missions du consultant."""
 """Vues du portail membre-consultant et contenus réservés."""
 
 from django.contrib.auth.decorators import login_required
@@ -67,9 +67,9 @@ def sollicitation_detail(request, pk):
             user=contact.pourvoyeur,
             type="CONTACT_RESPONSE",
             message=(
-                f"Votre invitation pour la mission « {contact.mission.titre} » a été acceptée."
+                f"Votre invitation à la mission « {contact.mission.titre} » a été acceptée."
                 if action == "accept"
-                else f"Votre invitation pour la mission « {contact.mission.titre} » a été déclinée."
+                else f"Votre invitation à la mission « {contact.mission.titre} » a été déclinée."
             ),
             url=reverse("pourvoyeur_mission_detail", args=[contact.mission.id])
         )

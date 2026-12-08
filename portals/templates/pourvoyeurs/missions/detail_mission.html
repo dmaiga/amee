@@ -1,6 +1,6 @@
 {% extends "base_pourvoyeur.html" %}
 
-{% block title %}Détail Mission - {{ mission.titre }}{% endblock %}
+{% block title %}Appel à mission - {{ mission.titre }}{% endblock %}
 
 {% block content %}
 
@@ -9,12 +9,12 @@
     <div class="flex flex-col gap-4">
         <a href="{% url 'pourvoyeur_missions' %}" class="btn btn-ghost btn-sm w-fit gap-2 opacity-60 hover:opacity-100">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Retour aux missions
+            Retour aux appels à mission
         </a>
 {% if mission.statut == "TERMINEE" %}
 <div class="alert alert-info">
 <i data-lucide="info" class="w-5 h-5"></i>
-Cette mission est clôturée. Les candidatures sont fermées.
+Cet appel à mission est clôturé. Les candidatures sont fermées.
 </div>
 {% endif %}
 
@@ -72,7 +72,7 @@ Cette mission est clôturée. Les candidatures sont fermées.
             <div class="text-3xl font-bold">{{ applications|length }}</div>
         </div>
         <div class="card bg-base-100 border border-base-200 p-5">
-            <div class="text-sm opacity-60">Experts contactés</div>
+            <div class="text-sm opacity-60">Consultants invités</div>
             <div class="text-3xl font-bold">{{ mission.contacts.count }}</div>
         </div>
         <div class="card bg-base-100 border border-base-200 p-5">
@@ -185,7 +185,7 @@ Cette mission est clôturée. Les candidatures sont fermées.
                                     <div class="flex items-center gap-3">
                                         <span class="badge badge-success">Retenu</span>
                                         {% if app.contact_request %}
-                                            <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Collaboration active{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
+                                            <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Mission en cours{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
                                         {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary">Envoyer l’invitation</button></form>{% endif %}
                                         {% if app.contact_request and app.contact_request.statut == 'MISSION_CONFIRME' or app.contact_request and app.contact_request.statut == 'MISSION_TERMINEE' %}<a href="{% url 'signalement_nouveau' app.contact_request.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
                                         <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs underline">Voir profil</a>
@@ -245,7 +245,7 @@ Cette mission est clôturée. Les candidatures sont fermées.
                                 <div class="flex items-center justify-between gap-4 p-3 border border-base-300 rounded-xl">
                                     <span class="font-medium text-sm">{{ app.consultant.get_full_name }}</span>
                                     <div class="flex items-center gap-3">
-                                        <span class="badge badge-ghost">Mission clôturée sans décision</span>
+                                        <span class="badge badge-ghost">Appel clôturé sans décision</span>
                                         <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs">Voir</a>
                                     </div>
                                 </div>
@@ -263,7 +263,7 @@ Cette mission est clôturée. Les candidatures sont fermées.
 
 <div class="flex items-center justify-between mb-4">
 <h2 class="card-title text-xl font-bold">
-Experts sollicités via Roster
+Consultants invités via le roster
 </h2>
 
 <span class="badge badge-ghost">
@@ -279,11 +279,11 @@ Experts sollicités via Roster
 
 <div>
 
-<strong>Date de mission dépassée</strong>
+<strong>Date limite dépassée</strong>
 
 <p class="text-sm opacity-70">
-La date prévue pour cette mission est dépassée.
-Si la collaboration est terminée, vous pouvez clôturer la mission.
+La date prévue pour cet appel à mission est dépassée.
+Si les missions sont terminées, vous pouvez clôturer l'appel à mission.
 </p>
 
 </div>
@@ -292,7 +292,7 @@ Si la collaboration est terminée, vous pouvez clôturer la mission.
 {% csrf_token %}
 <button class="btn btn-sm btn-primary">
 
-Clôturer la mission
+Clôturer l'appel à mission
 
 </button>
 </form>
@@ -327,10 +327,10 @@ badge-ghost
 ">
 
 {% if contact.statut == "MISSION_CONFIRME" %}
-Mise en relation effectuée
+Mission confirmée
 
 {% elif contact.statut == "REFUSE" %}
-Indisponible pour cette mission
+Indisponible pour cet appel
 
 {% else %}
 En attente de réponse
@@ -354,7 +354,7 @@ En attente de réponse
                         Visibilité
                     </h2>
                     {% if mission.type_publication == "PRIVEE" %}
-                    <p class="text-sm">Mission <strong>privée</strong> : seuls les consultants ci-dessous la voient.</p>
+                    <p class="text-sm">Appel à mission <strong>privé</strong> : seuls les consultants ci-dessous le voient.</p>
                     <ul class="space-y-2">
                         {% for p in partages %}
                         <li class="flex items-center justify-between gap-2 text-sm">
@@ -365,7 +365,7 @@ En attente de réponse
                             </form>
                         </li>
                         {% empty %}
-                        <li class="text-xs opacity-60">Personne n'a encore accès à cette mission.</li>
+                        <li class="text-xs opacity-60">Personne n'a encore accès à cet appel.</li>
                         {% endfor %}
                     </ul>
                     {% if partageables %}
@@ -381,7 +381,7 @@ En attente de réponse
                     <p class="text-xs opacity-60 border-t border-base-200 pt-3">Aucun autre consultant en relation avec vous à désigner.</p>
                     {% endif %}
                     {% else %}
-                    <p class="text-sm">Mission <strong>publique</strong> : visible par tous les consultants jusqu'à la date limite.</p>
+                    <p class="text-sm">Appel à mission <strong>public</strong> : visible par tous les consultants jusqu'à la date limite.</p>
                     {% endif %}
                 </div>
             </div>
@@ -415,7 +415,7 @@ En attente de réponse
             </div>
 
             <div>
-                <h2 class="text-sm uppercase opacity-40 font-bold mb-4">Historique de la mission</h2>
+                <h2 class="text-sm uppercase opacity-40 font-bold mb-4">Historique de l'appel à mission</h2>
                 <ul class="timeline timeline-vertical timeline-compact">
                     {% for event in historique %}
                     <li>

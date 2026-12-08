@@ -175,7 +175,7 @@ class ConsultantMissionDetailView(
             Notification.objects.create(
                 user=mission.pourvoyeur,
                 type="MISSION_APPLICATION",
-                message=f"{request.user.get_full_name()} a postulé à la mission « {mission.titre} »",
+                message=f"{request.user.get_full_name()} a postulé à l'appel à mission « {mission.titre} »",
                 url=reverse("pourvoyeur_mission_detail", args=[mission.id])
             )            
             application.save()

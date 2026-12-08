@@ -1,5 +1,5 @@
-"""Vues pourvoyeur liées aux missions et aux candidatures."""
-"""Vues du parcours pourvoyeur : missions, experts, contacts et collaborations."""
+"""Vues pourvoyeur liées aux appels à mission et aux candidatures."""
+"""Vues du parcours pourvoyeur : appels à mission, consultants, invitations et missions."""
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
@@ -111,7 +111,7 @@ class PourvoyeurMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateVi
                 Notification.objects.create(
                     user=consultant,
                     type="MISSION_PUBLIQUE",
-                    message=f"Nouvelle mission publiée : {mission.titre}",
+                    message=f"Nouvel appel à mission publié : {mission.titre}",
                     url=reverse("consultant_mission_list")
                 )
         else:
@@ -143,7 +143,7 @@ def mission_partager(request, pk):
     except PartageImpossible as erreur:
         messages.error(request, str(erreur))
     else:
-        messages.success(request, f"Mission partagée avec {len(ajoutes)} consultant(s).")
+        messages.success(request, f"Appel à mission partagé avec {len(ajoutes)} consultant(s).")
     return redirect("pourvoyeur_mission_detail", pk=pk)
 
 
@@ -153,7 +153,7 @@ def mission_partager(request, pk):
 def mission_retirer_partage(request, pk, consultant_id):
     mission = get_object_or_404(Mission, pk=pk, pourvoyeur=request.user)
     if retirer_partage(mission, get_object_or_404(User, pk=consultant_id)):
-        messages.success(request, "Le consultant ne voit plus cette mission.")
+        messages.success(request, "Le consultant ne voit plus cet appel à mission.")
     return redirect("pourvoyeur_mission_detail", pk=pk)
 
 
@@ -169,7 +169,7 @@ def mission_close(request, pk):
     )
 
     if mission.statut == "TERMINEE":
-        messages.info(request, "Cette mission est déjà clôturée.")
+        messages.info(request, "Cet appel à mission est déjà clôturé.")
         return redirect("pourvoyeur_mission_detail", pk=pk)
 
     with transaction.atomic():
@@ -182,7 +182,7 @@ def mission_close(request, pk):
         for application in mission.applications.filter(statut="EN_ATTENTE"):
             transition_status(application, "MISSION_CLOTUREE", actor=request.user, reason="Mission clôturée sans décision")
 
-    messages.success(request, "Mission clôturée.")
+    messages.success(request, "Appel à mission clôturé.")
 
     return redirect("pourvoyeur_mission_detail", pk=pk)
 
@@ -395,7 +395,7 @@ def application_update_status(request, pk, action):
         messages.info(request, "Cette candidature a déjà reçu une décision.")
         return redirect("pourvoyeur_mission_detail", pk=application.mission.pk)
     if action == "retenu" and application.mission.statut != "ACTIVE":
-        messages.error(request, "Cette mission n’est plus active; la candidature ne peut pas être retenue.")
+        messages.error(request, "Cet appel à mission n’est plus actif; la candidature ne peut pas être retenue.")
         return redirect("pourvoyeur_mission_detail", pk=application.mission.pk)
 
     with transaction.atomic():
@@ -419,14 +419,14 @@ def application_update_status(request, pk, action):
                 Notification.objects.create(
                     user=application.consultant,
                     type="NEW_SOLLICITATION",
-                    message=f"Votre candidature a été retenue. Une invitation vous attend pour la mission « {application.mission.titre} ».",
+                    message=f"Votre candidature a été retenue. Une invitation vous attend pour l'appel à mission « {application.mission.titre} ».",
                     url=reverse("consultant_sollicitation_detail", args=[contact.pk]),
                 )
         else:
             Notification.objects.create(
                 user=application.consultant,
                 type="MISSION_APPLICATION",
-                message=f"Votre candidature à la mission « {application.mission.titre} » n’a pas été retenue.",
+                message=f"Votre candidature à l'appel à mission « {application.mission.titre} » n’a pas été retenue.",
                 url=reverse("consultant_mission_detail", args=[application.mission.id]),
             )
 

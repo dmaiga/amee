@@ -1,7 +1,7 @@
 """Compte restreint: effet d'une suspension ou d'un bannissement, commun aux consultants et aux pourvoyeurs.
 
 Un compte restreint garde l'accès à ses données, à ses tickets d'assistance et à la lecture de ses
-échanges, mais ne peut plus engager de nouvelle relation: publier une mission, postuler, solliciter
+échanges, mais ne peut plus engager de nouvelle relation: publier un appel à mission, postuler, inviter
 un consultant ou écrire un message.
 """
 

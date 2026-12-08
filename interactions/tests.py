@@ -129,7 +129,7 @@ def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeu
     client.force_login(pourvoyeur)
     html = client.get(detail).content.decode()
     assert "Aminata" not in html and consultant.email not in html and "linkedin.com/in/aminata" not in html
-    assert "Demander une mise en contact" in html
+    assert "Demander une mise en relation" in html
 
     # Demande.
     reponse = client.post(reverse("pourvoyeur_demander_contact", args=[profil.pk]), {"message": "Mission EIES"})

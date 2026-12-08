@@ -60,7 +60,7 @@ class ParametresAssociation(models.Model):
 
     # --- Réseau de contacts ---
     max_demandes_contact_en_attente = models.PositiveIntegerField(
-        "Plafond de demandes de mise en contact en attente", default=20, validators=[MinValueValidator(1)],
+        "Plafond de demandes de mise en relation en attente", default=20, validators=[MinValueValidator(1)],
         help_text="Nombre maximal de demandes en attente de réponse qu'un pourvoyeur ou un consultant peut avoir en même temps.",
     )
 

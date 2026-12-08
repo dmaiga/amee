@@ -1,13 +1,13 @@
 {% extends "base_pourvoyeur.html" %}
 
-{% block title %}Nouvelle mission{% endblock %}
+{% block title %}Nouvel appel à mission{% endblock %}
 
 {% block content %}
 <div class="max-w-3xl mx-auto py-8">
 
     <div class="mb-8">
-        <h1 class="text-3xl font-bold text-base-content">Publier un nouveau besoin</h1>
-        <p class="text-sm opacity-60">Décrivez votre mission pour attirer les meilleurs experts.</p>
+        <h1 class="text-3xl font-bold text-base-content">Publier un appel à mission</h1>
+        <p class="text-sm opacity-60">Décrivez votre besoin pour attirer les meilleurs consultants.</p>
     </div>
 
     <ul class="steps w-full mb-8 text-sm font-medium">
@@ -31,7 +31,7 @@
             <div class="mission-step-content space-y-5" id="mission-step-1">
                 <div class="form-control">
                     <label class="label">
-                        <span class="label-text font-semibold text-base-content">Titre de la mission</span>
+                        <span class="label-text font-semibold text-base-content">Titre de l'appel à mission</span>
                     </label>
                     {{ form.titre }}
                     {% if form.titre.errors %}<span class="text-error text-xs mt-1">{{ form.titre.errors.0 }}</span>{% endif %}
@@ -118,12 +118,12 @@
                 <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
                     <div class="form-control">
                         <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Type de mission</span>
+                            <span class="label-text font-semibold text-base-content italic">Visibilité</span>
                         </label>
                         {{ form.type_publication }}
                         <label class="label">
                             <span class="label-text-alt text-base-content/70">
-                                Une mission est publique par défaut. Choisissez « privée » pour ne la montrer
+                                Un appel à mission est public par défaut. Choisissez « privé » pour ne le montrer
                                 qu'aux consultants que vous désignez.
                             </span>
                         </label>
@@ -136,7 +136,7 @@
                         {{ form.date_fin }}
                         <label class="label">
                             <span class="label-text-alt text-base-content/70">
-                                Après cette date, la mission ne sera plus visible aux consultants.
+                                Après cette date, l'appel à mission ne sera plus visible aux consultants.
                             </span>
                         </label>
                     </div>
@@ -152,7 +152,7 @@
                         {% endfor %}
                     </div>
                     {% else %}
-                    <p class="text-sm opacity-70">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en contact depuis la liste des experts : la mission restera invisible tant que vous n'aurez désigné personne.</p>
+                    <p class="text-sm opacity-70">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en relation depuis la liste des consultants : l'appel restera invisible tant que vous n'aurez désigné personne.</p>
                     {% endif %}
                     {% for e in form.consultants_designes.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
                 </div>
@@ -175,7 +175,7 @@
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
                     </svg>
-                    Créer la mission
+                    Publier l'appel à mission
                 </button>
             </div>
 
@@ -218,7 +218,7 @@
         {
             titre: "Visibilité", step: 4,
             champs: [
-                { label: "Type de mission", id: "{{ form.type_publication.id_for_label }}", select: true },
+                { label: "Visibilité", id: "{{ form.type_publication.id_for_label }}", select: true },
                 { label: "Date limite de candidature", id: "{{ form.date_fin.id_for_label }}" },
                 { label: "Consultants désignés", group: "consultants_designes" },
             ],

@@ -1,12 +1,12 @@
 {% extends "base_espace.html" %}
 
-{% block title %}Mises en contact{% endblock %}
+{% block title %}Mises en relation{% endblock %}
 
 {% block content %}
 <div class="max-w-3xl space-y-8 pb-20">
 
 <div>
-    <h1 class="text-2xl font-bold">Mises en contact</h1>
+    <h1 class="text-2xl font-bold">Mises en relation</h1>
     <p class="text-sm opacity-70 mt-1">Des pourvoyeurs d'emploi ou d'autres consultants souhaitent entrer en contact avec vous. Rien n'est partagé tant que vous n'avez pas accepté.</p>
 </div>
 
@@ -20,7 +20,7 @@
                 <span class="text-xs opacity-60">{{ d.cree_le|date:"d/m/Y" }}</span>
             </div>
             {% if d.demandeur.role == "CONSULTANT" %}<p class="text-sm opacity-70">{{ d.demandeur.profil_roster.titre_professionnel }}</p>{% elif d.demandeur.pourvoyeur_profile.secteur_activite_affiche %}<p class="text-sm opacity-70">{{ d.demandeur.pourvoyeur_profile.secteur_activite_affiche }}</p>{% endif %}
-            {% if d.mission %}<p class="text-sm">À propos de la mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
+            {% if d.mission %}<p class="text-sm">À propos de l'appel à mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
             {% if d.message %}<blockquote class="text-sm border-l-4 border-base-300 pl-3 italic">{{ d.message|linebreaksbr }}</blockquote>{% endif %}
             <div class="flex gap-2 flex-wrap pt-2">
                 <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('accepter-{{ d.pk }}').showModal()">Accepter</button>
@@ -39,7 +39,7 @@
 
     <dialog id="accepter-{{ d.pk }}" class="modal">
         <div class="modal-box space-y-4">
-            <h3 class="font-bold text-lg">Accepter la mise en contact ?</h3>
+            <h3 class="font-bold text-lg">Accepter la mise en relation ?</h3>
             {% if d.demandeur.role == "CONSULTANT" %}
             <p class="text-sm">En acceptant, vous serez <strong>en relation</strong> avec ce consultant : vos identités seront visibles l'une pour l'autre dans le réseau. <strong>Aucune coordonnée, aucun CV</strong> n'est partagé.</p>
             <p class="text-sm">Vous pouvez retirer la relation à tout moment depuis cette page.</p>

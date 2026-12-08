@@ -21,7 +21,7 @@ class Ticket(models.Model):
         ("PROBLEME", "Problème technique"),
         ("COMPTE", "Mon compte ou mon adhésion"),
         ("PAIEMENT", "Paiement ou cotisation"),
-        ("MISSION", "Mission ou mise en contact"),
+        ("MISSION", "Mission, invitation ou mise en relation"),
         ("AUTRE", "Autre"),
     )
 

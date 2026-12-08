@@ -1,4 +1,4 @@
-"""Mise en contact entre pourvoyeurs d'emploi et consultants.
+"""Mise en relation entre pourvoyeurs d'emploi et consultants.
 
 Règle unique: un pourvoyeur n'accède aux informations de contact d'un consultant (nom,
 photo, email, téléphone, LinkedIn, CV public) que si le consultant a accepté sa demande.
@@ -82,19 +82,19 @@ def _verifier_demandeur(demandeur, destinataire, mission):
     if compte_restreint(demandeur):
         raise DemandeImpossible(MESSAGE_COMPTE_RESTREINT)
     if destinataire.role != "CONSULTANT":
-        raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en contact.")
+        raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en relation.")
 
     if demandeur.role == "POURVOYEUR":
         if mission is not None and mission.pourvoyeur_id != demandeur.pk:
-            raise DemandeImpossible("Cette mission ne vous appartient pas.")
+            raise DemandeImpossible("Cet appel à mission ne vous appartient pas.")
     elif demandeur.role == "CONSULTANT":
         profil = getattr(demandeur, "profil_roster", None)
         if profil is None or not profil.est_actif_roster:
-            raise DemandeImpossible("Seuls les consultants validés du roster peuvent solliciter un autre consultant.")
+            raise DemandeImpossible("Seuls les consultants validés du roster peuvent demander une mise en relation à un autre consultant.")
         if mission is not None:
-            raise DemandeImpossible("Une demande entre consultants n'est pas liée à une mission.")
+            raise DemandeImpossible("Une demande entre consultants n'est pas liée à un appel à mission.")
     else:
-        raise DemandeImpossible("Seuls les pourvoyeurs d'emploi et les consultants peuvent demander une mise en contact.")
+        raise DemandeImpossible("Seuls les pourvoyeurs d'emploi et les consultants peuvent demander une mise en relation.")
 
     if sont_bloques(demandeur, destinataire):
         raise DemandeImpossible("Cette personne n'est pas joignable.")
@@ -119,7 +119,7 @@ def creer_demande(demandeur, destinataire, message="", mission=None):
         )
         if sens_inverse.exists():
             raise DemandeImpossible(
-                "Cette personne vous a déjà envoyé une demande, ou vous êtes déjà en relation. Répondez-y depuis « Mises en contact »."
+                "Cette personne vous a déjà envoyé une demande, ou vous êtes déjà en relation. Répondez-y depuis « Mises en relation »."
             )
 
     derniere_refus = existante.filter(statut__in=["REFUSEE", "RETIREE"]).order_by("-repondu_le").first()

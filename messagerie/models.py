@@ -1,7 +1,7 @@
 """Messagerie interne entre deux utilisateurs en relation acceptée.
 
 Une conversation relie deux personnes (pourvoyeur ↔ consultant ou consultant ↔ consultant).
-Elle ne peut recevoir de messages que tant qu'une demande de mise en contact acceptée les
+Elle ne peut recevoir de messages que tant qu'une demande de mise en relation acceptée les
 relie et qu'aucun blocage n'existe; sinon elle reste lisible en lecture seule.
 Les échanges avec le Bureau passent par les tickets, jamais par cette messagerie.
 """

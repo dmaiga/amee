@@ -96,7 +96,7 @@ def test_on_ne_designe_que_des_consultants_en_relation(rh, amie, autre):
 
 def test_une_mission_publique_ne_se_partage_pas_nommement(rh, amie):
     _en_relation(rh, amie)
-    with pytest.raises(services.PartageImpossible, match="mission privée"):
+    with pytest.raises(services.PartageImpossible, match="appel à mission privé"):
         services.partager(_mission(rh, "PUBLIQUE"), [amie])
 
 
@@ -148,7 +148,7 @@ def test_consultant_voit_et_ouvre_la_mission_privee_partagee_seulement(client, r
     url = reverse("consultant_mission_detail", args=[privee.pk])
     client.force_login(amie)
     assert client.get(url).status_code == 200
-    assert "Réservée à vous" in client.get(reverse("consultant_mission_list")).content.decode()
+    assert "Réservé à vous" in client.get(reverse("consultant_mission_list")).content.decode()
     client.force_login(autre)
     assert client.get(url).status_code == 404
     assert privee.titre not in client.get(reverse("consultant_mission_list")).content.decode()

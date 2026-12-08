@@ -84,7 +84,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <div>
                     <h2 class="card-title text-lg">Réponses à donner</h2>
-                    <p class="text-sm opacity-60">Les demandes directes et les invitations de mission ont des décisions distinctes.</p>
+                    <p class="text-sm opacity-60">Les demandes de mise en relation et les invitations à une mission ont des décisions distinctes.</p>
                 </div>
             </div>
 
@@ -93,7 +93,7 @@
                     {% if nb_sollicitations_en_attente %}
                     <div class="rounded-xl border border-base-200 p-4 space-y-3">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="font-semibold">Invitations liées à une mission</h3>
+                            <h3 class="font-semibold">Invitations à une mission</h3>
                             <span class="badge badge-warning badge-outline">{{ nb_sollicitations_en_attente }} en attente</span>
                         </div>
                         {% for contact in sollicitations_recentes %}
@@ -112,7 +112,7 @@
                     {% if nb_demandes_directes_en_attente %}
                     <div class="rounded-xl border border-base-200 p-4 space-y-3">
                         <div class="flex items-center justify-between gap-3">
-                            <h3 class="font-semibold">Demandes directes de mise en contact</h3>
+                            <h3 class="font-semibold">Demandes de mise en relation</h3>
                             <span class="badge badge-warning badge-outline">{{ nb_demandes_directes_en_attente }} en attente</span>
                         </div>
                         {% for demande in demandes_directes_recentes %}
@@ -122,14 +122,14 @@
                                 <span class="block text-xs opacity-70">Reçue {{ demande.cree_le|timesince }}</span>
                             </div>
                         {% endfor %}
-                        <a href="{% url 'mises_en_contact' %}" class="btn btn-primary btn-sm">Examiner les demandes directes</a>
+                        <a href="{% url 'mises_en_contact' %}" class="btn btn-primary btn-sm">Examiner les demandes de mise en relation</a>
                     </div>
                     {% endif %}
                 </div>
             {% else %}
                 <div class="mt-3 rounded-xl bg-base-200/50 p-4">
                     <p class="font-medium">Aucune réponse ne vous attend.</p>
-                    <p class="text-sm opacity-70">Les nouvelles invitations et demandes directes apparaîtront ici.</p>
+                    <p class="text-sm opacity-70">Les nouvelles invitations et demandes de mise en relation apparaîtront ici.</p>
                 </div>
             {% endif %}
         </div>
@@ -138,10 +138,10 @@
     <section class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-lg font-bold">Missions ouvertes aux candidatures</h2>
+                <h2 class="text-lg font-bold">Appels à mission ouverts aux candidatures</h2>
                 <p class="text-sm opacity-60">Parcourez les appels et ouvrez le détail avant de postuler.</p>
             </div>
-            <a href="{% url 'consultant_mission_list' %}" class="btn btn-ghost btn-sm">Toutes les missions</a>
+            <a href="{% url 'consultant_mission_list' %}" class="btn btn-ghost btn-sm">Tous les appels à mission</a>
         </div>
         <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
             {% for mission in missions_publiques|slice:":3" %}
@@ -149,7 +149,7 @@
                     <div class="card-body p-4">
                         <div class="text-xs opacity-60">{{ mission.domaine|default:"Mission AMEE" }}{% if mission.date_fin %} · Jusqu’au {{ mission.date_fin|date:"d/m/Y" }}{% endif %}</div>
                         <h3 class="font-semibold">{{ mission.titre }}</h3>
-                        <a href="{% url 'consultant_mission_detail' mission.id %}" class="btn btn-outline btn-sm mt-auto">Voir la mission</a>
+                        <a href="{% url 'consultant_mission_detail' mission.id %}" class="btn btn-outline btn-sm mt-auto">Voir l'appel à mission</a>
                     </div>
                 </article>
             {% empty %}

@@ -5,7 +5,7 @@
     <div class="text-sm breadcrumbs mb-4">
         <ul>
             <li><a href="#">Experts</a></li>
-            <li>Proposer une mission</li>
+            <li>Inviter à un appel à mission</li>
         </ul>
     </div>
 
@@ -17,7 +17,7 @@
         </div>
         <div>
             <h1 class="text-2xl font-bold text-base-content">
-                Nouvelle mission pour <span class="text-primary">{{ expert.get_full_name }}</span>
+                Nouvel appel à mission pour <span class="text-primary">{{ expert.get_full_name }}</span>
             </h1>
             <p class="text-sm opacity-60">Décrivez votre besoin pour initier la mise en relation.</p>
         </div>
@@ -30,7 +30,7 @@
             
             <div class="form-control w-full">
                 <label class="label">
-                    <span class="label-text font-bold text-base-content">Intitulé de la mission</span>
+                    <span class="label-text font-bold text-base-content">Intitulé de l'appel à mission</span>
                 </label>
                 {{ form.titre }}
                 {% if form.titre.errors %}<p class="text-error text-xs mt-1">{{ form.titre.errors.0 }}</p>{% endif %}

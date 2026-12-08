@@ -2,15 +2,15 @@
 {% block content %}
 <header class="mb-6">
   <p class="text-sm font-semibold uppercase tracking-wider text-primary">Suivi qualité</p>
-  <h1 class="text-2xl font-bold">Mises en contact et signalements</h1>
-  <p class="mt-1 text-sm opacity-65">Les demandes directes et les incidents signalés suivent des parcours distincts.</p>
+  <h1 class="text-2xl font-bold">Mises en relation et signalements</h1>
+  <p class="mt-1 text-sm opacity-65">Les demandes de mise en relation et les incidents signalés suivent des parcours distincts.</p>
 </header>
 
 {% if demandeurs_a_surveiller %}
 <section class="card bg-warning/10 border border-warning shadow-sm mb-8">
   <div class="card-body">
     <h2 class="card-title">Pourvoyeurs à surveiller</h2>
-    <p class="text-sm opacity-65">Plafond de demandes en attente par demandeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une sollicitation excessive avant d’atteindre le plafond.</p>
+    <p class="text-sm opacity-65">Plafond de demandes en attente par demandeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une demande excessive avant d’atteindre le plafond.</p>
     <div class="overflow-x-auto"><table class="table table-zebra table-sm">
       <thead><tr><th>Pourvoyeur</th><th>Email</th><th>Demandes en attente</th><th></th></tr></thead>
       <tbody>{% for p in demandeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
@@ -26,7 +26,7 @@
 
 <section class="card bg-base-100 border border-base-300 shadow-sm mb-8">
   <div class="card-body">
-    <div><h2 class="card-title">Demandes directes de mise en contact</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
+    <div><h2 class="card-title">Demandes de mise en relation</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
     <form method="get" class="flex flex-wrap items-end gap-3">
       <label class="form-control"><span class="label-text text-xs">Statut de la demande</span><select name="statut" class="select select-bordered select-sm"><option value="">Tous</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if statut_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
       <label class="form-control"><span class="label-text text-xs">ID demandeur</span><input name="demandeur" value="{{ demandeur_filtre }}" type="number" min="1" class="input input-bordered input-sm"></label>

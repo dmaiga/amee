@@ -11,7 +11,7 @@
 Mes missions
 </h1>
 <p class="text-sm text-slate-500">
-Invitations reçues, candidatures suivies et collaborations confirmées.
+Invitations reçues, candidatures suivies et missions confirmées.
 </p>
 </div>
 
@@ -25,7 +25,7 @@ Invitations reçues, candidatures suivies et collaborations confirmées.
 <div class="space-y-4">
 
 <h2 class="text-lg font-semibold text-slate-700">
-Collaborations directes
+Missions sur invitation
 </h2>
 
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -121,7 +121,7 @@ Candidatures en suivi
 {% elif app.statut == "RETENU" and app.mission.statut == "TERMINEE" %}
 <span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Mission clôturée</span>
 {% elif app.statut == "MISSION_CLOTUREE" %}
-<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Mission clôturée · candidature sans décision</span>
+<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Appel clôturé · candidature sans décision</span>
 {% elif app.statut == "RETENU" %}
 <span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Retenu · prochaine étape du pourvoyeur</span>
 {% else %}

@@ -45,7 +45,7 @@ def _roster_private_cv(user, obj):
 
 
 def _roster_public_cv(user, obj):
-    # Le CV public se débloque quand le consultant a accepté la demande de mise en contact.
+    # Le CV public se débloque quand le consultant a accepté la demande de mise en relation.
     from interactions.services import pourvoyeur_a_acces
 
     return _roster_private_cv(user, obj) or (_is_pourvoyeur(user) and pourvoyeur_a_acces(user, obj.user))

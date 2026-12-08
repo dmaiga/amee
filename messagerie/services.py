@@ -24,7 +24,7 @@ def peut_utiliser(user):
 
 
 def relation_active(a, b):
-    """Une demande de mise en contact acceptée relie les deux personnes, sans blocage."""
+    """Une demande de mise en relation acceptée relie les deux personnes, sans blocage."""
     if sont_bloques(a, b):
         return False
     return DemandeContact.objects.filter(

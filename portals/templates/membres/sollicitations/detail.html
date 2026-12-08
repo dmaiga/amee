@@ -53,7 +53,7 @@
         
         <div class="lg:col-span-2 space-y-8">
             <section class="prose prose-slate max-w-none bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm">
-                <h3 class="text-lg font-bold text-slate-900 mt-0">Détails de la mission</h3>
+                <h3 class="text-lg font-bold text-slate-900 mt-0">Détails de l'appel à mission</h3>
                 <div class="text-slate-600 leading-relaxed">
                     {{ contact.mission.description|linebreaks }}
                 </div>
@@ -82,14 +82,14 @@
                 <form method="post" class="space-y-3">
                     {% csrf_token %}
                     <button name="action" value="accept" class="btn btn-primary btn-block normal-case">
-                        Accepter la mise en relation
+                        Accepter l'invitation
                     </button>
                     <button name="action" value="refuse" class="btn btn-outline btn-error btn-block btn-sm normal-case border-slate-700">
                         Décliner l'invitation
                     </button>
                 </form>
                 <p class="text-[10px] text-slate-500 mt-4 text-center italic">
-                    En acceptant, la collaboration est activée et vos coordonnées sont partagées avec le pourvoyeur d'emploi.
+                    En acceptant, la mission démarre et vos coordonnées sont partagées avec le pourvoyeur d'emploi.
                 </p>
             </div>
             {% else %}

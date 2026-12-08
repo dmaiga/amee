@@ -1,5 +1,5 @@
 """Vues pourvoyeur de recherche et détail des experts."""
-"""Vues du parcours pourvoyeur : missions, experts, contacts et collaborations."""
+"""Vues du parcours pourvoyeur : appels à mission, consultants, invitations et missions."""
 
 from django.contrib.auth.decorators import login_required
 from portals.decorators import portal_access_required
@@ -207,7 +207,7 @@ def demander_mise_en_contact(request, consultant_id):
         url=lien,
     )
     send_mail_logged(
-        "Une demande de mise en contact vous attend - AMEE",
+        "Une demande de mise en relation vous attend - AMEE",
         (
             f"Bonjour,\n\n{organisme} souhaite entrer en contact avec vous via la plateforme de l'AMEE.\n"
             f"Vous décidez de l'accepter ou de la refuser; rien n'est partagé avant votre réponse.\n\n"

@@ -7,7 +7,7 @@ from django.db.models import Q
 class ContactRequest(models.Model):
 
     STATUT_CHOICES = (
-        ('ENVOYE', 'Demande envoyée'),
+        ('ENVOYE', 'Invitation envoyée'),
         ('MISSION_CONFIRME', 'Mission confirmée'),
         ('MISSION_TERMINEE', 'Mission terminée'),
         ('SANS_SUITE', 'Sans suite'),
@@ -119,7 +119,7 @@ class ContactRequest(models.Model):
 
 
 class DemandeContact(models.Model):
-    """Demande de mise en contact adressée à un consultant (le destinataire).
+    """Demande de mise en relation adressée à un consultant (le destinataire).
 
     Si le consultant accepte, le pourvoyeur accède à ses informations de contact et à son
     CV public, jusqu'à ce que le consultant retire l'accès. La demande n'est pas liée à

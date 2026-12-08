@@ -16,10 +16,10 @@ def envoyer_email_mise_en_relation(sender, instance, created, **kwargs):
     message = f"""
 Bonjour,
 
-La mise en relation a été confirmée par AMEE.
+La mission est confirmée par l'AMEE.
 
-MISSION
---------
+MISSION CONFIRMÉE
+-----------------
 Titre : {mission.titre}
 Domaine : {mission.domaine}
 Durée estimée : {mission.duree_estimee_jours or "Non précisée"} jours
@@ -41,7 +41,7 @@ Equipe AMEE
 """
 
     send_mail(
-        subject=f"Mise en relation confirmée – {mission.titre}",
+        subject=f"Mission confirmée – {mission.titre}",
         message=message,
         from_email="noreply@amee.org",
         recipient_list=[pourvoyeur.email, consultant.email],

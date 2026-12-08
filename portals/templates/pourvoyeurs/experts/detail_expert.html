@@ -39,7 +39,7 @@
                 {% if expert.acces_contact %}
                     <span class="badge badge-info badge-md gap-2 py-3 px-4 rounded-lg">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" class="inline-block w-4 h-4 stroke-current"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                        En contact
+                        En relation
                     </span>
                 {% endif %}
             </div>
@@ -114,7 +114,7 @@
             <div class="card bg-primary text-primary-content shadow-xl overflow-hidden">
                 <div class="card-body p-6">
                     <h3 class="text-sm uppercase tracking-widest opacity-80 font-bold mb-4 text-center">
-                        Inviter pour une mission
+                        Inviter à un appel à mission
                     </h3>
 
                     {% if missions_pourvoyeur %}
@@ -124,7 +124,7 @@
 
                             <div class="form-control">
                                 <label class="label py-1">
-                                <span class="label-text text-primary-content/80 text-xs">Mission à proposer</span>
+                                <span class="label-text text-primary-content/80 text-xs">Appel à mission concerné</span>
                                 </label>
                                 <select name="mission_id" class="select select-bordered w-full text-gray-800">
                                     {% for mission in missions_pourvoyeur %}
@@ -140,10 +140,10 @@
                     {% else %}
                         <div class="text-center py-4">
                             <p class="text-sm mb-4 opacity-90">
-                                Vous devez avoir une mission active pour contacter cet expert.
+                                Vous devez avoir un appel à mission actif pour inviter ce consultant.
                             </p>
                             <a href="{% url 'pourvoyeur_mission_create' %}" class="btn btn-outline btn-sm w-full border-white text-white hover:bg-white hover:text-primary">
-                                Créer une mission
+                                Publier un appel à mission
                             </a>
                         </div>
                     {% endif %}
@@ -175,7 +175,7 @@
 
                     <div class="mt-6 pt-6 border-t border-dashed border-base-300">
                         <h3 class="text-sm font-bold text-gray-700">Demander l’accès direct aux coordonnées</h3>
-                        <p class="text-xs text-gray-500 mt-1 mb-3">Cette demande donne accès au contact et au CV si le consultant l’accepte. Elle ne crée pas une collaboration de mission.</p>
+                        <p class="text-xs text-gray-500 mt-1 mb-3">Cette demande donne accès au contact et au CV si le consultant l’accepte. Elle ne crée pas de mission.</p>
                         {% if expert.acces_contact %}
                             <div class="space-y-3">
                                 <div class="bg-base-200 p-3 rounded-xl">
@@ -211,15 +211,15 @@
                             {% endif %}
                             <form method="post" action="{% url 'pourvoyeur_demander_contact' expert.pk %}" class="space-y-3">
                                 {% csrf_token %}
-                                <p class="text-xs text-gray-500"><i class="fas fa-lock me-2"></i> Les coordonnées et le CV sont visibles si le consultant accepte votre demande de mise en contact.</p>
+                                <p class="text-xs text-gray-500"><i class="fas fa-lock me-2"></i> Les coordonnées et le CV sont visibles si le consultant accepte votre demande de mise en relation.</p>
                                 {% if missions_pourvoyeur %}
                                 <select name="mission" class="select select-bordered select-sm w-full">
-                                    <option value="">Sans mission particulière</option>
+                                    <option value="">Sans appel à mission particulier</option>
                                     {% for m in missions_pourvoyeur %}<option value="{{ m.pk }}">{{ m.titre }}</option>{% endfor %}
                                 </select>
                                 {% endif %}
                                 <textarea name="message" rows="3" maxlength="1000" class="textarea textarea-bordered w-full text-sm" placeholder="Présentez brièvement votre besoin (facultatif)"></textarea>
-                                <button class="btn btn-primary btn-sm w-full">Demander une mise en contact</button>
+                                <button class="btn btn-primary btn-sm w-full">Demander une mise en relation</button>
                             </form>
                         {% endif %}
                         <form method="post" action="{% url 'bloquer_utilisateur' expert.user_id %}" class="mt-3 text-center">

@@ -88,11 +88,11 @@ def _messages(sanction):
     if sanction.niveau == 2:
         if pourvoyeur:
             return (f"Après enquête, un second manquement a été confirmé: votre compte est restreint pour {sanction.duree_mois} mois, "
-                    f"jusqu'au {sanction.date_fin:%d/%m/%Y}. Vous ne pouvez plus publier de mission, solliciter un consultant "
+                    f"jusqu'au {sanction.date_fin:%d/%m/%Y}. Vous ne pouvez plus publier d'appel à mission, inviter un consultant, demander de mise en relation "
                     f"ni écrire de messages pendant cette période; vous gardez l'accès à vos données.")
         return (f"Après enquête, un second manquement a été confirmé: votre profil est suspendu pour {sanction.duree_mois} mois, "
                 f"jusqu'au {sanction.date_fin:%d/%m/%Y}. Il n'apparaît plus dans le roster et vous ne pouvez plus "
-                f"postuler, solliciter ni écrire de messages pendant cette période.")
+                f"postuler, demander de mise en relation ni écrire de messages pendant cette période.")
     if pourvoyeur:
         return ("Après enquête, un troisième manquement sur 12 mois a été confirmé: votre compte est restreint en attendant "
                 "l'examen de votre situation par le Conseil, qui peut décider d'un bannissement de la plateforme.")

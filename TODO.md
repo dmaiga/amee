@@ -154,8 +154,15 @@ Origine : la politique de confidentialité du lot 10 indique qu'aucune suppressi
 
 ## Lot 11 — Vocabulaire de l'interface (après les lots 5, 7, 8 et 9)
 
-- [ ] Revoir le vocabulaire des écrans concernés : réseau, connexions, invitations avant mission ; réserver « mission » au moment où une collaboration concrète démarre.
-- [ ] Un seul passage de renommage une fois les lots 5, 7, 8 et 9 livrés, pas avant.
+- [x] Revoir le vocabulaire des écrans concernés : réseau, connexions, invitations avant mission ; réserver « mission » au moment où une collaboration concrète démarre.
+- [x] Un seul passage de renommage une fois les lots 5, 7, 8 et 9 livrés, pas avant.
+  - **Glossaire retenu (recommandation Claude)**, détaillé dans [docs/vocabulaire.md](docs/vocabulaire.md) : **appel à mission** (le besoin publié, public ou privé) → **candidature** → **invitation** → **mission** (en cours, terminée : la collaboration confirmée) ; **mise en relation** (le lien accepté pour échanger, pourvoyeur ↔ consultant ou consultant ↔ consultant) ; **réseau** (annuaire des consultants) ; **signalement** (déclaration) / **sanction** (mesure) ; **assistance/ticket** (Bureau) ; **messagerie** (entre deux personnes en relation).
+    - **« Connexion » n'est pas retenu pour les relations** : le mot désigne déjà l'identification (« Se connecter ») sur tout le site ; on parle de **mise en relation**, qui couvre aussi bien l'accès aux coordonnées (pourvoyeur) que le simple lien de réseau (consultants).
+    - Appliqué en un seul passage aux écrans des espaces pourvoyeur, consultant et Bureau (menus, titres, boutons, messages, e-mails, notifications, libellés de modèles, pages légales) : « mise en contact », « demande directe » et « sollicitation » disparaissent au profit de « mise en relation » et « invitation » ; « Publier une mission » devient « Publier un appel à mission » ; la page « Collaborations » devient « Missions et invitations ». Statuts d'un appel : *ouvert* / *clôturé*.
+    - **Interface seulement** : noms de modèles, de champs, d'URL et de vues inchangés (migrations de libellés uniquement).
+    - Le **règlement du roster** garde sa formulation (« mise en contact ») : texte validé par l'AMEE (`ROSTER_REGLEMENT_APPROUVE`), à reformuler seulement avec son approbation.
+    - Garde-fou : `amee/test_vocabulaire.py` échoue si un gabarit réemploie un terme proscrit (hors règlement du roster).
+    - Non fait : les écrans du Bureau consacrés au journal des missions (`backoffice/missions/*`) conservent l'essentiel de leur texte (seuls le menu et deux libellés sont alignés) ; le vocabulaire des e-mails automatiques de relance (`demander_feedback`) n'a pas été revu en détail.
 
 ## Lot 12 — Refonte de l'envoi d'e-mails (Outbox / batch), indépendant
 

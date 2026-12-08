@@ -447,7 +447,7 @@ class ConsultantProfile(models.Model):
     domaines_autres = models.CharField(max_length=255, blank=True)
 
     # Contacts professionnels (indicatif pays obligatoire pour le téléphone). Partagés seulement
-    # si le consultant accepte une demande de mise en contact.
+    # si le consultant accepte une demande de mise en relation.
     email_professionnel = models.EmailField(blank=True)
     telephone_professionnel = models.CharField(max_length=20, blank=True)
 

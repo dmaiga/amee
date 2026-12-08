@@ -1,5 +1,5 @@
 """Vues des contacts, collaborations et retours pourvoyeur."""
-"""Vues du parcours pourvoyeur : missions, experts, contacts et collaborations."""
+"""Vues du parcours pourvoyeur : appels à mission, consultants, invitations et missions."""
 from datetime import timedelta
 
 from django.contrib.auth.decorators import login_required
@@ -84,11 +84,11 @@ def mise_en_contact_repondre(request, pk):
         else:
             lien_reponse = reverse("pourvoyeur_expert_detail", args=[request.user.profil_roster.pk])
             message_notification = (
-                "Un consultant a accepté votre demande de mise en contact." if accepte
-                else "Un consultant a décliné votre demande de mise en contact."
+                "Un consultant a accepté votre demande de mise en relation." if accepte
+                else "Un consultant a décliné votre demande de mise en relation."
             )
             corps = (
-                "Bonjour,\n\nVotre demande de mise en contact a été "
+                "Bonjour,\n\nVotre demande de mise en relation a été "
                 + ("acceptée. Vous pouvez consulter les coordonnées et le CV du consultant depuis son profil :\n"
                    + absolute_url(lien_reponse)
                    if accepte else "déclinée par le consultant.")
@@ -97,7 +97,7 @@ def mise_en_contact_repondre(request, pk):
         Notification.objects.create(
             user=demande.demandeur, type="CONTACT_RESPONSE", message=message_notification, url=lien_reponse,
         )
-        send_mail_logged("Réponse à votre demande de mise en contact - AMEE", corps, demande.demandeur.email)
+        send_mail_logged("Réponse à votre demande de mise en relation - AMEE", corps, demande.demandeur.email)
 
     return redirect("mises_en_contact")
 
@@ -144,14 +144,14 @@ def request_contact_pourvoyeur(request):
         Notification.objects.create(
             user=profil.user,
             type="NEW_SOLLICITATION",
-            message=f"{nom_affiche} vous a contacté pour une mission.",
+            message=f"{nom_affiche} vous invite à une mission.",
             url=reverse("sollicitations_list")
         )
  
     except IntegrityError:
         messages.warning(
             request,
-            "Vous avez déjà contacté cet expert pour cette mission."
+            "Vous avez déjà invité ce consultant pour cet appel à mission."
         )
 
     return redirect("pourvoyeur_mission_detail", pk=mission.id)

@@ -1,4 +1,4 @@
-"""Partage nommé des missions privées avec des consultants du réseau du pourvoyeur."""
+"""Partage nommé des appels à mission privés avec des consultants du réseau du pourvoyeur."""
 from django.db import transaction
 from django.urls import reverse
 
@@ -27,9 +27,9 @@ def consultants_partageables(pourvoyeur):
 
 @transaction.atomic
 def partager(mission, consultants):
-    """Partage une mission privée avec ces consultants; renvoie ceux qui viennent d'être ajoutés."""
+    """Partage un appel à mission privé avec ces consultants; renvoie ceux qui viennent d'être ajoutés."""
     if mission.type_publication != "PRIVEE":
-        raise PartageImpossible("Seule une mission privée se partage nommément.")
+        raise PartageImpossible("Seul un appel à mission privé se partage nommément.")
     autorises = set(consultants_partageables(mission.pourvoyeur).values_list("pk", flat=True))
     ajoutes = []
     for consultant in consultants:
@@ -43,7 +43,7 @@ def partager(mission, consultants):
             Notification.objects.create(
                 user=consultant,
                 type="MISSION_PRIVEE",
-                message=f"Une mission vous est réservée : {mission.titre}",
+                message=f"Un appel à mission vous est réservé : {mission.titre}",
                 url=reverse("consultant_mission_detail", args=[mission.pk]),
             )
     return ajoutes

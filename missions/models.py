@@ -35,13 +35,13 @@ class Mission(models.Model):
 
     STATUT_CHOICES = (
     ("BROUILLON", "Brouillon"),
-    ("ACTIVE", "Active"),
-    ("TERMINEE", "Terminée"),
-    ("ANNULEE", "Annulée"),
+    ("ACTIVE", "Ouvert"),
+    ("TERMINEE", "Clôturé"),
+    ("ANNULEE", "Annulé"),
     )
     TYPE_PUBLICATION = (
-        ("PUBLIQUE", "Mission publique : visible par tous les consultants"),
-        ("PRIVEE", "Mission privée : visible uniquement par les consultants que vous désignez"),
+        ("PUBLIQUE", "Appel à mission public : visible par tous les consultants"),
+        ("PRIVEE", "Appel à mission privé : visible uniquement par les consultants que vous désignez"),
     )
     objects = MissionQuerySet.as_manager()
     
@@ -191,7 +191,7 @@ class MissionApplication(models.Model):
         ("EN_ATTENTE", "En attente"),
         ("RETENU", "Retenu"),
         ("REFUSE", "Refusé"),
-        ("MISSION_CLOTUREE", "Mission clôturée sans décision"),
+        ("MISSION_CLOTUREE", "Appel clôturé sans décision"),
     )
     statut = models.CharField(
         max_length=20,

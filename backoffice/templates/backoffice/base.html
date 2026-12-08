@@ -86,7 +86,7 @@
 
                 <li class="menu-title"><span>CONSULTANTS ET MISSIONS</span></li>
                 <li><a href="{% url 'bo_roster' %}" title="Dossiers consultants"><i data-lucide="clipboard-check"></i><span class="nav-label">Dossiers consultants</span>{% if bo_new_roster > 0 %}<span class="badge badge-info badge-sm ml-auto nav-badge">{{ bo_new_roster }}</span>{% endif %}</a></li>
-                <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Missions</span></a></li>
+                <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Appels et missions</span></a></li>
                 <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes et signalements"><i data-lucide="messages-square"></i><span class="nav-label">Demandes et signalements</span></a></li>
 
                 <li><a href="{% url 'ticket_liste' %}" title="Tickets d'assistance"><i data-lucide="life-buoy"></i><span class="nav-label">Tickets d'assistance</span>{% if bo_tickets_ouverts > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_tickets_ouverts }}</span>{% endif %}</a></li>

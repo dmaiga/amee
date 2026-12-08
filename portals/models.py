@@ -8,13 +8,13 @@ from accounts.models import User
 class Notification(models.Model):
 
     TYPES = (
-        ("MISSION_PUBLIQUE", "Mission publique"),
-        ("MISSION_PRIVEE", "Mission privée partagée"),
+        ("MISSION_PUBLIQUE", "Appel à mission public"),
+        ("MISSION_PRIVEE", "Appel à mission privé partagé"),
         ("TICKET", "Ticket d'assistance"),
         ("SIGNALEMENT", "Signalement"),
-        ("MISSION_APPLICATION", "Candidature mission"),
-        ("NEW_SOLLICITATION", "Nouvelle sollicitation"),
-        ("CONTACT_RESPONSE", "Réponse sollicitation"),
+        ("MISSION_APPLICATION", "Candidature à un appel à mission"),
+        ("NEW_SOLLICITATION", "Nouvelle invitation ou demande de mise en relation"),
+        ("CONTACT_RESPONSE", "Réponse à une invitation ou une demande"),
         ("APPLICATION_ACCEPTED", "Application acceptée"),
         ("CMS_ARTICLE", "Article"),
         ("OPPORTUNITY", "Opportunité"),
