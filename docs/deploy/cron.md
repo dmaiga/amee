@@ -28,7 +28,7 @@ Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais �
 ```
 
 - Quand rien n'est dû, la commande s'arrête aussitôt (une requête). Sinon elle envoie au plus un lot (`--lot N`, sinon « E-mails par passage » des paramètres du site, 30 par défaut).
-- **Plafond horaire** : « Plafond d'e-mails par heure » (paramètres du site, 100 par défaut). La commande déduit ce qu'elle a déjà envoyé dans la dernière heure : le plafond ne peut pas être dépassé par la file, quel que soit le rythme du cron. À régler **sous** la limite réelle de l'hébergeur, avec une marge pour ce qui n'y passe pas : e-mails immédiats et lettre d'information (`NEWSLETTER_LOT_MAX` par passage).
+- **Plafond horaire** : « Plafond d'e-mails par heure » (paramètres du site, 50 par défaut : l'application n'est pas encore exploitée à grande échelle, relever si le besoin apparaît). La commande déduit ce qu'elle a déjà envoyé dans la dernière heure : le plafond ne peut pas être dépassé par la file, quel que soit le rythme du cron. À régler **sous** la limite réelle de l'hébergeur, avec une marge pour ce qui n'y passe pas : e-mails immédiats et lettre d'information (`NEWSLETTER_LOT_MAX` par passage).
 - Reprises : 5 tentatives (attentes de 5 min, 30 min, 2 h, 12 h) puis statut « Échec » ; une erreur n'arrête jamais le reste du lot. Deux passages simultanés ne prennent jamais le même e-mail (verrou PostgreSQL).
 - Le contenu est supprimé dès l'envoi ; un e-mail en échec le garde jusqu'à sa remise en file, son abandon ou sa purge.
 - Suivi : « File d'e-mails » dans le back-office (SUPERADMIN), avec « Remettre en file » et « Abandonner » ; une alerte apparaît sur le tableau de bord en cas d'échec.
