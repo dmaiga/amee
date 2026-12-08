@@ -1,6 +1,6 @@
 # Conception : charte des pages et des formulaires
 
-**État : brouillon avec recommandations, à valider.** Complète la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md), qui pose les principes (jetons, accessibilité, règles de formulaire) sans définir de composants concrets. Une fois validé, le contenu est reversé dans cette charte.
+**État : décisions prises, à valider.** Complète la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md), qui pose les principes (jetons, accessibilité, règles de formulaire) sans définir de composants concrets. Une fois validé, le contenu est reversé dans cette charte.
 
 ## Constat (état du code)
 
@@ -113,7 +113,7 @@ Je recommande le **libellé au-dessus**, pas le libellé flottant de Material : 
 | 3 | Pages : cartes d'articles (ratio d'image), listes du backoffice, tableaux de bord |
 | 4 | Reste des formulaires et pages, au fil de l'eau |
 
-## Recommandations à valider
+## Décisions prises
 
 1. **Un seul document pour pages et formulaires, deux lots de code.** Les deux partagent jetons, élévation et composants; les séparer produirait deux styles. Le lot 1 pose les deux.
 2. **Pas de bibliothèque Material.** Principes repris : élévation, espacement, états, composants nommés.
@@ -121,8 +121,6 @@ Je recommande le **libellé au-dessus**, pas le libellé flottant de Material : 
 4. **Rendu des formulaires par le moteur de Django**, pour migrer sans réécrire les 27 gabarits d'un coup.
 5. **Ratio d'image 16/9 imposé** pour les cartes d'éléments.
 
-## Points ouverts
-
-1. Densité du backoffice : mêmes cartes que les espaces connectés, ou un mode plus compact pour les longues listes de travail ?
-2. Y a-t-il un écran de référence à imiter (maquette ou site vu ailleurs) pour fixer l'allure générale avant le lot 1 ?
-3. Mode sombre : hors périmètre ?
+6. **Backoffice : mêmes composants, plus une variante compacte pour les tableaux.** Mêmes cartes, mêmes formulaires, même élévation. Seule la densité des listes de travail change (lignes de 40 px au lieu de 56 px, texte `sm`), via un modificateur `table-compact` appliqué aux longues listes. Pas de seconde charte : l'effort est faible et le gain se voit sur les écrans les plus utilisés.
+7. **Pas de référence externe.** La référence visuelle est la charte du site public et le thème `amee` déjà compilé. La revue visuelle prévue par la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md) tranche les détails sur écran, à la fin du lot 1.
+8. **Mode sombre : hors périmètre.**
