@@ -56,7 +56,7 @@
         <div class="avatar">
             <div class="w-10 rounded-full bg-base-200">
                 {% if d.user.photo %}
-                    <img src="{{ d.user.photo_miniature.url|default:d.user.photo.url }}">
+                    <img src="{% if d.user.photo_miniature %}{{ d.user.photo_miniature.url }}{% else %}{{ d.user.photo.url }}{% endif %}">
                 {% endif %}
             </div>
         </div>

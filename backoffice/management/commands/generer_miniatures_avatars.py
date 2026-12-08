@@ -7,6 +7,7 @@ avec `--force`.
 """
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 
 from amee import uploads
 
@@ -22,11 +23,12 @@ class Command(BaseCommand):
     def handle(self, *args, force=False, **options):
         candidats = User.objects.exclude(photo="")
         if not force:
-            candidats = candidats.filter(photo_miniature="")
+            # NULL (comptes importés de l'ancienne base) comme chaîne vide: les deux signifient « pas de miniature ».
+            candidats = candidats.filter(Q(photo_miniature="") | Q(photo_miniature__isnull=True))
 
         total = 0
         for user in candidats.iterator():
-            if uploads.maj_miniature(user, "photo", "photo_miniature", None if force else user.photo.name):
+            if uploads.maj_miniature(user, "photo", "photo_miniature", None):
                 user.save(update_fields=["photo_miniature"])
                 total += 1
                 self.stdout.write(user.email)
