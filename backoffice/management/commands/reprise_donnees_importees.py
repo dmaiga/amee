@@ -9,7 +9,8 @@ lignes importées, avec le schéma actuel:
 - adhésions valides: période de cotisation « reprise » à partir des dates existantes;
 - transactions: chacune est rattachée à une opération de caisse (`legacy-transaction-<id>`);
 - consultants validés: identifiant `CON-AAAA-NNN` dans l'ordre de validation;
-- profils pourvoyeur: secteur d'activité rattaché au catalogue.
+- profils pourvoyeur: secteur d'activité rattaché au catalogue; profil minimal « en attente » pour les comptes
+  pourvoyeur importés sans profil (l'ancienne base n'en avait pas), à compléter par la personne puis à valider par le Bureau.
 
 Sans option: simulation (compte ce qui serait fait). `--appliquer` écrit. Idempotente, sauf pour les
 galeries: à lancer **une fois, juste après l'import**. Les identifiants membres (`MEM-AAAA-NNN`) relèvent
@@ -37,6 +38,7 @@ class Command(BaseCommand):
             ("transactions à rattacher à une opération", self.rattacher_transactions),
             ("consultants validés sans identifiant", self.identifiants_consultants),
             ("secteurs de pourvoyeur à rattacher", self.secteurs_pourvoyeurs),
+            ("comptes pourvoyeur sans profil", self.profils_pourvoyeurs_manquants),
         )
         with transaction.atomic():
             for libelle, etape in etapes:
@@ -160,4 +162,18 @@ class Command(BaseCommand):
                     ordre = (SecteurActivitePourvoyeur.objects.order_by("-ordre").values_list("ordre", flat=True).first() or 0) + 1
                     terme = SecteurActivitePourvoyeur.objects.create(libelle=libelle, ordre=ordre)
                 PourvoyeurProfile.objects.filter(pk=profil.pk).update(secteur_activite_catalogue=terme)
+        return n
+
+    def profils_pourvoyeurs_manquants(self, appliquer):
+        from accounts.models import User
+        from portals.models import PourvoyeurProfile
+
+        n = 0
+        for user in User.objects.filter(role="POURVOYEUR", pourvoyeur_profile__isnull=True):
+            n += 1
+            if appliquer:
+                nom = user.get_full_name() or user.email
+                PourvoyeurProfile.objects.create(
+                    user=user, statut_onboarding="EN_ATTENTE", nom_entreprise=nom, email_pro=user.email, nom_contact=nom,
+                )
         return n

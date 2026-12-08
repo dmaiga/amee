@@ -51,6 +51,10 @@ class ProfileCatalogAdmin(admin.ModelAdmin):
     search_fields = ("code", "libelle", "definition")
 
     def get_form(self, request, obj=None, **kwargs):
+        # « motif_catalogue » n'est pas un champ du modèle: il est ajouté au formulaire ci-dessous et ne doit pas
+        # être transmis à modelform_factory (FieldError sur la page d'ajout).
+        if kwargs.get("fields"):
+            kwargs["fields"] = [champ for champ in kwargs["fields"] if champ != "motif_catalogue"]
         form = super().get_form(request, obj, **kwargs)
         form.base_fields["motif_catalogue"] = forms.CharField(
             label="Motif de la modification",

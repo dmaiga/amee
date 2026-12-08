@@ -39,6 +39,9 @@ class Command(BaseCommand):
         sans_id = ConsultantProfile.objects.filter(statut="VALIDE", id_consultant__isnull=True).count()
         if sans_id:
             problemes.append(f"{sans_id} consultant(s) validé(s) sans identifiant CON (reprise_donnees_importees --appliquer)")
+        sans_profil = User.objects.filter(role="POURVOYEUR", pourvoyeur_profile__isnull=True).count()
+        if sans_profil:
+            problemes.append(f"{sans_profil} compte(s) pourvoyeur sans profil : leur espace plante (reprise_donnees_importees --appliquer)")
         if Transaction.objects.filter(operation__isnull=True).exists():
             problemes.append("des transactions ne sont rattachées à aucune opération (reprise_donnees_importees --appliquer)")
         mandat = Mandat.mandat_du_bureau()

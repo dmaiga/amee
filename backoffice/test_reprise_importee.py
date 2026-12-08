@@ -83,5 +83,20 @@ def test_le_rapport_signale_un_probleme_bloquant_puis_passe_au_vert():
     with pytest.raises(SystemExit):
         _sortie("rapport_base")
     User.objects.filter(role="CLIENT").update(role="POURVOYEUR")
+    _sortie("reprise_donnees_importees", "--appliquer")  # crée aussi le profil pourvoyeur manquant
     User.objects.create_user(email="sa@test.ml", password="x", role="SUPERADMIN")
     assert "Aucun point bloquant" in _sortie("rapport_base")
+
+
+def test_la_reprise_cree_un_profil_minimal_aux_pourvoyeurs_importes_sans_profil():
+    from portals.models import PourvoyeurProfile
+
+    user = User.objects.create_user(email="rh@test.ml", password="x", role="POURVOYEUR", first_name="Awa", last_name="Diallo")
+    PourvoyeurProfile.objects.filter(user=user).delete()
+    with pytest.raises(SystemExit):
+        _sortie("rapport_base")  # bloquant tant que le profil manque
+    _sortie("reprise_donnees_importees", "--appliquer")
+    profil = PourvoyeurProfile.objects.get(user=user)
+    assert profil.statut_onboarding == "EN_ATTENTE" and profil.nom_entreprise == "Awa Diallo"
+    _sortie("reprise_donnees_importees", "--appliquer")  # idempotente
+    assert PourvoyeurProfile.objects.filter(user=user).count() == 1

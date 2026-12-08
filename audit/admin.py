@@ -12,7 +12,7 @@ class AuditEventAdmin(admin.ModelAdmin):
     date_hierarchy = "cree_le"
 
     def has_module_permission(self, request):
-        return request.user.is_superuser or request.user.role == "SUPERADMIN"
+        return request.user.is_superuser or getattr(request.user, "role", None) == "SUPERADMIN"  # AnonymousUser: pas de rôle
 
     def has_view_permission(self, request, obj=None):
         return self.has_module_permission(request)

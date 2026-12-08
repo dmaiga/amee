@@ -316,7 +316,7 @@ Equipe AMEE
 
 @login_required
 @portal_access_required("pourvoyeur")
-def donner_feedback(request, pk, source):
+def donner_feedback(request, pk, source="contact"):  # la route sans « source » (lien de l'e-mail de retour) vaut « contact »
 
     if source == "contact":
 

@@ -75,9 +75,6 @@ class PourvoyeurProfileAdmin(admin.ModelAdmin):
 
     ordering = ("-cree_le",)
 
-    readonly_fields = (
-        "cree_le",
-    )
     actions = ["valider_pourvoyeurs"]
 
     # -----------------------------
@@ -154,4 +151,4 @@ class PourvoyeurProfileAdmin(admin.ModelAdmin):
                 pourvoyeur.user.save()
                 pourvoyeur.save()
 
-    readonly_fields = ("statut_onboarding",)
+    readonly_fields = ("statut_onboarding", "cree_le")  # le statut ne change que par l'action « valider »
