@@ -6,7 +6,7 @@ Documents de réflexion avant code : principes, user stories, décisions et poin
 |---|---|---|
 | [identite-visibilite-acces.md](identite-visibilite-acces.md) | Profil privé, registre, groupe de gestion, bascule d'espace | Décisions prises, à valider |
 | [navigation-pourvoyeur.md](navigation-pourvoyeur.md) | Menu et pages du pourvoyeur : missions, demandes, collaborations | Décisions prises, à valider |
-| Messagerie | Démarrer un message, entrée par l'annuaire consultant | À faire |
+| [messagerie.md](messagerie.md) | Démarrer un message depuis la personne, qui écrit à qui | Brouillon avec recommandations |
 | Contenus et publication | Menu « Nouveau » avec choix du type | À faire |
 | Charte des pages | Cartes, sections, ombres, fiche article | À faire |
 | Navigation consultant et membre | Menu par intention, assistance membre, logo | À faire |
