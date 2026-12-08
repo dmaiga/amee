@@ -1,4 +1,7 @@
-Django==5.2.20
+# Django 5.1 (et non 5.2) tant que l'hébergeur n'offre que PostgreSQL 13: Django 5.2 exige PostgreSQL 14 ou plus.
+# Django 5.1 n'a plus de correctifs de sécurité depuis décembre 2025: revenir à Django 5.2 LTS (suite de tests
+# identique) dès que PostgreSQL 14+ est disponible, voir docs/deploy/attentions.md.
+Django==5.1.15
 django-environ>=0.13.0
 django-modeltranslation>=0.20.2
 Pillow>=12.1.1

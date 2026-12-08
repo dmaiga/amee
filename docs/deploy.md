@@ -15,8 +15,8 @@ Dernière mise à jour: 2026-12-08.
 
 | Élément | Valeur |
 |---|---|
-| Python / Django | Django 5.2.20 (LTS), même version qu'en développement |
-| Base de données | PostgreSQL 14 ou plus |
+| Python / Django | Django 5.1.15 (voir la note PostgreSQL ci-dessous), même version qu'en développement |
+| Base de données | PostgreSQL 13 ou plus avec Django 5.1 ; PostgreSQL 14 ou plus pour revenir à Django 5.2 LTS |
 | Dépendances | `pip install -r requirements.txt` |
 | Messagerie | SMTP réel |
 | Serveur web | HTTPS |

@@ -12,7 +12,8 @@ Toutes les précautions (« Attentions ») de [../deploy.md](../deploy.md), regr
 ## Section 1: Prérequis
 
 - Installer `requirements.txt` dans les deux environnements. Vérifier la version Python disponible sur l'hébergeur avant installation. La version de Django est un choix du responsable du projet, pas une contrainte de l'hébergeur sur Django lui-même : voir la ligne Base de données.
-- La version de PostgreSQL disponible chez l'hébergeur retenu est la 13, non supportée par Django 6 et plus : c'est ce qui motive de rester sur Django 5.2. Vérifier la version du serveur avant tout déploiement.
+- **PostgreSQL 13 chez l'hébergeur (LWS) => Django 5.1.** Django 5.2 exige PostgreSQL 14 ou plus (« PostgreSQL 14 or later is required (found 13.23) ») et Django 6 aussi. Le projet est donc épinglé sur Django 5.1.15 (suite de tests complète validée sous cette version).
+- **Dette à résorber** : Django 5.1 ne reçoit plus de correctifs de sécurité depuis décembre 2025 (et PostgreSQL 13 est lui aussi en fin de vie depuis novembre 2025). Demander à l'hébergeur une version PostgreSQL 14 ou plus, puis revenir à Django 5.2 LTS (supporté jusqu'en avril 2028) : changer la ligne de `requirements.txt`, lancer les tests, `pip install -r requirements.txt` ; aucune migration à créer. Ne pas contourner le contrôle de version de Django.
 - Pas d'`uv` en déploiement. Pillow est requis (compression des images, contrôle des fichiers). `requirements-dev.txt` (Ruff, Vulture) ne s'installe jamais en production.
 - Sans SMTP réel, plus d'email de confirmation ni d'accès: aucune inscription ne peut aboutir. Tester l'envoi avant ouverture.
 - Les cookies sont sécurisés quand `DEBUG=False` (nécessite HTTPS).
