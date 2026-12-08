@@ -1,6 +1,6 @@
 # Conception : contenus et publication (backoffice)
 
-**État : brouillon avec recommandations, à valider.** Concerne l'équipe de gestion (rôle BUREAU, voir [identite-visibilite-acces.md](identite-visibilite-acces.md)). L'apparence des listes et des cartes relève de la charte des pages (document à venir).
+**État : décisions prises, à valider.** Concerne l'équipe de gestion (rôle BUREAU, voir [identite-visibilite-acces.md](identite-visibilite-acces.md)). L'apparence des listes et des cartes relève de la charte des pages (document à venir).
 
 ## Constat (état du code)
 
@@ -65,7 +65,7 @@ Chaque contenu affiche un badge d'état et un badge d'audience dans la liste, av
 - En tant que Bureau, je prévisualise un contenu avant de le publier.
 - En tant que Bureau, je sais si un contenu est public ou réservé aux membres sans ouvrir le formulaire.
 
-## Recommandations à valider
+## Décisions prises
 
 1. **Quatre entrées dans « Nouveau »** (Article, Opportunité, Ressource, Galerie), pas une entrée par type d'article : un menu de dix-sept lignes serait pire que le problème. Le type d'article reste un champ du formulaire.
 2. **Retirer « Opportunité », « Appel » et « Partenariat » des types d'article à la création.** Ces contenus se créent dans la famille Opportunités. Les articles existants de ces types restent affichés tels quels, sans migration de données.
@@ -74,8 +74,6 @@ Chaque contenu affiche un badge d'état et un badge d'audience dans la liste, av
 5. **Mandats et fonctions du Bureau** gardent leur entrée « Gouvernance », hors de « Contenus et publications ». Ce n'est pas du contenu éditorial.
 6. **Aperçu avant publication** sur les articles et opportunités (rendu tel que le verra le public).
 
-## Points ouverts
-
-1. Faut-il une galerie « Nouveau » avec photos en lot directement, ou seulement la création de la galerie puis l'ajout des photos (état actuel) ?
-2. La newsletter appartient-elle à ce module ou reste-t-elle sous « Communication » ? (Elle a déjà sa propre entrée dans le menu.)
-3. Qui peut publier : tout BUREAU, ou une relecture par un second membre avant publication des communiqués officiels ?
+7. **Galeries : état actuel conservé.** On crée la galerie, puis on ajoute les photos.
+8. **La newsletter est hors de ce module.** Elle garde sa propre entrée de menu et n'est pas un contenu éditorial.
+9. **Pas de relecture avant publication.** Tout BUREAU publie directement, y compris les communiqués officiels.
