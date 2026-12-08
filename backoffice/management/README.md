@@ -20,6 +20,8 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 
 | Commande | Usage | Précaution |
 |---|---|---|
+| `reprise_donnees_importees [--appliquer]` | Rejoue sur les données importées de l'ancienne base l'effet des migrations de données (comptes confirmés, rôle `CLIENT` -> `POURVOYEUR`, galeries, périodes de cotisation, opérations de caisse, identifiants consultants). | Simulation par défaut ; à lancer une fois, juste après `scripts/import_legacy_mariadb.py` (fait par `scripts/migrer_depuis_mariadb.sh`). |
+| `rapport_base` | Effectifs de la base et points bloquants, sans donnée personnelle (code de sortie 1 si bloquant). | Lecture seule ; à lancer après chaque migration ou déploiement important. |
 | `corriger_ids_membres [--dry-run]` | Attribue les identifiants `MEM-AAAA-NNN` manquants. | Utiliser `--dry-run` avant écriture. |
 | `regenerer_miniatures [--force]` | Prépare les miniatures WebP des images publiques. | `--force` remplace les miniatures dérivées; les originaux restent inchangés. |
 | `generer_miniatures_avatars [--force]` | Génère la miniature manquante des photos de profil déjà en base (comptes créés avant l'ajout du champ). | Idempotente sans `--force`; `--force` régénère aussi celles déjà présentes. |
@@ -35,3 +37,6 @@ Les commandes de production à planifier et leurs fréquences sont décrites dan
 | Script | Usage | Précaution |
 |---|---|---|
 | `scripts/sauvegarder.sh` | Sauvegarde la base, `PRIVATE_MEDIA_ROOT` et `media/`, avec chiffrement gpg optionnel. | Voir [docs/deploy.md#9-sauvegardes](../../../docs/deploy.md#9-sauvegardes). |
+| `scripts/migrer_depuis_mariadb.sh DUMP MEDIAS` | Première mise en service : import de l'ancienne base MariaDB et des médias, reprise des données, rapport. | Une seule fois, sur une base PostgreSQL vide. Voir [docs/deploy/checklist.md](../../docs/deploy/checklist.md). |
+| `scripts/deployer.sh` | Mise à jour standard : sauvegarde, `git pull`, dépendances, migrations, statiques, contrôles, redémarrage. | S'arrête à la première erreur ; refuse si des migrations manquent. |
+| `scripts/verifier_deploiement.sh URL` | Vérifications après déploiement (pages, HTTPS, fichiers privés, espaces protégés, Django). | Code de sortie 1 si une vérification échoue. |

@@ -2,12 +2,14 @@
 
 Ce fichier recense les opérations à faire à l'installation et à chaque mise à jour. Il est tenu à jour avec le code: tout nouvel élément d'exploitation (commande, variable, tâche) s'y ajoute.
 
+**Pour déployer, suivre la [check-list de mise en production](deploy/checklist.md) : chaque étape a son script (`scripts/migrer_depuis_mariadb.sh`, `scripts/deployer.sh`, `scripts/verifier_deploiement.sh`).**
+
 **Pour une question précise, les autres fichiers répondent plus vite que de relire celui-ci en entier :**
 - **Quelle commande ou quel script fait quoi ?** → [catalogue central des commandes Django](../backoffice/management/README.md) (et `scripts/sauvegarder.sh`, section 9 ci-dessous).
 - **Quelles précautions prendre avant d'agir ?** → [deploy/attentions.md](deploy/attentions.md), avec en tête les deux pièges les plus faciles à reproduire par inadvertance (HSTS, mot de passe en ligne de commande).
 - **Quels cron installer, et lequel manque-t-il encore ?** → [deploy/cron.md](deploy/cron.md), liste à cocher.
 
-Dernière mise à jour: 2026-12-07.
+Dernière mise à jour: 2026-12-08.
 
 ## 1. Prérequis
 
@@ -91,6 +93,8 @@ Comptes et mot de passe commun (`test1234`), jamais en production :
 
 ## 4. Mise à jour du code
 
+Raccourci standardisé : `scripts/deployer.sh` (sauvegarde, code, dépendances, migrations, statiques, contrôles, redémarrage), puis `scripts/verifier_deploiement.sh https://domaine`. Les commandes ci-dessous en sont le détail.
+
 ```bash
 git pull
 pip install -r requirements.txt
@@ -120,7 +124,7 @@ Précautions : [deploy/attentions.md#section-5-fichiers-téléversés](deploy/at
 
 ## 6. Tâches planifiées (cron)
 
-Liste complète, commandes et précautions : [deploy/cron.md](deploy/cron.md). Quatre tâches à installer : purge des inscriptions, levée des suspensions, newsletter, sauvegarde (section 9).
+Liste complète, commandes et précautions : [deploy/cron.md](deploy/cron.md). Tâches à installer : file d'e-mails (chaque minute), purge des inscriptions, levée des suspensions, purge des données échues, newsletter, sauvegarde (section 9).
 
 ## 7. Commandes de maintenance
 

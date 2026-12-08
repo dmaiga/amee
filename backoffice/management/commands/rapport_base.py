@@ -1,0 +1,58 @@
+"""Rapport de contrôle de la base: effectifs et points de vigilance, sans aucune donnée personnelle.
+
+À lancer après une migration depuis l'ancienne base et après chaque déploiement important. Sort avec
+le code 1 si un point bloquant est détecté (aucun compte SUPERADMIN, aucun mandat exploitable, etc.).
+"""
+from collections import Counter
+
+from django.core.management.base import BaseCommand
+
+
+class Command(BaseCommand):
+    help = "Effectifs de la base et points de vigilance (sans donnée personnelle)."
+
+    def handle(self, *args, **options):
+        from accounts.models import User
+        from cms.models import BoardMembership, Gallery, Mandat
+        from courrier.models import EmailEnFile
+        from memberships.models import Membership
+        from roster.models import ConsultantProfile
+        from tresorerie.models import Transaction
+        from web_public.models import ParametresAssociation
+
+        problemes, avertissements = [], []
+        self.stdout.write("Comptes par rôle : " + ", ".join(f"{r or '?'}={n}" for r, n in sorted(Counter(User.objects.values_list("role", flat=True)).items())))
+        self.stdout.write(f"Adhésions : {Membership.objects.count()} (valides : {Membership.objects.filter(statut='VALIDE').count()})")
+        self.stdout.write(f"Consultants : {ConsultantProfile.objects.count()} (validés : {ConsultantProfile.objects.filter(statut='VALIDE').count()}, publiés : {ConsultantProfile.publies().count()})")
+        self.stdout.write(f"Transactions : {Transaction.objects.count()} ; galeries publiées : {Gallery.objects.filter(publie=True).count()}/{Gallery.objects.count()}")
+        self.stdout.write(f"File d'e-mails : {EmailEnFile.objects.filter(statut='EN_ATTENTE').count()} en attente, {EmailEnFile.objects.filter(statut='ECHEC').count()} en échec")
+
+        if not User.objects.filter(role="SUPERADMIN", is_active=True).exists() and not User.objects.filter(is_superuser=True, is_active=True).exists():
+            problemes.append("aucun compte SUPERADMIN actif (python manage.py createsuperuser)")
+        if User.objects.filter(role="CLIENT").exists():
+            problemes.append("des comptes ont encore l'ancien rôle CLIENT (reprise_donnees_importees --appliquer)")
+        if User.objects.filter(email_confirme_le__isnull=True, is_active=True).exclude(role="SUPERADMIN").exists():
+            avertissements.append(f"{User.objects.filter(email_confirme_le__isnull=True, is_active=True).exclude(role='SUPERADMIN').count()} compte(s) à l'adresse non confirmée (normal pour les inscriptions en cours)")
+        manquants = User.objects.filter(role__in=("MEMBER", "CONSULTANT"), id_membre_association__isnull=True, membership__statut="VALIDE").count()
+        if manquants:
+            problemes.append(f"{manquants} membre(s) valide(s) sans identifiant MEM (corriger_ids_membres, ou seed_members_be)")
+        sans_id = ConsultantProfile.objects.filter(statut="VALIDE", id_consultant__isnull=True).count()
+        if sans_id:
+            problemes.append(f"{sans_id} consultant(s) validé(s) sans identifiant CON (reprise_donnees_importees --appliquer)")
+        if Transaction.objects.filter(operation__isnull=True).exists():
+            problemes.append("des transactions ne sont rattachées à aucune opération (reprise_donnees_importees --appliquer)")
+        mandat = Mandat.mandat_du_bureau()
+        if mandat is None:
+            avertissements.append("aucun mandat avec des membres : personne n'accède au back-office par mandat (seed_mandat, seed_board_roles, seed_board_membership)")
+        else:
+            self.stdout.write(f"Mandat du Bureau : « {mandat.nom} » ({BoardMembership.objects.filter(mandat=mandat).count()} membres)")
+        if not ParametresAssociation.objects.exists():
+            avertissements.append("paramètres du site pas encore créés (ils le seront à la première visite) : vérifier coordonnées et tarifs")
+
+        for texte in avertissements:
+            self.stdout.write(self.style.WARNING(f"Attention : {texte}"))
+        for texte in problemes:
+            self.stdout.write(self.style.ERROR(f"BLOQUANT : {texte}"))
+        if problemes:
+            raise SystemExit(1)
+        self.stdout.write(self.style.SUCCESS("Aucun point bloquant."))

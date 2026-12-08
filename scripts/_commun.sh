@@ -1,0 +1,51 @@
+# Fonctions communes aux scripts de déploiement (à "sourcer", jamais à lancer seul).
+# Convention: chaque script se place à la racine du projet, lit .env avec `lire_env` (jamais `source .env`,
+# certaines valeurs ne sont pas sourçables en bash) et lance Django avec l'interpréteur de l'environnement
+# virtuel (variable PYTHON pour en imposer un autre).
+
+PROJET_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJET_DIR"
+
+if [ -t 1 ]; then ROUGE=$'\033[31m'; VERT=$'\033[32m'; JAUNE=$'\033[33m'; GRAS=$'\033[1m'; RAZ=$'\033[0m'; else ROUGE=; VERT=; JAUNE=; GRAS=; RAZ=; fi
+
+etape()  { echo; echo "${GRAS}== $*${RAZ}"; }
+ok()     { echo "${VERT}OK${RAZ}  $*"; }
+alerte() { echo "${JAUNE}ATTENTION${RAZ}  $*" >&2; }
+echec()  { echo "${ROUGE}ERREUR${RAZ}  $*" >&2; exit 1; }
+
+lire_env() {
+    # $1: nom de variable. Valeur vide si absente (ne fait jamais échouer le script sous `set -e`).
+    # Une variable déjà présente dans l'environnement l'emporte sur .env (comme django-environ).
+    if [ -n "${!1:-}" ]; then printf '%s\n' "${!1}"; return 0; fi
+    [ -f .env ] || return 0
+    grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true
+}
+
+trouver_python() {
+    if [ -n "${PYTHON:-}" ]; then return; fi
+    for candidat in .venv/bin/python venv/bin/python; do
+        if [ -x "$candidat" ]; then PYTHON="$candidat"; return; fi
+    done
+    PYTHON="$(command -v python3 || true)"
+    [ -n "$PYTHON" ] || echec "Python introuvable (définir PYTHON=/chemin/vers/python)."
+}
+
+manage() { "$PYTHON" manage.py "$@"; }
+
+confirmer() {
+    # $1: question. Réponse attendue: "oui". Avec --yes (OUI_A_TOUT=1), répond oui sans demander.
+    if [ "${OUI_A_TOUT:-0}" = "1" ]; then return 0; fi
+    read -r -p "$1 Tapez « oui » pour continuer : " reponse
+    [ "$reponse" = "oui" ] || echec "Abandon à votre demande."
+}
+
+verifier_env_production() {
+    [ -f .env ] || echec ".env introuvable à la racine ($PROJET_DIR). Copier .env.example et le renseigner."
+    [ "$(lire_env DEBUG)" = "False" ] || alerte "DEBUG n'est pas à False dans .env : normal en local, interdit en production."
+    for variable in SECRET_KEY ALLOWED_HOSTS DB_NAME DB_USER DB_PASSWORD SITE_URL; do
+        [ -n "$(lire_env "$variable")" ] || echec "$variable absent de .env."
+    done
+    [ "$(lire_env SECRET_KEY)" != "change-me" ] || echec "SECRET_KEY est encore « change-me »."
+    [ -n "$(lire_env PRIVATE_MEDIA_ROOT)" ] || alerte "PRIVATE_MEDIA_ROOT non défini : les fichiers privés iront dans <projet>/private_media."
+    [ -n "$(lire_env BACKUP_GPG_PASSPHRASE)" ] || alerte "BACKUP_GPG_PASSPHRASE absent : les sauvegardes ne seront pas chiffrées."
+}
