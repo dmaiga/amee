@@ -158,3 +158,20 @@ scripts/verifier_deploiement.sh https://domaine.tld
 - [ ] Journaux de l'application et des crons (`/var/log/amee/`) : pas d'« Échec d'envoi », pas d'erreur 500.
 - [ ] `python manage.py rapport_base` : aucun point bloquant.
 - [ ] Les premières inscriptions arrivent et sont traitées par le Bureau.
+
+## H. Bascule de `test.amee-ml.com` vers `amee-ml.com`
+
+Le serveur de test porte une **copie** de l'ancienne base prise le jour du test : pendant ce temps, l'ancien site (application `amee_v001`, domaine principal, `~/public_html/.htaccess`) a continué à recevoir des inscriptions. La bascule reprend donc **les données fraîches de l'ancien site**, pas celles du test.
+
+- [ ] Valider le test : parcours à la main (inscription, mot de passe oublié, formulaire de contact reçu sur `CONTACT_EMAIL`, connexion Bureau/consultant/membre, CV et photos), file d'e-mails sans échec, `scripts/verifier_deploiement.sh` au vert.
+- [ ] **Geler l'ancien site** (maintenance ou écritures coupées), puis refaire les copies de la section B : nouveau `mysqldump` et nouvelle archive `media/`, avec empreintes.
+- [ ] Sauvegarder le serveur de test si on veut garder ses données de test (`scripts/sauvegarder.sh`), puis **vider la base PostgreSQL** (cPanel > PostgreSQL Databases : supprimer et recréer la base, la rattacher à l'utilisateur avec ALL PRIVILEGES) et supprimer `media/` et `private_media/` du projet. Le script de reprise exige une base vide.
+- [ ] Dans `.env`, remplacer le domaine : `ALLOWED_HOSTS=amee-ml.com,www.amee-ml.com`, `CSRF_TRUSTED_ORIGINS=https://amee-ml.com,https://www.amee-ml.com`, `SITE_URL=https://amee-ml.com`. Les liens des e-mails en dépendent.
+- [ ] Relancer `scripts/migrer_depuis_mariadb.sh` avec les **nouveaux** fichiers (section C).
+- [ ] **Passage du domaine à la nouvelle application** : cPanel > « Setup Python App », modifier l'URL/le domaine de l'application `amee` pour `amee-ml.com` (c'est cPanel qui réécrit le `.htaccess` du domaine ; ne pas l'éditer à la main). L'ancienne application `amee_v001` est arrêtée ou retirée du domaine.
+- [ ] Liens statiques et médias dans la racine du document de `amee-ml.com` (`~/public_html`). Elle contient les anciens **dossiers** `static/` et `media/` de l'ancien site : les renommer d'abord (`mv ~/public_html/media ~/public_html/media_ancien`, idem `static`) une fois l'ancien site arrêté, puis créer les liens de la section A. `ln -s` sur un dossier existant placerait le lien *dedans*, sans effet.
+- [ ] Certificat HTTPS valide pour `amee-ml.com` (et `www` si utilisé) ; `scripts/verifier_deploiement.sh https://amee-ml.com`.
+- [ ] Crons de production complets ([cron.md](cron.md)), première sauvegarde et test de restauration, phrase `BACKUP_GPG_PASSPHRASE` renseignée.
+- [ ] Retirer le sous-domaine de test (ou le protéger par mot de passe) : il contient une copie des données personnelles. Supprimer aussi les dumps et archives restés sur le serveur (`~/amee_v001/dump/`) après validation, en gardant une copie chiffrée hors serveur.
+- [ ] Les 48 premières heures : section G.
+
