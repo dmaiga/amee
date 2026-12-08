@@ -1,7 +1,8 @@
 # ======================================================================================
 # Tâches planifiées AMEE (serveur LWS, test.amee-ml.com puis amee-ml.com)
-# À coller tel quel avec :  crontab -e     (ou ligne par ligne dans cPanel > Tâches Cron)
-# Vérifier ensuite avec :   crontab -l
+# Installer SANS copier-coller :   scripts/installer_cron.sh      (sauvegarde l'ancien crontab, contrôle, installe)
+# ou, à la main :                  crontab docs/deploy/crontab.serveur.txt
+# Vérifier ensuite avec :          crontab -l
 #
 # Chemins de ce serveur (à adapter seulement si l'installation change) :
 #   projet  /home/c2769971c/repositories/amee
