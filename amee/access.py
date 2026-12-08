@@ -1,6 +1,6 @@
 """Matrice des droits d'accès au backoffice, par rôle.
 
-SUPERADMIN: tout. BUREAU: tout sauf la trésorerie. COMPTA: tous les espaces,
+SUPERADMIN: tout. BUREAU: tout sauf la trésorerie (paramètres du site et file d'e-mails compris). COMPTA: tous les espaces,
 y compris la trésorerie dont il a la responsabilité.
 """
 from functools import wraps
@@ -16,7 +16,8 @@ SUPERADMIN = "SUPERADMIN"
 AREAS = {
     "tableau_de_bord": {SUPERADMIN, BUREAU, COMPTA},
     "tresorerie": {SUPERADMIN, COMPTA},
-    "administration": {SUPERADMIN},
+    # Paramètres du site et file d'e-mails: le Bureau les règle lui-même, sans passer par le SUPERADMIN.
+    "parametres": {SUPERADMIN, BUREAU},
     "membres": {SUPERADMIN, BUREAU, COMPTA},
     "bureau": {SUPERADMIN, BUREAU, COMPTA},
 }

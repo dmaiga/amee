@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from amee.access import area_required, superadmin_required
+from amee.access import area_required, has_area_access, superadmin_required
 from accounts.models import User
 from backoffice.forms import CotisationOrganisationForm
 from cms.models import Article
@@ -130,7 +130,7 @@ def dashboard(request):
         "peut_voir_finance": peut_voir_finance,
         "courrier_en_echec": (
             EmailEnFile.objects.filter(statut="ECHEC").count()
-            if request.user.is_superuser or request.user.role == "SUPERADMIN" else 0
+            if has_area_access(request.user, "parametres") else 0
         ),
     }
     return render(request, "backoffice/dashboard.html", context)

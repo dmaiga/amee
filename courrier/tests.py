@@ -243,13 +243,16 @@ def _en_echec():
     return EmailEnFile.objects.get()
 
 
-def test_la_page_de_la_file_est_reservee_au_superadmin(client, superadmin):
+def test_la_page_de_la_file_est_ouverte_au_bureau_et_fermee_aux_autres(client, superadmin):
     from django.contrib.auth import get_user_model
     from django.urls import reverse
 
     bureau = get_user_model().objects.create_user(email="b@test.ml", password="x", role="BUREAU")
-    client.force_login(bureau)
+    compta = get_user_model().objects.create_user(email="c@test.ml", password="x", role="COMPTA")
+    client.force_login(compta)
     assert client.get(reverse("bo_courrier")).status_code == 403
+    client.force_login(bureau)
+    assert client.get(reverse("bo_courrier")).status_code == 200
     client.force_login(superadmin)
     assert client.get(reverse("bo_courrier")).status_code == 200
 

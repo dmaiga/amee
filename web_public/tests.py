@@ -591,12 +591,14 @@ def test_modifier_les_parametres_change_le_site(client):
 
 
 @pytest.mark.django_db
-def test_parametres_reserves_au_bureau(client):
+def test_parametres_ouverts_au_bureau_et_fermes_aux_autres(client):
     from accounts.models import User
 
     assert client.get(reverse("bo_parametres")).status_code == 302
-    client.force_login(User.objects.create_user(email="bureau-param@test.ml", password="x", role="BUREAU"))
+    client.force_login(User.objects.create_user(email="compta-param@test.ml", password="x", role="COMPTA"))
     assert client.get(reverse("bo_parametres")).status_code == 403
+    client.force_login(User.objects.create_user(email="bureau-param@test.ml", password="x", role="BUREAU"))
+    assert client.get(reverse("bo_parametres")).status_code == 200  # le Bureau règle lui-même les paramètres
     client.force_login(User.objects.create_user(email="admin-param@test.ml", password="x", role="SUPERADMIN"))
     assert client.get(reverse("bo_parametres")).status_code == 200
     client.logout()

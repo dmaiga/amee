@@ -15,6 +15,7 @@ Ce document couvre l'interface web backoffice (templates Django) exposee sous `/
 | Tresorerie | Oui | Non | Oui |
 | Membres | Oui | Oui | Oui |
 | Bureau, roster, pourvoyeurs, missions, qualite, CMS | Oui | Oui | Oui |
+| Parametres du site et file d'e-mails | Oui | Oui | Non |
 
 - Les comptes `POURVOYEUR`, `MEMBER`, `CONSULTANT` et `VISITEUR` n'ont pas acces au backoffice. Le role `SECRETARIAT` n'est pas utilise. Le Bureau, la comptabilite et le superadministrateur peuvent valider un profil roster ; le paiement doit avoir ete enregistre par la tresorerie. Le Bureau n'a pas acces aux ecrans de tresorerie.
 - La page `/backoffice/tresorerie/audit/` et les instantanes d'audit sur le detail d'une transaction sont reserves au role `SUPERADMIN` (et au superuser systeme). La COMPTA peut enregistrer et supprimer une ecriture, mais ne peut pas consulter ces traces.

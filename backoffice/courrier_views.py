@@ -1,4 +1,4 @@
-"""Suivi de la file d'e-mails (réservé au SUPERADMIN, comme les paramètres du site)."""
+"""Suivi de la file d'e-mails (Bureau et SUPERADMIN, comme les paramètres du site)."""
 from django.contrib import messages
 from django.db.models import Count
 from django.shortcuts import get_object_or_404, redirect, render
@@ -9,7 +9,7 @@ from amee.access import area_required
 from courrier.models import EmailEnFile, TypeCourrier
 
 
-@area_required("administration")
+@area_required("parametres")
 def courrier_file(request):
     statuts = EmailEnFile.Statut
     comptes = dict(EmailEnFile.objects.values_list("statut").annotate(n=Count("id")))
@@ -30,7 +30,7 @@ def courrier_file(request):
     return render(request, "backoffice/courrier/file.html", contexte)
 
 
-@area_required("administration")
+@area_required("parametres")
 @require_POST
 def courrier_action(request, pk):
     mail = get_object_or_404(EmailEnFile, pk=pk, statut=EmailEnFile.Statut.ECHEC)

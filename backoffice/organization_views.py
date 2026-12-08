@@ -337,7 +337,7 @@ class ParametresForm(forms.ModelForm):
             classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
             champ.widget.attrs["class"] = classe
 
-@area_required("administration")
+@area_required("parametres")
 def parametres_association(request):
     parametres = ParametresAssociation.charger()
     form = ParametresForm(request.POST or None, instance=parametres)
