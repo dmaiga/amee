@@ -58,6 +58,21 @@ class ParametresAssociation(models.Model):
     conservation_notifications_mois = models.PositiveIntegerField(
         "Notifications lues (mois)", default=12, validators=[MinValueValidator(1)])
 
+    conservation_courrier_jours = models.PositiveIntegerField(
+        "Journal des e-mails envoyés (jours)", default=30, validators=[MinValueValidator(1)],
+        help_text="Destinataire, objet et date; le contenu est supprimé dès l'envoi.")
+    conservation_courrier_echec_jours = models.PositiveIntegerField(
+        "Journal des e-mails en échec (jours)", default=90, validators=[MinValueValidator(1)])
+
+    # --- Envoi des e-mails (file d'attente) ---
+    courrier_taille_lot = models.PositiveIntegerField(
+        "E-mails par passage", default=30, validators=[MinValueValidator(1)],
+        help_text="Nombre maximal d'e-mails envoyés à chaque passage de la commande planifiée (chaque minute).")
+    courrier_plafond_heure = models.PositiveIntegerField(
+        "Plafond d'e-mails par heure", default=100, validators=[MinValueValidator(1)],
+        help_text="Limite de l'hébergeur pour la file d'attente. Gardez une marge : la lettre d'information "
+                  "et les e-mails immédiats (inscription, mot de passe) ne passent pas par la file.")
+
     # --- Réseau de contacts ---
     max_demandes_contact_en_attente = models.PositiveIntegerField(
         "Plafond de demandes de mise en relation en attente", default=20, validators=[MinValueValidator(1)],

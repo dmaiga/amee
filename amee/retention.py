@@ -12,13 +12,15 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications")
+CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications", "courrier_envoye", "courrier_echec")
 LIBELLES = {
     "messages": "conversation(s) échue(s)",
     "tickets": "ticket(s) résolu(s) échu(s)",
     "incidents_sans_suite": "signalement(s) classé(s) sans suite échu(s)",
     "incidents_sanction": "signalement(s) avec sanction échu(s)",
     "notifications": "notification(s) lue(s) échue(s)",
+    "courrier_envoye": "ligne(s) du journal d'e-mails envoyés échue(s)",
+    "courrier_echec": "ligne(s) du journal d'e-mails en échec échue(s)",
 }
 FENETRE_NIVEAU_1_MOIS = 12  # fin de la fenêtre de comptage d'un avertissement
 
@@ -107,6 +109,15 @@ def notifications_echues(maintenant, mois):
     return Notification.objects.filter(is_read=True, created_at__lt=_reculer(maintenant, mois))
 
 
+def courrier_echu(maintenant, jours, statut):
+    """Journal d'e-mails échu. Un e-mail encore EN_ATTENTE n'est jamais supprimé."""
+    from datetime import timedelta
+
+    from courrier.models import EmailEnFile
+
+    return EmailEnFile.objects.filter(statut=statut, cree_le__lt=maintenant - timedelta(days=jours))
+
+
 def purger(maintenant=None, dry_run=False):
     """Supprime (ou compte, en simulation) les données échues. Renvoie le nombre d'éléments par catégorie."""
     from web_public.models import ParametresAssociation
@@ -119,6 +130,8 @@ def purger(maintenant=None, dry_run=False):
         "incidents_sans_suite": incidents_sans_suite_echus(maintenant, params.conservation_incidents_sans_suite_mois),
         "incidents_sanction": incidents_avec_sanction_echus(maintenant, params.conservation_incidents_sanction_mois),
         "notifications": notifications_echues(maintenant, params.conservation_notifications_mois),
+        "courrier_envoye": courrier_echu(maintenant, params.conservation_courrier_jours, "ENVOYE"),
+        "courrier_echec": courrier_echu(maintenant, params.conservation_courrier_echec_jours, "ECHEC"),
     }
     comptes = {cle: (lot.count() if hasattr(lot, "count") and not isinstance(lot, list) else len(lot)) for cle, lot in lots.items()}
     if dry_run:
@@ -135,6 +148,8 @@ def purger(maintenant=None, dry_run=False):
             if signalement is not None:
                 signalement.delete()
         lots["notifications"].delete()
+        lots["courrier_envoye"].delete()
+        lots["courrier_echec"].delete()
 
     logger.info("Purge des données échues: %s", comptes)
     return comptes

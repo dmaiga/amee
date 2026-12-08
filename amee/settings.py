@@ -79,6 +79,7 @@ INSTALLED_APPS = [
     'tickets',
     'messagerie',
     'backoffice',
+    'courrier',
 
     'portals',
     'web_public',

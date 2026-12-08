@@ -574,6 +574,8 @@ def test_modifier_les_parametres_change_le_site(client):
         "conservation_messages_mois": "24", "conservation_tickets_mois": "24",
         "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
         "conservation_notifications_mois": "12",
+        "conservation_courrier_jours": "30", "conservation_courrier_echec_jours": "90",
+        "courrier_taille_lot": "30", "courrier_plafond_heure": "100",
     }
     reponse = client.post(reverse("bo_parametres"), donnees)
     assert reponse.status_code == 302
