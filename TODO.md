@@ -1,12 +1,165 @@
 # TODO
 
-**Aucune tâche de développement ouverte.** Les lots 1 à 12 (corrections rapides, formulaires, wizard roster, réseau de contacts, messagerie, tickets, signalement depuis une mission, pages légales, conservation des données, vocabulaire, file d'e-mails) sont livrés et commités ; leur détail est dans l'historique git (`git log`).
+Les lots 1 à 12 (corrections rapides, formulaires, wizard roster, réseau de contacts, messagerie, tickets, signalement depuis une mission, pages légales, conservation des données, vocabulaire, file d'e-mails) sont livrés et commités ; leur détail est dans l'historique git (`git log`).
 
-Ce qui reste est de l'exploitation, suivi dans [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md) : récépissé APDP, tâches planifiées sur LWS, contrôle de déploiement.
+Les lots **13 à 24** viennent de la revue UX du 2026-12-08. Chacun s'appuie sur un document de [docs/conception/](docs/conception/README.md) : le lire avant de commencer le lot, c'est lui qui porte les décisions. Ce qui reste d'exploitation (récépissé APDP, tâches planifiées LWS, contrôle de déploiement) est dans [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md), avec les validations attendues de ta part pour ces lots.
 
-## Règles pour les prochains lots
+## Règles pour les lots
 
-- **Fin de lot** : suite de tests complète verte, cases cochées, décisions notées sous le lot, puis un commit par lot (sans attribution Claude).
+- **Fin de lot** : suite de tests complète verte, cases cochées, décisions notées sous le lot, puis un commit par lot (sans attribution Claude). Ne pas enchaîner sur le lot suivant avant ce commit.
+- **Reprise** : un lot commencé non terminé se reprend à sa première case non cochée ; noter sous le lot ce qui est déjà fait et pourquoi on s'est arrêté.
 - **Nommage** : dans le code, le rôle s'appelle `pourvoyeur` (jamais `client`, réservé au client de test Django). Les demandes utilisent `demandeur` / `destinataire`. Vocabulaire de l'interface : [docs/vocabulaire.md](docs/vocabulaire.md).
 - **E-mails** : tout envoi passe par `amee/courrier.py::envoyer` (canal immédiat ou différé, voir [docs/deploy/cron.md](docs/deploy/cron.md)) ; un test de garde l'impose.
-- **Design des formulaires** : pas de chantier séparé ; on s'aligne sur la charte UI ([docs/charte-ui](docs/charte-ui)) écran par écran, au fil des modifications.
+- **Vocabulaire** : le test `amee/test_vocabulaire.py` doit rester vert ; adapter ses listes quand un libellé change volontairement.
+- **Pages** : `amee/test_pages_sans_erreur.py` balaie les pages ; toute nouvelle page y est couverte.
+
+## Ordre et dépendances
+
+```
+13 Socle d'espaces ─┬─ 14 Menu membre-consultant ─┬─ 22 Profil privé
+                    ├─ 18 Navigation pourvoyeur ──┤
+                    └─ 21 Groupe de gestion       └─ 19 Messagerie
+15 Composants et rendu des formulaires ─┬─ 16 Formulaires prioritaires
+                                        ├─ 17 Pages (cartes, listes)
+                                        └─ 20 Contenus du backoffice
+23 Cadrage des modèles (étude) ── avant 22 pour la partie identité
+24 Reversement documentaire ── en dernier
+```
+
+13 et 15 peuvent démarrer en parallèle. Ordre conseillé : **13, 15, 14, 16, 18, 17, 20, 19, 21, 23, 22, 24**.
+
+## Lot 13 — Socle d'espaces (correctif d'architecture)
+
+Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md), [navigation-membre-consultant.md](docs/conception/navigation-membre-consultant.md).
+
+- [ ] Une seule fonction commune choisit le gabarit **selon l'espace demandé**, jamais selon le rôle ; elle remplace les trois `_base_template` de `tickets`, `messagerie` et `quality_control`.
+- [ ] Fonction `acces_gestion(user)` qui dit si la personne peut entrer dans le backoffice (implémentation actuelle : rôles BUREAU, COMPTA, SUPERADMIN ; le lot 21 la remplace sans toucher aux appelants).
+- [ ] Bascule d'espace : liste déroulante en haut de la barre latérale (espace actif avec bordure, autre espace proposé), visible seulement avec un accès à la gestion.
+- [ ] Retirer le lien « Espace Bureau » du menu membre-consultant.
+- [ ] Logo AMEE dans l'en-tête du menu membre-consultant, retirer « (Espace membre-consultant) ».
+- [ ] « Assistance » visible par tous les membres et les candidats.
+- [ ] Tests : un consultant du Bureau voit le gabarit consultant sur assistance, messagerie et signalement ; un consultant ordinaire n'a aucune entrée de gestion et reçoit un refus sur le backoffice.
+
+## Lot 14 — Menu du membre et du consultant par situation
+
+Conception : [navigation-membre-consultant.md](docs/conception/navigation-membre-consultant.md). Dépend de 13.
+
+- [ ] Fonction qui donne la situation de la personne : candidat à l'adhésion, membre actif, candidat au roster, consultant validé.
+- [ ] Menu en blocs : Communauté, Mon activité, Mon réseau, Aide ; contenu selon la situation (tableau du document).
+- [ ] « Appels à mission » dans Mon activité ; lecture seule pour le membre actif, avec « Devenir consultant » à la place de la candidature.
+- [ ] Le candidat à l'adhésion voit les articles publics.
+- [ ] « Mes signalements » sous Aide, pour le consultant validé.
+- [ ] Accueil orienté actions par situation, avec pastilles.
+- [ ] Tests par situation (une entrée absente n'est pas seulement masquée : l'accès est refusé côté serveur).
+
+## Lot 15 — Composants de page et rendu commun des formulaires
+
+Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Aucun écran ne change dans ce lot.
+
+- [ ] Jetons et échelle d'élévation (4 niveaux) et d'espacement dans `theme/static_src/css/app.css` ; recompiler `theme/static/`.
+- [ ] Composants : `.page`, `.page-header`, `.section-card`, `.item-card`, `.form-actions`, `.empty-state`, badges d'état.
+- [ ] Variante compacte des tableaux (`table-compact`) pour le backoffice.
+- [ ] `FORM_RENDERER` avec gabarits du projet : champ (libellé au-dessus, obligatoire, aide, erreur) et widgets texte, liste, zone de texte, case, interrupteur, fichier.
+- [ ] Gabarits partagés : carte de section de formulaire, barre d'actions.
+- [ ] Test de garde : un champ sans libellé fait échouer la suite.
+- [ ] Revue visuelle sur un écran pilote (téléphone et ordinateur) avant de lancer 16 et 17.
+
+## Lot 16 — Formulaires prioritaires
+
+Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Dépend de 15.
+
+- [ ] Connexion et récupération d'accès.
+- [ ] Inscription membre et pourvoyeur.
+- [ ] Profil membre, profil consultant (wizard roster), profil pourvoyeur.
+- [ ] Appel à mission (wizard).
+- [ ] Retirer les classes redondantes de `forms.py` au passage.
+
+## Lot 17 — Pages : cartes, sections, listes
+
+Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Dépend de 15.
+
+- [ ] Cartes d'articles et de galeries : image au ratio 16/9 fixe, visuel de remplacement, hauteur égale par ligne.
+- [ ] Pages brutes (texte sur le fond) mises en cartes de section.
+- [ ] Listes du backoffice en variante compacte.
+- [ ] Tableaux de bord en cartes et tuiles.
+- [ ] États vides avec l'action utile.
+
+## Lot 18 — Navigation du pourvoyeur
+
+Conception : [navigation-pourvoyeur.md](docs/conception/navigation-pourvoyeur.md). Dépend de 13.
+
+- [ ] Menu en blocs : Besoin, Suivi, Échanges, Aide, avec pastilles.
+- [ ] Éclater « Missions et invitations » : Invitations, Missions ; candidatures dans la fiche de l'appel à mission.
+- [ ] « Trouver un consultant » : onglets Annuaire et Mes mises en relation.
+- [ ] Action « Inviter » depuis la fiche d'un appel et d'un consultant.
+- [ ] Libellés et statuts en français courant (plus de « EN ATTENTE », « SANS SUITE »).
+- [ ] Tableau de bord orienté actions.
+- [ ] Compte restreint : toutes les entrées visibles, boutons d'action désactivés avec la raison.
+- [ ] Test de vocabulaire : « collaboration » et « demande de contact » absents de l'écran.
+
+## Lot 19 — Messagerie : démarrer depuis la personne
+
+Conception : [messagerie.md](docs/conception/messagerie.md). Dépend de 14 et 18.
+
+- [ ] Bouton « Écrire » (ou « Demander une mise en relation ») sur fiche consultant, annuaire, réseau, mises en relation, fiche d'appel, invitation, mission.
+- [ ] Bouton « Nouveau message » dans la messagerie, avec recherche parmi toutes les relations acceptées.
+- [ ] Une candidature reçue vaut accord de contact pour cet appel.
+- [ ] Conversations en lecture seule avec la raison affichée (privé, bloqué, restreint).
+- [ ] État vide avec les liens utiles.
+- [ ] Pas d'indicateur « en ligne » ni « vu à ».
+
+## Lot 20 — Contenus et publication du backoffice
+
+Conception : [contenus-publication.md](docs/conception/contenus-publication.md). Dépend de 15.
+
+- [ ] Bouton « Nouveau » (Article, Opportunité, Ressource, Galerie) sur la page et sur chaque onglet.
+- [ ] Onglets par famille, recherche par titre sur l'ensemble, compteurs devenus filtres.
+- [ ] Badges d'état (Brouillon, Programmé, Publié) et d'audience (Public, Membres) sur les quatre familles.
+- [ ] Actions nommées Voir, Modifier, Supprimer partout.
+- [ ] Retirer « Opportunité », « Appel » et « Partenariat » des types d'article à la création ; les articles existants restent affichés.
+- [ ] Aperçu avant publication (articles, opportunités).
+- [ ] Publication programmée étendue aux opportunités et ressources (second temps).
+- [ ] « Gouvernance » (mandats, fonctions) hors du module de contenu.
+
+## Lot 21 — Groupe de gestion
+
+Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). Dépend de 13. Migration de données.
+
+- [ ] Accès de gestion séparé de `role` et du mandat du Bureau ; `acces_gestion(user)` en dépend.
+- [ ] Trois rôles de gestion (SUPERADMIN, BUREAU, COMPTA) avec description courte affichée.
+- [ ] Un SUPERADMIN du groupe ajoute ou change le rôle des autres ; chaque changement est journalisé.
+- [ ] Migration des comptes de gestion actuels.
+- [ ] Commande `seed_groupe_gestion` créant les quatre personnes (un SUPERADMIN, deux BUREAU, un COMPTA) ; adresses dans le seed seulement, mot de passe jamais en dur.
+- [ ] Mettre à jour `backoffice/management/README.md`.
+- [ ] Tests : une personne du groupe garde son espace consultant ; un consultant ordinaire ne voit jamais la gestion.
+
+## Lot 22 — Profil privé et visibilité
+
+Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). Dépend de 14 et du cadrage 23. Migration de données.
+
+- [ ] Réglage unique visible / privé, consentement horodaté à l'inscription (texte de la règle du réseau à valider).
+- [ ] Comptes existants : visibles par défaut, sans nouveau consentement.
+- [ ] Profil privé exclu de l'annuaire, du roster, des recherches et des invitations ; un consultant privé ne peut recevoir ni invitation ni mission.
+- [ ] Le pourvoyeur ne voit que des consultants visibles, jamais les membres.
+- [ ] Registre (contacts acceptés + conversations ouvertes) : seul le registre peut écrire à un profil privé.
+- [ ] Message permanent sur le tableau de bord, avec « Rendre mon profil visible ».
+- [ ] Le Bureau voit les profils privés, avec trace de chaque consultation dans l'audit.
+- [ ] Remplace `publication_publique` : migration et nettoyage des usages.
+- [ ] Tests d'opacité sur chaque liste de personnes (à ne pas régresser).
+
+## Lot 23 — Cadrage des modèles d'identité (étude avant code)
+
+Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). À faire avant la partie identité du lot 22.
+
+- [ ] Inventaire des champs de `User`, `Membership` et `ConsultantProfile` : doublons, lieu de l'identité de base, champs à masquer.
+- [ ] Proposition de répartition cible et de migration, validée par toi avant tout code.
+- [ ] Résultat noté sous le lot ; éventuellement de nouveaux lots issus de l'étude.
+
+## Lot 24 — Reversement documentaire
+
+Dernier lot, une fois les autres livrés.
+
+- [ ] Mettre à jour [membre-consultant](docs/parcours/membre-consultant.md), [bureau-et-roles](docs/parcours/bureau-et-roles.md) et [pourvoyeur-client](docs/parcours/pourvoyeur-client.md) d'après les décisions.
+- [ ] Reverser les composants et règles de formulaires dans la [charte des espaces connectés](docs/charte-ui/charte-espaces-connectes.md).
+- [ ] Mettre à jour [docs/vocabulaire.md](docs/vocabulaire.md) (Invitations, Missions, Mes mises en relation).
+- [ ] Marquer les documents de `docs/conception/` « livré » ou les retirer.
