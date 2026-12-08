@@ -39,7 +39,7 @@
     <section class="card stack">
       <h2 class="h2">5. Données personnelles et contact</h2>
       <p>Les informations du dossier servent à examiner l'inscription, présenter le profil selon les choix du consultant et gérer les demandes de mise en contact. Les pièces justificatives et le CV d'évaluation sont réservés aux personnes habilitées au sein de l'AMEE. Le consultant peut contacter l'association pour toute question sur ses données ou sur une décision relative au roster : <a href="mailto:{{ site.email }}">{{ site.email }}</a>.</p>
-      <p>Le traitement des données relève du cadre malien de protection des données à caractère personnel. Le récépissé demandé à l'Autorité de protection des données à caractère personnel (APDP) est en cours d'obtention. Consultez aussi notre <a href="{% url 'politique_confidentialite' %}">politique de confidentialité</a>.</p>
+      <p>Le traitement des données relève du cadre malien de protection des données à caractère personnel. {% include "web_public/legal/_apdp.html" %} Consultez aussi notre <a href="{% url 'politique_confidentialite' %}">politique de confidentialité</a>.</p>
     </section>
 
     <p class="muted">L'acceptation du règlement est demandée pour soumettre un dossier au roster. La date et la version acceptée sont conservées. Une nouvelle acceptation peut être demandée si le texte change.</p>

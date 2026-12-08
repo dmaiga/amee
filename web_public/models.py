@@ -37,6 +37,13 @@ class ParametresAssociation(models.Model):
     cotisation_bureau_etude = models.PositiveIntegerField(
         "Cotisation annuelle d'un bureau d'études (FCFA)", default=100000, validators=[MinValueValidator(0)])
 
+    # --- Protection des données ---
+    apdp_recepisse = models.CharField(
+        "Référence du récépissé APDP", max_length=120, blank=True,
+        help_text="À renseigner à réception, exactement comme sur le document. Tant que ce champ est vide, "
+                  "les pages légales indiquent que la démarche est en cours.",
+    )
+
     # --- Réseau de contacts ---
     max_demandes_contact_en_attente = models.PositiveIntegerField(
         "Plafond de demandes de mise en contact en attente", default=20, validators=[MinValueValidator(1)],

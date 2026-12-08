@@ -32,5 +32,6 @@ def site_info(request):
         "email": params.email,
         "linkedin": params.linkedin,
         "recepisse": params.recepisse,
+        "apdp_recepisse": params.apdp_recepisse,
     }
     return {"site": site, "params": params, "SITE_DEBUG": settings.DEBUG}

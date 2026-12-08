@@ -112,8 +112,14 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 ## Lot 10 — Pages légales RGPD/APDP (après le lot 8)
 
-- [ ] Politique de confidentialité : couvrir messages et fichiers échangés dans la messagerie interne.
-- [ ] Rester sur l'exigence APDP comme conformité obligatoire ; RGPD en alignement best-effort, pas de chantier de conformité complète.
+- [x] Politique de confidentialité : couvrir messages et fichiers échangés dans la messagerie interne.
+- [x] Rester sur l'exigence APDP comme conformité obligatoire ; RGPD en alignement best-effort, pas de chantier de conformité complète.
+  - **Décisions (recommandations Claude)** :
+    - Politique de confidentialité **étoffée** (version du 8 décembre 2026) : résumé « en bref », cadre applicable, données par service, finalités, qui voit quoi (réseau, missions privées), section dédiée **messagerie interne** (participants seuls, Bureau sans accès, pas de chiffrement de bout en bout, pièces jointes PDF/images 5 Mo, métadonnées retirées, stockage privé, lecture seule, suppression), signalements et sanctions, tickets, durées, sécurité, hébergement, stockage local (brouillons et préférence d'affichage), droits.
+    - CGU étoffées : réseau et blocage, messagerie (usages interdits, responsabilité), assistance, signalements, sanctions et comptes restreints.
+    - **APDP sans rien annoncer d'inexact** : le texte actuel (« récépissé en cours d'obtention ») est conservé tant qu'aucune référence n'est saisie. Nouveau champ « Référence du récépissé APDP » dans les paramètres du site (back-office) ; une fois rempli, les trois pages (politique, CGU, règlement du roster) affichent la référence à la place. RGPD : formulation « s'inspire des principes, sans prétendre à une conformité complète ».
+    - **À faire valider par l'AMEE (ou un juriste) avant publication** : la formulation des droits et des fondements des traitements, l'engagement « ne vend pas vos données », la mention des administrateurs techniques, et — quand elle sera confirmée — la référence exacte de la loi malienne applicable (volontairement non citée ici pour ne pas risquer une erreur).
+    - **Durées de conservation à fixer** : aucune purge automatique n'existe pour les messages, tickets et dossiers d'incident ; la page le dit honnêtement et promet une durée publiée. À décider avec le Bureau, puis à implémenter (commande planifiée) et à inscrire sur la page.
 
 ## Lot 11 — Vocabulaire de l'interface (après les lots 5, 7, 8 et 9)
 
