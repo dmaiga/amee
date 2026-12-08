@@ -56,7 +56,7 @@ EMAIL_USE_TLS=False
 EMAIL_HOST_USER=support@amee-ml.com
 EMAIL_HOST_PASSWORD=...
 DEFAULT_FROM_EMAIL=AMEE <support@amee-ml.com>
-CONTACT_EMAIL=contact@domaine.tld
+CONTACT_EMAIL=contact@amee-ml.com        # réception du formulaire de contact, distincte de l'expéditeur
 # PRIVATE_MEDIA_ROOT: ne rien mettre (défaut <projet>/private_media)
 BACKUP_DIR=/home/c2769971c/amee_backups
 BACKUP_GPG_PASSPHRASE=<phrase longue, gardée aussi hors du serveur>
