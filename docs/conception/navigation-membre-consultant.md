@@ -1,6 +1,6 @@
 # Conception : navigation du membre et du consultant
 
-**État : brouillon avec recommandations, à valider.** S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (profil privé, bascule d'espace), [messagerie.md](messagerie.md) et [charte-pages-formulaires.md](charte-pages-formulaires.md). Vocabulaire : [../vocabulaire.md](../vocabulaire.md). Remplace le menu décrit dans le parcours [membre-consultant](../parcours/membre-consultant.md) une fois validé.
+**État : décisions prises, à valider.** S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (profil privé, bascule d'espace), [messagerie.md](messagerie.md) et [charte-pages-formulaires.md](charte-pages-formulaires.md). Vocabulaire : [../vocabulaire.md](../vocabulaire.md). Remplace le menu décrit dans le parcours [membre-consultant](../parcours/membre-consultant.md) une fois validé.
 
 ## Constat (état du code)
 
@@ -58,8 +58,8 @@ Mes signalements         (consultant validé)
 
 | Situation | Ce que le menu affiche |
 |---|---|
-| Candidat à l'adhésion | Accueil (suivi du dossier), Mon profil, Assistance |
-| Membre actif | Accueil, Mon profil, Communauté, Assistance. L'accueil propose « Devenir consultant ». |
+| Candidat à l'adhésion | Accueil (suivi du dossier), Mon profil, Articles, Assistance |
+| Membre actif | Accueil, Mon profil, Communauté, Appels à mission (lecture seule), Assistance. L'accueil propose « Devenir consultant ». |
 | Candidat au roster | Idem membre actif; l'accueil montre l'étape de l'évaluation et la prochaine action |
 | Consultant validé | Menu complet |
 
@@ -89,7 +89,7 @@ Orienté actions, par situation :
 - En tant que consultant en profil privé, je le sais en permanence et je peux en sortir en un clic.
 - En tant que membre, je vois comment devenir consultant et où en est ma candidature.
 
-## Recommandations à valider
+## Décisions prises
 
 1. **Assistance dans le bloc « Aide », visible par tous**, y compris le candidat à l'adhésion.
 2. **Menu adapté à la situation**, pas un menu unique avec des entrées masquées ou grisées.
@@ -98,8 +98,6 @@ Orienté actions, par situation :
 5. **« Espace Bureau » quitte le menu** au profit de la bascule d'espace.
 6. **Un seul gabarit de menu** piloté par la situation de la personne, partagé par toutes les pages de l'espace (corrige aussi le gabarit du backoffice injecté dans les pages d'assistance, de messagerie et de signalement).
 
-## Points ouverts
-
-1. Un membre actif voit-il les appels à mission publics en lecture seule, pour comprendre ce que lui apporterait le roster ?
-2. « Mes signalements » reste-t-il une entrée de menu, ou un lien depuis la fiche de mission ? Il est rarement utilisé; l'entrée de menu peut rester sous « Aide ».
-3. Le candidat à l'adhésion a-t-il accès aux articles publics depuis son espace, ou seulement à son dossier ?
+7. **Membre actif : appels à mission publics en lecture seule**, pour comprendre ce que lui apporterait le roster. Le bouton de candidature est absent, remplacé par « Devenir consultant ».
+8. **« Mes signalements » reste une entrée du menu, sous « Aide ».** Un lien caché dans la fiche de mission serait plus difficile d'accès pour quelqu'un qui doit signaler un problème.
+9. **Le candidat à l'adhésion voit les articles publics** depuis son espace. Ce sont des données déjà publiques sur le site; son menu ajoute donc « Articles » à Accueil, Mon profil et Assistance.
