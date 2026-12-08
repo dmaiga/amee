@@ -364,6 +364,20 @@ Feedbacks
 </li>
 
 
+{% if messagerie_non_lus is not None %}<li>
+
+<a href="{% url 'messagerie_liste' %}" class="flex gap-3">
+
+<i data-lucide="message-circle"></i>
+
+Messagerie
+
+<span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
+
+</a>
+
+</li>{% endif %}
+
 <li>
 
 <a href="{% url 'ticket_liste' %}" class="flex gap-3">
@@ -430,5 +444,6 @@ lucide.createIcons();
 
 
 <script src="{% static 'web_public/js/amee-forms.js' %}" defer></script>
+{% if messagerie_non_lus is not None %}<script src="{% static 'messagerie/js/messagerie.js' %}" data-etat-url="{% url 'messagerie_api_etat' %}" defer></script>{% endif %}
 </body>
 </html>

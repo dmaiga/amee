@@ -1,0 +1,130 @@
+"""Règles de la messagerie: qui peut écrire à qui, envoi, lecture, compteurs."""
+import os
+
+from django.db import transaction
+from django.db.models import Q
+from django.utils import timezone
+
+from accounts.models import User
+from amee import uploads
+from interactions.models import DemandeContact
+from interactions.services import sont_bloques, utilisateurs_bloques_ids
+from messagerie.models import Conversation, Message
+
+ROLES = ("CONSULTANT", "POURVOYEUR")
+
+
+class MessagerieImpossible(Exception):
+    """Action refusée avec un message affichable."""
+
+
+def peut_utiliser(user):
+    return bool(user.is_authenticated and user.is_active and user.is_active_account and user.role in ROLES)
+
+
+def relation_active(a, b):
+    """Une demande de mise en contact acceptée relie les deux personnes, sans blocage."""
+    if sont_bloques(a, b):
+        return False
+    return DemandeContact.objects.filter(
+        Q(demandeur=a, destinataire=b) | Q(demandeur=b, destinataire=a), statut="ACCEPTEE"
+    ).exists()
+
+
+def peut_ecrire(user, autre):
+    return (peut_utiliser(user) and peut_utiliser(autre) and user.pk != autre.pk
+            and relation_active(user, autre))
+
+
+def interlocuteurs_actifs(user):
+    """Personnes en relation acceptée avec `user` (hors blocages)."""
+    ids = set(DemandeContact.objects.filter(demandeur=user, statut="ACCEPTEE").values_list("destinataire_id", flat=True))
+    ids |= set(DemandeContact.objects.filter(destinataire=user, statut="ACCEPTEE").values_list("demandeur_id", flat=True))
+    ids -= utilisateurs_bloques_ids(user)
+    return User.objects.filter(pk__in=ids, is_active=True, is_active_account=True, role__in=ROLES)
+
+
+def nom_affiche(user):
+    """Nom d'un interlocuteur: la structure pour un pourvoyeur, le nom complet pour un consultant."""
+    pourvoyeur = getattr(user, "pourvoyeur_profile", None)
+    if pourvoyeur is not None:
+        return pourvoyeur.nom_entreprise
+    return user.get_full_name() or user.email
+
+
+def conversation_entre(a, b, creer=False):
+    premier, second = (a, b) if a.pk < b.pk else (b, a)
+    if creer:
+        return Conversation.objects.get_or_create(participant_a=premier, participant_b=second)[0]
+    return Conversation.objects.filter(participant_a=premier, participant_b=second).first()
+
+
+def _conversations_de(user):
+    return Conversation.objects.filter(Q(participant_a=user) | Q(participant_b=user))
+
+
+def nombre_non_lus(user):
+    bloques = utilisateurs_bloques_ids(user)
+    return (
+        Message.objects.filter(conversation__in=_conversations_de(user), lu_le__isnull=True)
+        .exclude(auteur=user)
+        .exclude(conversation__participant_a__in=bloques)
+        .exclude(conversation__participant_b__in=bloques)
+        .count()
+    )
+
+
+def resume_conversations(user):
+    """Conversations de `user` (hors blocages) avec dernier message et non lus, plus les relations sans message."""
+    bloques = utilisateurs_bloques_ids(user)
+    conversations = (
+        _conversations_de(user)
+        .exclude(participant_a__in=bloques).exclude(participant_b__in=bloques)
+        .select_related("participant_a", "participant_b")
+    )
+    lignes, deja = [], set()
+    for conversation in conversations:
+        autre = conversation.interlocuteur(user)
+        deja.add(autre.pk)
+        dernier = conversation.messages.order_by("-cree_le", "-pk").first()
+        lignes.append({
+            "autre": autre, "nom": nom_affiche(autre),
+            "dernier": dernier,
+            "non_lus": conversation.messages.filter(lu_le__isnull=True).exclude(auteur=user).count(),
+            "ouverte": relation_active(user, autre),
+            "date": conversation.dernier_message_le or conversation.cree_le,
+        })
+    lignes.sort(key=lambda ligne: ligne["date"], reverse=True)
+    sans_conversation = [
+        {"autre": u, "nom": nom_affiche(u)} for u in interlocuteurs_actifs(user) if u.pk not in deja
+    ]
+    return lignes, sans_conversation
+
+
+@transaction.atomic
+def envoyer(conversation, auteur, texte="", fichier=None):
+    if not conversation.a_pour_participant(auteur):
+        raise MessagerieImpossible("Cette conversation ne vous concerne pas.")
+    autre = conversation.interlocuteur(auteur)
+    if not peut_ecrire(auteur, autre):
+        raise MessagerieImpossible("Vous ne pouvez plus écrire à cette personne : la relation n'est plus active.")
+    texte = (texte or "").strip()
+    if not texte and not fichier:
+        raise MessagerieImpossible("Écrivez un message ou joignez un fichier.")
+    nom = ""
+    if fichier:
+        uploads.validate_upload(fichier, uploads.MESSAGERIE)
+        nom = os.path.basename(fichier.name)[:120]
+    message = Message(conversation=conversation, auteur=auteur, texte=texte, nom_fichier=nom)
+    if fichier:
+        message.fichier = fichier
+    message.save()
+    conversation.dernier_message_le = message.cree_le
+    conversation.save(update_fields=["dernier_message_le"])
+    return message
+
+
+def marquer_lus(conversation, user):
+    return (
+        conversation.messages.filter(lu_le__isnull=True).exclude(auteur=user).update(lu_le=timezone.now())
+    )

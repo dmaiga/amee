@@ -1,0 +1,47 @@
+{% extends base_template %}
+
+{% block title %}Messagerie{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6 pb-20">
+    <div>
+        <h1 class="text-2xl font-bold">Messagerie</h1>
+        <p class="text-sm opacity-70 mt-1">Échangez avec les personnes dont la mise en contact a été acceptée. Pour écrire au Bureau de l'AMEE, ouvrez un ticket d'assistance.</p>
+    </div>
+
+    <ul id="messagerie-liste" class="space-y-2" data-messagerie-liste>
+        {% for c in conversations %}
+        <li>
+            <a href="{% url 'messagerie_fil' c.autre.pk %}" class="card bg-base-100 border border-base-300 hover:border-primary/40">
+                <div class="card-body py-3 flex-row items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-bold truncate">{{ c.nom }}{% if not c.ouverte %} <span class="badge badge-ghost badge-sm">Lecture seule</span>{% endif %}</p>
+                        <p class="text-sm opacity-70 truncate">{% if c.dernier %}{% if c.dernier.texte %}{{ c.dernier.texte|truncatechars:80 }}{% else %}Pièce jointe : {{ c.dernier.nom_fichier }}{% endif %}{% else %}Aucun message{% endif %}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        {% if c.non_lus %}<span class="badge badge-error badge-sm">{{ c.non_lus }}</span>{% endif %}
+                        <p class="text-xs opacity-60">{{ c.date|date:"d/m/Y H:i" }}</p>
+                    </div>
+                </div>
+            </a>
+        </li>
+        {% empty %}
+        <li class="text-sm opacity-60">Aucune conversation pour le moment.</li>
+        {% endfor %}
+    </ul>
+
+    {% if sans_conversation %}
+    <section class="space-y-2" aria-labelledby="demarrer-titre">
+        <h2 class="font-bold" id="demarrer-titre">Démarrer une conversation</h2>
+        <ul class="space-y-2">
+            {% for p in sans_conversation %}
+            <li class="flex items-center justify-between gap-3 text-sm border border-base-300 rounded-xl px-4 py-2">
+                <span>{{ p.nom }}</span>
+                <a href="{% url 'messagerie_fil' p.autre.pk %}" class="btn btn-primary btn-xs">Écrire</a>
+            </li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}
+</div>
+{% endblock %}

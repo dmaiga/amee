@@ -153,6 +153,10 @@
                             <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
                             {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
                         </a>
+                        {% if messagerie_non_lus is not None %}<a href="{% url 'messagerie_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-comments w-5 text-center"></i> Messagerie
+                            <span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
+                        </a>{% endif %}
                         <a href="{% url 'ticket_liste' %}" class="nav-link">
                             <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
                         </a>
@@ -218,5 +222,6 @@
     });
 </script>
 <script src="{% static 'web_public/js/amee-forms.js' %}" defer></script>
+{% if messagerie_non_lus is not None %}<script src="{% static 'messagerie/js/messagerie.js' %}" data-etat-url="{% url 'messagerie_api_etat' %}" defer></script>{% endif %}
 </body>
 </html>

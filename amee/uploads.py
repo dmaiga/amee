@@ -22,6 +22,7 @@ DOCUMENT = "document"
 IMAGE = "image"
 PIECE_JUSTIFICATIVE = "piece"
 OFFICE = "office"
+MESSAGERIE = "messagerie"
 
 KIND_EXTENSIONS = {
     "pdf": {"pdf"},
@@ -39,13 +40,18 @@ PROFILES = {
     IMAGE: ("jpeg", "png", "webp"),
     PIECE_JUSTIFICATIVE: ("pdf", "doc", "docx", "jpeg", "png", "webp"),
     OFFICE: ("pdf", "doc", "docx", "xlsx", "pptx"),
+    MESSAGERIE: ("pdf", "jpeg", "png", "webp"),
 }
+
+# Taille maximale propre à un profil (octets); sinon MAX_UPLOAD_BYTES.
+PROFILE_MAX_BYTES = {MESSAGERIE: 5 * 1024 * 1024}
 
 PROFILE_LABELS = {
     DOCUMENT: "PDF ou Word (.doc, .docx)",
     IMAGE: "image JPG, PNG ou WebP",
     PIECE_JUSTIFICATIVE: "PDF, Word ou image (JPG, PNG, WebP)",
     OFFICE: "PDF, Word, Excel ou PowerPoint",
+    MESSAGERIE: "PDF ou image (JPG, PNG, WebP)",
 }
 
 IMAGE_KINDS = {"jpeg", "png", "webp"}
@@ -61,8 +67,12 @@ def accepted_extensions(profile):
     return exts
 
 
-def max_mb():
-    return MAX_UPLOAD_BYTES // (1024 * 1024)
+def max_bytes(profile=None):
+    return PROFILE_MAX_BYTES.get(profile, MAX_UPLOAD_BYTES)
+
+
+def max_mb(profile=None):
+    return max_bytes(profile) // (1024 * 1024)
 
 
 def _stream(upload):
@@ -105,8 +115,8 @@ def detect_kind(upload):
 
 def validate_upload(upload, profile):
     """Refuse un fichier trop gros, d'un type non accepté ou dont le nom ment."""
-    if upload.size > MAX_UPLOAD_BYTES:
-        raise ValidationError(f"Le fichier dépasse {max_mb()} Mo.")
+    if upload.size > max_bytes(profile):
+        raise ValidationError(f"Le fichier dépasse {max_mb(profile)} Mo.")
 
     kind = detect_kind(upload)
     if kind is None or kind not in PROFILES[profile]:

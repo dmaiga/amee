@@ -75,6 +75,16 @@ def _proposition(user, obj):
     )
 
 
+def _message_piece(user, obj):
+    # Pièce jointe de messagerie: seulement les deux participants, jamais le Bureau, et plus après un blocage.
+    from interactions.services import sont_bloques
+
+    conversation = obj.conversation
+    if not (_active(user) and conversation.a_pour_participant(user)):
+        return False
+    return not sont_bloques(conversation.participant_a, conversation.participant_b)
+
+
 def _avatar(user, obj):
     from interactions.services import pourvoyeur_a_acces
     from roster.models import ConsultantProfile
@@ -110,6 +120,7 @@ REGISTRY = {
     "roster/cv_evaluation/": ("roster.ConsultantProfile", "cv_document", _roster_private_cv),
     "roster/public_cv/": ("roster.ConsultantProfile", "cv_public", _roster_public_cv),
     "missions/documents/": ("missions.MissionDocument", "fichier", _mission_document),
+    "messagerie/pieces/": ("messagerie.Message", "fichier", _message_piece),
     "applications/propositions/technique/": ("missions.MissionApplication", "proposition_technique", _proposition),
     "applications/propositions/financiere/": ("missions.MissionApplication", "proposition_financiere", _proposition),
     # Préfixe le plus spécifique en premier: _rule_for() renvoie le premier préfixe qui correspond.

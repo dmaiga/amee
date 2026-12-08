@@ -1,0 +1,47 @@
+{% extends base_template %}
+
+{% block title %}Messagerie : {{ nom_autre }}{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-4 pb-20">
+    <a href="{% url 'messagerie_liste' %}" class="link link-hover text-sm">Retour à la messagerie</a>
+    <h1 class="text-2xl font-bold">{{ nom_autre }}</h1>
+
+    {% if not ouverte %}
+    <div class="alert alert-warning text-sm" id="messagerie-fermee">La relation avec cette personne n'est plus active : la conversation reste consultable mais vous ne pouvez plus écrire.</div>
+    {% endif %}
+
+    <div id="messagerie-fil" class="space-y-2" data-url="{% url 'messagerie_api_nouveaux' autre.pk %}" data-dernier="{{ dernier_id }}">
+        {% for m in fil %}
+        <div class="card border {% if m.moi %}bg-base-200 border-base-300 ml-10{% else %}bg-base-100 border-primary/30 mr-10{% endif %}" data-message-id="{{ m.id }}">
+            <div class="card-body py-3 space-y-1">
+                <div class="flex justify-between gap-3 text-xs opacity-70">
+                    <span class="font-semibold">{% if m.moi %}Vous{% else %}{{ nom_autre }}{% endif %}</span><span>{{ m.date }}</span>
+                </div>
+                {% if m.texte %}<p class="text-sm">{{ m.texte|linebreaksbr }}</p>{% endif %}
+                {% if m.fichier %}<a class="link link-primary text-sm" href="{{ m.fichier.url }}" target="_blank" rel="noopener">{{ m.fichier.nom }}</a>{% endif %}
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-sm opacity-60" id="messagerie-vide">Aucun message. Écrivez le premier.</p>
+        {% endfor %}
+    </div>
+
+    {% if ouverte %}
+    <form method="post" enctype="multipart/form-data" class="card bg-base-100 border border-base-300" id="messagerie-formulaire">
+        {% csrf_token %}
+        <div class="card-body space-y-3">
+            {{ form.texte }}
+            {% for e in form.texte.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+            <div>
+                {{ form.fichier }}
+                <span class="text-xs opacity-60">{{ form.fichier.help_text }}</span>
+                {% for e in form.fichier.errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
+            </div>
+            {% for e in form.non_field_errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+            <div class="flex justify-end"><button class="btn btn-primary btn-sm">Envoyer</button></div>
+        </div>
+    </form>
+    {% endif %}
+</div>
+{% endblock %}

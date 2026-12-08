@@ -77,6 +77,7 @@ INSTALLED_APPS = [
     'tresorerie',
     'organizations',
     'tickets',
+    'messagerie',
     'backoffice',
 
     'portals',
@@ -116,6 +117,7 @@ TEMPLATES = [
                 "portals.context_processors.consultant_notifications",
                 'portals.context_processors.notifications',
                 'portals.context_processors.backoffice_counts',
+                'messagerie.context_processors.messagerie',
                 'web_public.context_processors.site_info',
 
                  

@@ -82,10 +82,18 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 ## Lot 8 — Réseau de contacts : messagerie interne (après le lot 5)
 
-- [ ] Modèle de données conversation/message, liée à une relation acceptée (`DemandeContact` pourvoyeur↔consultant ou consultant↔consultant).
-- [ ] Partage de fichiers : 5 Mo max par upload, contrôle MIME strict (pdf, jpeg/jpg, images), pas de quota global pour le lancement.
-- [ ] Écrans : liste des conversations, fil de messages, envoi, consultation des fichiers (via le registre `/fichiers/`, pas `media/`).
-- [ ] Notifications : compteur + liste rafraîchis en AJAX à intervalle court (WSGI, pas d'ASGI pour cette phase).
+- [x] Modèle de données conversation/message, liée à une relation acceptée (`DemandeContact` pourvoyeur↔consultant ou consultant↔consultant).
+- [x] Partage de fichiers : 5 Mo max par upload, contrôle MIME strict (pdf, jpeg/jpg, images), pas de quota global pour le lancement.
+- [x] Écrans : liste des conversations, fil de messages, envoi, consultation des fichiers (via le registre `/fichiers/`, pas `media/`).
+- [x] Notifications : compteur + liste rafraîchis en AJAX à intervalle court (WSGI, pas d'ASGI pour cette phase).
+  - **Décisions (recommandations Claude)** :
+    - Nouvelle application `messagerie` : `Conversation` (une par **paire** de personnes, identifiants rangés par ordre croissant) et `Message`. La conversation est liée à la paire et non à une demande précise : une relation retirée puis ré-acceptée retrouve son historique. On écrit seulement tant qu'une demande de mise en contact est **acceptée** et qu'aucun blocage n'existe ; sinon la conversation reste **lisible en lecture seule** pour les deux (bandeau explicatif, formulaire retiré).
+    - Qui : consultants (adhésion active) et pourvoyeurs. **Pas le Bureau** : il n'a ni accès aux conversations ni aux pièces jointes (les échanges avec le Bureau passent par les tickets du lot 7). À rouvrir seulement si un cadre d'enquête sur abus est défini.
+    - Fichiers : profil `MESSAGERIE` dans `amee/uploads.py` (PDF, JPG, PNG, WebP), **5 Mo** par envoi, contrôle du contenu réel (signature, extension cohérente, image lisible), images recompressées et débarrassées de leurs métadonnées. Stockage privé, livrés par `/fichiers/messagerie/pieces/…` aux seuls deux participants (refus après blocage). Pas de quota global au lancement.
+    - Rafraîchissement : `fetch` toutes les 20 s pour le badge et la liste, 8 s dans un fil ouvert, suspendu quand l'onglet est caché (WSGI, pas d'ASGI). Le badge de la barre latérale est rendu côté serveur au chargement. Intervalles dans `messagerie/static/messagerie/js/messagerie.js`.
+    - Le blocage (lot 5) masque la conversation et ses non lus de part et d'autre.
+    - Pas d'e-mail par message : le compteur et la liste suffisent. Une notification par e-mail (résumé) relève du canal différé du lot 12.
+    - Non fait (hors lot) : suppression ou signalement d'un message (lot 9), recherche dans les messages, accusés de lecture affichés, messages de groupe.
 
 ## Lot 9 — Signalement depuis une mission (indépendant des lots 5/7/8)
 
