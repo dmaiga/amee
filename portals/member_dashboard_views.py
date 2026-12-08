@@ -18,6 +18,7 @@ from amee import antiabus
 from cms.models import Article, Opportunity, Resource
 from interactions.models import ContactRequest, DemandeContact
 from missions.forms import MissionApplicationForm
+from quality_control.restrictions import MESSAGE_COMPTE_RESTREINT, compte_restreint
 from missions.models import Mission, MissionApplication
 from portals.mixins import PortalAccessMixin
 from portals.models import Notification
@@ -152,6 +153,10 @@ class ConsultantMissionDetailView(
     def post(self, request, *args, **kwargs):
         self.object = self.get_object()
         mission = self.object
+
+        if compte_restreint(request.user):
+            messages.error(request, MESSAGE_COMPTE_RESTREINT)
+            return redirect("consultant_mission_detail", pk=mission.pk)
 
         # vérifier si déjà postulé
         if MissionApplication.objects.filter(

@@ -390,6 +390,18 @@ Assistance
 
 </li>
 
+{% if messagerie_non_lus is not None %}<li>
+
+<a href="{% url 'signalement_liste' %}" class="flex gap-3">
+
+<i data-lucide="flag"></i>
+
+Mes signalements
+
+</a>
+
+</li>{% endif %}
+
 <li>
 
 <a href="{% url 'pourvoyeur_profile_settings' %}" class="flex gap-3">

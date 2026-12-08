@@ -8,7 +8,7 @@
 <div>
 <p class="font-bold">Sanction applicable si l'incident est confirmé : niveau {{ form.niveau_prevu }}</p>
 <p>
-{% if form.niveau_prevu == 1 %}Première sanction sur 12 mois : avertissement et mise sous surveillance (le consultant reste visible; la médiation se tient hors de la plateforme).
+{% if form.niveau_prevu == 1 %}Première sanction sur 12 mois : avertissement et mise sous surveillance (la personne visée garde l'accès à son compte; la médiation se tient hors de la plateforme).
 {% elif form.niveau_prevu == 2 %}Deuxième sanction sur 12 mois : suspension de 1 à 3 mois avec date de fin.
 {% else %}Troisième sanction sur 12 mois ou plus : suspension jusqu'à l'examen par le Conseil, qui peut décider du bannissement.{% endif %}
 </p>

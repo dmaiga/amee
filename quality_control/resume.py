@@ -4,7 +4,7 @@ Le résumé n'est communiqué qu'à partir de 10 évaluations: en dessous, une m
 commentaire permettrait de reconnaître le pourvoyeur d'emploi qui l'a donné. Il ne contient jamais
 de nom de pourvoyeur, de mission ni de date.
 """
-from django.db.models import Avg, Count, Q
+from django.db.models import Avg, Count, F, Q
 
 from quality_control.models import Feedback
 
@@ -42,7 +42,11 @@ def resume_evaluations(consultant):
             {"note": note, "nombre": nombre, "pourcentage": round(100 * nombre / total)}
             for note, nombre in repartition.items()
         ],
-        "taux_sans_incident": round(100 * evaluations.filter(incident_signale=False).count() / total),
+        "taux_sans_incident": round(100 * (
+            evaluations.filter(incident_signale=False)
+            .exclude(contact_request__signalements__auteur=F("pourvoyeur_id"))
+            .count()
+        ) / total),
         # tirés au hasard et sans date: l'ordre ne trahit pas la chronologie des missions
         "commentaires": [{"note": note, "texte": texte} for note, texte in commentaires],
     }

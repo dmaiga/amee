@@ -40,7 +40,7 @@ def demandes_contact_list(request):
         .order_by("-nb_en_attente")
     )
     incidents = (
-        IncidentReview.objects.select_related("contact_request__mission", "consultant", "feedback")
+        IncidentReview.objects.select_related("contact_request__mission", "cible", "signalement")
         .order_by("-cree_le")
     )
     statut_incident = request.GET.get("statut_incident", "")
@@ -112,6 +112,7 @@ def mission_detail(request, mission_id):
         ContactRequest.objects
         .filter(mission=mission)
         .select_related("consultant", "feedback", "feedback__incident")
+        .prefetch_related("incidents__cible")
     )
 
     # ✅ Mises en relation réelles (confirmées)

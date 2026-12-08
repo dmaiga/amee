@@ -160,6 +160,9 @@
                         <a href="{% url 'ticket_liste' %}" class="nav-link">
                             <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
                         </a>
+                        {% if messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
+                        </a>{% endif %}
                         <a href="{% url 'reseau_consultants' %}" class="nav-link">
                             <i class="fa-solid fa-users w-5 text-center"></i> Réseau
                         </a>

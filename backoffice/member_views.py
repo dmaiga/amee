@@ -202,11 +202,9 @@ def pourvoyeur_detail(request, pk):
     ).aggregate(
         total_feedback=Count("feedback"),
         note_moyenne=Avg("feedback__note"),
-        incidents=Count(
-            "feedback",
-            filter=Q(feedback__incident_signale=True)
-        ),
     )
+    # Signalements déposés par ce pourvoyeur (y compris ceux repris de l'ancienne case « incident »).
+    feedback_stats["incidents"] = user.signalements_faits.count()
 
     # -------------------------
     # STATUT POURVOYEUR SIMPLE

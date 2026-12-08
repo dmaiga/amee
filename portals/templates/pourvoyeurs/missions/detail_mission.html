@@ -187,6 +187,7 @@ Cette mission est clôturée. Les candidatures sont fermées.
                                         {% if app.contact_request %}
                                             <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Collaboration active{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
                                         {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary">Envoyer l’invitation</button></form>{% endif %}
+                                        {% if app.contact_request and app.contact_request.statut == 'MISSION_CONFIRME' or app.contact_request and app.contact_request.statut == 'MISSION_TERMINEE' %}<a href="{% url 'signalement_nouveau' app.contact_request.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
                                         <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs underline">Voir profil</a>
                                     </div>
                                 </div>
@@ -337,6 +338,7 @@ En attente de réponse
 {% endif %}
 
 </span>
+{% if contact.statut == "MISSION_CONFIRME" or contact.statut == "MISSION_TERMINEE" %}<a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
                         </div>
                         {% endfor %}
                     </div>

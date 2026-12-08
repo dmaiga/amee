@@ -10,6 +10,7 @@ from amee import uploads
 from interactions.models import DemandeContact
 from interactions.services import sont_bloques, utilisateurs_bloques_ids
 from messagerie.models import Conversation, Message
+from quality_control.restrictions import compte_restreint
 
 ROLES = ("CONSULTANT", "POURVOYEUR")
 
@@ -33,7 +34,7 @@ def relation_active(a, b):
 
 def peut_ecrire(user, autre):
     return (peut_utiliser(user) and peut_utiliser(autre) and user.pk != autre.pk
-            and relation_active(user, autre))
+            and not compte_restreint(user) and relation_active(user, autre))
 
 
 def interlocuteurs_actifs(user):
@@ -107,7 +108,10 @@ def envoyer(conversation, auteur, texte="", fichier=None):
         raise MessagerieImpossible("Cette conversation ne vous concerne pas.")
     autre = conversation.interlocuteur(auteur)
     if not peut_ecrire(auteur, autre):
-        raise MessagerieImpossible("Vous ne pouvez plus écrire à cette personne : la relation n'est plus active.")
+        raise MessagerieImpossible(
+            "Votre compte est restreint : vous ne pouvez plus écrire." if compte_restreint(auteur)
+            else "Vous ne pouvez plus écrire à cette personne : la relation n'est plus active."
+        )
     texte = (texte or "").strip()
     if not texte and not fichier:
         raise MessagerieImpossible("Écrivez un message ou joignez un fichier.")

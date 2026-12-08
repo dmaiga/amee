@@ -243,7 +243,7 @@ class StatuerIncidentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         from quality_control.sanctions import niveau_suivant
 
-        self.niveau_prevu = niveau_suivant(self.instance.consultant) if self.instance.pk else 1
+        self.niveau_prevu = niveau_suivant(self.instance.cible) if self.instance.pk else 1
         self.fields["decision"].widget.attrs.update({"class": "select select-bordered w-full"})
         self.fields["duree_mois"].widget.attrs.update({"class": "select select-bordered w-full"})
 

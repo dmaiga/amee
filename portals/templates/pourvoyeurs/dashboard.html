@@ -15,6 +15,15 @@
         </a>
     </header>
 
+    {% if sanction %}
+    <div class="alert {% if request.user.statut_qualite == 'SURVEILLANCE' %}alert-warning{% else %}alert-error{% endif %} text-sm" role="alert">
+        <span>
+            {% if request.user.statut_qualite == "SURVEILLANCE" %}Votre compte est sous surveillance suite à un manquement confirmé. Toutes les fonctions restent disponibles.
+            {% else %}Votre compte est restreint{% if sanction.date_fin %} jusqu'au {{ sanction.date_fin|date:"d/m/Y" }}{% endif %} : vous ne pouvez plus publier de mission, solliciter un consultant ni écrire de messages. Vos données restent accessibles; pour toute question, ouvrez un ticket d'assistance.{% endif %}
+        </span>
+    </div>
+    {% endif %}
+
     <section class="card bg-base-100 border border-base-200 shadow-sm">
         <div class="card-body p-4 md:p-6">
             <div class="flex flex-wrap items-start justify-between gap-3">

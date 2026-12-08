@@ -10,6 +10,7 @@ from django.utils import timezone
 from django.db import transaction
 
 from interactions.models import Blocage, DemandeContact
+from quality_control.restrictions import MESSAGE_COMPTE_RESTREINT, compte_restreint
 
 DELAI_NOUVELLE_DEMANDE_JOURS = 30
 
@@ -78,6 +79,8 @@ def _verifier_demandeur(demandeur, destinataire, mission):
         raise DemandeImpossible("Votre compte ne permet pas d'envoyer cette demande.")
     if demandeur.pk == destinataire.pk:
         raise DemandeImpossible("Vous ne pouvez pas vous adresser une demande à vous-même.")
+    if compte_restreint(demandeur):
+        raise DemandeImpossible(MESSAGE_COMPTE_RESTREINT)
     if destinataire.role != "CONSULTANT":
         raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en contact.")
 

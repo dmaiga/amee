@@ -102,7 +102,7 @@ class ContactRequest(models.Model):
         if not hasattr(self, "feedback"):
             return "ATTENTE_FEEDBACK"
     
-        if self.feedback.incident_signale:
+        if self.feedback.incident_signale or self.incidents.exists():
             return "INCIDENT"
     
         return "OK"

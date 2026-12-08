@@ -3,7 +3,7 @@ from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from . import cms_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
-from .quality_views import affecter_incident, feedback_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
+from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
 
 def _paiement_bureau_org_redirect(request, organisation_id):
@@ -60,8 +60,9 @@ urlpatterns = [
     path("contacts/<int:contact_id>/demander-feedback/",demander_feedback,name="bo_demander_feedback"),
     # ---  ---
     path("qualite/incidents/",incidents_list,name="bo_incidents"),
+    path("qualite/incidents/<int:incident_id>/", incident_detail, name="bo_incident_detail"),
     path("qualite/sanctions/", sanctions_list, name="bo_sanctions"),
-    path("qualite/sanctions/<int:signalement_id>/", sanction_action, name="bo_sanction_action"),
+    path("qualite/sanctions/<int:sanction_id>/", sanction_action, name="bo_sanction_action"),
     path("qualite/feedback/<int:feedback_id>/",feedback_detail,name="bo_feedback_detail"),
     path("qualite/incidents/<int:incident_id>/affecter/", affecter_incident,name="bo_affecter_incident"),
     path( "qualite/incidents/<int:incident_id>/statuer/", statuer_incident,name="bo_statuer_incident"),

@@ -3,7 +3,7 @@
 {% block content %}
 
 <h1 class="text-2xl font-semibold mb-6">
-⚠️ Incidents signalés
+Signalements et incidents
 </h1>
 
 <nav class="flex flex-wrap gap-2 mb-5" aria-label="Filtrer les incidents par statut">
@@ -18,9 +18,9 @@
 <thead>
 <tr>
     <th>Mission</th>
-    <th>Consultant</th>
-    <th>Pourvoyeur d'emploi</th>
-    <th>Note</th>
+    <th>Signalé par</th>
+    <th>Personne visée</th>
+    <th>Catégorie</th>
     <th>Enquêteur</th>
     <th>Statut</th>
     <th></th>
@@ -37,15 +37,15 @@
 </td>
 
 <td>
-    {{ incident.consultant.email }}
+    {% if incident.signalement.auteur %}{{ incident.signalement.auteur.email }}{% else %}{{ incident.contact_request.pourvoyeur.email }}{% endif %}
 </td>
 
 <td>
-    {{ incident.contact_request.pourvoyeur.email }}
+    {{ incident.cible.email }} <span class="text-xs opacity-60">({{ incident.cible.get_role_display }})</span>
 </td>
 
 <td>
-    ⭐ {{ incident.feedback.note }}/5
+    {% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}
 </td>
 <td>
     {{ incident.enqueteur_display }}
@@ -58,6 +58,7 @@
 </td>
 
 <td>
+    <a href="{% url 'bo_incident_detail' incident.pk %}" class="btn btn-xs btn-primary">Dossier</a>
     <a href="{% url 'bo_mission_detail' incident.contact_request.mission.id %}"
        class="btn btn-xs btn-outline">
         Voir mission
@@ -67,8 +68,8 @@
 </tr>
 {% empty %}
 <tr>
-<td colspan="6" class="text-center opacity-60">
-Aucun incident signalé 🎉
+<td colspan="7" class="text-center opacity-60">
+Aucun signalement pour ces critères.
 </td>
 </tr>
 {% endfor %}

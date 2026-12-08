@@ -17,6 +17,8 @@ from django.views.generic import CreateView, DetailView, ListView
 from accounts.models import User
 from interactions.models import ContactRequest, DemandeContact
 from missions.forms import MissionCreateForm
+from quality_control.sanctions import sanction_active
+from quality_control.restrictions import MESSAGE_COMPTE_RESTREINT, compte_restreint
 from missions.services import PartageImpossible, consultants_partageables, partager, retirer_partage
 from missions.models import Mission, MissionApplication, MissionDocument
 from portals.mixins import PortalAccessMixin
@@ -72,6 +74,7 @@ def pourvoyeur_dashboard(request):
             "candidatures_a_traiter": candidatures_a_traiter,
             "demandes_directes_en_attente": demandes_directes_en_attente,
             "derniers_contacts": derniers_contacts,
+            "sanction": sanction_active(request.user),
         },
     )
 
@@ -81,6 +84,12 @@ class PourvoyeurMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateVi
     model = Mission
     form_class = MissionCreateForm
     template_name = "pourvoyeurs/missions/create_mission.html"
+
+    def dispatch(self, request, *args, **kwargs):
+        if compte_restreint(request.user):
+            messages.error(request, MESSAGE_COMPTE_RESTREINT)
+            return redirect("pourvoyeur-dashboard")
+        return super().dispatch(request, *args, **kwargs)
 
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()

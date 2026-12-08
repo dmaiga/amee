@@ -9,8 +9,6 @@ class FeedbackForm(forms.ModelForm):
         fields = [
             "note",
             "commentaire",
-            "incident_signale",
-            "description_incident",
         ]
 
         widgets = {
@@ -22,12 +20,6 @@ class FeedbackForm(forms.ModelForm):
                 attrs={
                     "class": "textarea textarea-bordered w-full",
                     "rows": 4,
-                }
-            ),
-            "description_incident": forms.Textarea(
-                attrs={
-                    "class": "textarea textarea-bordered w-full",
-                    "rows": 3,
                 }
             ),
         }

@@ -176,48 +176,21 @@
 <!-- ================================================= -->
 <td class="text-center">
 
-{% if contact.feedback and contact.feedback.incident %}
-
-    {% with incident=contact.feedback.incident %}
-
-        <div class="flex flex-col items-center gap-2">
-
+{% if contact.incidents.all %}
+<div class="flex flex-col items-center gap-3">
+{% for incident in contact.incidents.all %}
+    <div class="flex flex-col items-center gap-1">
+        <span class="badge {{ incident.badge_class }} font-bold">{{ incident.get_statut_display }}</span>
+        <span class="text-xs opacity-60">{{ incident.cible.get_role_display }}</span>
+        <a href="{% url 'bo_incident_detail' incident.id %}" class="btn btn-xs btn-outline">Dossier</a>
         {% if incident.statut == "OUVERT" %}
-
-            <span class="badge badge-warning font-bold">
-                ⚠ Incident ouvert
-            </span>
-
-            <a href="{% url 'bo_affecter_incident' incident.id %}"
-               class="btn btn-xs btn-warning">
-                Affecter enquêteur
-            </a>
-
-        {% elif incident.statut == "ENQUETE" %}
-
-            <span class="badge badge-info font-bold">
-                🔎 Enquête en cours
-            </span>
-
-            {% if incident.enqueteur == request.user %}
-                <a href="{% url 'bo_statuer_incident' incident.id %}"
-                   class="btn btn-xs btn-error">
-                    Statuer
-                </a>
-            {% endif %}
-
-        {% elif incident.statut == "CLOTURE" %}
-
-            <span class="badge badge-success font-bold">
-                ✅ Clôturé
-            </span>
-
+            <a href="{% url 'bo_affecter_incident' incident.id %}" class="btn btn-xs btn-warning">Affecter enquêteur</a>
+        {% elif incident.statut == "ENQUETE" and incident.enqueteur == request.user %}
+            <a href="{% url 'bo_statuer_incident' incident.id %}" class="btn btn-xs btn-error">Statuer</a>
         {% endif %}
-
-        </div>
-
-    {% endwith %}
-
+    </div>
+{% endfor %}
+</div>
 {% else %}
     <span class="text-xs opacity-30">Aucun</span>
 {% endif %}

@@ -11,13 +11,13 @@
 <div class="overflow-x-auto">
 <table class="table table-zebra">
 <thead><tr>
-<th>Date</th><th>Consultant</th><th>Niveau</th><th>Situation</th><th>Suivi</th>
+<th>Date</th><th>Personne sanctionnée</th><th>Niveau</th><th>Situation</th><th>Suivi</th>
 </tr></thead>
 <tbody>
-{% for s in signalements %}
+{% for s in sanctions %}
 <tr>
 <td class="whitespace-nowrap">{{ s.cree_le|date:"d/m/Y" }}</td>
-<td>{{ s.consultant.get_full_name|default:s.consultant.email }}<br><span class="text-xs opacity-60">{{ s.consultant.get_statut_qualite_display }}</span></td>
+<td>{{ s.cible.get_full_name|default:s.cible.email }}<br><span class="text-xs opacity-60">{{ s.cible.get_role_display }} · {{ s.cible.get_statut_qualite_display }}</span></td>
 <td>{{ s.get_niveau_display }}</td>
 <td class="text-sm">
 {% if s.niveau == 1 %}

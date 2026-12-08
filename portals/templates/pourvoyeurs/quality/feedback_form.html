@@ -17,17 +17,9 @@
 <label class="label">Commentaire</label>
 {{ form.commentaire }}
 
-<div class="form-control">
-<label class="cursor-pointer flex gap-3">
-{{ form.incident_signale }}
-<span>Signaler un problème sérieux</span>
-</label>
-</div>
-
-<div>
-<label class="label">Description du problème</label>
-{{ form.description_incident }}
-</div>
+<p class="text-sm opacity-70">
+Un problème sérieux s'est produit pendant la mission ? Signalez-le séparément depuis la fiche de la mission, avec la rubrique « Signaler un problème » : le Bureau l'examinera.
+</p>
 
 <div class="text-right">
 <button class="btn btn-primary">

@@ -12,11 +12,14 @@
 <div class="flex justify-between items-center">
     <h1 class="text-2xl font-bold">{{ mission.titre }}</h1>
 
+    <div class="flex items-center gap-3">
     {% if contact.statut == "MISSION_CONFIRME" %}
         <span class="badge badge-primary">Mission en cours</span>
     {% else %}
         <span class="badge badge-success">Mission terminée</span>
     {% endif %}
+    <a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>
+    </div>
 </div>
 
 <!-- ================= RESUME RAPIDE ================= -->

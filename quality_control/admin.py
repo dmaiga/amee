@@ -1,5 +1,5 @@
 from django.contrib import admin
-from quality_control.models import Feedback, Signalement,IncidentReview
+from quality_control.models import Feedback, IncidentReview, JournalIncident, Sanction, Signalement
 from django.utils.html import format_html
 from amee.access import has_area_access
 
@@ -27,22 +27,25 @@ class BureauAdminMixin:
 # =====================================================
 # Action Admin
 # =====================================================
-@admin.action(description="Créer signalement niveau 1 (Surveillance)")
-def signalement_niveau_1(modeladmin, request, queryset):
+@admin.action(description="Appliquer une sanction de niveau 1 (surveillance)")
+def sanction_niveau_1(modeladmin, request, queryset):
     for incident in queryset:
         if incident.statut != "CLOTURE":
-            incident.creer_signalement(
+            incident.creer_sanction(
                 niveau=1,
-                commentaire="Signalement suite enquête AMEE"
+                commentaire="Sanction suite enquête AMEE",
+                acteur=request.user,
             )
 
 
-@admin.action(description="Créer signalement niveau 2 (Suspension)")
-def signalement_niveau_2(modeladmin, request, queryset):
+@admin.action(description="Appliquer une sanction de niveau 2 (suspension de 1 mois)")
+def sanction_niveau_2(modeladmin, request, queryset):
     for incident in queryset:
-        incident.creer_signalement(
+        incident.creer_sanction(
             niveau=2,
-            commentaire="Suspension décidée par AMEE"
+            commentaire="Suspension décidée par AMEE",
+            duree_mois=1,
+            acteur=request.user,
         )
 
 @admin.action(description="Passer en analyse")
@@ -50,6 +53,7 @@ def passer_en_analyse(modeladmin, request, queryset):
     from workflow.transitions import transition_status
     for incident in queryset:
         transition_status(incident, "ANALYSE", actor=request.user, reason="Analyse demandée")
+        incident.journaliser(request.user, "ANALYSE")
 
 
 # =====================================================
@@ -91,15 +95,15 @@ class FeedbackAdmin(BureauAdminMixin, admin.ModelAdmin):
 
 
 # =====================================================
-# Signalement Admin
+# Sanction Admin
 # =====================================================
 
-@admin.register(Signalement)
-class SignalementAdmin(BureauAdminMixin, admin.ModelAdmin):
+@admin.register(Sanction)
+class SanctionAdmin(BureauAdminMixin, admin.ModelAdmin):
 
     list_display = (
         "id",
-        "consultant",
+        "cible",
         "get_mission",
         "niveau",
         "cree_le",
@@ -111,7 +115,7 @@ class SignalementAdmin(BureauAdminMixin, admin.ModelAdmin):
     )
 
     search_fields = (
-        "consultant__email",
+        "cible__email",
         "incident__contact_request__mission__titre",
     )
 
@@ -126,6 +130,39 @@ class SignalementAdmin(BureauAdminMixin, admin.ModelAdmin):
 
 
 # =====================================================
+# Signalement Admin (lecture seule)
+# =====================================================
+
+@admin.register(Signalement)
+class SignalementAdmin(BureauAdminMixin, admin.ModelAdmin):
+
+    list_display = ("id", "contact_request", "auteur", "cible", "categorie", "cree_le")
+    list_filter = ("categorie", "cree_le")
+    search_fields = ("auteur__email", "cible__email", "contact_request__mission__titre")
+    readonly_fields = ("contact_request", "auteur", "cible", "categorie", "description", "cree_le")
+    ordering = ("-cree_le",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+class JournalIncidentInline(admin.TabularInline):
+    model = JournalIncident
+    extra = 0
+    readonly_fields = ("acteur", "action", "detail", "cree_le")
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
+# =====================================================
 # IncidentReview Admin
 # =====================================================
 
@@ -135,8 +172,8 @@ class IncidentReviewAdmin(BureauAdminMixin, admin.ModelAdmin):
     list_display = (
         "id",
         "get_mission",
-        "consultant",
-        "statut_consultant",
+        "cible",
+        "statut_cible",
         "statut",
         "cree_le",
     )
@@ -147,47 +184,38 @@ class IncidentReviewAdmin(BureauAdminMixin, admin.ModelAdmin):
     )
 
     search_fields = (
-        "consultant__email",
+        "cible__email",
         "contact_request__mission__titre",
         "contact_request__pourvoyeur__email",
     )
 
-    readonly_fields = (
-        "cree_le",
-        "feedback",
-        "contact_request",
-        "consultant",
-    )
+    readonly_fields = ("statut", "date_cloture")
+    inlines = [JournalIncidentInline]
+    actions = [
+        passer_en_analyse,
+        sanction_niveau_1,
+        sanction_niveau_2,
+    ]
 
     ordering = ("-cree_le",)
 
-    readonly_fields = ("statut", "date_cloture")
-    actions = [
-        passer_en_analyse,
-        signalement_niveau_1,
-        signalement_niveau_2,
-    ]
-
-
-    # 🔹 affichage mission plus lisible
     def get_mission(self, obj):
         return obj.contact_request.mission.titre
 
     get_mission.short_description = "Mission"
 
-    def statut_consultant(self, obj):
-        statut = obj.consultant.statut_qualite
-    
+    def statut_cible(self, obj):
+        statut = obj.cible.statut_qualite
+
         colors = {
             "NORMAL": "green",
             "SURVEILLANCE": "orange",
             "SUSPENDU": "red",
             "BANNI": "darkred",
         }
-    
+
         return format_html(
             '<b style="color:{};">{}</b>',
             colors.get(statut, "black"),
             statut
         )
-    

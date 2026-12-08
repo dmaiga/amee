@@ -9,7 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
 from backoffice.forms import AffecterIncidentForm, StatuerIncidentForm
-from quality_control.models import Feedback, IncidentReview
+from quality_control.models import Feedback, IncidentReview, Sanction
 
 
 @area_required("bureau")
@@ -18,9 +18,12 @@ def incidents_list(request):
     incidents = (
         IncidentReview.objects
         .select_related(
-            "consultant",
+            "cible",
             "enqueteur",
             "contact_request__mission",
+            "contact_request__pourvoyeur",
+            "contact_request__consultant",
+            "signalement",
             "feedback",
         )
         .order_by("-cree_le")
@@ -34,6 +37,24 @@ def incidents_list(request):
         "backoffice/qualites/incidents_list.html",
         {"incidents": incidents, "statuts": IncidentReview.STATUTS, "statut_filtre": statut}
     )
+
+@area_required("bureau")
+def incident_detail(request, incident_id):
+    """Dossier d'un incident: déclaration, parties, instruction, sanction et journal des actions du Bureau."""
+    incident = get_object_or_404(
+        IncidentReview.objects.select_related(
+            "cible", "enqueteur", "signalement__auteur", "feedback",
+            "contact_request__mission", "contact_request__pourvoyeur", "contact_request__consultant",
+        ).prefetch_related("journal__acteur"),
+        pk=incident_id,
+    )
+    return render(request, "backoffice/qualites/incident_detail.html", {
+        "incident": incident,
+        "sanction": getattr(incident, "sanction", None),
+        "peut_affecter": incident.statut == "OUVERT",
+        "peut_statuer": incident.statut == "ENQUETE" and incident.enqueteur_id == request.user.pk,
+    })
+
 
 @area_required("bureau")
 def feedback_detail(request, feedback_id):
@@ -74,6 +95,7 @@ def affecter_incident(request, incident_id):
             incident.save(update_fields=["enqueteur"])
             from workflow.transitions import transition_status
             transition_status(incident, "ENQUETE", actor=request.user, reason="Enquêteur affecté")
+            incident.journaliser(request.user, "AFFECTATION", incident.enqueteur_display)
 
             messages.success(request, "Incident affecté.")
             return redirect(
@@ -114,14 +136,16 @@ def statuer_incident(request, incident_id):
             incident.date_cloture = timezone.now()
 
             if decision != "NON_LIEU":
-                incident.creer_signalement(
+                incident.creer_sanction(
                     niveau=form.niveau_prevu,
                     commentaire=incident.rapport_enquete,
                     duree_mois=form.cleaned_data.get("duree_mois"),
+                    acteur=request.user,
                 )
             else:
                 from workflow.transitions import transition_status
                 transition_status(incident, "CLOTURE", actor=request.user, reason="Décision sans suite")
+                incident.journaliser(request.user, "CLOTURE_SANS_SUITE", incident.rapport_enquete[:500])
 
             messages.success(request, "Incident clôturé.")
             return redirect(
@@ -142,12 +166,10 @@ def statuer_incident(request, incident_id):
 
 @area_required("bureau")
 def sanctions_list(request):
-    from quality_control.models import Signalement
-
-    signalements = Signalement.objects.select_related("consultant", "incident").order_by("-cree_le")
+    sanctions = Sanction.objects.select_related("cible", "incident").order_by("-cree_le")
     return render(request, "backoffice/qualites/sanctions_list.html", {
-        "signalements": signalements,
-        "decisions_conseil": Signalement.DECISIONS_CONSEIL,
+        "sanctions": sanctions,
+        "decisions_conseil": Sanction.DECISIONS_CONSEIL,
         "aujourdhui": timezone.now().date(),
     })
 
@@ -161,26 +183,27 @@ def _date_ou_aujourdhui(valeur):
 
 @require_POST
 @area_required("bureau")
-def sanction_action(request, signalement_id):
+def sanction_action(request, sanction_id):
     """Actions du Bureau sur une sanction: trace de médiation, levée de suspension, décision du Conseil."""
     from quality_control import sanctions
-    from quality_control.models import Signalement
 
-    signalement = get_object_or_404(Signalement, pk=signalement_id)
+    sanction = get_object_or_404(Sanction, pk=sanction_id)
     action = request.POST.get("action")
 
     try:
         if action == "mediation":
             sanctions.enregistrer_mediation(
-                signalement, _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""))
+                sanction, _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""),
+                acteur=request.user)
             messages.success(request, "Médiation enregistrée.")
         elif action == "lever":
-            sanctions.lever_suspension(signalement)
+            sanctions.lever_suspension(sanction, acteur=request.user)
             messages.success(request, "Suspension levée: le consultant est de nouveau visible.")
         elif action == "conseil":
             sanctions.enregistrer_decision_conseil(
-                signalement, request.POST.get("decision", ""),
-                _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""))
+                sanction, request.POST.get("decision", ""),
+                _date_ou_aujourdhui(request.POST.get("date")), request.POST.get("commentaire", ""),
+                acteur=request.user)
             messages.success(request, "Décision du Conseil enregistrée.")
         else:
             messages.error(request, "Action inconnue.")

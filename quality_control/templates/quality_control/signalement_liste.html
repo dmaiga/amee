@@ -1,0 +1,26 @@
+{% extends base_template %}
+
+{% block title %}Mes signalements{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto space-y-6 pb-20">
+<div>
+    <h1 class="text-2xl font-bold">Mes signalements</h1>
+    <p class="text-sm opacity-70 mt-1">Suivi des problèmes que vous avez signalés au Bureau. Pour en déposer un, ouvrez la fiche de la mission concernée.</p>
+</div>
+
+<div class="space-y-2">
+    {% for l in lignes %}
+    <div class="card bg-base-100 border border-base-300"><div class="card-body py-3 flex-row justify-between gap-3 flex-wrap">
+        <div>
+            <p class="font-bold">{{ l.signalement.contact_request.mission.titre }}</p>
+            <p class="text-sm opacity-70">{{ l.signalement.get_categorie_display }} · déposé le {{ l.signalement.cree_le|date:"d/m/Y" }}</p>
+        </div>
+        <span class="badge badge-outline">{{ l.statut }}</span>
+    </div></div>
+    {% empty %}
+    <p class="text-sm opacity-60">Vous n'avez déposé aucun signalement.</p>
+    {% endfor %}
+</div>
+</div>
+{% endblock %}

@@ -1,24 +1,37 @@
 # quality_control/models.py
-from django.db import models
+from django.db import models, transaction
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from missions.models import Mission
     
 class IncidentReview(models.Model):
 
-    contact_request = models.OneToOneField(
+    contact_request = models.ForeignKey(
         "interactions.ContactRequest",
-        on_delete=models.CASCADE
+        on_delete=models.CASCADE,
+        related_name="incidents",
     )
 
-    consultant = models.ForeignKey(
+    # Personne visée par le signalement: un consultant ou un pourvoyeur.
+    cible = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE
     )
 
+    signalement = models.OneToOneField(
+        "quality_control.Signalement",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="incident",
+    )
+
+    # Ancien mode de déclaration (case « incident » du feedback), conservé pour l'historique.
     feedback = models.OneToOneField(
         "quality_control.Feedback",
-        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
         related_name="incident"
     )
 
@@ -56,25 +69,22 @@ class IncidentReview(models.Model):
     date_cloture = models.DateTimeField(null=True, blank=True)
 
 
-    from django.db import transaction
-    
     @transaction.atomic
-    def creer_signalement(self, niveau, commentaire, duree_mois=None):
+    def creer_sanction(self, niveau, commentaire, duree_mois=None, acteur=None):
         """Applique la sanction décidée à la clôture de l'incident.
 
-        1: avertissement et mise sous surveillance (le consultant reste visible);
+        1: avertissement et mise sous surveillance (le compte reste visible);
         2: suspension de 1 à 3 mois, avec date de fin;
         3: suspension jusqu'à l'examen par le Conseil (bannissement possible).
         Le niveau est calculé par `quality_control.sanctions.niveau_suivant` (compteur sur 12 mois).
         """
         from . import sanctions
-        from .models import Signalement
 
         if self.statut == "CLOTURE":
             raise ValueError("Cet incident est déjà clôturé.")
 
-        if hasattr(self, "signalement"):
-            raise ValueError("Un signalement existe déjà pour cet incident.")
+        if hasattr(self, "sanction"):
+            raise ValueError("Une sanction existe déjà pour cet incident.")
 
         if niveau not in (1, 2, 3):
             raise ValueError("Niveau de sanction inconnu.")
@@ -82,20 +92,25 @@ class IncidentReview(models.Model):
         if niveau == 2 and duree_mois not in (1, 2, 3):
             raise ValueError("Une suspension dure 1, 2 ou 3 mois.")
 
-        signalement = Signalement.objects.create(
+        sanction = Sanction.objects.create(
             incident=self,
-            consultant=self.consultant,
+            cible=self.cible,
             niveau=niveau,
             commentaire_interne=commentaire,
             duree_mois=duree_mois if niveau == 2 else None,
             conseil_requis=(niveau == 3),
         )
-        sanctions.appliquer(signalement)
+        sanctions.appliquer(sanction)
+        self.journaliser(acteur, "SANCTION", f"Niveau {niveau}" + (f", {duree_mois} mois" if niveau == 2 else ""))
 
         from workflow.transitions import transition_status
-        transition_status(self, "CLOTURE", reason="Incident traité avec sanction")
+        transition_status(self, "CLOTURE", actor=acteur, reason="Incident traité avec sanction")
 
-        return signalement
+        return sanction
+
+    def journaliser(self, acteur, action, detail=""):
+        """Trace d'une action du Bureau (ou du système, `acteur=None`) sur cet incident."""
+        return JournalIncident.objects.create(incident=self, acteur=acteur, action=action, detail=detail)
 
     @property
     def badge_class(self):
@@ -175,6 +190,13 @@ class Feedback(models.Model):
         return f"Feedback {self.note}/5"
   
     @property
+    def incident_declare(self):
+        """Le pourvoyeur a déclaré un incident sur cette collaboration (ancienne case ou signalement)."""
+        if self.incident_signale:
+            return True
+        return bool(self.contact_request_id) and self.contact_request.signalements.filter(auteur=self.pourvoyeur).exists()
+
+    @property
     def mission(self):
         if self.contact_request:
             return self.contact_request.mission
@@ -189,8 +211,6 @@ class Feedback(models.Model):
             return self.application.consultant
 
     def save(self, *args, **kwargs):
-
-        is_new = self.pk is None
 
         # cas mission ciblée
         if self.contact_request:
@@ -220,28 +240,16 @@ class Feedback(models.Model):
 
         super().save(*args, **kwargs)
 
-        # créer incident seulement à la création
-        if is_new and self.incident_signale:
-
-            IncidentReview.objects.get_or_create(
-                contact_request=self.contact_request,
-                consultant=(
-                    self.contact_request.consultant
-                    if self.contact_request
-                    else self.application.consultant
-                ),
-                feedback=self
-            )
-
-class Signalement(models.Model):
+class Sanction(models.Model):
+    """Sanction appliquée à un consultant ou à un pourvoyeur après un incident confirmé."""
 
     incident = models.OneToOneField(
         "IncidentReview",
         on_delete=models.CASCADE,
-        related_name="signalement"
+        related_name="sanction"
     )
 
-    consultant = models.ForeignKey(
+    cible = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE
     )
@@ -279,7 +287,7 @@ class Signalement(models.Model):
 
     @property
     def en_cours(self):
-        """Sanction qui produit encore un effet sur le consultant."""
+        """Sanction qui produit encore un effet sur la personne sanctionnée."""
         if self.niveau == 2:
             return self.levee_le is None
         if self.niveau == 3:
@@ -288,5 +296,76 @@ class Signalement(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.incident_id:
-            raise ValueError("Un signalement doit provenir d'un incident.")
+            raise ValueError("Une sanction doit provenir d'un incident.")
         super().save(*args, **kwargs)
+
+
+class Signalement(models.Model):
+    """Déclaration d'un problème survenu pendant une collaboration, faite par le pourvoyeur ou le consultant.
+
+    Elle ouvre un incident (`IncidentReview`) que le Bureau instruit. La personne visée n'en voit
+    ni le contenu ni l'auteur; elle n'est informée que d'une éventuelle sanction.
+    """
+
+    CATEGORIES = (
+        ("COMPORTEMENT", "Comportement ou manque de respect"),
+        ("TRAVAIL", "Travail non réalisé ou de qualité insuffisante"),
+        ("ENGAGEMENT", "Engagement non tenu (délais, paiement, conditions)"),
+        ("CONFORMITE", "Sécurité, éthique ou conformité"),
+        ("AUTRE", "Autre"),
+    )
+
+    contact_request = models.ForeignKey(
+        "interactions.ContactRequest", on_delete=models.CASCADE, related_name="signalements"
+    )
+    auteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="signalements_faits"
+    )
+    cible = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="signalements_recus"
+    )
+    categorie = models.CharField(max_length=20, choices=CATEGORIES)
+    description = models.TextField(max_length=3000)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-cree_le"]
+        constraints = [
+            models.CheckConstraint(condition=~models.Q(auteur=models.F("cible")), name="signalement_auteur_different_cible"),
+        ]
+
+    def __str__(self):
+        return f"Signalement #{self.pk}"
+
+    @property
+    def mission(self):
+        return self.contact_request.mission
+
+
+class JournalIncident(models.Model):
+    """Trace de qui a fait quoi, et quand, sur un incident (jamais modifiée ni effacée)."""
+
+    ACTIONS = (
+        ("RECEPTION", "Signalement reçu"),
+        ("AFFECTATION", "Enquêteur affecté"),
+        ("ANALYSE", "Passé en analyse"),
+        ("CLOTURE_SANS_SUITE", "Clôturé sans suite"),
+        ("SANCTION", "Sanction appliquée"),
+        ("MEDIATION", "Médiation enregistrée"),
+        ("SUSPENSION_LEVEE", "Suspension levée"),
+        ("DECISION_CONSEIL", "Décision du Conseil enregistrée"),
+    )
+
+    incident = models.ForeignKey(IncidentReview, on_delete=models.CASCADE, related_name="journal")
+    acteur = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="actions_incidents"
+    )
+    action = models.CharField(max_length=30, choices=ACTIONS)
+    detail = models.TextField(blank=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["cree_le", "pk"]
+
+    def __str__(self):
+        return f"{self.get_action_display()} (incident {self.incident_id})"

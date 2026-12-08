@@ -97,10 +97,18 @@ Décision (recommandation Claude, validée) : le faire **maintenant** plutôt qu
 
 ## Lot 9 — Signalement depuis une mission (indépendant des lots 5/7/8)
 
-- [ ] Signalement ouvert au pourvoyeur et au consultant d'une mission, en remplacement du signalement actuel porté par le feedback (`incident_signale`, `description_incident` dans `quality_control`).
-- [ ] Décider et appliquer le sort des champs existants (migration des données déjà saisies, ou lecture seule conservée pour l'historique).
-- [ ] Traçabilité des actions du Bureau sur un signalement (qui, quoi, quand).
-- [ ] Statut compte restreint/suspendu réutilisable pour pourvoyeur ET consultant (la base existe déjà côté sanctions consultant, à étendre).
+- [x] Signalement ouvert au pourvoyeur et au consultant d'une mission, en remplacement du signalement actuel porté par le feedback (`incident_signale`, `description_incident` dans `quality_control`).
+- [x] Décider et appliquer le sort des champs existants (migration des données déjà saisies, ou lecture seule conservée pour l'historique).
+- [x] Traçabilité des actions du Bureau sur un signalement (qui, quoi, quand).
+- [x] Statut compte restreint/suspendu réutilisable pour pourvoyeur ET consultant (la base existe déjà côté sanctions consultant, à étendre).
+  - **Décisions (recommandations Claude)** :
+    - **Vocabulaire** : l'ancien modèle `Signalement` était en réalité la *sanction* ; il devient `Sanction` (champ `cible`). `Signalement` désigne désormais la **déclaration** d'un problème par une partie, qui ouvre un `IncidentReview` (le dossier instruit par le Bureau). Les champs `consultant` des incidents et sanctions deviennent `cible` (consultant ou pourvoyeur).
+    - **Qui, quand** : le pourvoyeur ou le consultant d'une collaboration (demande de mission confirmée ou terminée, y compris issue d'une candidature retenue) peut signaler, depuis la fiche de la mission, avec une catégorie et une description d'au moins 20 caractères. Un seul signalement en cours par auteur et par collaboration ; un nouveau est possible une fois le précédent clos. Page « Mes signalements » avec un statut simplifié (reçu, en cours d'examen, clos).
+    - **Confidentialité** : la personne visée ne voit ni le texte ni l'auteur ; elle n'est informée que d'une sanction. Le Bureau est notifié à chaque dépôt.
+    - **Anciens champs** : `Feedback.incident_signale` et `description_incident` sont **conservés en lecture seule** pour l'historique ; la case disparaît du formulaire de feedback (qui renvoie vers « Signaler un problème ») et l'enregistrement d'un feedback ne crée plus d'incident. Les incidents existants ont été **repris** en signalements (migration de données, description conservée, trace « repris de l'ancienne case » dans le journal). Le taux « sans incident » du résumé anonyme compte aussi les nouveaux signalements.
+    - **Traçabilité** : `JournalIncident` consigne qui, quoi, quand (réception, affectation, passage en analyse, clôture sans suite, sanction, médiation, levée de suspension, décision du Conseil) ; l'échéance automatique d'une suspension s'inscrit avec « Système ». Nouveau dossier d'incident dans le back-office (`/backoffice/qualite/incidents/<id>/`).
+    - **Compte restreint, pour les deux rôles** : surveillance = aucune restriction ; suspension ou bannissement = **plus de nouvelle relation** (publier une mission, postuler, solliciter, demander un contact, écrire un message). Lecture, données, tickets et page de situation restent accessibles. Un pourvoyeur banni par le Conseil voit sa connexion fermée (`is_active_account`), comme les autres comptes bloqués. Bandeau de situation sur le tableau de bord pourvoyeur ; textes de notification adaptés au rôle.
+    - Non fait (hors lot) : procédure de contestation (le ticket d'assistance en tient lieu pour l'instant), fermeture de connexion d'un consultant banni (comportement inchangé), usage de `ConsultantFeedback` (modèle existant sans écran), signalement sur un message de la messagerie (à envisager avec le Bureau).
 
 ## Lot 10 — Pages légales RGPD/APDP (après le lot 8)
 

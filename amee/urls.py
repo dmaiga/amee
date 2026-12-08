@@ -65,6 +65,7 @@ urlpatterns = [
     path("portals/", include("portals.urls")),
     path("tickets/", include("tickets.urls")),
     path("messagerie/", include("messagerie.urls")),
+    path("signalements/", include("quality_control.urls")),
     path("web/", include("web_public.urls")),
     path("backoffice/", include("backoffice.urls")),
 ]

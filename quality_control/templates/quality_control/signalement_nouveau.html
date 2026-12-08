@@ -1,0 +1,30 @@
+{% extends base_template %}
+
+{% block title %}Signaler un problème{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto space-y-6 pb-20">
+<div>
+    <h1 class="text-2xl font-bold">Signaler un problème</h1>
+    <p class="text-sm opacity-70 mt-1">Mission « {{ contact.mission.titre }} ». Votre signalement est lu par le Bureau de l'AMEE, qui mène l'examen. La personne concernée ne voit ni son contenu ni votre identité; elle n'est informée que d'une éventuelle mesure prise après enquête.</p>
+</div>
+
+<form method="post" class="card bg-base-100 border border-base-300">
+    {% csrf_token %}
+    <div class="card-body space-y-4">
+        {% for champ in form %}
+        <label class="form-control">
+            <span class="label-text font-semibold mb-1">{{ champ.label }}</span>
+            {{ champ }}
+            {% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
+            {% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+        </label>
+        {% endfor %}
+        <div class="flex justify-end gap-2">
+            <a href="{% url 'signalement_liste' %}" class="btn btn-ghost btn-sm">Annuler</a>
+            <button class="btn btn-primary btn-sm">Envoyer le signalement</button>
+        </div>
+    </div>
+</form>
+</div>
+{% endblock %}

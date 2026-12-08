@@ -11,8 +11,8 @@ from interactions.models import ContactRequest
 from memberships.models import Membership
 from missions.models import Mission
 from portals.models import Notification
-from quality_control import sanctions
-from quality_control.models import Feedback, IncidentReview, Signalement
+from quality_control import sanctions, signalements
+from quality_control.models import Feedback, IncidentReview, Sanction
 from roster.models import ConsultantProfile
 
 pytestmark = pytest.mark.django_db
@@ -41,8 +41,7 @@ def _incident(consultant, pourvoyeur, enqueteur=None):
                                      domaine="Eau", duree_estimee_jours=5, budget_estime=100)
     contact = ContactRequest.objects.create(initie_par="POURVOYEUR", pourvoyeur=pourvoyeur, consultant=consultant,
                                             mission=mission, statut="MISSION_TERMINEE")
-    Feedback.objects.create(contact_request=contact, pourvoyeur=pourvoyeur, note=1,
-                            incident_signale=True, description_incident="Problème grave")
+    signalements.creer_signalement(pourvoyeur, contact, "COMPORTEMENT", "Problème grave constaté pendant la mission.")
     incident = IncidentReview.objects.get(contact_request=contact)
     if enqueteur:
         incident.enqueteur = enqueteur
@@ -53,7 +52,7 @@ def _incident(consultant, pourvoyeur, enqueteur=None):
 def _sanctionner(consultant, pourvoyeur, duree=None):
     incident = _incident(consultant, pourvoyeur)
     niveau = sanctions.niveau_suivant(consultant)
-    return incident.creer_signalement(niveau, "Rapport", duree_mois=duree if niveau == 2 else None)
+    return incident.creer_sanction(niveau, "Rapport", duree_mois=duree if niveau == 2 else None)
 
 
 # ---------- Compteur sur 12 mois ----------
@@ -70,7 +69,7 @@ def test_le_niveau_suit_le_nombre_de_sanctions_sur_12_mois(consultant, pourvoyeu
 
 def test_les_sanctions_de_plus_de_12_mois_ne_comptent_plus(consultant, pourvoyeur):
     ancien = _sanctionner(consultant, pourvoyeur)
-    Signalement.objects.filter(pk=ancien.pk).update(cree_le=timezone.now() - timedelta(days=400))
+    Sanction.objects.filter(pk=ancien.pk).update(cree_le=timezone.now() - timedelta(days=400))
     assert sanctions.niveau_suivant(consultant) == 1
 
 
@@ -115,7 +114,7 @@ def test_suspension_exige_une_duree_de_1_a_3_mois(consultant, pourvoyeur):
     incident = _incident(consultant, pourvoyeur)
     for duree in (None, 0, 4):
         with pytest.raises(ValueError, match="1, 2 ou 3 mois"):
-            incident.creer_signalement(2, "Rapport", duree_mois=duree)
+            incident.creer_sanction(2, "Rapport", duree_mois=duree)
 
 
 def test_suspension_masque_le_consultant_jusqu_a_la_date_de_fin(consultant, pourvoyeur):
@@ -140,7 +139,7 @@ def test_la_suspension_est_levee_a_l_echeance(consultant, pourvoyeur, mailoutbox
     consultant.refresh_from_db()
     assert consultant.statut_qualite == "SUSPENDU"
 
-    Signalement.objects.filter(pk=suspension.pk).update(date_fin=timezone.now() - timedelta(minutes=1))
+    Sanction.objects.filter(pk=suspension.pk).update(date_fin=timezone.now() - timedelta(minutes=1))
     assert sanctions.lever_suspensions_echues() == 1
 
     consultant.refresh_from_db()
@@ -157,7 +156,7 @@ def test_commande_de_levee_des_suspensions(consultant, pourvoyeur):
 
     _sanctionner(consultant, pourvoyeur)
     suspension = _sanctionner(consultant, pourvoyeur, duree=1)
-    Signalement.objects.filter(pk=suspension.pk).update(date_fin=timezone.now() - timedelta(days=1))
+    Sanction.objects.filter(pk=suspension.pk).update(date_fin=timezone.now() - timedelta(days=1))
     call_command("lever_suspensions")
     consultant.refresh_from_db()
     assert consultant.statut_qualite == "NORMAL"
@@ -186,7 +185,7 @@ def test_niveau_3_suspend_sans_date_de_fin_et_n_est_jamais_leve_automatiquement(
     consultant.refresh_from_db()
     assert signalement.niveau == 3 and signalement.conseil_requis and signalement.date_fin is None
     assert consultant.statut_qualite == "SUSPENDU"
-    Signalement.objects.filter(niveau=2).update(date_fin=timezone.now() - timedelta(days=5))
+    Sanction.objects.filter(niveau=2).update(date_fin=timezone.now() - timedelta(days=5))
     sanctions.lever_suspensions_echues()
     consultant.refresh_from_db()
     # la suspension de niveau 2 est levée... mais le niveau 3 bloque encore le consultant
@@ -233,7 +232,7 @@ def test_cloture_d_incident_calcule_le_niveau(client, consultant, pourvoyeur, bu
     assert "niveau 1" in page and 'name="niveau"' not in page  # le niveau n'est plus saisi
 
     client.post(url, {"rapport_enquete": "Faits établis", "decision": "SANCTION"})
-    assert incident.signalement.niveau == 1
+    assert incident.sanction.niveau == 1
 
 
 def test_cloture_non_lieu_sans_sanction(client, consultant, pourvoyeur, bureau):
@@ -241,7 +240,7 @@ def test_cloture_non_lieu_sans_sanction(client, consultant, pourvoyeur, bureau):
     client.force_login(bureau)
     client.post(reverse("bo_statuer_incident", args=[incident.pk]), {"rapport_enquete": "Rien", "decision": "NON_LIEU"})
     incident.refresh_from_db()
-    assert incident.statut == "CLOTURE" and not Signalement.objects.exists()
+    assert incident.statut == "CLOTURE" and not Sanction.objects.exists()
     consultant.refresh_from_db()
     assert consultant.statut_qualite == "NORMAL"
 
@@ -254,10 +253,10 @@ def test_la_duree_est_exigee_pour_la_deuxieme_sanction(client, consultant, pourv
     assert "Durée de la suspension" in client.get(url).content.decode()
 
     sans = client.post(url, {"rapport_enquete": "Faits établis", "decision": "SANCTION"})
-    assert sans.status_code == 200 and not Signalement.objects.filter(incident=incident).exists()
+    assert sans.status_code == 200 and not Sanction.objects.filter(incident=incident).exists()
 
     client.post(url, {"rapport_enquete": "Faits établis", "decision": "SANCTION", "duree_mois": "3"})
-    assert incident.signalement.niveau == 2 and incident.signalement.duree_mois == 3
+    assert incident.sanction.niveau == 2 and incident.sanction.duree_mois == 3
 
 
 def test_suivi_des_sanctions_par_le_bureau(client, consultant, pourvoyeur, bureau):
