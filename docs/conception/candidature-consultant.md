@@ -20,7 +20,7 @@ Textes à corriger : « Le superadmin l'examinera… » (la proposition de terme
 ## Principes
 
 1. **Commencer par la personne.** Le profil d'abord, l'éligibilité ensuite : le candidat se présente avant d'être contrôlé.
-2. **Ne rien redemander.** Diplôme, CV et pièces de l'adhésion sont repris, affichés et modifiables, jamais re-saisis.
+2. **Ne rien redemander.** Le diplôme de l'adhésion est repris, affiché et modifiable, jamais re-saisi. Le CV de l'adhésion, lui, a servi une seule fois à valider l'adhésion : le profil consultant a son propre CV, unique.
 3. **Choisir dans une liste, pas cocher en tas.** Les référentiels (domaines, secteurs, zones, langues, certifications) se choisissent dans une liste déroulante; la sélection s'affiche en étiquettes retirables.
 4. **Ne demander que ce que le cahier des charges demande.** Pas de niveau de langue, pas de niveau par domaine.
 5. **Un terme absent se propose, il ne se tape pas en texte libre.** La proposition va à l'équipe de gestion, qui l'ajoute, la fusionne ou la refuse avec motif.
@@ -29,10 +29,10 @@ Textes à corriger : « Le superadmin l'examinera… » (la proposition de terme
 
 | Étape | Titre | Contenu | Obligatoire |
 |---|---|---|---|
-| 1 | **Mon profil** | Titre professionnel, niveau de séniorité, situation professionnelle, présentation, **langues parlées** (liste, sans niveau) | Titre, présentation, au moins une langue |
+| 1 | **Mon profil** | Titre professionnel, niveau de séniorité, situation professionnelle, présentation, **langues parlées** (liste, sans niveau), **mon CV** (un seul) | Titre, présentation, au moins une langue, CV |
 | 2 | **Mon expertise** | **Domaines** (liste, 10 maximum), **secteurs**, **zones**, **certifications** choisies selon les domaines | Au moins un domaine |
-| 3 | **Formation et éligibilité** | Dernier diplôme repris de l'adhésion (niveau, intitulé, année), diplôme en environnement ou domaine connexe ?, années d'expérience, CV de l'adhésion affiché | Diplôme, année, années d'expérience |
-| 4 | **Contact, visibilité et règlement** | E-mail professionnel, téléphone, LinkedIn, CV partageable (facultatif), visibilité, acceptation du règlement | Règlement |
+| 3 | **Formation et éligibilité** | Dernier diplôme repris de l'adhésion (niveau, intitulé, année), diplôme en environnement ou domaine connexe ?, années d'expérience | Diplôme, année, années d'expérience |
+| 4 | **Contact, visibilité et règlement** | E-mail professionnel, téléphone, LinkedIn, visibilité, acceptation du règlement | Règlement |
 | 5 | **Récapitulatif** | Relecture par section avec « Modifier » vers l'étape, bouton « Envoyer ma candidature » | — |
 
 Le récapitulatif ne contient plus aucun champ, sauf l'envoi.
@@ -53,13 +53,16 @@ Le récapitulatif ne contient plus aucun champ, sauf l'envoi.
 
 **Éligibilité.** On garde le calcul de `roster/eligibilite.py` (option 1 : licence ou plus en environnement et 2 ans; option 2 : 5 ans d'expérience, avec décision du Conseil). Le candidat ne saisit que son **dernier diplôme obtenu** : la ligne « autre diplôme pertinent » et son année disparaissent. Le diplôme de l'adhésion est affiché et modifiable. Le calcul sert d'aide à l'équipe de gestion, qui décide.
 
-**CV.** Trois documents aujourd'hui, deux usages réels :
+**CV.** Deux moments, deux documents, un seul CV dans le profil :
 
 | Document | Usage | Décision |
 |---|---|---|
-| CV de l'adhésion (`Membership.cv_document`) | Examen par l'équipe de gestion | **Repris tel quel** comme CV d'évaluation du dossier consultant. Plus de nouveau téléversement. Si l'adhésion n'en contient pas (comptes importés), on le demande à l'étape 3. |
-| CV d'évaluation du profil (`cv_document`) | Même usage que ci-dessus | Supprimé du parcours; rempli depuis l'adhésion. |
-| CV de partage (`cv_public`) | Transmis à un pourvoyeur seulement après une mise en relation acceptée | **Seul CV demandé**, à l'étape 4, facultatif, avec ce libellé : « CV transmis aux pourvoyeurs après votre accord. Il peut différer de celui de votre dossier d'adhésion, que seule l'équipe de gestion consulte. » |
+| CV de l'adhésion (`Membership.cv_document`) | Valider l'adhésion, une seule fois | **Reste dans le dossier d'adhésion**, consulté par l'équipe de gestion. Il n'est ni repris ni proposé dans la candidature. |
+| **CV du profil consultant** | Évaluation de la candidature, puis transmission aux pourvoyeurs après une mise en relation acceptée | **Un seul CV**, demandé à l'étape 1 (« Mon CV »). Il sert d'abord à l'évaluation, puis de CV partageable. |
+
+- Le candidat n'a en général qu'un CV au moment de s'enrôler : on ne lui en demande donc qu'un. Libellé : « Votre CV. Il sera transmis aux pourvoyeurs après votre accord. Vous pourrez le remplacer à tout moment. »
+- **Modifiable librement** après la validation : le consultant remplace son CV depuis son espace (carte « Mon CV » du tableau de bord consultant) sans repasser par une validation. L'équipe de gestion voit la date de modification, comme pour les autres changements du profil.
+- Dans le code, `cv_public` devient le CV unique. `cv_document` (CV d'évaluation) n'est plus demandé : il reste en base pour les profils existants, et l'écran de l'équipe de gestion affiche `cv_public`, avec repli sur `cv_document` quand le premier est vide.
 
 **Visibilité.** Reste le choix actuel (nom, prénom, photo visibles des pourvoyeurs connectés) jusqu'au lot 22, qui le remplace par le profil visible ou privé décidé dans [identite-visibilite-acces.md](identite-visibilite-acces.md).
 
@@ -79,7 +82,8 @@ Aujourd'hui, seuls les superadmins modifient les référentiels, par l'administr
 Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 - profils brouillon : les champs retirés (autre diplôme, niveau de langue, niveaux par domaine, textes « autres ») restent en base, non affichés; leur contenu n'est pas supprimé;
 - textes libres « autres » existants : conservés et listés à l'équipe de gestion comme propositions à traiter, sans les perdre;
-- le CV d'évaluation d'un profil déjà soumis reste celui qui a été téléversé.
+- profils existants qui ont deux CV : `cv_public` devient le CV du profil; le CV d'évaluation reste consultable par l'équipe de gestion tant que `cv_public` est vide, jamais supprimé;
+- profil sans `cv_public` mais avec `cv_document`, candidature non soumise : le candidat est invité à déposer son CV à l'étape 1.
 
 ## User stories
 
@@ -95,7 +99,7 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 
 1. **Quatre étapes plus le récapitulatif**, dans l'ordre profil, expertise, formation et éligibilité, contact et règlement.
 2. **Langues dans l'étape « Mon profil »**, séparées des domaines (qui passent à l'étape expertise).
-3. **Le CV de l'adhésion sert de CV d'évaluation**, le CV partageable est le seul demandé.
+3. **Un seul CV dans le profil consultant**, demandé à l'étape 1, repris comme CV partageable et remplaçable à tout moment sans validation. Le CV de l'adhésion reste dans le dossier d'adhésion.
 4. **Même composant liste déroulante et étiquettes** pour domaines, secteurs, zones et certifications, avec « Proposer un terme » à la place des textes libres « autres ».
 5. **Niveau par domaine et niveau de langue supprimés** de la candidature.
 6. **Règlement à l'étape 4**, pas dans le récapitulatif, pour que le récapitulatif reste une simple relecture.
@@ -105,4 +109,3 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 
 1. Les certifications sont-elles reliées à **un seul** domaine ou à **plusieurs** ? Recommandation : plusieurs (une certification de type HSE sert plusieurs domaines).
 2. Une certification refusée à la proposition : on supprime l'intitulé du profil ou on le garde en « non référencé » ? Recommandation : on le garde, visible de l'équipe de gestion seulement.
-3. Le candidat sans CV à l'adhésion (comptes importés) : le demander à l'étape 3 ou à l'étape 4 ? Recommandation : étape 3, avec le diplôme.
