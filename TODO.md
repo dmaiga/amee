@@ -141,6 +141,7 @@ Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-
 - [ ] Un SUPERADMIN du groupe ajoute ou change le rôle des autres ; chaque changement est journalisé.
 - [ ] Migration des comptes de gestion actuels.
 - [ ] Commande `seed_groupe_gestion` créant les quatre personnes (un SUPERADMIN, deux BUREAU, un COMPTA) ; adresses dans le seed seulement, mot de passe jamais en dur.
+  - **À respecter** : les adresses des membres du Bureau actuellement dans les seeds ne sont pas leurs vraies adresses (voir lot 24). Ce seed lit les adresses depuis **une seule constante partagée** avec `seed_members_be` et `seed_board_membership`, pour que le remplacement du lot 24 se fasse en un seul endroit. Les seeds retrouvent les personnes par leur adresse : un changement d'adresse doit rester cohérent entre les trois.
 - [ ] Mettre à jour `backoffice/management/README.md`.
 - [ ] Tests : une personne du groupe garde son espace consultant ; un consultant ordinaire ne voit jamais la gestion.
 
@@ -174,3 +175,8 @@ Dernier lot, une fois les autres livrés.
 - [ ] Reverser les composants et règles de formulaires dans la [charte des espaces connectés](docs/charte-ui/charte-espaces-connectes.md).
 - [ ] Mettre à jour [docs/vocabulaire.md](docs/vocabulaire.md) (Invitations, Missions, Mes mises en relation).
 - [ ] Marquer les documents de `docs/conception/` « livré » ou les retirer.
+- [ ] **Remplacer les adresses e-mail des seeds par les vraies adresses** (non urgent ; prévu en fin de chantier). Les adresses actuelles (`…@amee.com`) ne sont pas celles des personnes. La liste réelle est fournie dans `input/` (dossier non suivi par git ; ne jamais recopier les adresses dans la documentation ni dans les messages de commit).
+  - Concerne `seed_members_be.py`, `seed_board_membership.py`, le seed du groupe de gestion (lot 21) et `amee/test_securite.py`.
+  - Préférer **une constante unique** importée par les trois seeds, plutôt que trois listes à tenir à jour.
+  - Les comptes déjà créés en base avec les anciennes adresses doivent être **mis à jour, pas recréés** : les seeds retrouvent les personnes par adresse, et un seed relancé avec de nouvelles adresses créerait des doublons sans lien avec leurs adhésions, cotisations et fonctions du Bureau. Prévoir une commande ou une étape de reprise avec simulation par défaut (comme `reprise_donnees_importees`), puis `rapport_base` pour vérifier.
+  - Aucun e-mail ne doit partir à cette occasion (changement d'adresse sans notification).

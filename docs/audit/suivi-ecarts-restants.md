@@ -23,4 +23,4 @@ Le détail des lots est dans [TODO.md](../../TODO.md) ; les décisions sont dans
 | Revue visuelle | Examiner l'écran pilote du lot 15 sur téléphone et ordinateur. | Tailles, états et allure validés avant les lots 16 et 17. |
 | Modèles d'identité | Valider la répartition proposée par l'étude du lot 23. | Décision écrite sous le lot 23 avant toute migration. |
 | Groupe de gestion | Confirmer les quatre personnes et leurs rôles avant d'exécuter le seed en production. | Liste confirmée; premier SUPERADMIN créé par `createsuperuser`. |
-
+| Adresses réelles | Fournir et vérifier la liste des vraies adresses des membres du Bureau (déposée dans `input/`), puis valider le remplacement des adresses actuelles des seeds (`…@amee.com`, qui ne sont pas les leurs). | Liste confirmée avant le lot 24 ; le remplacement met à jour les comptes existants sans doublon ni envoi d'e-mail. Non urgent. |
