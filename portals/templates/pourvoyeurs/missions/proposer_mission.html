@@ -1,7 +1,7 @@
 {% extends "base_pourvoyeur.html" %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto">
+<div class="amee-page">
     <div class="text-sm breadcrumbs mb-4">
         <ul>
             <li><a href="#">Experts</a></li>
@@ -9,14 +9,14 @@
         </ul>
     </div>
 
-    <div class="flex items-center gap-4 mb-8">
+    <div class="amee-page-header">
         <div class="avatar placeholder">
             <div class="bg-primary text-primary-content rounded-full w-12">
                 <span>{{ expert.first_name|slice:":1" }}{{ expert.last_name|slice:":1" }}</span>
             </div>
         </div>
         <div>
-            <h1 class="text-2xl font-bold text-base-content">
+            <h1>
                 Nouvel appel à mission pour <span class="text-primary">{{ expert.get_full_name }}</span>
             </h1>
             <p class="text-sm opacity-60">Décrivez votre besoin pour initier la mise en relation.</p>

@@ -3,19 +3,24 @@
 {% block title %}Réseau de consultants{% endblock %}
 
 {% block content %}
-<div class="max-w-5xl space-y-6 pb-20">
+<div class="amee-page">
 
-<div class="flex flex-wrap items-end justify-between gap-3">
+<div class="amee-page-header">
     <div>
-        <h1 class="text-2xl font-bold">Réseau de consultants</h1>
+        <h1>Réseau de consultants</h1>
         <p class="text-sm opacity-70 mt-1">Entrez en relation avec d'autres consultants du roster. Un consultant qui n'a pas choisi de montrer son identité reste anonyme jusqu'à l'acceptation de votre demande. Aucune coordonnée n'est partagée.</p>
     </div>
     <a href="{% url 'bloques_membre' %}" class="btn btn-ghost btn-sm">Utilisateurs bloqués</a>
 </div>
 
-<form method="get" class="flex gap-2">
-    <input type="search" name="q" value="{{ recherche }}" placeholder="Titre, domaine…" class="input input-bordered input-sm w-full max-w-xs">
-    <button class="btn btn-sm btn-primary">Rechercher</button>
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Recherche</label>
+    <input id="f-q" type="search" name="q" value="{{ recherche }}" placeholder="Titre, domaine…" class="input input-bordered">
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+  </div>
 </form>
 
 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

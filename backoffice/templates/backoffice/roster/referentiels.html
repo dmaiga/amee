@@ -1,9 +1,9 @@
 {% extends "backoffice/base.html" %}
 {% block title %}Référentiels du roster{% endblock %}
 {% block content %}
-<div class="p-6 space-y-6">
-  <div>
-    <h1 class="text-2xl font-semibold">Référentiels du roster</h1>
+<div class="amee-page">
+  <div class="amee-page-header">
+    <h1>Référentiels du roster</h1>
     <p class="text-sm opacity-70">Les listes que les candidats consultants choisissent : domaines, secteurs, zones, langues et certifications. Un terme n'est jamais supprimé : le désactiver le retire des listes, les profils qui l'ont déjà choisi le gardent.</p>
   </div>
 
@@ -49,11 +49,16 @@
 
   {% else %}
   <div class="flex flex-wrap items-center justify-between gap-3">
-    <form method="get" class="flex gap-2">
-      <input type="hidden" name="famille" value="{{ onglet }}">
-      <input type="search" name="q" value="{{ recherche }}" class="input input-bordered" placeholder="Rechercher un terme" aria-label="Rechercher un terme">
-      <button class="btn">Rechercher</button>
-    </form>
+    <form method="get" class="amee-filtres">
+  <input type="hidden" name="famille" value="{{ onglet }}">
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Terme</label>
+    <input id="f-q" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher un terme" class="input input-bordered">
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Rechercher</button>
+  </div>
+</form>
     <a class="btn btn-primary" href="{% url 'bo_referentiel_nouveau' onglet %}">Ajouter {{ famille.singulier }}</a>
   </div>
   <div class="overflow-x-auto">

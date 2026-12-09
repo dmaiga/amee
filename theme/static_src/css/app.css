@@ -90,6 +90,81 @@
     @apply mt-auto flex flex-wrap items-center justify-end gap-2 pt-2;
   }
 
+  /* Visuel d'une carte : cadre 16/9 fixe, image recadrée ou visuel de remplacement */
+  .amee-item-media {
+    @apply relative aspect-video w-full overflow-hidden bg-base-200;
+  }
+
+  .amee-item-media img {
+    @apply h-full w-full object-cover;
+  }
+
+  .amee-item-media-vide {
+    @apply flex h-full w-full items-center justify-center bg-gradient-to-br from-base-200 to-base-300 text-base-content/40;
+  }
+
+  .amee-item-meta {
+    @apply flex flex-wrap items-center justify-between gap-2 text-xs text-base-content/60;
+  }
+
+  .amee-item-titre {
+    @apply line-clamp-2 text-base font-semibold leading-snug text-base-content;
+  }
+
+  .amee-item-extrait {
+    @apply line-clamp-3 text-sm text-base-content/70;
+  }
+
+  /* Vue « Liste » d'une grille de cartes : grille stable image | texte | action */
+  [data-affichage-conteneur][data-affichage="liste"] {
+    @apply flex flex-col gap-3;
+  }
+
+  [data-affichage-conteneur][data-affichage="liste"] > .amee-item-card {
+    @apply grid h-auto grid-cols-1 items-center sm:grid-cols-[10rem_minmax(0,1fr)_auto];
+  }
+
+  [data-affichage-conteneur][data-affichage="liste"] > .amee-item-card.amee-item-sans-media {
+    @apply sm:grid-cols-[minmax(0,1fr)_auto];
+  }
+
+  [data-affichage-conteneur][data-affichage="liste"] > .amee-item-card .amee-item-media {
+    @apply sm:h-full sm:min-h-[5.625rem];
+  }
+
+  [data-affichage-conteneur][data-affichage="liste"] > .amee-item-card .amee-item-actions {
+    @apply mt-0 p-4 pt-4 sm:justify-end;
+  }
+
+  /* Barre de filtres d'en-tête de page : libellés au-dessus sur une ligne, champs et bouton de même hauteur */
+  .amee-filtres {
+    @apply flex flex-wrap items-end gap-3 rounded-xl border border-base-300 bg-base-100 p-3 amee-elev-1 md:p-4;
+  }
+
+  .amee-filtre {
+    @apply flex min-w-0 basis-full flex-col gap-1 sm:basis-48 sm:flex-none;
+  }
+
+  .amee-filtre-large {
+    @apply sm:min-w-[14rem] sm:flex-1;
+  }
+
+  .amee-filtre > label {
+    @apply truncate whitespace-nowrap text-xs font-semibold text-base-content/70;
+  }
+
+  .amee-filtres :where(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, .btn) {
+    @apply h-10 min-h-10 w-full text-sm;
+  }
+
+  .amee-filtre-action {
+    @apply basis-full sm:basis-auto;
+  }
+
+  .amee-filtre-action .btn {
+    @apply sm:w-auto;
+  }
+
   /* Tuile de chiffre */
   .amee-tuile {
     @apply rounded-xl border border-base-300 bg-base-100 p-4 amee-elev-1;

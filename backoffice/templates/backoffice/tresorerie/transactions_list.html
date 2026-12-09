@@ -1,10 +1,11 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
+<div class="amee-page">
 
-<div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+<div class="amee-page-header">
     <div>
-        <h1 class="text-3xl font-bold ">Trésorerie</h1>
+        <h1>Trésorerie</h1>
         <p class="text-sm text-gray-500">Suivi des flux financiers et validation des adhésions</p>
     </div>
     
@@ -53,67 +54,32 @@
     </div>
 </div>
 
-<div class="bg-base-100 p-4 rounded-xl shadow-sm mb-6">
-
-    <form method="get" class="flex flex-col md:flex-row md:items-end gap-4 justify-between">
-
-        <!-- FILTRES -->
-        <div class="flex flex-wrap items-end gap-3">
-
-            <!-- TYPE -->
-            <div class="form-control">
-                <label class="label pb-1">
-                    <span class="label-text text-xs font-semibold">Type</span>
-                </label>
-                <select name="type" class="select select-bordered select-sm w-40">
-                    <option value="">Tous</option>
-                    <option value="ENTREE" {% if selected_type == "ENTREE" %}selected{% endif %}>Entrées</option>
-                    <option value="SORTIE" {% if selected_type == "SORTIE" %}selected{% endif %}>Sorties</option>
-                </select>
-            </div>
-
-            <!-- DATE DEBUT -->
-            <div class="form-control">
-                <label class="label pb-1">
-                    <span class="label-text text-xs font-semibold">Du</span>
-                </label>
-                <input type="date" name="date_debut" value="{{ date_debut }}"
-                       class="input input-bordered input-sm">
-            </div>
-
-            <!-- DATE FIN -->
-            <div class="form-control">
-                <label class="label pb-1">
-                    <span class="label-text text-xs font-semibold">Au</span>
-                </label>
-                <input type="date" name="date_fin" value="{{ date_fin }}"
-                       class="input input-bordered input-sm">
-            </div>
-
-        </div>
-
-        <!-- ACTIONS -->
-        <div class="flex items-center gap-2">
-
-            <button type="submit" class="btn btn-sm btn-primary px-5">
-                Filtrer
-            </button>
-
-            <a href="{% url 'bo_transactions' %}"
-               class="btn btn-sm btn-ghost"
-               title="Réinitialiser">
-                Réinitialiser
-            </a>
-
-        </div>
-
-    </form>
-
-</div>
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre">
+    <label for="f-type">Type</label>
+    <select id="f-type" name="type" class="select select-bordered">
+      <option value="">Tous</option>
+      <option value="ENTREE"{% if selected_type == "ENTREE" %} selected{% endif %}>Entrées</option>
+      <option value="SORTIE"{% if selected_type == "SORTIE" %} selected{% endif %}>Sorties</option>
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-du">Du</label>
+    <input id="f-du" type="date" name="date_debut" value="{{ date_debut }}" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-au">Au</label>
+    <input id="f-au" type="date" name="date_fin" value="{{ date_fin }}" class="input input-bordered">
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a href="{% url 'bo_transactions' %}" class="btn btn-ghost">Réinitialiser</a>
+  </div>
+</form>
 
 <div class="card bg-base-100 shadow-xl">
     <div class="overflow-x-auto">
-        <table class="table table-md table-zebra">
+        <table class="table table-zebra table-compact">
             <thead class="bg-base-200">
                 <tr>
                     <th class="rounded-tl-lg text-gray-600">Date</th>
@@ -209,5 +175,5 @@
     </div>
 </div>
 </div>
-
+</div>
 {% endblock %}

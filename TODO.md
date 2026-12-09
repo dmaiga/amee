@@ -178,12 +178,12 @@ Dépend de 16a (catalogue de certifications).
 
 Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Dépend de 15.
 
-- [ ] Cartes d'articles et de galeries : image au ratio 16/9 fixe, visuel de remplacement, hauteur égale par ligne. **Inclut la liste des articles de l'espace connecté** (vue « Liste » : l'image n'a pas de cadre carré, le titre, la description et le bouton ne sont pas alignés ; vue « Cartes » aussi) : miniature dans un cadre à ratio fixe, titre, extrait, métadonnées, action sur une grille stable (retour du 2026-12-09).
-- [ ] Barre de filtres d'en-tête de page (liste déroulante, recherche, bouton « Filtrer ») : composant commun, libellés au-dessus alignés, hauteur identique, retour à la ligne propre sur téléphone ; à appliquer à « Missions et invitations », « Articles », « Ressources », « Opportunités » et aux listes du backoffice (retour du 2026-12-09 : champs et boutons de hauteurs différentes, libellés sur deux lignes qui décalent les champs).
-- [ ] Pages brutes (texte sur le fond) mises en cartes de section.
-- [ ] Listes du backoffice en variante compacte.
-- [ ] Tableaux de bord en cartes et tuiles.
-- [ ] États vides avec l'action utile.
+- [x] Cartes d'articles et de galeries : image au ratio 16/9 fixe, visuel de remplacement, hauteur égale par ligne. **Inclut la liste des articles de l'espace connecté** (vue « Liste » : l'image n'a pas de cadre carré, le titre, la description et le bouton ne sont pas alignés ; vue « Cartes » aussi) : miniature dans un cadre à ratio fixe, titre, extrait, métadonnées, action sur une grille stable (retour du 2026-12-09).
+- [x] Barre de filtres d'en-tête de page (liste déroulante, recherche, bouton « Filtrer ») : composant commun, libellés au-dessus alignés, hauteur identique, retour à la ligne propre sur téléphone ; à appliquer à « Missions et invitations », « Articles », « Ressources », « Opportunités » et aux listes du backoffice (retour du 2026-12-09 : champs et boutons de hauteurs différentes, libellés sur deux lignes qui décalent les champs).
+- [x] Pages brutes (texte sur le fond) mises en cartes de section : les 82 gabarits de contenu des espaces et du backoffice sont dans le conteneur `amee-page` (en-tête de page, formulaires seuls et textes seuls en cartes de section). Un test l'impose. Les pages longues déjà en cartes DaisyUI gardent leurs cartes ; un reste de classes ad hoc dans les sous-blocs est à reprendre avec la revue visuelle.
+- [x] Listes du backoffice en variante compacte (`table-compact` sur les 24 gabarits qui ont un tableau).
+- [x] Tableaux de bord en cartes et tuiles (accueil du membre, du pourvoyeur, du Bureau, de la trésorerie). Le tableau de bord des contenus du backoffice reste à reprendre.
+- [ ] États vides avec l'action utile. **Fait** : articles, ressources, opportunités, galeries, accueil du membre. **Reste** : lignes « vide » des tableaux du backoffice.
 
 ## Lot 18 — Navigation du pourvoyeur
 

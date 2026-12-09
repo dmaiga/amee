@@ -1,9 +1,9 @@
 {% extends "backoffice/base.html" %}
 {% block title %}File d'e-mails{% endblock %}
 {% block content %}
-<div class="p-6 space-y-6">
-<div>
-<h1 class="text-2xl font-semibold">File d'e-mails</h1>
+<div class="amee-page">
+<div class="amee-page-header">
+<h1>File d'e-mails</h1>
 <p class="text-sm opacity-70">Les e-mails différés partent au passage de la commande <code>envoyer_courrier_en_file</code> (chaque minute), par lots et sans dépasser le plafond horaire réglé dans les <a class="link" href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p>
 </div>
 
@@ -14,7 +14,7 @@
 </div>
 
 <div class="overflow-x-auto">
-<table class="table table-zebra table-sm">
+<table class="table table-zebra table-compact">
 <thead><tr><th>Type</th><th>En attente</th><th>Envoyés</th><th>En échec</th></tr></thead>
 <tbody>
 {% for l in lignes_types %}
@@ -26,9 +26,9 @@
 </table>
 </div>
 
-<h2 class="text-lg font-semibold">Derniers échecs</h2>
+<h2 class="amee-page-title">Derniers échecs</h2>
 <div class="overflow-x-auto">
-<table class="table table-zebra table-sm">
+<table class="table table-zebra table-compact">
 <thead><tr><th>Date</th><th>Type</th><th>Destinataire</th><th>Objet</th><th>Tentatives</th><th>Dernière erreur</th><th></th></tr></thead>
 <tbody>
 {% for m in echecs %}

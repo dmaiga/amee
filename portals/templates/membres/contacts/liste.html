@@ -3,10 +3,10 @@
 {% block title %}Mises en relation{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl space-y-8 pb-20">
+<div class="amee-page amee-page-etroite">
 
-<div>
-    <h1 class="text-2xl font-bold">Mises en relation</h1>
+<div class="amee-page-header">
+    <h1>Mises en relation</h1>
     <p class="text-sm opacity-70 mt-1">Des pourvoyeurs d'emploi ou d'autres consultants souhaitent entrer en contact avec vous. Rien n'est partagé tant que vous n'avez pas accepté.</p>
 </div>
 
@@ -90,14 +90,14 @@
 </section>
 
 {% if historique %}
-<section class="space-y-2" aria-labelledby="histo-titre">
+<section class="amee-section"><section class="space-y-2" aria-labelledby="histo-titre">
     <h2 class="font-bold" id="histo-titre">Historique</h2>
     <ul class="text-sm space-y-1">
         {% for d in historique %}
         <li class="opacity-70">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %} : {{ d.get_statut_display|lower }} le {{ d.repondu_le|date:"d/m/Y" }}</li>
         {% endfor %}
     </ul>
-</section>
+</section></section>
 {% endif %}
 
 </div>

@@ -2,10 +2,10 @@
 {% block title %}Newsletter{% endblock %}
 {% block content %}
 
-<div class="p-6 space-y-6">
-<div class="flex flex-wrap items-start justify-between gap-3">
+<div class="amee-page">
+<div class="amee-page-header">
 <div>
-<h1 class="text-2xl font-semibold">Lettre d'information</h1>
+<h1>Lettre d'information</h1>
 <p class="text-sm opacity-70">Abonnement avec double confirmation par email. Les envois se font avec la commande <code>envoyer_newsletter</code> (voir docs/deploy.md).</p>
 </div>
 <a href="{% url 'bo_newsletter_export' %}" class="btn btn-outline btn-sm">Exporter les abonnés confirmés (CSV)</a>
@@ -17,17 +17,25 @@
 {% endfor %}
 </div>
 
-<form method="get" class="flex gap-2 flex-wrap">
-<input type="search" name="q" value="{{ recherche }}" placeholder="Rechercher une adresse" class="input input-bordered input-sm">
-<select name="statut" class="select select-bordered select-sm">
-<option value="">Tous les statuts</option>
-{% for valeur, libelle in statuts %}<option value="{{ valeur }}"{% if valeur == statut %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
-</select>
-<button class="btn btn-sm">Filtrer</button>
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Adresse</label>
+    <input id="f-q" type="search" name="q" value="{{ recherche }}" placeholder="Rechercher une adresse" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-st">Statut</label>
+    <select id="f-st" name="statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      {% for valeur, libelle in statuts %}<option value="{{ valeur }}"{% if valeur == statut %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </div>
 </form>
 
 <div class="overflow-x-auto">
-<table class="table table-zebra table-sm">
+<table class="table table-zebra table-compact">
 <thead><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th>Confirmé le</th><th></th></tr></thead>
 <tbody>
 {% for a in abonnes %}

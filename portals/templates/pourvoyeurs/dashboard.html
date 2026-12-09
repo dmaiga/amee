@@ -1,13 +1,13 @@
 {% extends "base_pourvoyeur.html" %}
 {% block content %}
 
-<div class="max-w-6xl mx-auto space-y-6 pb-10">
-    <header class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+<div class="amee-page">
+    <header class="amee-page-header">
         <div>
-            <h1 class="text-2xl md:text-3xl font-bold text-base-content">
+            <h1>
                 Bonjour, {{ request.user.pourvoyeur_profile.nom_entreprise }}
             </h1>
-            <p class="text-sm opacity-60">Voici les échanges et décisions qui appellent votre attention.</p>
+            <p>Voici les échanges et décisions qui appellent votre attention.</p>
         </div>
         <a href="{% url 'pourvoyeur_mission_create' %}" class="btn btn-primary w-full md:w-auto">
             <i data-lucide="plus-circle" class="w-5 h-5"></i>
@@ -24,33 +24,33 @@
     </div>
     {% endif %}
 
-    <section class="card bg-base-100 border border-base-200 shadow-sm">
-        <div class="card-body p-4 md:p-6">
+    <section class="amee-section">
+        <div>
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h2 class="card-title text-lg">À traiter ou à suivre</h2>
+                    <h2 class="amee-section-titre">À traiter ou à suivre</h2>
                     <p class="text-sm opacity-60">Chaque compteur ouvre directement la liste correspondante.</p>
                 </div>
                 <a href="{% url 'pourvoyeur_collaborations' %}" class="btn btn-sm btn-ghost">Tout le suivi</a>
             </div>
             <div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mt-2">
-                <a href="{% url 'pourvoyeur_collaborations' %}?statut=ENVOYE" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
-                    <div class="text-sm font-semibold">Réponses aux invitations</div>
+                <a href="{% url 'pourvoyeur_collaborations' %}?statut=ENVOYE" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <div class="amee-tuile-libelle">Réponses aux invitations</div>
                     <div class="text-2xl font-bold text-warning">{{ demandes_en_attente }}</div>
                     <div class="text-xs opacity-60">Le consultant doit répondre</div>
                 </a>
-                <a href="{% url 'pourvoyeur_collaborations' %}?candidature_statut=EN_ATTENTE#candidatures" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
-                    <div class="text-sm font-semibold">Candidatures à examiner</div>
+                <a href="{% url 'pourvoyeur_collaborations' %}?candidature_statut=EN_ATTENTE#candidatures" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <div class="amee-tuile-libelle">Candidatures à examiner</div>
                     <div class="text-2xl font-bold text-primary">{{ candidatures_a_traiter }}</div>
                     <div class="text-xs opacity-60">Une décision est attendue de vous</div>
                 </a>
-                <a href="{% url 'pourvoyeur_collaborations' %}?demande_statut=EN_ATTENTE#demandes-directes" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
-                    <div class="text-sm font-semibold">Mises en relation en attente</div>
+                <a href="{% url 'pourvoyeur_collaborations' %}?demande_statut=EN_ATTENTE#demandes-directes" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <div class="amee-tuile-libelle">Mises en relation en attente</div>
                     <div class="text-2xl font-bold text-secondary">{{ demandes_directes_en_attente }}</div>
                     <div class="text-xs opacity-60">Le consultant doit répondre</div>
                 </a>
-                <a href="{% url 'pourvoyeur_collaborations' %}?statut=MISSION_TERMINEE" class="rounded-xl border border-base-200 p-4 hover:border-primary/40">
-                    <div class="text-sm font-semibold">Retours à transmettre</div>
+                <a href="{% url 'pourvoyeur_collaborations' %}?statut=MISSION_TERMINEE" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <div class="amee-tuile-libelle">Retours à transmettre</div>
                     <div class="text-2xl font-bold text-error">{{ feedbacks_en_attente }}</div>
                     <div class="text-xs opacity-60">Votre feedback après mission</div>
                 </a>
@@ -58,18 +58,18 @@
         </div>
     </section>
 
-    <section class="card bg-base-100 shadow-sm border border-base-200">
-        <div class="card-body p-4 md:p-6">
+    <section class="amee-section">
+        <div>
             <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
                 <div>
-                    <h2 class="card-title text-lg">Consultants invités récemment</h2>
+                    <h2 class="amee-section-titre">Consultants invités récemment</h2>
                     <p class="text-sm opacity-60">La disponibilité affichée est celle déclarée par le consultant.</p>
                 </div>
                 <a href="{% url 'pourvoyeur_collaborations' %}" class="btn btn-sm btn-ghost">Voir tout le suivi</a>
             </div>
 
             <div class="hidden md:block overflow-x-auto">
-                <table class="table table-zebra w-full text-sm">
+                <table class="table table-zebra table-compact w-full">
                     <thead><tr class="bg-base-200"><th>Consultant</th><th>Disponibilité</th><th>Appel à mission</th><th>État</th><th>Depuis</th><th></th></tr></thead>
                     <tbody>
                     {% for contact in derniers_contacts %}
@@ -133,7 +133,7 @@
         <div class="card-body p-4 md:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
                 <div>
-                    <h2 class="card-title text-lg">Appels à mission publiés</h2>
+                    <h2 class="amee-section-titre">Appels à mission publiés</h2>
                     <p class="text-sm opacity-60">Gérez vos offres et consultez les candidatures associées.</p>
                 </div>
                 <a href="{% url 'pourvoyeur_missions' %}" class="btn btn-sm btn-ghost">Tous mes appels à mission</a>

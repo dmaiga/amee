@@ -1,8 +1,9 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
+<div class="amee-page">
 
-<h1 class="text-2xl font-semibold mb-6">
+<h1 class="amee-page-title">
 Signalements et incidents
 </h1>
 
@@ -13,7 +14,7 @@ Signalements et incidents
     {% endfor %}
 </nav>
 
-<table class="table table-zebra">
+<table class="table table-zebra table-compact">
 
 <thead>
 <tr>
@@ -76,5 +77,5 @@ Aucun signalement pour ces critères.
 
 </tbody>
 </table>
-
+</div>
 {% endblock %}

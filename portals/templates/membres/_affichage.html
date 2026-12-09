@@ -5,14 +5,6 @@ Préférence d'affichage liste/carte. Usage :
 Le conteneur porte data-affichage-conteneur, chaque élément la classe affichage-item.
 {% endcomment %}
 {% if script %}
-<style>
-[data-affichage-conteneur][data-affichage="liste"] { display: flex; flex-direction: column; gap: .5rem; }
-[data-affichage-conteneur][data-affichage="liste"] > .affichage-item { flex-direction: row; align-items: center; gap: 1rem; padding-top: .75rem; padding-bottom: .75rem; }
-[data-affichage-conteneur][data-affichage="liste"] > .affichage-item > :first-child { flex: 1; }
-[data-affichage-conteneur][data-affichage="liste"] > .affichage-item > :last-child { margin-top: 0; }
-[data-affichage-conteneur][data-affichage="liste"] .affichage-item img,
-[data-affichage-conteneur][data-affichage="liste"] .affichage-description { display: none; }
-</style>
 <script>
 (function () {
     var section = "{{ section }}";

@@ -1,40 +1,42 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
-<div class="flex justify-between items-center mb-8">
-    <h1 class="text-2xl font-bold font-serif">Galeries d'activités</h1>
-    <a href="{% url 'gallery_create' %}" class="btn btn-primary btn-sm">
-        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
-        Nouvelle Galerie
-    </a>
+<div class="amee-page">
+
+<header class="amee-page-header">
+  <div>
+    <h1>Galeries d'activités</h1>
+    <p>Photos des activités de l'association.</p>
+  </div>
+  <a href="{% url 'gallery_create' %}" class="btn btn-primary">Nouvelle galerie</a>
+</header>
+
+<div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+  {% for gallery in galleries %}
+  <article class="amee-item-card">
+    <div class="amee-item-media">
+      {% if gallery.cover_image %}<img src="{{ gallery.cover_image.url }}" alt="" loading="lazy">
+      {% else %}<div class="amee-item-media-vide"><span class="text-xs italic">Pas de couverture</span></div>{% endif %}
+      {% if gallery.is_featured %}<span class="badge badge-warning badge-sm absolute right-2 top-2">À la une</span>{% endif %}
+    </div>
+    <div class="amee-item-corps">
+      <div class="amee-item-meta">
+        {% if gallery.publie %}<span class="amee-etat amee-etat-publie">Publiée</span>{% else %}<span class="amee-etat amee-etat-brouillon">Brouillon</span>{% endif %}
+        <span>{{ gallery.created_at|date:"d/m/Y" }}</span>
+      </div>
+      <h2 class="amee-item-titre">{{ gallery.title }}</h2>
+      <p class="text-xs text-base-content/60">{{ gallery.photo_count }} photo{{ gallery.photo_count|pluralize }}</p>
+    </div>
+    <div class="amee-item-actions">
+      <a href="{% url 'gallery_delete' gallery.pk %}" class="btn btn-ghost btn-sm text-error">Supprimer</a>
+      <a href="{% url 'gallery_detail' gallery.pk %}" class="btn btn-primary btn-sm">Gérer</a>
+    </div>
+  </article>
+  {% empty %}
+  <div class="col-span-full">
+    {% url 'gallery_create' as gallery_create_url %}{% include "ui/etat_vide.html" with message="Aucune galerie créée pour le moment." action_url=gallery_create_url action_libelle="Créer la première galerie" %}
+  </div>
+  {% endfor %}
 </div>
 
-<div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-    {% for gallery in galleries %}
-    <div class="card bg-base-100 shadow-sm border border-base-200 hover:shadow-md transition-shadow">
-        <figure class="h-40 bg-base-300 relative">
-            {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image.url }}" alt="{{ gallery.title }}" class="object-cover w-full h-full" />
-            {% else %}
-                <span class="text-xs opacity-30 italic">Pas de couverture</span>
-            {% endif %}
-            {% if gallery.is_featured %}
-                <div class="absolute top-2 right-2 badge badge-warning badge-sm">À la une</div>
-            {% endif %}
-        </figure>
-        <div class="card-body p-4">
-            <h2 class="card-title text-sm mb-1">{{ gallery.title }}</h2>
-            {% if gallery.publie %}<span class="badge badge-success badge-sm">Publiée</span>{% else %}<span class="badge badge-ghost badge-sm">Brouillon</span>{% endif %}
-            <p class="text-xs opacity-50">{{ gallery.photo_count }} photos • {{ gallery.created_at|date:"d/m/Y" }}</p>
-            <div class="card-actions justify-end mt-4 pt-2 border-t border-base-100">
-                <a href="{% url 'gallery_detail' gallery.pk %}" class="btn btn-ghost btn-xs">Gérer</a>
-                <a href="{% url 'gallery_delete' gallery.pk %}" class="btn btn-ghost btn-xs text-error">Supprimer</a>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <div class="col-span-full text-center py-20 bg-base-200 rounded-xl border-2 border-dashed border-base-300">
-        <p class="opacity-50 italic">Aucune galerie créée pour le moment.</p>
-    </div>
-    {% endfor %}
 </div>
 {% endblock %}

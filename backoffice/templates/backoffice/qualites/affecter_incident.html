@@ -1,9 +1,10 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
-<h4>Affecter un enquêteur</h4>
+<div class="amee-page">
+<h4 class="amee-page-title">Affecter un enquêteur</h4>
 
-<form method="post">
+<div class="amee-section"><form method="post">
     {% csrf_token %}
 
     {{ form.enqueteur.label_tag }}
@@ -12,6 +13,6 @@
     <button class="btn btn-primary mt-3">
         Affecter
     </button>
-</form>
-
+</form></div>
+</div>
 {% endblock %}

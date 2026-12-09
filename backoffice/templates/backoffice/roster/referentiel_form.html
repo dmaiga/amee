@@ -1,13 +1,13 @@
 {% extends "backoffice/base.html" %}
 {% block title %}{% if terme %}Modifier{% else %}Ajouter{% endif %} · Référentiels du roster{% endblock %}
 {% block content %}
-<div class="p-6 space-y-6 max-w-2xl">
-  <div>
+<div class="amee-page amee-page-etroite">
+  <div class="amee-page-header">
     <a class="text-sm link" href="{% url 'bo_referentiels' %}?famille={{ famille_code }}">← {{ famille.titre }}</a>
-    <h1 class="text-2xl font-semibold mt-2">{% if terme %}Modifier « {{ terme.libelle }} »{% else %}Ajouter {{ famille.singulier }}{% endif %}</h1>
+    <h1>{% if terme %}Modifier « {{ terme.libelle }} »{% else %}Ajouter {{ famille.singulier }}{% endif %}</h1>
     {% if terme %}<p class="text-sm opacity-70">Version {{ terme.version }} · choisi par {{ nb_profils }} profil{{ nb_profils|pluralize }}. La version augmente dès qu'une information du terme change.</p>{% endif %}
   </div>
-  <form method="post" class="space-y-4">
+  <div class="amee-section"><form method="post" class="space-y-4">
     {% csrf_token %}
     {{ form.non_field_errors }}
     {% for champ in form %}{{ champ.as_field_group }}{% endfor %}
@@ -15,6 +15,6 @@
       <button class="btn btn-primary">Enregistrer</button>
       <a class="btn" href="{% url 'bo_referentiels' %}?famille={{ famille_code }}">Annuler</a>
     </div>
-  </form>
+  </form></div>
 </div>
 {% endblock %}

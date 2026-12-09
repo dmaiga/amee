@@ -1,8 +1,9 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
-<header class="mb-6">
+<div class="amee-page">
+<header class="amee-page-header">
   <p class="text-sm font-semibold uppercase tracking-wider text-primary">Suivi qualité</p>
-  <h1 class="text-2xl font-bold">Mises en relation et signalements</h1>
+  <h1>Mises en relation et signalements</h1>
   <p class="mt-1 text-sm opacity-65">Les demandes de mise en relation et les incidents signalés suivent des parcours distincts.</p>
 </header>
 
@@ -11,7 +12,7 @@
   <div class="card-body">
     <h2 class="card-title">Pourvoyeurs à surveiller</h2>
     <p class="text-sm opacity-65">Plafond de demandes en attente par demandeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une demande excessive avant d’atteindre le plafond.</p>
-    <div class="overflow-x-auto"><table class="table table-zebra table-sm">
+    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
       <thead><tr><th>Pourvoyeur</th><th>Email</th><th>Demandes en attente</th><th></th></tr></thead>
       <tbody>{% for p in demandeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
         <td>{{ p.demandeur__first_name }} {{ p.demandeur__last_name }} (#{{ p.demandeur_id }})</td>
@@ -27,13 +28,22 @@
 <section class="card bg-base-100 border border-base-300 shadow-sm mb-8">
   <div class="card-body">
     <div><h2 class="card-title">Demandes de mise en relation</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
-    <form method="get" class="flex flex-wrap items-end gap-3">
-      <label class="form-control"><span class="label-text text-xs">Statut de la demande</span><select name="statut" class="select select-bordered select-sm"><option value="">Tous</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}" {% if statut_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
-      <label class="form-control"><span class="label-text text-xs">ID demandeur</span><input name="demandeur" value="{{ demandeur_filtre }}" type="number" min="1" class="input input-bordered input-sm"></label>
-      <button class="btn btn-primary btn-sm">Filtrer les demandes</button>
-      <a class="btn btn-ghost btn-sm" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
-    </form>
-    <div class="overflow-x-auto"><table class="table table-zebra table-sm">
+    <form method="get" action="{% url 'bo_demandes_contact' %}#signalements" class="amee-filtres">
+  {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}{% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
+  <div class="amee-filtre">
+    <label for="f-inc">Statut du signalement</label>
+    <select id="f-inc" name="statut_incident" class="select select-bordered">
+      <option value="">Tous</option>
+      {% for valeur, libelle in statuts_incident %}<option value="{{ valeur }}"{% if statut_incident_filtre == valeur %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+    <a class="btn btn-ghost" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
+    <a class="btn btn-outline" href="{% url 'bo_incidents' %}">Suivi qualité complet</a>
+  </div>
+</form>
+    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
       <thead><tr><th>Date</th><th>Pourvoyeur</th><th>Consultant</th><th>Statut</th><th>Mission</th><th>Message</th><th>Étape</th></tr></thead>
       <tbody>{% for demande in demandes %}<tr>
         <td>{{ demande.cree_le|date:"d/m/Y H:i" }}</td>
@@ -58,7 +68,7 @@
       <a class="btn btn-ghost btn-sm" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
       <a class="btn btn-outline btn-sm" href="{% url 'bo_incidents' %}">Ouvrir le suivi qualité complet</a>
     </form>
-    <div class="overflow-x-auto"><table class="table table-zebra table-sm">
+    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
       <thead><tr><th>Date</th><th>Mission</th><th>Personne visée</th><th>Catégorie</th><th>Statut</th><th>Suite</th></tr></thead>
       <tbody>{% for incident in incidents %}<tr>
         <td>{{ incident.cree_le|date:"d/m/Y H:i" }}</td>
@@ -70,4 +80,5 @@
     </table></div>
   </div>
 </section>
+</div>
 {% endblock %}

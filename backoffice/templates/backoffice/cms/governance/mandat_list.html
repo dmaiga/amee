@@ -1,7 +1,7 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="max-w-6xl mx-auto space-y-6">
+<div class="amee-page">
     
     {% if messages %}
         <div class="space-y-2">
@@ -27,8 +27,8 @@
       </ul>
     </nav>
 
-    <div class="flex justify-between items-center">
-        <h1 class="text-2xl font-bold italic">Gestion des Mandats</h1>
+    <div class="amee-page-header">
+        <h1>Gestion des Mandats</h1>
         <a href="{% url 'mandat_create' %}" class="btn btn-primary gap-2">
             <span class="text-lg">+</span> Nouveau mandat
         </a>
@@ -36,7 +36,7 @@
 
     <div class="card bg-base-100 shadow-xl border border-base-200">
         <div class="card-body p-0"> <div class="overflow-x-auto">
-                <table class="table table-zebra w-full">
+                <table class="table table-zebra w-full table-compact">
                     <thead>
                         <tr class="bg-base-200">
                             <th class="rounded-tl-xl">Nom</th>

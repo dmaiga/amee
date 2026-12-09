@@ -1,12 +1,12 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="max-w-7xl mx-auto py-6">
+<div class="amee-page">
 
-    <div class="flex flex-col md:flex-row justify-between items-start mb-8 gap-4">
+    <div class="amee-page-header">
         <div>
             <div class="flex items-center gap-3 mb-2">
-                <h1 class="text-3xl font-bold">{{ article.titre_fr }}</h1>
+                <h1>{{ article.titre_fr }}</h1>
                 <span class="text-3xl text-base-content/20">|</span>
                 <h1 class="text-3xl font-medium text-base-content/50 italic">{{ article.titre_en|default:"(No English Title)" }}</h1>
             </div>

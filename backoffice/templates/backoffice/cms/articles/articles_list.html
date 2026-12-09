@@ -1,11 +1,11 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="container-fluid py-3">
+<div class="amee-page">
 
-<div class="flex justify-between items-center mb-6">
+<div class="amee-page-header">
     <div>
-        <h2 class="text-2xl font-bold">Articles</h2>
+        <h2>Articles</h2>
         <p class="text-base-content/60">
             Gestion du contenu du site
         </p>
@@ -15,45 +15,35 @@
         + Nouvel article
     </a>
 </div>
-<form method="get" class="card bg-base-100 shadow mb-6">
-    <div class="card-body grid md:grid-cols-4 gap-4">
-
-        <!-- recherche -->
-        <input
-            type="text"
-            name="q"
-            value="{{ search|default:'' }}"
-            placeholder="Rechercher un article..."
-            class="input input-bordered w-full">
-
-        <!-- statut -->
-        <select name="statut" class="select select-bordered">
-            <option value="">Tous statuts</option>
-            <option value="publie" {% if selected_statut == "publie" %}selected{% endif %}>Publié</option>
-            <option value="brouillon" {% if selected_statut == "brouillon" %}selected{% endif %}>Brouillon</option>
-        </select>
-
-        <!-- type -->
-<select name="type" class="select select-bordered">
-    <option value="">Tous types</option>
-
-    {% for key,label in type_choices %}
-        <option value="{{ key }}"
-            {% if selected_type == key %}selected{% endif %}>
-            {{ label }}
-        </option>
-    {% endfor %}
-</select>
-
-        <button class="btn btn-outline">
-            Filtrer
-        </button>
-
-    </div>
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Recherche</label>
+    <input id="f-q" type="search" name="q" value="{{ search|default:'' }}" placeholder="Titre de l'article" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-statut">Statut</label>
+    <select id="f-statut" name="statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      <option value="publie"{% if selected_statut == "publie" %} selected{% endif %}>Publié</option>
+      <option value="brouillon"{% if selected_statut == "brouillon" %} selected{% endif %}>Brouillon</option>
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-type">Type</label>
+    <select id="f-type" name="type" class="select select-bordered">
+      <option value="">Tous les types</option>
+      {% for key, label in type_choices %}
+      <option value="{{ key }}"{% if selected_type == key %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </div>
 </form>
 
 <div class="overflow-x-auto bg-base-100 rounded-box shadow">
-<table class="table">
+<table class="table table-compact">
 
 <thead>
 <tr>

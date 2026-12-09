@@ -4,7 +4,7 @@
 
 {% block content %}
 
-<div class="max-w-7xl mx-auto space-y-8 pb-10">
+<div class="amee-page">
 
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -22,39 +22,36 @@
 
     <div class="card bg-base-100 shadow-sm border border-base-200">
         <div class="card-body p-4">
-            <form method="get" class="flex flex-col lg:flex-row gap-4">
-                {% if request.GET.mission %}
-                    <input type="hidden" name="mission" value="{{ request.GET.mission }}">
-                {% endif %}
-
-                <div class="relative flex-1">
-                    <i data-lucide="search" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-40"></i>
-                    <input type="text" name="q" value="{{ request.GET.q }}" placeholder="Nom, compétence ou mot-clé..." class="input input-bordered w-full pl-10" />
-                </div>
-
-                <div class="relative flex-1 max-w-xs">
-                    <i data-lucide="map-pin" class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 opacity-40"></i>
-                    <input type="text" name="localisation" value="{{ request.GET.localisation }}" placeholder="Localisation" class="input input-bordered w-full pl-10" />
-                </div>
-
-                <select name="secteur" class="select select-bordered max-w-xs" aria-label="Filtrer par secteur d’activité">
-                    <option value="">Tous les secteurs</option>
-                    {% for terme in secteurs_catalogue %}
-                    <option value="{{ terme.code }}" {% if request.GET.secteur == terme.code %}selected{% endif %}>{{ terme.libelle }}</option>
-                    {% endfor %}
-                </select>
-
-                <select name="filtre" class="select select-bordered font-medium">
-                    <option value="">Tous les experts</option>
-                    <option value="connus" {% if request.GET.filtre == "connus" %}selected{% endif %}>Déjà collaboré</option>
-                    <option value="nouveaux" {% if request.GET.filtre == "nouveaux" %}selected{% endif %}>Nouveaux experts</option>
-                    <option value="recommandes" {% if request.GET.filtre == "recommandes" %}selected{% endif %}>Recommandés par l'AMEE</option>
-                </select>
-
-                <button class="btn btn-primary px-8">
-                    Appliquer
-                </button>
-            </form>
+            <form method="get" class="amee-filtres">
+  {% if request.GET.mission %}<input type="hidden" name="mission" value="{{ request.GET.mission }}">{% endif %}
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Recherche</label>
+    <input id="f-q" type="search" name="q" value="{{ request.GET.q }}" placeholder="Nom, compétence ou mot-clé" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-loc">Localisation</label>
+    <input id="f-loc" type="text" name="localisation" value="{{ request.GET.localisation }}" placeholder="Ville ou pays" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-sec">Secteur d'activité</label>
+    <select id="f-sec" name="secteur" class="select select-bordered">
+      <option value="">Tous les secteurs</option>
+      {% for terme in secteurs_catalogue %}<option value="{{ terme.code }}"{% if request.GET.secteur == terme.code %} selected{% endif %}>{{ terme.libelle }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-filtre">Experts</label>
+    <select id="f-filtre" name="filtre" class="select select-bordered">
+      <option value="">Tous les experts</option>
+      <option value="connus"{% if request.GET.filtre == "connus" %} selected{% endif %}>Déjà collaboré</option>
+      <option value="nouveaux"{% if request.GET.filtre == "nouveaux" %} selected{% endif %}>Nouveaux experts</option>
+      <option value="recommandes"{% if request.GET.filtre == "recommandes" %} selected{% endif %}>Recommandés par l'AMEE</option>
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Appliquer</button>
+  </div>
+</form>
         </div>
     </div>
 

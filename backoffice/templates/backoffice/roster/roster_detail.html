@@ -1,7 +1,7 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div data-theme="business" class="min-h-screen p-6 space-y-8">
+<div class="amee-page">
 
 <!-- ================= BREADCRUMB ================= -->
 <div class="text-sm breadcrumbs opacity-70">
@@ -13,7 +13,7 @@
 
 
 <!-- ================= HEADER ================= -->
-<div class="flex flex-wrap justify-between items-center gap-6">
+<div class="amee-page-header">
 
     <div class="flex items-center gap-5">
         <div class="avatar placeholder">
@@ -25,7 +25,7 @@
         </div>
 
         <div>
-            <h1 class="text-3xl font-black">
+            <h1>
                 {{ profil.user.get_full_name|default:profil.user.email }}
             </h1>
 
@@ -403,7 +403,7 @@ Aucun dossier d’éligibilité enregistré.
 <h2 class="card-title text-primary">Historique des décisions</h2>
 
 <div class="overflow-x-auto mt-4">
-<table class="table table-sm">
+<table class="table table-compact">
 <thead>
 <tr>
 <th>Date</th>

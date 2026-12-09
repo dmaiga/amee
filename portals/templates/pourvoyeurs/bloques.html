@@ -3,9 +3,9 @@
 {% block title %}Utilisateurs bloqués{% endblock %}
 
 {% block content %}
-<div class="max-w-2xl mx-auto space-y-6 pb-20">
-    <div>
-        <h1 class="text-2xl font-bold">Consultants bloqués</h1>
+<div class="amee-page amee-page-etroite">
+    <div class="amee-page-header">
+        <h1>Consultants bloqués</h1>
         <p class="text-sm opacity-70 mt-1">Un consultant bloqué n'apparaît plus dans votre liste d'experts et ne peut plus recevoir de demande de votre part. Il n'est pas prévenu.</p>
     </div>
     {% for b in bloques %}
@@ -22,7 +22,7 @@
         </div>
     </div>
     {% empty %}
-    <p class="text-sm opacity-60">Vous n'avez bloqué personne.</p>
+    <div class="amee-etat-vide"><p class="text-sm opacity-60">Vous n'avez bloqué personne.</p></div>
     {% endfor %}
     <a href="{% url 'pourvoyeur_experts' %}" class="btn btn-ghost btn-sm">Retour aux experts</a>
 </div>

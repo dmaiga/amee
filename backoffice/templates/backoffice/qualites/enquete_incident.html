@@ -1,8 +1,8 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="max-w-3xl mx-auto p-6 space-y-4">
-<h4 class="text-lg font-semibold">Rapport d'enquête</h4>
+<div class="amee-page amee-page-etroite">
+<h4 class="amee-page-title">Rapport d'enquête</h4>
 
 <div class="alert alert-info text-sm">
 <div>
@@ -15,7 +15,7 @@
 </div>
 </div>
 
-<form method="post" class="space-y-4">
+<div class="amee-section"><form method="post" class="space-y-4">
     {% csrf_token %}
     {% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}
 
@@ -40,7 +40,7 @@
     {% endif %}
 
     <button class="btn btn-primary">Clôturer l'incident</button>
-</form>
+</form></div>
 </div>
 
 {% endblock %}

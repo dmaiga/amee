@@ -1,28 +1,18 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="p-6 space-y-8">
+<div class="amee-page">
 
     <!-- ===================================================== -->
     <!-- HEADER -->
     <!-- ===================================================== -->
-    <div class="flex justify-between items-center">
-        <h2 class="text-2xl font-semibold">
-             Pilotage Enrôlement & Cotisations
-        </h2>
-            <div class="flex flex-wrap gap-4">
+    <header class="amee-page-header">
+        <h1>Pilotage Enrôlement & Cotisations</h1>
         <a href="{% url 'bo_paiement_simple' %}"
            class="btn btn-primary">
              Paiement Individu
         </a>
-
-
-
-
-
-    </div>
-
-    </div>
+    </header>
 
 
     <!-- ===================================================== -->
@@ -30,33 +20,13 @@
     <!-- ===================================================== -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
 
-        <div class="stat bg-base-100 shadow rounded-box">
-            <div class="stat-title">Individus à jour</div>
-            <div class="stat-value text-success">
-                {{ individus_a_jour }}
-            </div>
-        </div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Individus à jour</div><div class="amee-tuile-valeur text-success">{{ individus_a_jour }}</div></div>
 
-        <div class="stat bg-base-100 shadow rounded-box">
-            <div class="stat-title">Individus à relancer</div>
-            <div class="stat-value text-warning">
-                {{ individus_relance }}
-            </div>
-        </div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Individus à relancer</div><div class="amee-tuile-valeur text-warning">{{ individus_relance }}</div></div>
 
-        <div class="stat bg-base-100 shadow rounded-box">
-            <div class="stat-title">Bureaux à jour</div>
-            <div class="stat-value text-success">
-                {{ bureaux_a_jour }}
-            </div>
-        </div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Bureaux à jour</div><div class="amee-tuile-valeur text-success">{{ bureaux_a_jour }}</div></div>
 
-        <div class="stat bg-base-100 shadow rounded-box">
-            <div class="stat-title">Bureaux à relancer</div>
-            <div class="stat-value text-error">
-                {{ bureaux_relance }}
-            </div>
-        </div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Bureaux à relancer</div><div class="amee-tuile-valeur text-error">{{ bureaux_relance }}</div></div>
 
     </div>
 
@@ -72,7 +42,7 @@
             </h3>
 
             <div class="overflow-x-auto mt-3">
-                <table class="table table-zebra">
+                <table class="table table-zebra table-compact">
 
                     <thead>
                         <tr>
@@ -138,7 +108,7 @@
             </h3>
 
             <div class="overflow-x-auto mt-3">
-                <table class="table table-zebra">
+                <table class="table table-zebra table-compact">
 
                     <thead>
                         <tr>

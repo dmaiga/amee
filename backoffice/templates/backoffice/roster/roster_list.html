@@ -1,36 +1,35 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
+<div class="amee-page">
 
-<h1 class="text-2xl font-semibold mb-6">
+<h1 class="amee-page-title">
  Validation Consultants (Roster)
 </h1>
 
 <!-- FILTRE -->
-<form method="get" class="mb-6 flex gap-3">
-
-    <select name="statut" class="select select-bordered">
-
-        <option value="">Tous</option>
-
-        {% for value,label in statuts %}
-            <option value="{{ value }}"
-                {% if selected_statut == value %}selected{% endif %}>
-                {{ label }}
-            </option>
-        {% endfor %}
-
+<form method="get" class="amee-filtres mb-6">
+  <div class="amee-filtre">
+    <label for="f-statut">Statut</label>
+    <select id="f-statut" name="statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      {% for value, label in statuts %}
+      <option value="{{ value }}"{% if selected_statut == value %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
     </select>
-
-    <select name="domaine" class="select select-bordered" aria-label="Domaine d'expertise">
-        <option value="">Tous les domaines</option>
-        {% for code, libelle in domaines %}
-            <option value="{{ code }}" {% if selected_domaine == code %}selected{% endif %}>{{ libelle }}</option>
-        {% endfor %}
+  </div>
+  <div class="amee-filtre">
+    <label for="f-dom">Domaine d'expertise</label>
+    <select id="f-dom" name="domaine" class="select select-bordered">
+      <option value="">Tous les domaines</option>
+      {% for code, libelle in domaines %}
+      <option value="{{ code }}"{% if selected_domaine == code %} selected{% endif %}>{{ libelle }}</option>
+      {% endfor %}
     </select>
-
-    <button class="btn btn-success">Filtrer</button>
-
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </div>
 </form>
 
 <details class="mb-6 rounded-xl border bg-base-100 p-4">
@@ -38,7 +37,7 @@
     <p class="mt-2 text-sm opacity-70">Ces fréquences aident à repérer les termes qui pourraient enrichir le catalogue. Elles ne déclenchent aucune validation ni action obligatoire.</p>
     {% if termes_autres_frequents %}
     <div class="overflow-x-auto mt-3">
-        <table class="table table-sm">
+        <table class="table table-compact">
             <thead><tr><th>Type</th><th>Terme libre</th><th>Profils</th></tr></thead>
             <tbody>{% for terme in termes_autres_frequents %}<tr><td>{{ terme.type }}</td><td>{{ terme.libelle }}</td><td>{{ terme.nombre_profils }}</td></tr>{% endfor %}</tbody>
         </table>
@@ -49,7 +48,7 @@
 
 <div class="overflow-x-auto">
 
-<table class="table table-zebra">
+<table class="table table-zebra table-compact">
 
     <thead>
         <tr>
@@ -174,5 +173,5 @@ Aucun dossier consultant.
 </table>
 
 </div>
-
+</div>
 {% endblock %}

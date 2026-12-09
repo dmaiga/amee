@@ -93,7 +93,8 @@ def test_le_css_compile_contient_les_composants_de_la_charte():
     """Le CSS est compilé et suivi dans git: si ce test échoue, lancer `npm --prefix theme run build`."""
     css = (RACINE / "theme/static/theme/css/app.css").read_text(encoding="utf-8")
     for classe in (".amee-section", ".amee-page-header", ".amee-item-card", ".amee-item-image", ".amee-actions",
-                   ".amee-etat-vide", ".amee-champ", ".amee-champ-message", ".amee-elev-3", ".table-compact"):
+                   ".amee-etat-vide", ".amee-champ", ".amee-champ-message", ".amee-elev-3", ".table-compact",
+                   ".amee-item-media", ".amee-filtres", ".amee-filtre", ".amee-filtre-action", ".amee-item-sans-media"):
         assert classe in css, f"{classe} absent du CSS compilé"
 
 
@@ -165,3 +166,46 @@ def test_les_pages_des_espaces_chargent_le_css_versionne(client, membre_de_gesti
     client.force_login(membre_de_gestion)
     page = client.get(reverse("bo_dashboard")).content.decode()
     assert "/static/theme/css/app.css?v=" in page
+
+
+# ---------- Lot 17 : cartes et barre de filtres ----------
+
+def test_les_barres_de_filtres_n_ont_pas_de_champ_sans_libelle_ni_de_hauteurs_propres():
+    """Chaque filtre d'en-tête passe par le composant commun : libellé relié au champ, pas de taille propre."""
+    import re
+    gabarits = [
+        "portals/templates/membres/article/list.html", "portals/templates/membres/opportunities/list.html",
+        "portals/templates/pourvoyeurs/collaborations/collaborations.html",
+        "backoffice/templates/backoffice/cms/articles/articles_list.html",
+        "backoffice/templates/backoffice/cms/ressources/ressources_list.html",
+        "backoffice/templates/backoffice/roster/roster_list.html",
+        "backoffice/templates/backoffice/tresorerie/transactions_list.html",
+    ]
+    for chemin in gabarits:
+        html = (RACINE / chemin).read_text(encoding="utf-8")
+        assert 'class="amee-filtres' in html, chemin
+        for champ in re.findall(r'<(?:select|input)(?![^>]*type="hidden")[^>]*>', html.split("amee-filtres", 1)[1].split("</form>")[0]):
+            assert 'id="' in champ, f"{chemin} : champ sans identifiant relié à un libellé"
+            assert "select-sm" not in champ and "input-sm" not in champ, f"{chemin} : hauteur propre"
+
+
+@pytest.mark.django_db
+def test_la_liste_des_articles_utilise_des_cartes_a_cadre_fixe(client, membre_de_gestion):
+    from cms.models import Article
+    Article.objects.create(titre="Sans image", slug="sans-image", contenu="<p>Texte</p>", publie=True)
+    client.force_login(membre_de_gestion)
+    html = client.get(reverse("article_list")).content.decode()
+    assert 'class="amee-item-media"' in html and "amee-item-media-vide" in html
+    assert 'class="amee-filtres' in html
+
+
+def test_toute_page_des_espaces_est_posee_dans_le_conteneur_de_page():
+    """Lot 17 : plus de page dont le texte repose directement sur le fond."""
+    manquants = []
+    for dossier in ("portals/templates/membres", "portals/templates/pourvoyeurs", "portals/templates/candidat",
+                    "backoffice/templates/backoffice"):
+        for chemin in (RACINE / dossier).rglob("*.html"):
+            texte = chemin.read_text(encoding="utf-8")
+            if "{% block content %}" in texte and "{% extends" in texte and "amee-page" not in texte:
+                manquants.append(str(chemin.relative_to(RACINE)))
+    assert not manquants, f"pages sans conteneur amee-page : {manquants}"

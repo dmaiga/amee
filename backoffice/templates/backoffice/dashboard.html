@@ -1,11 +1,12 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
-<div class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-8">
+<div class="amee-page">
+<div class="amee-page-header">
     <div>
         <p class="text-sm font-semibold uppercase tracking-wider text-primary">Espace Bureau</p>
-        <h1 class="text-3xl font-bold tracking-tight">Décisions et suivi</h1>
-        <p class="mt-1 text-sm opacity-70">Les dossiers actifs et les prochaines étapes à traiter.</p>
+        <h1>Décisions et suivi</h1>
+        <p>Les dossiers actifs et les prochaines étapes à traiter.</p>
     </div>
     <p class="text-sm opacity-60">{{ today|date:"d F Y" }}</p>
 </div>
@@ -71,17 +72,17 @@
                 <a class="btn btn-sm btn-outline" href="{% url 'bo_roster' %}?statut=SOUMIS">Ouvrir les dossiers soumis</a>
             </div>
             <div class="grid gap-3 sm:grid-cols-2 mt-3">
-                <a href="{% url 'bo_membres' %}?statut=EN_ATTENTE" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
-                    <p class="text-sm opacity-70">Adhésions en attente d’étape</p><p class="text-2xl font-bold">{{ adhesions_en_attente }}</p><p class="text-xs opacity-60">Le circuit actuel ne précise pas toujours le service en attente.</p>
+                <a href="{% url 'bo_membres' %}?statut=EN_ATTENTE" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <p class="amee-tuile-libelle">Adhésions en attente d’étape</p><p class="amee-tuile-valeur">{{ adhesions_en_attente }}</p><p class="text-xs opacity-60">Le circuit actuel ne précise pas toujours le service en attente.</p>
                 </a>
-                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
-                    <p class="text-sm opacity-70">Validation finale Bureau</p><p class="text-2xl font-bold">{{ roster_a_valider }}</p><p class="text-xs opacity-60">Éligibilité accordée et adhésion active.</p>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <p class="amee-tuile-libelle">Validation finale Bureau</p><p class="amee-tuile-valeur">{{ roster_a_valider }}</p><p class="text-xs opacity-60">Éligibilité accordée et adhésion active.</p>
                 </a>
-                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
-                    <p class="text-sm opacity-70">En attente du Conseil</p><p class="text-2xl font-bold">{{ roster_conseil }}</p><p class="text-xs opacity-60">Prochaine étape : Conseil.</p>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <p class="amee-tuile-libelle">En attente du Conseil</p><p class="amee-tuile-valeur">{{ roster_conseil }}</p><p class="text-xs opacity-60">Prochaine étape : Conseil.</p>
                 </a>
-                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="rounded-xl bg-base-200/60 p-4 hover:bg-base-200">
-                    <p class="text-sm opacity-70">En attente de la trésorerie</p><p class="text-2xl font-bold">{{ roster_tresorerie }}</p><p class="text-xs opacity-60">Éligibilité accordée; adhésion à finaliser.</p>
+                <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="amee-tuile block transition-colors hover:border-primary/40">
+                    <p class="amee-tuile-libelle">En attente de la trésorerie</p><p class="amee-tuile-valeur">{{ roster_tresorerie }}</p><p class="text-xs opacity-60">Éligibilité accordée; adhésion à finaliser.</p>
                 </a>
             </div>
         </div>
@@ -125,10 +126,11 @@
 <section aria-labelledby="reperes-title">
     <h2 id="reperes-title" class="text-sm font-bold uppercase tracking-wider opacity-60 mb-3">Repères de l’activité</h2>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Adhésions actives</div><div class="stat-value text-2xl">{{ membres_actifs }}</div></div>
-        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Profils roster validés</div><div class="stat-value text-2xl">{{ consultants }}</div></div>
-        <div class="stat rounded-xl bg-base-100 shadow-sm"><div class="stat-title">Appels à mission ouverts</div><div class="stat-value text-2xl">{{ missions_ouvertes }}</div><div class="stat-desc">{{ total_contacts }} missions confirmées ou terminées</div></div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Adhésions actives</div><div class="amee-tuile-valeur">{{ membres_actifs }}</div></div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Profils roster validés</div><div class="amee-tuile-valeur">{{ consultants }}</div></div>
+        <div class="amee-tuile"><div class="amee-tuile-libelle">Appels à mission ouverts</div><div class="amee-tuile-valeur">{{ missions_ouvertes }}</div><div class="text-xs opacity-60">{{ total_contacts }} missions confirmées ou terminées</div></div>
         <div class="stat rounded-xl bg-primary text-primary-content shadow-sm"><div class="stat-title text-primary-content/70">Trésorerie</div><div class="stat-value text-2xl">{{ solde }} FCFA</div><div class="stat-desc text-primary-content/70">+{{ entrees_mois }} FCFA encaissés sur 30 jours</div>{% if peut_voir_finance %}<div class="stat-actions"><a href="{% url 'bo_transactions' %}" class="btn btn-xs btn-outline text-primary-content">Détails</a></div>{% endif %}</div>
     </div>
 </section>
+</div>
 {% endblock %}

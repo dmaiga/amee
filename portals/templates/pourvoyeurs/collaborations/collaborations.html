@@ -4,72 +4,57 @@
 
 {% block content %}
 
-<div class="max-w-6xl mx-auto space-y-8 pb-12">
+<div class="amee-page">
 
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div class="amee-page-header">
         <div>
-            <h1 class="text-3xl font-extrabold tracking-tight">Suivi des missions et des invitations</h1>
+            <h1>Suivi des missions et des invitations</h1>
             <p class="opacity-60">Gérez vos échanges et suivez l'état de vos demandes auprès des experts.</p>
         </div>
     </div>
 
-    <div class="card bg-base-100 shadow-sm border border-base-200">
-        <div class="card-body p-4">
-            <form method="get" class="flex flex-col md:flex-row gap-3">
-                
-                <div class="flex-1">
-                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Mission</span></label>
-                    <select name="mission" class="select select-bordered w-full font-medium">
-                        <option value="">Tous les appels à mission</option>
-                        {% for m in missions %}
-                            <option value="{{ m.id }}" {% if selected_mission == m.id|stringformat:"s" %}selected{% endif %}>
-                                {{ m.titre }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="flex-1">
-                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Statut de l'invitation ou de la mission</span></label>
-                    <select name="statut" class="select select-bordered w-full font-medium">
-                        <option value="">Tous les statuts</option>
-                        <option value="ENVOYE" {% if selected_statut == "ENVOYE" %}selected{% endif %}>Demande envoyée</option>
-                        <option value="MISSION_CONFIRME" {% if selected_statut == "MISSION_CONFIRME" %}selected{% endif %}>Mission en cours</option>
-                        <option value="REFUSE" {% if selected_statut == "REFUSE" %}selected{% endif %}>Refusé</option>
-                        <option value="MISSION_TERMINEE" {% if selected_statut == "MISSION_TERMINEE" %}selected{% endif %}>Terminée</option>
-                    </select>
-                </div>
-
-                <div class="flex-1">
-                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Statut des candidatures</span></label>
-                    <select name="candidature_statut" class="select select-bordered w-full font-medium">
-                        <option value="">Tous les statuts</option>
-                        <option value="EN_ATTENTE" {% if selected_candidature_statut == "EN_ATTENTE" %}selected{% endif %}>À examiner</option>
-                        <option value="RETENU" {% if selected_candidature_statut == "RETENU" %}selected{% endif %}>Retenu</option>
-                        <option value="REFUSE" {% if selected_candidature_statut == "REFUSE" %}selected{% endif %}>Non retenu</option>
-                        <option value="MISSION_CLOTUREE" {% if selected_candidature_statut == "MISSION_CLOTUREE" %}selected{% endif %}>Appel clôturé sans décision</option>
-                    </select>
-                </div>
-
-                <div class="flex-1">
-                    <label class="label pt-0"><span class="label-text font-bold text-xs uppercase opacity-50">Statut de la demande de mise en relation</span></label>
-                    <select name="demande_statut" class="select select-bordered w-full font-medium">
-                        <option value="">Tous les statuts</option>
-                        <option value="EN_ATTENTE" {% if selected_demande_statut == "EN_ATTENTE" %}selected{% endif %}>Réponse attendue</option>
-                        <option value="ACCEPTEE" {% if selected_demande_statut == "ACCEPTEE" %}selected{% endif %}>Acceptée</option>
-                        <option value="REFUSEE" {% if selected_demande_statut == "REFUSEE" %}selected{% endif %}>Refusée</option>
-                        <option value="RETIREE" {% if selected_demande_statut == "RETIREE" %}selected{% endif %}>Accès retiré</option>
-                    </select>
-                </div>
-
-                <div class="flex items-end">
-                    <button class="btn btn-primary px-8 w-full md:w-auto">
-                        <i data-lucide="filter" class="w-4 h-4"></i> Filtrer
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
+    <form method="get" class="amee-filtres">
+  <div class="amee-filtre">
+    <label for="f-mission">Appel à mission</label>
+    <select id="f-mission" name="mission" class="select select-bordered">
+      <option value="">Tous les appels à mission</option>
+      {% for m in missions %}<option value="{{ m.id }}"{% if selected_mission == m.id|stringformat:"s" %} selected{% endif %}>{{ m.titre }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-statut">Invitation ou mission</label>
+    <select id="f-statut" name="statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      <option value="ENVOYE"{% if selected_statut == "ENVOYE" %} selected{% endif %}>Demande envoyée</option>
+      <option value="MISSION_CONFIRME"{% if selected_statut == "MISSION_CONFIRME" %} selected{% endif %}>Mission en cours</option>
+      <option value="REFUSE"{% if selected_statut == "REFUSE" %} selected{% endif %}>Refusé</option>
+      <option value="MISSION_TERMINEE"{% if selected_statut == "MISSION_TERMINEE" %} selected{% endif %}>Terminée</option>
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-cand">Candidatures</label>
+    <select id="f-cand" name="candidature_statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      <option value="EN_ATTENTE"{% if selected_candidature_statut == "EN_ATTENTE" %} selected{% endif %}>À examiner</option>
+      <option value="RETENU"{% if selected_candidature_statut == "RETENU" %} selected{% endif %}>Retenu</option>
+      <option value="REFUSE"{% if selected_candidature_statut == "REFUSE" %} selected{% endif %}>Non retenu</option>
+      <option value="MISSION_CLOTUREE"{% if selected_candidature_statut == "MISSION_CLOTUREE" %} selected{% endif %}>Appel clôturé sans décision</option>
+    </select>
+  </div>
+  <div class="amee-filtre">
+    <label for="f-dem">Demande de mise en relation</label>
+    <select id="f-dem" name="demande_statut" class="select select-bordered">
+      <option value="">Tous les statuts</option>
+      <option value="EN_ATTENTE"{% if selected_demande_statut == "EN_ATTENTE" %} selected{% endif %}>Réponse attendue</option>
+      <option value="ACCEPTEE"{% if selected_demande_statut == "ACCEPTEE" %} selected{% endif %}>Acceptée</option>
+      <option value="REFUSEE"{% if selected_demande_statut == "REFUSEE" %} selected{% endif %}>Refusée</option>
+      <option value="RETIREE"{% if selected_demande_statut == "RETIREE" %} selected{% endif %}>Accès retiré</option>
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </div>
+</form>
 
     <div class="card bg-base-100 shadow-sm border border-base-200 overflow-hidden">
         <div class="overflow-x-auto">

@@ -1,6 +1,7 @@
 {% extends "backoffice/base.html" %}
 
 {% block content %}
+<div class="amee-page">
 
 <div class="text-sm breadcrumbs mb-4 text-gray-500">
     <ul>
@@ -10,9 +11,9 @@
     
 </div>
 
-<div class="flex flex-col md:flex-row justify-between items-start gap-4 mb-8">
+<div class="amee-page-header">
     <div>
-        <h1 class="text-3xl font-bold text-white-800">{{ mission.titre }}</h1>
+        <h1>{{ mission.titre }}</h1>
         <p class="text-sm text-gray-500">Publiée le {{ mission.cree_le|date:"d/m/Y" }} par <span class="font-semibold">{{ mission.pourvoyeur.email }}</span></p>
     </div>
     <div class="badge badge-lg badge-outline gap-2">
@@ -63,7 +64,7 @@
 
         <div class="card bg-base-100 shadow-xl overflow-hidden">
             <div class="overflow-x-auto">
-                <table class="table table-md">
+                <table class="table table-compact">
                     <thead class="bg-base-200">
                         <tr>
                             <th>Consultant</th>
@@ -220,7 +221,7 @@ Aucune invitation ni mission enregistrée pour cet appel à mission.
 
     <div class="card bg-base-100 shadow-xl overflow-hidden">
         <div class="overflow-x-auto">
-            <table class="table table-md">
+            <table class="table table-compact">
 
                 <thead class="bg-base-200">
                     <tr>
@@ -259,5 +260,5 @@ Aucune invitation ni mission enregistrée pour cet appel à mission.
     </div>
 </div>
 </div>
-
+</div>
 {% endblock %}

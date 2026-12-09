@@ -1,10 +1,10 @@
 {% extends "backoffice/base.html" %}
 {% block content %}
 
-<div class="max-w-5xl mx-auto space-y-6">
+<div class="amee-page">
 
-    <div class="flex justify-between items-center">
-        <h1 class="text-2xl font-bold">Fonctions du Bureau</h1>
+    <div class="amee-page-header">
+        <h1>Fonctions du Bureau</h1>
 
         <a href="{% url 'boardrole_create' %}" 
            class="btn btn-primary">
@@ -16,7 +16,7 @@
         <div class="card-body">
 
             <div class="overflow-x-auto">
-                <table class="table">
+                <table class="table table-compact">
                     <thead>
                         <tr>
                             <th>Ordre</th>

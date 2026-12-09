@@ -3,113 +3,63 @@
 {% block title %}Actualités AMEE{% endblock %}
 
 {% block content %}
+<div class="amee-page">
 
-<div class="space-y-10">
+<header class="amee-page-header">
+  <div>
+    <h1>Actualités &amp; Publications</h1>
+    <p>Restez informé des actualités du réseau AMEE.</p>
+  </div>
+  {% include "membres/_affichage.html" with section="articles" %}
+</header>
 
-<div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
-
-<div>
-<h1 class="text-2xl font-bold text-slate-900">
-Actualités & Publications
-</h1>
-<p class="text-slate-500 text-sm">
-Restez informé des actualités du réseau AMEE.
-</p>
-{% include "membres/_affichage.html" with section="articles" %}
-</div>
-
-<div>
-
-<form method="get">
-
-<select name="type"
-        onchange="this.form.submit()"
-        class="select select-bordered select-sm w-full sm:w-52">
-
-<option value="">Tous les thèmes</option>
-
-{% for code, label in type_choices %}
-<option value="{{ code }}"
-{% if selected_type == code %}selected{% endif %}>
-{{ label }}
-</option>
-{% endfor %}
-
-</select>
-
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre">
+    <label for="filtre-type">Thème</label>
+    <select id="filtre-type" name="type" class="select select-bordered">
+      <option value="">Tous les thèmes</option>
+      {% for code, label in type_choices %}
+      <option value="{{ code }}"{% if selected_type == code %} selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="amee-filtre-action">
+    <button type="submit" class="btn btn-primary">Filtrer</button>
+  </div>
 </form>
 
-</div>
-
-</div>
-
-<!-- GRID -->
-<div data-affichage-conteneur class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
+<div data-affichage-conteneur class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 {% for e in articles %}
-
-<div class="affichage-item bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
-
-<!-- IMAGE -->
-{% if e.image %}
-<div class="mb-4">
-<img src="{{ e.image.url }}"
-     class="rounded-xl w-full h-40 object-cover">
-</div>
-{% endif %}
-
-<!-- CONTENT -->
-<div class="space-y-3 flex-1">
-
-<div class="flex justify-between items-start gap-3">
-
-<span class="text-[11px] px-2 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold">
-{{ e.get_type_display }}
-</span>
-
-<span class="text-[11px] text-slate-400">
-{{ e.date_publication|date:"d M Y" }}
-</span>
-
-</div>
-
-<h2 class="text-base font-semibold text-slate-900 line-clamp-2">
-{{ e.titre }}
-</h2>
-
-<p class="affichage-description text-sm text-slate-500 line-clamp-3">
-{{ e.contenu|striptags|truncatewords:25 }}
-</p>
-
-</div>
-
-<!-- FOOTER -->
-<div class="flex justify-between items-center mt-6">
-
-<span class="text-xs text-slate-500">
-{{ e.lectures }} lectures
-</span>
-
-<a href="{% url 'article_detail' e.slug %}"
-   class="btn btn-primary btn-sm">
-Lire
-</a>
-
-</div>
-
-</div>
-
+  <article class="amee-item-card affichage-item">
+    <div class="amee-item-media">
+      {% if e.image %}<img src="{{ e.image.url }}" alt="" loading="lazy">
+      {% else %}<div class="amee-item-media-vide" aria-hidden="true"><i class="fa-regular fa-newspaper text-3xl"></i></div>{% endif %}
+    </div>
+    <div class="amee-item-corps">
+      <div class="amee-item-meta">
+        <span class="badge badge-sm badge-outline">{{ e.get_type_display }}</span>
+        <span>{{ e.date_publication|date:"d M Y" }}</span>
+      </div>
+      <h2 class="amee-item-titre">{{ e.titre }}</h2>
+      <p class="amee-item-extrait affichage-description">{{ e.contenu|striptags|truncatewords:25 }}</p>
+    </div>
+    <div class="amee-item-actions">
+      <span class="mr-auto text-xs text-base-content/60">{{ e.lectures }} lecture{{ e.lectures|pluralize }}</span>
+      <a href="{% url 'article_detail' e.slug %}" class="btn btn-primary btn-sm">Lire</a>
+    </div>
+  </article>
 {% empty %}
-
-<div class="col-span-full text-center text-slate-400 italic py-10">
-Aucune publication disponible pour le moment.
-</div>
-
+  <div class="col-span-full">
+    {% if selected_type %}
+      {% url 'article_list' as retour %}
+      {% include "ui/etat_vide.html" with message="Aucune publication pour ce thème." action_url=retour action_libelle="Voir toutes les publications" %}
+    {% else %}
+      {% include "ui/etat_vide.html" with message="Aucune publication disponible pour le moment." %}
+    {% endif %}
+  </div>
 {% endfor %}
-
 </div>
 
 </div>
-
 {% include "membres/_affichage.html" with section="articles" script=True %}
 {% endblock %}
