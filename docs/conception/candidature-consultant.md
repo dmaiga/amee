@@ -88,7 +88,8 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 ## User stories
 
 - En tant que candidat, je commence par me présenter, pas par prouver mon éligibilité.
-- En tant que candidat, je ne retape pas mon diplôme ni ne renvoie mon CV : je vois ce que j'ai déjà donné.
+- En tant que candidat, je ne retape pas mon diplôme : je vois ce que j'ai déjà donné à l'adhésion. Je dépose un seul CV, et je pourrai le remplacer quand je veux.
+- En tant que consultant, je remplace mon CV à tout moment depuis mon espace, sans repasser par une validation.
 - En tant que candidat, je choisis mes domaines dans une liste et je vois ma sélection en étiquettes.
 - En tant que candidat, j'ajoute mes langues sans avoir à déclarer un niveau.
 - En tant que candidat, je trouve mes certifications dans une liste adaptée à mes domaines, ou je propose la mienne.
