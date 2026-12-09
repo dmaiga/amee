@@ -596,3 +596,13 @@ def test_candidature_en_cours_reste_modifiable_via_la_page(client, membre_actif)
     reponse = client.get(reverse("roster_profile"))
     assert reponse.status_code == 200
     assert profil.titre_professionnel in reponse.content.decode()
+
+
+def test_la_page_des_certifications_et_experiences_s_ouvre_avec_les_formulaires_vides(client, membre_actif):
+    """Régression : le formulaire d'ajout d'expérience (instance non enregistrée) lisait une relation many-to-many."""
+    ConsultantProfile.objects.create(user=membre_actif, statut="BROUILLON")
+    client.force_login(membre_actif)
+    reponse = client.get(reverse("roster_repetables"))
+    assert reponse.status_code == 200
+    page = reponse.content.decode()
+    assert "Ajouter une certification" in page and "Ajouter une expérience" in page

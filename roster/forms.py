@@ -153,8 +153,8 @@ class ConsultantExperienceForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for name in ("secteurs", "expertises", "zones"):
             field = self.fields[name]
-            relation = getattr(self.instance, name)
-            ids_existants = relation.values_list("pk", flat=True) if self.instance.pk else []
+            # Une expérience pas encore enregistrée n'a pas de relation à lire (ValueError sinon).
+            ids_existants = getattr(self.instance, name).values_list("pk", flat=True) if self.instance.pk else []
             modele = field.queryset.model
             field.queryset = modele.objects.filter(Q(est_actif=True) | Q(pk__in=ids_existants)).order_by("ordre", "libelle")
         for name, field in self.fields.items():
