@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from tickets import views as ticket_views
-from . import cms_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
+from . import cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
@@ -48,6 +48,10 @@ urlpatterns = [
 
     # --- ESPACE ROSTER (Validation des experts) ---
     path("roster/", member_views.roster_list, name="bo_roster"),
+    path("roster/referentiels/", referentiel_views.referentiels, name="bo_referentiels"),
+    path("roster/referentiels/autre/creer/", referentiel_views.referentiel_creer_depuis_autre, name="bo_referentiel_creer_autre"),
+    path("roster/referentiels/<str:famille_code>/nouveau/", referentiel_views.referentiel_terme, name="bo_referentiel_nouveau"),
+    path("roster/referentiels/<str:famille_code>/<int:terme_id>/", referentiel_views.referentiel_terme, name="bo_referentiel_modifier"),
     path("roster/<int:profil_id>/", member_views.roster_detail, name="bo_roster_detail"),
     path("roster/<int:profil_id>/decision/", member_views.roster_decision, name="bo_roster_decision"),
     path("roster/<int:profil_id>/demander-verification/", member_views.roster_demander_verification, name="bo_roster_demander_verification"),

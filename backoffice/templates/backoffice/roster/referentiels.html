@@ -1,0 +1,80 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Référentiels du roster{% endblock %}
+{% block content %}
+<div class="p-6 space-y-6">
+  <div>
+    <h1 class="text-2xl font-semibold">Référentiels du roster</h1>
+    <p class="text-sm opacity-70">Les listes que les candidats consultants choisissent : domaines, secteurs, zones, langues et certifications. Un terme n'est jamais supprimé : le désactiver le retire des listes, les profils qui l'ont déjà choisi le gardent.</p>
+  </div>
+
+  <div role="tablist" class="tabs tabs-boxed w-fit flex-wrap">
+    {% for code, titre in familles %}
+    <a role="tab" class="tab {% if onglet == code %}tab-active{% endif %}" href="?famille={{ code }}">{{ titre }}</a>
+    {% endfor %}
+    <a role="tab" class="tab {% if onglet == onglet_autres %}tab-active{% endif %}" href="?famille={{ onglet_autres }}">Saisies en Autre{% if nb_saisies_a_voir %} <span class="badge badge-info badge-sm ml-2">{{ nb_saisies_a_voir }}</span>{% endif %}</a>
+  </div>
+
+  {% if onglet == onglet_autres %}
+  <p class="text-sm opacity-70">Textes que les candidats ont écrits dans les zones « Autre », regroupés par texte identique. C'est une lecture : rien n'est à clôturer. « Créer le terme » ajoute le texte à la liste correspondante.</p>
+  {% if saisies %}
+  <div class="overflow-x-auto">
+    <table class="table table-zebra table-compact">
+      <thead><tr><th>Texte saisi</th><th>Liste</th><th class="text-right">Profils</th><th></th></tr></thead>
+      <tbody>
+      {% for s in saisies %}
+      <tr>
+        <td>{{ s.libelle }}{% if s.organisme %}<br><span class="text-xs opacity-60">{{ s.organisme }}</span>{% endif %}{% if s.propositions %}<br><span class="text-xs opacity-60">{{ s.propositions }} ancienne{{ s.propositions|pluralize }} proposition{{ s.propositions|pluralize }} en attente</span>{% endif %}</td>
+        <td>{{ s.titre_famille }}</td>
+        <td class="text-right">{{ s.nombre_profils }}</td>
+        <td class="text-right">
+          {% if s.deja_dans_la_liste %}
+          <span class="badge badge-ghost">Déjà dans la liste</span>
+          {% else %}
+          <form method="post" action="{% url 'bo_referentiel_creer_autre' %}">{% csrf_token %}
+            <input type="hidden" name="famille" value="{{ s.famille }}">
+            <input type="hidden" name="libelle" value="{{ s.libelle }}">
+            <input type="hidden" name="organisme" value="{{ s.organisme }}">
+            <button class="btn btn-sm btn-primary">Créer le terme</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="rounded-xl border p-6 text-center opacity-70">Aucun texte écrit en « Autre » pour le moment.</p>
+  {% endif %}
+
+  {% else %}
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <form method="get" class="flex gap-2">
+      <input type="hidden" name="famille" value="{{ onglet }}">
+      <input type="search" name="q" value="{{ recherche }}" class="input input-bordered" placeholder="Rechercher un terme" aria-label="Rechercher un terme">
+      <button class="btn">Rechercher</button>
+    </form>
+    <a class="btn btn-primary" href="{% url 'bo_referentiel_nouveau' onglet %}">Ajouter {{ famille.singulier }}</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="table table-zebra table-compact">
+      <thead><tr><th>Libellé</th><th>Code</th><th>Version</th><th class="text-right">Profils</th><th>État</th><th></th></tr></thead>
+      <tbody>
+      {% for t in termes %}
+      <tr>
+        <td>{{ t.libelle }}{% if t.organisme %}<br><span class="text-xs opacity-60">{{ t.organisme }}</span>{% endif %}</td>
+        <td class="font-mono text-xs">{{ t.code }}</td>
+        <td>{{ t.version }}</td>
+        <td class="text-right">{{ t.nb_profils }}</td>
+        <td>{% if t.est_actif %}<span class="badge badge-success badge-sm">Actif</span>{% else %}<span class="badge badge-ghost badge-sm">Désactivé</span>{% endif %}</td>
+        <td class="text-right"><a class="btn btn-sm" href="{% url 'bo_referentiel_modifier' onglet t.pk %}">Modifier</a></td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6" class="text-center opacity-70">Aucun terme{% if recherche %} ne correspond à « {{ recherche }} »{% endif %}.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

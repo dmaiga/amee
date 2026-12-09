@@ -145,10 +145,18 @@ Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulai
 
 Dépend de 16a (catalogue de certifications).
 
-- [ ] Écran « Référentiels du roster » par famille : domaines, secteurs, zones, langues, certifications ; ajout, modification (version incrémentée), désactivation, jamais de suppression d'un terme utilisé.
-- [ ] Onglet « Saisies en Autre » : textes écrits en « Autre » (domaines, secteurs, zones, certifications) regroupés par texte identique avec le nombre de profils, plus les anciennes propositions en attente ; bouton « Créer le terme » ; sans file de demandes à clôturer.
-- [ ] Accès SUPERADMIN et BUREAU, trace d'audit, entrée dans le menu de gestion.
-- [ ] Tests d'accès (un consultant ordinaire est refusé) et de versionnage.
+- [x] Écran « Référentiels du roster » par famille : domaines, secteurs, zones, langues, certifications ; ajout, modification (version incrémentée), désactivation, jamais de suppression d'un terme utilisé.
+- [x] Onglet « Saisies en Autre » : textes écrits en « Autre » (domaines, secteurs, zones, certifications) regroupés par texte identique avec le nombre de profils, plus les anciennes propositions en attente ; bouton « Créer le terme » ; sans file de demandes à clôturer.
+- [x] Accès SUPERADMIN et BUREAU, trace d'audit, entrée dans le menu de gestion.
+- [x] Tests d'accès (un consultant ordinaire est refusé) et de versionnage.
+
+**Fait et décisions (16b, 2026-12-09)** :
+- Écran `Référentiels du roster` (`backoffice/referentiel_views.py`, gabarits `roster/referentiels.html` et `referentiel_form.html`, menu Administration) : un onglet par famille avec recherche, nombre de profils par terme, ajout et modification ; un onglet « Saisies en Autre ».
+- Accès : zone `parametres` (SUPERADMIN, BUREAU, et consultant au mandat Bureau actif) ; COMPTA et consultant ordinaire reçoivent 403.
+- Versionnage : la version augmente seulement si un champ versionné change ; le code est stable (déduit du libellé à la création) ; motif obligatoire ; doublon de libellé refusé (casse ignorée). Pas de suppression : la désactivation se fait en décochant « Proposé dans les listes ».
+- Trace : journal des données de profil (comme l'administration technique) et `AuditEvent` domaine ROSTER (`referentiel_cree`, `referentiel_modifie`). Un enregistrement sans changement laisse aussi une trace.
+- « Créer le terme » : crée le terme actif, sans passer par un formulaire (zone : type « Zone géographique », à préciser ensuite ; certification : organisme repris de la saisie) et accepte les anciennes propositions en attente de même texte. Un texte déjà dans la liste affiche « Déjà dans la liste ».
+- Langues : pas de saisie « Autre » regroupée (la langue autre garde son champ propre au profil).
 
 ### 16c — Autres formulaires prioritaires
 
