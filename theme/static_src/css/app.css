@@ -134,7 +134,17 @@
      reste prioritaire jusqu'à la migration des formulaires (lot 16).
      ------------------------------------------------------------------ */
   .amee-champ {
-    @apply mb-4 flex flex-col gap-1;
+    @apply mb-4 flex min-w-0 flex-col gap-1;
+  }
+
+  /* Une liste déroulante aux options longues ne doit jamais dépasser sa carte (téléphone) */
+  .amee-champ select {
+    @apply max-w-full truncate;
+  }
+
+  /* Le menu latéral passe au-dessus du contenu de la page (étapes, pastilles) quand il s'ouvre */
+  .drawer-side {
+    z-index: 40;
   }
 
   .amee-champ-libelle {

@@ -203,7 +203,7 @@
     box.setAttribute('role', 'status');
     var text = document.createElement('span');
     text.style.flex = '1';
-    text.textContent = 'Un brouillon non envoyé a été repris depuis cet appareil. Il expire après 24 h sans modification et est supprimé après l’envoi réussi du formulaire.' + (form.dataset.draftFiles === 'none' ? ' Les fichiers ne sont pas conservés : sélectionnez-les à nouveau.' : '');
+    text.textContent = 'Brouillon repris depuis cet appareil (gardé 24 h).' + (form.dataset.draftFiles === 'none' ? ' Les fichiers sont à sélectionner à nouveau.' : '');
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'btn btn--secondary btn--sm';
@@ -217,7 +217,8 @@
     });
     box.appendChild(text);
     box.appendChild(btn);
-    form.insertBefore(box, form.firstChild);
+    box.style.marginTop = '1rem';
+    form.appendChild(box);
   }
 
   // ---------- Démarrage ----------
