@@ -216,8 +216,11 @@ def test_un_pourvoyeur_n_entre_pas_dans_les_pages_de_l_espace_membre(client, db)
     PourvoyeurProfile.objects.create(user=user, email_pro=user.email, nom_entreprise="Entreprise SA",
                                      secteur_activite="Mines", nom_contact="Awa", est_verifie=True, statut_onboarding="VALIDE")
     client.force_login(user)
-    reponse = client.get(reverse("article_list"))
-    assert reponse.status_code == 302 and reponse.url == reverse("pourvoyeur-dashboard")
+    # Les articles et les ressources lui sont ouverts, dans son propre gabarit (voir test_formulaires_lot16c.py).
+    assert client.get(reverse("article_list")).status_code == 200
+    for nom in ("member_profile", "edit_profile", "membership_detail"):
+        reponse = client.get(reverse(nom))
+        assert reponse.status_code == 302 and reponse.url == reverse("pourvoyeur-dashboard"), nom
 
 
 def test_le_dossier_se_transmet_depuis_l_espace(client, candidat):

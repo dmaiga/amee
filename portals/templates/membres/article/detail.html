@@ -1,4 +1,4 @@
-{% extends "base_espace.html" %}
+{% extends base_template %}
 
 {% block title %}{{ article.titre }}{% endblock %}
 
@@ -83,7 +83,7 @@
     </div>
 
     <div class="mt-12 text-center border-t border-slate-100 pt-10">
-        <a href="{% url 'portal_dashboard' %}" class="btn btn-ghost btn-sm text-slate-500">
+        <a href="{% if request.user.role == 'POURVOYEUR' %}{% url 'pourvoyeur-dashboard' %}{% else %}{% url 'portal_dashboard' %}{% endif %}" class="btn btn-ghost btn-sm text-slate-500">
             <i class="fa-solid fa-arrow-left mr-2"></i>
             Retour au tableau de bord
         </a>

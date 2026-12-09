@@ -200,6 +200,9 @@
                         {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
                             <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
                         </a>{% endif %}
+                        <a href="{% url 'acceuil' %}" class="nav-link">
+                            <i class="fa-solid fa-globe w-5 text-center"></i> Site public
+                        </a>
                     </div>
                 </nav>
             </div>

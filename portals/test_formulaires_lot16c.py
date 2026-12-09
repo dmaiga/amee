@@ -63,3 +63,23 @@ def test_appel_a_mission_erreur_conservee_sous_le_champ(client, pourvoyeur_verif
     assert reponse.status_code == 200
     assert "Une mission publique doit avoir une date de fin." in html
     assert "Évaluation d&#x27;impact" in html
+
+
+@pytest.mark.django_db
+def test_le_pourvoyeur_lit_les_actualites_et_les_ressources_dans_son_espace(client, pourvoyeur_verifie):  # noqa: F811
+    client.force_login(pourvoyeur_verifie)
+    for nom in ("article_list", "resources_list"):
+        reponse = client.get(reverse(nom))
+        assert reponse.status_code == 200, nom
+        assert "Espace pourvoyeur" in reponse.content.decode(), nom  # gabarit du pourvoyeur, pas celui du membre
+    # Les opportunités restent réservées aux membres : le pourvoyeur est ramené à son tableau de bord.
+    assert client.get(reverse("opportunities_list")).status_code == 302
+
+
+@pytest.mark.django_db
+def test_menus_avec_site_public_et_contenus(client, pourvoyeur_verifie, membre_actif):  # noqa: F811
+    client.force_login(pourvoyeur_verifie)
+    page = _page(client, "pourvoyeur-dashboard")
+    assert reverse("acceuil") in page and reverse("article_list") in page and reverse("resources_list") in page
+    client.force_login(membre_actif)
+    assert reverse("acceuil") in _page(client, "portal_dashboard")

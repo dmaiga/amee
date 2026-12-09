@@ -2,6 +2,7 @@
 """Vues du portail membre-consultant et contenus réservés."""
 
 from django.contrib.auth.decorators import login_required
+from amee.espaces import gabarit_espace
 from portals.decorators import portal_access_required
 from django.db.models import F, Q
 from django.http import FileResponse
@@ -12,7 +13,7 @@ from cms.models import Article, Opportunity, Resource
 
 
 @login_required
-@portal_access_required("espace")
+@portal_access_required("contenus")
 def resources_list(request):
 
     ressources = Resource.objects.all().order_by("-cree_le")
@@ -26,11 +27,12 @@ def resources_list(request):
         "membres/resources/list.html",
         {
             "ressources": ressources,
+            "base_template": gabarit_espace(request.user),
         },
     )
 
 @login_required
-@portal_access_required("espace")
+@portal_access_required("contenus")
 def resource_download(request, pk):
 
     resource = get_object_or_404(Resource, pk=pk)
@@ -53,7 +55,7 @@ def resource_download(request, pk):
     )
 
 @login_required
-@portal_access_required("espace")
+@portal_access_required("contenus")
 def article_list(request):
 
     articles = Article.objects.filter(
@@ -69,6 +71,7 @@ def article_list(request):
         "articles": articles,
         "selected_type": selected_type,
         "type_choices": Article.TYPE_CHOICES,
+        "base_template": gabarit_espace(request.user),
     }
 
     return render(
@@ -78,7 +81,7 @@ def article_list(request):
     )
 
 @login_required
-@portal_access_required("espace")
+@portal_access_required("contenus")
 def article_detail(request, slug):
 
     article = get_object_or_404(
@@ -100,6 +103,7 @@ def article_detail(request, slug):
         "membres/article/detail.html",
         {
             "article": article,
+            "base_template": gabarit_espace(request.user),
         },
     )
 

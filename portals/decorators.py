@@ -7,6 +7,8 @@ def redirection_hors_espace(user, level):
 
     - Niveau « espace » : lecture et profil, ouverts à toute personne de l'espace (membre, candidat à
       l'adhésion). Un pourvoyeur a son propre espace.
+    - Niveau « contenus » : articles et ressources non réservées, ouverts à tout compte connecté et actif, y
+      compris le pourvoyeur, dans le gabarit de son propre espace.
     - Niveaux « member » et « consultant » : un candidat à l'adhésion (VISITEUR) est ramené à son dossier,
       où il peut lire les articles et les ressources en attendant la validation.
     Renvoie None quand la vérification normale doit se poursuivre.
