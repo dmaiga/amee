@@ -58,7 +58,7 @@ Mes signalements         (consultant validé)
 
 | Situation | Ce que le menu affiche |
 |---|---|
-| Candidat à l'adhésion | Accueil (suivi du dossier), Mon profil, Articles, Assistance |
+| Candidat à l'adhésion | Accueil (son dossier), Mon profil, Articles, Ressources, Assistance |
 | Membre actif | Accueil, Mon profil, Communauté, Appels à mission (lecture seule), Assistance. L'accueil propose « Devenir consultant ». |
 | Candidat au roster | Idem membre actif; l'accueil montre l'étape de l'évaluation et la prochaine action |
 | Consultant validé | Menu complet |
@@ -100,4 +100,4 @@ Orienté actions, par situation :
 
 7. **Membre actif : appels à mission publics en lecture seule**, pour comprendre ce que lui apporterait le roster. Le bouton de candidature est absent, remplacé par « Devenir consultant ».
 8. **« Mes signalements » reste une entrée du menu, sous « Aide ».** Un lien caché dans la fiche de mission serait plus difficile d'accès pour quelqu'un qui doit signaler un problème.
-9. **Le candidat à l'adhésion voit les articles publics** depuis son espace. Ce sont des données déjà publiques sur le site; son menu ajoute donc « Articles » à Accueil, Mon profil et Assistance.
+9. **Le candidat à l'adhésion est dans l'espace, pas sur le site public** (décision du 2026-12-09, qui remplace la première version). Il lit les articles et les ressources non réservées aux membres, a son profil et l'assistance, sans limite avant validation. Seules les fonctions de consultant et de mission lui sont fermées : parcours consultant, appels à mission, invitations, réseau, messagerie. S'il frappe à une de ces portes, il est ramené à son dossier sans message d'erreur.

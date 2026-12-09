@@ -2,6 +2,22 @@ from django.shortcuts import redirect
 from django.contrib.auth import logout
 from django.contrib import messages
 
+def redirection_hors_espace(user, level):
+    """Où renvoyer, sans message d'erreur, une personne qui frappe à la mauvaise porte de l'espace.
+
+    - Niveau « espace » : lecture et profil, ouverts à toute personne de l'espace (membre, candidat à
+      l'adhésion). Un pourvoyeur a son propre espace.
+    - Niveaux « member » et « consultant » : un candidat à l'adhésion (VISITEUR) est ramené à son dossier,
+      où il peut lire les articles et les ressources en attendant la validation.
+    Renvoie None quand la vérification normale doit se poursuivre.
+    """
+    if level == "espace" and user.role == "POURVOYEUR":
+        return redirect("pourvoyeur-dashboard")
+    if level in ("member", "consultant") and user.role == "VISITEUR":
+        return redirect("adhesion_dossier")
+    return None
+
+
 def portal_access_required(level):
 
     def decorator(view_func):
@@ -18,6 +34,10 @@ def portal_access_required(level):
             if not user.is_active or not user.is_active_account:
                 logout(request)
                 return redirect("login")
+
+            retour = redirection_hors_espace(user, level)
+            if retour is not None:
+                return retour
 
             # MEMBER / CONSULTANT CHECK
             if level in ["member", "consultant"]:

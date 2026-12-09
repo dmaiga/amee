@@ -27,7 +27,7 @@ def _donnees(**extra):
         "diplome_principal_intitule": "Gestion de l'environnement", "diplome_principal_environnement": "on",
         "annee_diplome_principal": "2015", "lien_linkedin": "", "accepte_reglement": "on",
         "langues-TOTAL_FORMS": "1", "langues-INITIAL_FORMS": "0", "langues-MIN_NUM_FORMS": "0",
-        "langues-MAX_NUM_FORMS": "1000", "langues-0-langue": "fr",
+        "langues-MAX_NUM_FORMS": "1000", "langues-0-langue": "fr", "langues-0-niveau": "MAITRISE",
         "certifications-TOTAL_FORMS": "0", "certifications-INITIAL_FORMS": "0",
         "certifications-MIN_NUM_FORMS": "0", "certifications-MAX_NUM_FORMS": "1000",
     }
@@ -140,7 +140,22 @@ def test_nom_de_la_langue_masque_hors_autre_dans_le_modele_de_ligne(client, memb
     page = client.get(reverse("roster_profile")).content.decode()
     modele = page.split('data-modele="langues"')[1].split("</template>")[0]
     assert 'data-nom-autre class="hidden"' in modele
-    assert "CECRL" not in page and 'name="langues-__prefix__-niveau"' not in page
+    assert "CECRL" not in page and 'name="langues-__prefix__-niveau"' in modele
+
+
+def test_le_niveau_de_langue_est_obligatoire_et_en_mots_simples(nouveau_profil):
+    form = ConsultantApplicationForm(_donnees(**{"langues-0-niveau": ""}), {"cv_public": _cv()}, instance=nouveau_profil)
+    assert not form.is_valid()
+    assert [valeur for valeur, _ in form.langues_formset.forms[0].fields["niveau"].choices if valeur] == [
+        "DEBUTANT", "MOYEN", "COURANT", "MAITRISE"]
+
+
+def test_un_ancien_niveau_est_reconnu_et_conserve(membre_actif):
+    from roster import referentiel
+
+    assert [referentiel.niveau_simple(c) for c in ("A1", "B1", "B2", "C2", "MATERNELLE", "MOYEN", "x")] == [
+        "DEBUTANT", "MOYEN", "COURANT", "MAITRISE", "MAITRISE", "MOYEN", ""]
+    assert referentiel.libelle_niveau("B2") == "courant" and referentiel.libelle_niveau("x") == ""
 
 
 # ---------- Niveaux : conservés, plus demandés ----------
@@ -213,7 +228,8 @@ def test_parcours_complet_cree_le_profil_les_langues_et_les_certifications(clien
     client.force_login(membre_actif)
     donnees = _donnees(**{
         "mots_cles": ["eau", "mines"], "cv_public": _cv(),
-        "langues-TOTAL_FORMS": "2", "langues-0-langue": "fr", "langues-1-langue": "autre", "langues-1-nom_autre": "Soninké",
+        "langues-TOTAL_FORMS": "2", "langues-0-langue": "fr", "langues-0-niveau": "MAITRISE",
+        "langues-1-langue": "autre", "langues-1-niveau": "MOYEN", "langues-1-nom_autre": "Soninké",
         "certifications-TOTAL_FORMS": "2",
         "certifications-0-certification_choix": str(pmp.pk), "certifications-0-date_obtention": "2020-05-01",
         "certifications-1-certification_choix": "autre", "certifications-1-intitule": "Gestion de projet SI",
@@ -222,7 +238,8 @@ def test_parcours_complet_cree_le_profil_les_langues_et_les_certifications(clien
     assert reponse.status_code == 302, getattr(reponse, "context", None) and reponse.context["form"].errors
     profil = ConsultantProfile.objects.get(user=membre_actif)
     assert profil.statut == "SOUMIS" and profil.cv_public
-    assert profil.langues == "Français, Soninké"
+    assert profil.langues == "Français (maîtrise), Soninké (moyen)"
+    assert profil.langues_niveaux == {"fr": "MAITRISE", "autre": "MOYEN"}
     lignes = {c.intitule: c for c in profil.certifications_structurees.all()}
     assert lignes[pmp.libelle].certification == pmp
     assert lignes["Gestion de projet SI"].certification is None

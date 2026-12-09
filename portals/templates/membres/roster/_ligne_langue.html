@@ -1,10 +1,11 @@
-{# Une ligne de langue : la langue, le nom seulement pour « Autre langue », et le retrait. #}
+{# Une ligne de langue : la langue, son niveau en mots simples, le nom seulement pour « Autre langue », le retrait. #}
 <div class="rounded-lg bg-base-200 p-3" data-ligne>
   {% for champ_cache in ligne.hidden_fields %}{{ champ_cache }}{% endfor %}
   <div class="grid items-start gap-x-4 sm:grid-cols-2">
     {{ ligne.langue.as_field_group }}
-    <div data-nom-autre class="{% if ligne.langue.value != 'autre' %}hidden{% endif %}">{{ ligne.nom_autre.as_field_group }}</div>
+    {{ ligne.niveau.as_field_group }}
   </div>
+  <div data-nom-autre class="{% if ligne.langue.value != 'autre' %}hidden{% endif %}">{{ ligne.nom_autre.as_field_group }}</div>
   <div class="hidden">{{ ligne.DELETE }}</div>
   <button type="button" class="btn btn-ghost btn-xs" data-retirer-ligne>Retirer cette langue</button>
 </div>

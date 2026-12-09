@@ -20,6 +20,31 @@ NIVEAUX_CECRL = [
 ]
 NIVEAU_ABREGE = {"MATERNELLE": "langue maternelle"}
 
+# Niveau de langue, en mots simples (choisi à la candidature). Les niveaux CECRL déjà enregistrés restent valides.
+NIVEAUX_LANGUE = [
+    ("DEBUTANT", "Débutant"),
+    ("MOYEN", "Moyen"),
+    ("COURANT", "Courant"),
+    ("MAITRISE", "Maîtrise ou langue maternelle"),
+]
+_NIVEAU_SIMPLE = {
+    "A1": "DEBUTANT", "A2": "DEBUTANT", "B1": "MOYEN", "B2": "COURANT",
+    "C1": "MAITRISE", "C2": "MAITRISE", "MATERNELLE": "MAITRISE",
+}
+_LIBELLES_NIVEAU = {
+    "DEBUTANT": "débutant", "MOYEN": "moyen", "COURANT": "courant", "MAITRISE": "maîtrise",
+}
+
+
+def niveau_simple(code):
+    """Niveau en mots simples correspondant à un niveau enregistré (ancien CECRL ou nouvelle échelle)."""
+    return _NIVEAU_SIMPLE.get(code, code if code in _LIBELLES_NIVEAU else "")
+
+
+def libelle_niveau(code):
+    """« maîtrise », « moyen »… pour le texte lisible du profil ; vide si le niveau est inconnu."""
+    return _LIBELLES_NIVEAU.get(niveau_simple(code), "")
+
 LANGUES = [
     ("fr", "Français"),
     ("en", "Anglais"),

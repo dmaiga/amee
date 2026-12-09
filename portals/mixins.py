@@ -2,10 +2,12 @@ from django.shortcuts import redirect
 from django.contrib.auth import logout
 from django.contrib import messages
 
+from portals.decorators import redirection_hors_espace
+
 
 class PortalAccessMixin:
 
-    access_level = None  # "pourvoyeur" | "member" | "consultant"
+    access_level = None  # "pourvoyeur" | "espace" | "member" | "consultant"
 
     def dispatch(self, request, *args, **kwargs):
 
@@ -23,6 +25,10 @@ class PortalAccessMixin:
         if not user.is_active or not user.is_active_account:
             logout(request)
             return redirect("login")
+
+        retour = redirection_hors_espace(user, self.access_level)
+        if retour is not None:
+            return retour
 
         # -------------------
         # POURVOYEUR

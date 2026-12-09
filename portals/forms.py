@@ -242,7 +242,7 @@ class CandidatRegistrationForm(DesignSystemFormMixin, forms.Form):
         return self.cleaned_data["email"].strip().lower()
 
 
-class AdhesionDossierForm(DesignSystemFormMixin, forms.ModelForm):
+class AdhesionDossierForm(forms.ModelForm):
     """Étape 2, dans l'espace du candidat: éligibilité et pièces justificatives."""
 
     class Meta:
@@ -262,10 +262,17 @@ class AdhesionDossierForm(DesignSystemFormMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._apply_design_system()
         for nom in ("eligibilite_option", "diplome_niveau", "diplome_intitule", "annee_diplome",
                     "cv_document", "diplome_document"):
             self.fields[nom].required = True
+        self.fields["eligibilite_option"].label = "Critère d'éligibilité"
+        self.fields["diplome_niveau"].label = "Niveau du dernier diplôme"
+        self.fields["diplome_intitule"].label = "Intitulé du diplôme"
+        self.fields["annee_diplome"].label = "Année d'obtention"
+        self.fields["cv_document"].label = "Votre CV"
+        self.fields["diplome_document"].label = "Justificatif du diplôme"
+        self.fields["cv_document"].help_text = "PDF ou Word, 10 Mo maximum."
+        self.fields["diplome_document"].help_text = "Copie de votre diplôme. PDF ou Word, 10 Mo maximum."
         self.fields["annee_diplome"].widget.attrs.update({"inputmode": "numeric", "maxlength": "4"})
         for name in ("cv_document", "diplome_document"):
             attrs = self.fields[name].widget.attrs

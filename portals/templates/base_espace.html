@@ -124,14 +124,15 @@
             <div class="flex-1 overflow-y-auto p-4">
                 <nav class="space-y-6" aria-label="Menu principal" data-situation="{{ situation|default:'' }}">
                     {% if situation == "CANDIDAT" %}
-                    {# Candidat à l'adhésion : son dossier, les articles publics, l'assistance. #}
+                    {# Candidat à l'adhésion : son dossier, son profil, les articles et ressources, l'assistance. #}
                     <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon dossier</p>
                         <a href="{% url 'adhesion_dossier' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
+                        <a href="{% url 'member_profile' %}" class="nav-link"><i class="fa-solid fa-user w-5 text-center"></i> Mon profil</a>
                     </div>
                     <div>
                         <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Communauté</p>
-                        <a href="{% url 'publications' %}" class="nav-link"><i class="fa-solid fa-calendar w-5 text-center"></i> Articles</a>
+                        <a href="{% url 'article_list' %}" class="nav-link"><i class="fa-solid fa-calendar w-5 text-center"></i> Articles</a>
+                        <a href="{% url 'resources_list' %}" class="nav-link"><i class="fa-solid fa-folder w-5 text-center"></i> Ressources</a>
                     </div>
                     {% else %}
                     <div>

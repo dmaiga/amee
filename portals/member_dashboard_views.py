@@ -199,7 +199,7 @@ class ConsultantMissionDetailView(
         return self.render_to_response(context)
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def member_profile(request):
 
     consultant_profile = getattr(request.user, "profil_roster", None)
@@ -229,7 +229,7 @@ def member_profile(request):
     )
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def edit_profile(request):
 
     if request.method == "POST":
@@ -250,7 +250,7 @@ def edit_profile(request):
     )
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def membership_detail(request):
 
     adhesion = getattr(request.user, "membership", None)

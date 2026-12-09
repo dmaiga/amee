@@ -140,11 +140,14 @@
       return lignesActives("langues").map(function (ligne) {
         var langue = ligne.querySelector('select[name$="-langue"]');
         if (!langue || !langue.value) return "";
+        var niveau = ligne.querySelector('select[name$="-niveau"]');
+        // « Maîtrise ou langue maternelle » est abrégé en « maîtrise » dans le récapitulatif.
+        var libelleNiveau = niveau && niveau.value ? " (" + texte(niveau.options[niveau.selectedIndex]).split(" ou ")[0].toLowerCase() + ")" : "";
         if (langue.value === "autre") {
           var nom = ligne.querySelector('input[name$="-nom_autre"]');
-          return nom && nom.value.trim() ? nom.value.trim() : "Autre langue";
+          return (nom && nom.value.trim() ? nom.value.trim() : "Autre langue") + libelleNiveau;
         }
-        return texte(langue.options[langue.selectedIndex]);
+        return texte(langue.options[langue.selectedIndex]) + libelleNiveau;
       }).filter(Boolean).join(", ");
     }
     if (c.type === "certifications") {

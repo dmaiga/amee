@@ -20,7 +20,7 @@ def portal_state(request):
     member_profile = getattr(user, "member_profile", None)
 
     # ---------------- BADGE LOGIC ----------------
-    badge_label = "Visiteur"
+    badge_label = "Candidat" if user.role == "VISITEUR" else "Visiteur"
     badge_color = "badge-ghost"
 
     if adhesion and adhesion.est_membre_actif:

@@ -194,12 +194,14 @@ ConsultantExperienceFormSet = forms.modelformset_factory(
 
 
 class LangueDeclarationForm(forms.Form):
-    """Une ligne du formset répétable « langues parlées » : pas de valeur pré-remplie, pas de niveau.
+    """Une ligne du formset répétable « langues parlées » : pas de valeur pré-remplie.
 
-    Le nom de la langue n'est demandé que pour « Autre langue ».
+    Le niveau se choisit en mots simples (débutant, moyen, courant, maîtrise). Le nom de la langue n'est demandé
+    que pour « Autre langue ».
     """
 
     langue = forms.ChoiceField(label="Langue", choices=())
+    niveau = forms.ChoiceField(label="Niveau", choices=[("", "Choisir…")] + referentiel.NIVEAUX_LANGUE)
     nom_autre = forms.CharField(label="Nom de la langue", required=False, max_length=60)
 
     def __init__(self, *args, langue_choices=(), **kwargs):
@@ -382,12 +384,16 @@ class ConsultantApplicationForm(ModelForm):
         langue_choices = [(term.code, term.libelle) for term in self.langue_terms] + [("autre", "Autre langue")]
 
         initial = [
-            {"langue": relation.langue.code}
+            {"langue": relation.langue.code, "niveau": referentiel.niveau_simple(relation.niveau_declare)}
             for relation in relations
             if relation.statut_declaration != "RETIRE"
         ]
         if niveaux.get("autre"):
-            initial.append({"langue": "autre", "nom_autre": self.instance.langue_autre_nom})
+            initial.append({
+                "langue": "autre",
+                "niveau": referentiel.niveau_simple(niveaux["autre"]),
+                "nom_autre": self.instance.langue_autre_nom,
+            })
 
         prefix = f"{self.prefix}-langues" if self.prefix else "langues"
         self.langues_formset = LangueFormSet(
@@ -471,20 +477,22 @@ class ConsultantApplicationForm(ModelForm):
                 if ligne.cleaned_data.get("DELETE"):
                     continue
                 code = ligne.cleaned_data.get("langue")
-                if not code:
+                niveau = ligne.cleaned_data.get("niveau")
+                if not code or not niveau:
                     continue
                 if code in codes_vus:
                     ligne.add_error("langue", "Cette langue a déjà été ajoutée.")
                     continue
                 codes_vus.add(code)
-                # Le niveau n'est plus demandé : celui qui était déjà déclaré est conservé.
-                niveaux[code] = self._niveaux_existants.get(code) or (self.instance.langues_niveaux or {}).get(code, "")
+                # Un ancien niveau (CECRL) qui correspond au même mot simple est conservé tel quel.
+                ancien = self._niveaux_existants.get(code) or (self.instance.langues_niveaux or {}).get(code, "")
+                niveaux[code] = ancien if ancien and referentiel.niveau_simple(ancien) == niveau else niveau
                 if code == "autre":
                     langue_autre_nom = ligne.cleaned_data.get("nom_autre", "")
             if not niveaux:
                 self.add_error(None, "Ajoutez au moins une langue parlée.")
         else:
-            self.add_error(None, "Vérifiez les langues renseignées : chaque ligne doit avoir une langue.")
+            self.add_error(None, "Vérifiez les langues renseignées : chaque ligne doit avoir une langue et un niveau.")
         self._niveaux_langues = niveaux
         self._langue_autre_nom = langue_autre_nom
 
@@ -544,9 +552,14 @@ class ConsultantApplicationForm(ModelForm):
         }
         if not self.niveaux_langues_non_references:
             libelles = {term.code: term.libelle for term in self.langue_terms}
-            noms = [libelles[code] for code in self._niveaux_langues if code in libelles]
+
+            def avec_niveau(nom, code):
+                niveau = referentiel.libelle_niveau(self._niveaux_langues.get(code, ""))
+                return f"{nom} ({niveau})" if niveau else nom
+
+            noms = [avec_niveau(libelles[code], code) for code in self._niveaux_langues if code in libelles]
             if "autre" in self._niveaux_langues and profil.langue_autre_nom:
-                noms.append(profil.langue_autre_nom)
+                noms.append(avec_niveau(profil.langue_autre_nom, "autre"))
             profil.langues = ", ".join(noms)
         if not codes_inconnus:
             profil.domaines_expertise = ", ".join(

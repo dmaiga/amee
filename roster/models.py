@@ -899,6 +899,12 @@ class ConsultantSecteur(ConsultantDeclarationMixin):
 
 class ConsultantLangue(ConsultantDeclarationMixin):
     NIVEAU_CHOICES = (
+        # Échelle simple proposée à la candidature
+        ("DEBUTANT", "Débutant"),
+        ("MOYEN", "Moyen"),
+        ("COURANT", "Courant"),
+        ("MAITRISE", "Maîtrise ou langue maternelle"),
+        # Anciens niveaux (CECRL) conservés pour les profils déjà renseignés
         ("MATERNELLE", "Langue maternelle"),
         ("A1", "A1 — Débutant"),
         ("A2", "A2 — Élémentaire"),

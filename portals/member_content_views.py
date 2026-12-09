@@ -12,7 +12,7 @@ from cms.models import Article, Opportunity, Resource
 
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def resources_list(request):
 
     ressources = Resource.objects.all().order_by("-cree_le")
@@ -30,7 +30,7 @@ def resources_list(request):
     )
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def resource_download(request, pk):
 
     resource = get_object_or_404(Resource, pk=pk)
@@ -53,7 +53,7 @@ def resource_download(request, pk):
     )
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def article_list(request):
 
     articles = Article.objects.filter(
@@ -78,7 +78,7 @@ def article_list(request):
     )
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("espace")
 def article_detail(request, slug):
 
     article = get_object_or_404(

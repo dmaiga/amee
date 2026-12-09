@@ -22,14 +22,14 @@ La demande de proposition de terme (« Le superadmin l'examinera… ») est supp
 1. **Commencer par la personne.** Le profil d'abord, l'éligibilité ensuite : le candidat se présente avant d'être contrôlé.
 2. **Ne rien redemander.** Le diplôme de l'adhésion est repris, affiché et modifiable, jamais re-saisi. Le CV de l'adhésion, lui, a servi une seule fois à valider l'adhésion : le profil consultant a son propre CV, unique.
 3. **Choisir dans une liste, pas cocher en tas.** Les référentiels (domaines, secteurs, zones, langues, certifications) se choisissent dans une liste déroulante; la sélection s'affiche en étiquettes retirables.
-4. **Ne demander que ce que le cahier des charges demande.** Pas de niveau de langue, pas de niveau par domaine.
+4. **Ne demander que ce qui sert.** Un niveau de langue en mots simples, pas de niveau par domaine.
 5. **Un terme absent se dit simplement.** Le candidat choisit « Autre » et l'écrit dans une zone de texte. Aucune demande à envoyer ni à suivre : l'équipe de gestion lit ces mentions et décide, selon sa politique et son temps, d'étoffer la liste ou non.
 
 ## Parcours proposé : 4 étapes + récapitulatif
 
 | Étape | Titre | Contenu | Obligatoire |
 |---|---|---|---|
-| 1 | **Mon profil** | Titre professionnel, niveau de séniorité, situation professionnelle, présentation, **langues parlées** (liste, sans niveau), **mon CV** (un seul) | Titre, présentation, au moins une langue, CV |
+| 1 | **Mon profil** | Titre professionnel, niveau de séniorité, situation professionnelle, présentation, **langues parlées** (liste, avec niveau simple), **mon CV** (un seul) | Titre, présentation, au moins une langue, CV |
 | 2 | **Mon expertise** | **Domaines** (liste, 10 maximum), **secteurs**, **zones**, **certifications** (liste commune, non liée aux domaines) | Au moins un domaine |
 | 3 | **Formation et éligibilité** | Dernier diplôme repris de l'adhésion (niveau, intitulé, année), diplôme en environnement ou domaine connexe ?, années d'expérience | Diplôme, année, années d'expérience |
 | 4 | **Contact, visibilité et règlement** | E-mail professionnel, téléphone, LinkedIn, visibilité, acceptation du règlement | Règlement |
@@ -39,7 +39,7 @@ Le récapitulatif ne contient plus aucun champ, sauf l'envoi.
 
 ### Détail des choix
 
-**Langues.** Liste de langues avec ajout de lignes, **sans niveau**. Le champ « Nom de la langue » n'apparaît que pour « Autre langue ». Le mot « travail » et la mention CECRL disparaissent du formulaire. Les colonnes de niveau existent déjà en base : elles restent, sans être demandées ni affichées.
+**Langues.** Liste de langues avec ajout de lignes, chacune avec un **niveau en mots simples** : Débutant, Moyen, Courant, Maîtrise ou langue maternelle (exemple : Anglais, moyen ; Français, maîtrise). Le champ « Nom de la langue » n'apparaît que pour « Autre langue ». Le mot « travail » et la mention CECRL disparaissent du formulaire. Les niveaux déjà enregistrés (échelle CECRL) sont reconnus et conservés : A1 et A2 valent Débutant, B1 Moyen, B2 Courant, C1, C2 et langue maternelle Maîtrise.
 
 **Domaines, secteurs, zones.** Même composant : une liste déroulante avec recherche; choisir un élément l'ajoute sous forme d'étiquette avec une croix. Limite de 10 domaines, rappelée au fil du choix. Sans JavaScript, le composant se replie sur une liste à choix multiple native. La dernière entrée de la liste est **« Autre »** : elle ouvre une zone de texte « Précisez » (un terme par ligne), affichée **seulement** quand « Autre » est choisi. Elle réutilise les champs existants `domaines_autres`, `secteurs_autres` et `zones_autres`, qui ne sont donc pas supprimés.
 
@@ -107,7 +107,7 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 2. **Langues dans l'étape « Mon profil »**, séparées des domaines (qui passent à l'étape expertise).
 3. **Un seul CV dans le profil consultant**, demandé à l'étape 1, repris comme CV partageable et remplaçable à tout moment sans validation. Le CV de l'adhésion reste dans le dossier d'adhésion.
 4. **Même composant liste déroulante et étiquettes** pour domaines, secteurs, zones et certifications, avec « Autre » et une zone de texte à la place des textes libres permanents et du workflow de proposition.
-5. **Niveau par domaine et niveau de langue supprimés** de la candidature.
+5. **Niveau par domaine supprimé** de la candidature. Le niveau de langue reste, en mots simples (et non en jargon CECRL).
 6. **Règlement à l'étape 4**, pas dans le récapitulatif, pour que le récapitulatif reste une simple relecture.
 7. **Catalogue de certifications à plat**, non relié aux domaines, avec une courte liste de départ, géré par l'équipe de gestion dans l'écran des référentiels, qui lit aussi les saisies en « Autre ».
 

@@ -59,12 +59,12 @@ MEMBRES = {espaces.MEMBRE_ACTIF, espaces.CANDIDAT_ROSTER, espaces.CONSULTANT}
 ENTREES = {
     "ticket_liste": TOUS,                                 # Assistance
     "portal_dashboard": MEMBRES,                          # Accueil des membres (le candidat a son dossier)
-    "adhesion_dossier": {espaces.CANDIDAT},
-    "publications": {espaces.CANDIDAT},                   # articles publics du candidat
-    "member_profile": MEMBRES,
-    "article_list": MEMBRES,
+    "adhesion_dossier": {espaces.CANDIDAT},               # l'accueil du candidat est son dossier
+    "publications": set(),                                # le site public n'est plus dans le menu de l'espace
+    "member_profile": TOUS,
+    "article_list": TOUS,                                 # lisibles dès l'inscription, en attendant la validation
     "opportunities_list": MEMBRES,
-    "resources_list": MEMBRES,
+    "resources_list": TOUS,
     "consultant_mission_list": MEMBRES,                   # lecture seule pour les non-consultants
     "sollicitations_list": {espaces.CONSULTANT},          # Invitations
     "consultant_missions": {espaces.CONSULTANT},          # Mes missions
@@ -112,9 +112,13 @@ def test_assistance_pour_tous_y_compris_le_candidat_a_l_adhesion(client, candida
     assert client.get(reverse("ticket_liste")).status_code == 200
     reponse = client.post(reverse("ticket_nouveau"), {"sujet": "Question", "categorie": "QUESTION", "texte": "Bonjour"})
     assert reponse.status_code == 302
-    # la page du dossier mène à l'assistance et aux articles publics
-    page = client.get(reverse("adhesion_dossier")).content.decode()
-    assert reverse("ticket_liste") in page and reverse("publications") in page
+    # le dossier est dans l'espace (menu), pas sur le gabarit du site public
+    reponse = client.get(reverse("adhesion_dossier"))
+    page = reponse.content.decode()
+    gabarits = {t.name for t in reponse.templates}
+    assert "base_espace.html" in gabarits and "base_site.html" not in gabarits
+    assert 'data-situation="CANDIDAT"' in page and reverse("ticket_liste") in page
+    assert "Devenir membre" not in page
 
 
 # ---------- Le menu n'est jamais la seule protection ----------
@@ -169,3 +173,56 @@ def test_l_accueil_d_un_membre_ne_propose_pas_de_reponses_a_donner(client, membr
     assert "Réponses à donner" not in page and "membre-consultant" not in page
     client.force_login(consultant)
     assert "Réponses à donner" in client.get(reverse("portal_dashboard")).content.decode()
+
+
+# ---------- Le candidat à l'adhésion dans l'espace ----------
+
+def test_le_candidat_lit_les_articles_les_ressources_et_son_profil(client, candidat):
+    client.force_login(candidat)
+    for nom in ("article_list", "resources_list", "member_profile", "edit_profile", "membership_detail", "ticket_liste"):
+        assert client.get(reverse(nom)).status_code == 200, nom
+
+
+@pytest.mark.parametrize("nom", ["opportunities_list", "portal_dashboard", "consultant_mission_list", "roster_profile",
+                                 "roster_dashboard", "sollicitations_list", "consultant_missions", "reseau_consultants",
+                                 "mises_en_contact"])
+def test_le_candidat_est_ramene_a_son_dossier_sans_message_d_erreur(client, candidat, nom):
+    client.force_login(candidat)
+    reponse = client.get(reverse(nom))
+    assert reponse.status_code == 302 and reponse.url == reverse("adhesion_dossier"), nom
+    page = client.get(reponse.url).content.decode()
+    assert "n'est pas validée" not in page and "n&#x27;est pas validée" not in page
+
+
+def test_le_candidat_ne_voit_que_les_ressources_non_reservees(client, candidat):
+    from cms.models import Resource
+
+    fichier = SimpleUploadedFile("guide.pdf", PDF, "application/pdf")
+    Resource.objects.create(titre="Guide ouvert", categorie="GUIDE", fichier=fichier, reserve_aux_membres=False)
+    Resource.objects.create(titre="Guide des membres", categorie="GUIDE",
+                            fichier=SimpleUploadedFile("m.pdf", PDF, "application/pdf"), reserve_aux_membres=True)
+    client.force_login(candidat)
+    page = client.get(reverse("resources_list")).content.decode()
+    assert "Guide ouvert" in page and "Guide des membres" not in page
+    reservee = Resource.objects.get(titre="Guide des membres")
+    reponse = client.get(reverse("resource_download", args=[reservee.pk]))
+    assert reponse.status_code == 302 and reponse.url == reverse("resources_list")
+
+
+def test_un_pourvoyeur_n_entre_pas_dans_les_pages_de_l_espace_membre(client, db):
+    from portals.models import PourvoyeurProfile
+
+    user = User.objects.create_user(email="rh@entreprise.ml", password="x", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(user=user, email_pro=user.email, nom_entreprise="Entreprise SA",
+                                     secteur_activite="Mines", nom_contact="Awa", est_verifie=True, statut_onboarding="VALIDE")
+    client.force_login(user)
+    reponse = client.get(reverse("article_list"))
+    assert reponse.status_code == 302 and reponse.url == reverse("pourvoyeur-dashboard")
+
+
+def test_le_dossier_se_transmet_depuis_l_espace(client, candidat):
+    client.force_login(candidat)
+    page = client.get(reverse("adhesion_dossier")).content.decode()
+    for nom in ("eligibilite_option", "diplome_niveau", "diplome_intitule", "annee_diplome", "cv_document", "diplome_document"):
+        assert f'name="{nom}"' in page
+    assert "amee-section" in page and 'class="input"' not in page

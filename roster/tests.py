@@ -103,6 +103,7 @@ def _donnees(profil, **extra):
     donnees["langues-MAX_NUM_FORMS"] = "1000"
     for index, (code, niveau) in enumerate(langues.items()):
         donnees[f"langues-{index}-langue"] = code
+        donnees[f"langues-{index}-niveau"] = referentiel.niveau_simple(niveau)
         if code == "autre" and langue_autre_nom:
             donnees[f"langues-{index}-nom_autre"] = langue_autre_nom
 
@@ -482,9 +483,9 @@ def test_formulaire_genere_les_textes_lisibles(membre_actif):
     assert form.is_valid(), form.errors
     profil = form.save(membre_actif)
     assert profil.mots_cles == ["eies", "eau"]
-    # Aucun niveau n'est demandé : ceux déjà déclarés sont conservés, la projection texte ne cite que les langues.
+    # Le niveau se choisit en mots simples ; un ancien niveau (CECRL) de même sens est conservé tel quel.
     assert profil.langues_niveaux == {"fr": "MATERNELLE", "en": "B2"}
-    assert profil.langues == "Français, Anglais"
+    assert profil.langues == "Français (maîtrise), Anglais (courant)"
     assert profil.domaines_expertise == "Étude d'impact environnemental et social (EIES), Eau et assainissement, Hydrogéologie"
 
 
@@ -539,7 +540,7 @@ def test_editer_contacts_ou_langues_ne_declenche_pas_de_revalidation(membre_acti
     assert form.save(membre_actif).statut == "VALIDE"
 
     profil.refresh_from_db()
-    changement = _donnees_formulaire(profil, annees_experience_ees="10", langue_bm="x",
+    changement = _donnees_formulaire(profil, annees_experience_ees="10", langue_bm="B1",
                                      email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370000000")
     form = ConsultantApplicationForm(changement, instance=profil)
     assert form.is_valid(), form.errors
@@ -572,6 +573,7 @@ def test_page_du_formulaire_roster_affiche_les_nouveaux_champs(client, membre_ac
     page = client.get(reverse("roster_profile")).content.decode()
     assert "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
     assert "CECRL" not in page and "Niveau déclaré" not in page and "niveau_expertise" not in page
+    assert "Maîtrise ou langue maternelle" in page
     assert 'name="mots_cles"' in page and 'name="langues-TOTAL_FORMS"' in page and 'name="certifications-TOTAL_FORMS"' in page
 
 
