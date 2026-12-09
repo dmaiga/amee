@@ -203,10 +203,26 @@ def test_pourvoyeur_desactive_ne_voit_plus_le_roster_ni_le_cv(client, profil, co
 def test_un_consultant_ne_repond_pas_a_la_demande_d_un_autre(client, profil, consultant, pourvoyeur):
     autre = User.objects.create_user(email="autre@test.ml", password="x", role="CONSULTANT")
     Membership.objects.create(user=autre, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=10))
+    ConsultantProfile.objects.create(
+        user=autre, statut="VALIDE", titre_professionnel="Autre", resume_public="R.", domaines_expertise="Eau",
+        cv_document=SimpleUploadedFile("autre.pdf", PDF, "application/pdf"), date_validation=timezone.now(),
+    )
     demande = services.creer_demande(pourvoyeur, consultant)
     client.force_login(autre)
     reponse = client.post(reverse("mise_en_contact_repondre", args=[demande.pk]), {"action": "accepter"})
     assert reponse.status_code == 404
+    demande.refresh_from_db()
+    assert demande.statut == "EN_ATTENTE"
+
+
+def test_un_membre_sans_profil_consultant_ne_repond_pas_a_une_demande(client, profil, consultant, pourvoyeur):
+    """Répondre à une mise en relation est réservé aux consultants validés, même pour une demande qui le vise."""
+    simple = User.objects.create_user(email="simple@test.ml", password="x", role="MEMBER")
+    Membership.objects.create(user=simple, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=10))
+    demande = services.creer_demande(pourvoyeur, consultant)
+    client.force_login(simple)
+    reponse = client.post(reverse("mise_en_contact_repondre", args=[demande.pk]), {"action": "accepter"})
+    assert reponse.status_code == 302 and reponse.url == reverse("portal_dashboard")
     demande.refresh_from_db()
     assert demande.statut == "EN_ATTENTE"
 

@@ -19,11 +19,11 @@ ECRANS_MEMBRE_CONSULTANT = [
     "resources_list",
     "article_list",
     "opportunities_list",
-    "mises_en_contact",
-    "sollicitations_list",
-    "consultant_missions",
     "consultant_mission_list",
 ]
+
+# Réservés aux consultants validés : un membre sans profil validé en est refusé (voir test_menu_situations.py),
+# leur rendu pour un consultant est couvert par `test_le_consultant_garde_l_acces_a_ses_pages`.
 
 ECRANS_POURVOYEUR = [
     "pourvoyeur-dashboard",
