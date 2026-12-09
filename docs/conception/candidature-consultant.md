@@ -15,7 +15,7 @@ Le wizard a 5 étapes et demande beaucoup de choses déjà connues ou peu utiles
 | 5. Coordonnées, visibilité, règlement | **Un deuxième CV** (de partage), LinkedIn, e-mail, téléphone, visibilité, règlement, récapitulatif | Étape fourre-tout. Deux CV de plus après celui de l'adhésion : trois documents pour la même personne. |
 | Hors wizard | Page « Certifications et expériences » | **La page plante à l'ouverture** (corrigé le 2026-12-09, test ajouté). Impossible d'ajouter une certification : texte libre, sans liste. |
 
-Textes à corriger : « Le superadmin l'examinera… » (la proposition de terme est examinée par l'équipe de gestion, pas par un rôle technique).
+La demande de proposition de terme (« Le superadmin l'examinera… ») est supprimée : voir « Terme absent de la liste ».
 
 ## Principes
 
@@ -23,14 +23,14 @@ Textes à corriger : « Le superadmin l'examinera… » (la proposition de terme
 2. **Ne rien redemander.** Le diplôme de l'adhésion est repris, affiché et modifiable, jamais re-saisi. Le CV de l'adhésion, lui, a servi une seule fois à valider l'adhésion : le profil consultant a son propre CV, unique.
 3. **Choisir dans une liste, pas cocher en tas.** Les référentiels (domaines, secteurs, zones, langues, certifications) se choisissent dans une liste déroulante; la sélection s'affiche en étiquettes retirables.
 4. **Ne demander que ce que le cahier des charges demande.** Pas de niveau de langue, pas de niveau par domaine.
-5. **Un terme absent se propose, il ne se tape pas en texte libre.** La proposition va à l'équipe de gestion, qui l'ajoute, la fusionne ou la refuse avec motif.
+5. **Un terme absent se dit simplement.** Le candidat choisit « Autre » et l'écrit dans une zone de texte. Aucune demande à envoyer ni à suivre : l'équipe de gestion lit ces mentions et décide, selon sa politique et son temps, d'étoffer la liste ou non.
 
 ## Parcours proposé : 4 étapes + récapitulatif
 
 | Étape | Titre | Contenu | Obligatoire |
 |---|---|---|---|
 | 1 | **Mon profil** | Titre professionnel, niveau de séniorité, situation professionnelle, présentation, **langues parlées** (liste, sans niveau), **mon CV** (un seul) | Titre, présentation, au moins une langue, CV |
-| 2 | **Mon expertise** | **Domaines** (liste, 10 maximum), **secteurs**, **zones**, **certifications** choisies selon les domaines | Au moins un domaine |
+| 2 | **Mon expertise** | **Domaines** (liste, 10 maximum), **secteurs**, **zones**, **certifications** (liste commune, non liée aux domaines) | Au moins un domaine |
 | 3 | **Formation et éligibilité** | Dernier diplôme repris de l'adhésion (niveau, intitulé, année), diplôme en environnement ou domaine connexe ?, années d'expérience | Diplôme, année, années d'expérience |
 | 4 | **Contact, visibilité et règlement** | E-mail professionnel, téléphone, LinkedIn, visibilité, acceptation du règlement | Règlement |
 | 5 | **Récapitulatif** | Relecture par section avec « Modifier » vers l'étape, bouton « Envoyer ma candidature » | — |
@@ -41,15 +41,17 @@ Le récapitulatif ne contient plus aucun champ, sauf l'envoi.
 
 **Langues.** Liste de langues avec ajout de lignes, **sans niveau**. Le champ « Nom de la langue » n'apparaît que pour « Autre langue ». Le mot « travail » et la mention CECRL disparaissent du formulaire. Les colonnes de niveau existent déjà en base : elles restent, sans être demandées ni affichées.
 
-**Domaines, secteurs, zones.** Même composant : une liste déroulante avec recherche; choisir un élément l'ajoute sous forme d'étiquette avec une croix. Limite de 10 domaines, rappelée au fil du choix. Sans JavaScript, le composant se replie sur une liste à choix multiple native. Les champs « autres domaines », « autres secteurs » et « autres zones » en texte libre disparaissent : le lien **« Proposer un terme »** les remplace.
+**Domaines, secteurs, zones.** Même composant : une liste déroulante avec recherche; choisir un élément l'ajoute sous forme d'étiquette avec une croix. Limite de 10 domaines, rappelée au fil du choix. Sans JavaScript, le composant se replie sur une liste à choix multiple native. La dernière entrée de la liste est **« Autre »** : elle ouvre une zone de texte « Précisez » (un terme par ligne), affichée **seulement** quand « Autre » est choisi. Elle réutilise les champs existants `domaines_autres`, `secteurs_autres` et `zones_autres`, qui ne sont donc pas supprimés.
 
 **Niveau et années par domaine.** Retirés de la candidature (champs déjà facultatifs, jamais exigés par le cahier des charges).
 
-**Certifications.** Même mécanique que les langues, avec un **catalogue** :
-- nouveau référentiel `Certification` (même gestion que les autres termes : version, actif, ordre, synonymes), relié à un ou plusieurs **domaines** d'expertise;
-- la ligne propose les certifications des domaines choisis à l'étape 2 (les autres restent accessibles par « Toutes »);
-- champs de la ligne : certification, organisme (repris du catalogue), date d'obtention, date d'expiration (facultative), justificatif privé (facultatif), partage avec les pourvoyeurs;
-- « Autre certification » ouvre une proposition de terme à l'équipe de gestion; en attendant la réponse, l'intitulé saisi reste attaché au profil, marqué « en attente ».
+**Certifications.** Même mécanique que les langues, avec une **liste commune** :
+- nouveau référentiel `Certification` (même gestion que les autres termes : version, actif, ordre, synonymes), **à plat, non relié aux domaines**. Les certifications font partie de la panoplie de la personne, quel que soit son domaine : une expertise en systèmes d'information et une certification en gestion de projet apparaissent toutes deux dans son dossier;
+- une liste de départ courte, à valider, fournit les certifications les plus courantes pour que la liste ne soit pas vide au lancement;
+- champs de la ligne : certification (liste), date d'obtention, date d'expiration (facultative), justificatif privé (facultatif), partage avec les pourvoyeurs;
+- **« Autre certification »** ouvre une zone de texte pour l'intitulé (et l'organisme), affichée seulement dans ce cas. Le texte est attaché à la ligne et lu par l'équipe de gestion.
+
+**Terme absent de la liste (domaine, secteur, zone, certification).** Un seul mécanisme : « Autre » avec zone de texte. Le workflow de proposition de terme (`CatalogProposal`, page « Proposer un terme », examen par un superadmin) **n'est plus proposé au candidat** : le lien et la page disparaissent. Le modèle et les propositions déjà envoyées sont conservés (voir plus bas).
 
 **Éligibilité.** On garde le calcul de `roster/eligibilite.py` (option 1 : licence ou plus en environnement et 2 ans; option 2 : 5 ans d'expérience, avec décision du Conseil). Le candidat ne saisit que son **dernier diplôme obtenu** : la ligne « autre diplôme pertinent » et son année disparaissent. Le diplôme de l'adhésion est affiché et modifiable. Le calcul sert d'aide à l'équipe de gestion, qui décide.
 
@@ -74,14 +76,17 @@ Aujourd'hui, seuls les superadmins modifient les référentiels, par l'administr
 
 - un écran **« Référentiels du roster »** dans la gestion, par famille : domaines, secteurs, zones, langues, **certifications**;
 - ajout, modification (la version augmente comme l'impose `CatalogTerm.clean`), désactivation d'un terme (jamais de suppression d'un terme déjà utilisé);
-- file des **propositions de termes** : accepter (le terme est créé et rattaché au profil), fusionner avec un terme existant, refuser avec motif; le candidat est prévenu;
+- un onglet **« Saisies en Autre »** : les textes écrits par les candidats dans les zones « Autre » (domaines, secteurs, zones, certifications), regroupés par texte identique (sans tenir compte de la casse), avec le nombre de profils concernés. L'équipe y décide d'ajouter ou non le terme à la liste; le bouton **« Créer le terme »** l'ajoute au référentiel. Sans suivi imposé : c'est une lecture, pas une file de demandes à clôturer;
 - accès pour les rôles de gestion (SUPERADMIN, BUREAU), avec trace d'audit.
+
+Première version : les profils qui ont écrit le texte gardent leur texte jusqu'à leur prochaine modification. Rattacher automatiquement ces profils au nouveau terme est une amélioration ultérieure.
 
 ## Données existantes
 
 Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 - profils brouillon : les champs retirés (autre diplôme, niveau de langue, niveaux par domaine, textes « autres ») restent en base, non affichés; leur contenu n'est pas supprimé;
-- textes libres « autres » existants : conservés et listés à l'équipe de gestion comme propositions à traiter, sans les perdre;
+- textes libres « autres » existants : conservés, affichés dans la zone « Autre » du candidat et listés dans l'onglet « Saisies en Autre » de la gestion;
+- propositions de termes déjà envoyées et non traitées (`CatalogProposal` à examiner) : conservées et reprises dans l'onglet « Saisies en Autre » avec leur libellé, pour ne rien perdre; la page de proposition disparaît pour le candidat;
 - profils existants qui ont deux CV : `cv_public` devient le CV du profil; le CV d'évaluation reste consultable par l'équipe de gestion tant que `cv_public` est vide, jamais supprimé;
 - profil sans `cv_public` mais avec `cv_document`, candidature non soumise : le candidat est invité à déposer son CV à l'étape 1.
 
@@ -92,21 +97,35 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 - En tant que consultant, je remplace mon CV à tout moment depuis mon espace, sans repasser par une validation.
 - En tant que candidat, je choisis mes domaines dans une liste et je vois ma sélection en étiquettes.
 - En tant que candidat, j'ajoute mes langues sans avoir à déclarer un niveau.
-- En tant que candidat, je trouve mes certifications dans une liste adaptée à mes domaines, ou je propose la mienne.
+- En tant que candidat, je trouve mes certifications dans une liste, quel que soit mon domaine, ou j'écris la mienne dans « Autre ».
 - En tant que candidat, je relis tout avant d'envoyer et je corrige une section en un clic.
-- En tant que membre de l'équipe de gestion, j'ajoute ou corrige une certification, un domaine ou une zone, et je traite les propositions.
+- En tant que membre de l'équipe de gestion, j'ajoute ou corrige un terme du référentiel et je lis ce que les candidats ont écrit en « Autre » pour décider d'étoffer la liste.
 
 ## Recommandations à valider
 
 1. **Quatre étapes plus le récapitulatif**, dans l'ordre profil, expertise, formation et éligibilité, contact et règlement.
 2. **Langues dans l'étape « Mon profil »**, séparées des domaines (qui passent à l'étape expertise).
 3. **Un seul CV dans le profil consultant**, demandé à l'étape 1, repris comme CV partageable et remplaçable à tout moment sans validation. Le CV de l'adhésion reste dans le dossier d'adhésion.
-4. **Même composant liste déroulante et étiquettes** pour domaines, secteurs, zones et certifications, avec « Proposer un terme » à la place des textes libres « autres ».
+4. **Même composant liste déroulante et étiquettes** pour domaines, secteurs, zones et certifications, avec « Autre » et une zone de texte à la place des textes libres permanents et du workflow de proposition.
 5. **Niveau par domaine et niveau de langue supprimés** de la candidature.
 6. **Règlement à l'étape 4**, pas dans le récapitulatif, pour que le récapitulatif reste une simple relecture.
-7. **Catalogue de certifications relié aux domaines**, géré par l'équipe de gestion dans un écran de gestion des référentiels.
+7. **Catalogue de certifications à plat**, non relié aux domaines, avec une courte liste de départ, géré par l'équipe de gestion dans l'écran des référentiels, qui lit aussi les saisies en « Autre ».
 
 ## Points ouverts
 
-1. Les certifications sont-elles reliées à **un seul** domaine ou à **plusieurs** ? Recommandation : plusieurs (une certification de type HSE sert plusieurs domaines).
-2. Une certification refusée à la proposition : on supprime l'intitulé du profil ou on le garde en « non référencé » ? Recommandation : on le garde, visible de l'équipe de gestion seulement.
+1. Liste de départ des certifications : à valider (proposition dans la section suivante).
+2. « Créer le terme » rattache-t-il aussi les profils qui avaient écrit ce texte ? Recommandation : pas en première version.
+
+## Liste de départ proposée pour les certifications (à valider)
+
+Seulement pour que la liste ne soit pas vide au lancement. L'équipe de gestion l'ajuste ensuite dans l'écran des référentiels.
+
+- Gestion de projet (PMP)
+- Gestion de projet (PRINCE2)
+- ISO 14001 : management environnemental
+- ISO 45001 : santé et sécurité au travail
+- ISO 9001 : management de la qualité
+- Auditeur interne ou principal (ISO 14001, 45001 ou 9001)
+- Normes de performance de la SFI (IFC) et sauvegardes de la Banque mondiale
+- Évaluation d'impact environnemental et social (formation certifiante)
+- Systèmes d'information géographique (SIG)

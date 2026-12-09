@@ -103,24 +103,23 @@ Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulai
 
 - [x] Corriger l'erreur de la page « Certifications et expériences » (`ValueError` sur le formulaire d'ajout d'une expérience, qui empêchait aussi d'ajouter une certification) ; test de régression ajouté (2026-12-09).
 - [ ] Valider les recommandations et points ouverts de la conception (ton retour avant tout code).
-- [ ] Composant « liste déroulante + étiquettes retirables » (avec repli natif sans JavaScript) pour domaines, secteurs, zones et certifications ; limite de 10 domaines.
+- [ ] Composant « liste déroulante + étiquettes retirables » (avec repli natif sans JavaScript) pour domaines, secteurs, zones et certifications ; limite de 10 domaines ; dernière entrée « Autre » qui ouvre une zone de texte (`domaines_autres`, `secteurs_autres`, `zones_autres` réutilisés).
 - [ ] Wizard en 4 étapes plus récapitulatif : Mon profil (avec langues et CV), Mon expertise, Formation et éligibilité, Contact visibilité et règlement ; récapitulatif sans champ, « Modifier » par section.
 - [ ] Langues sans niveau ; « Nom de la langue » affiché seulement pour « Autre langue » ; plus de superposition des libellés et des listes.
 - [ ] CV : un seul CV dans le profil consultant, demandé à l'étape 1 et repris comme CV partageable ; remplaçable à tout moment sans validation (carte « Mon CV » du tableau de bord consultant, date de modification visible du Bureau) ; le CV de l'adhésion n'est pas repris ; `cv_document` n'est plus demandé et reste en base pour les profils existants (la gestion affiche `cv_public`, repli sur `cv_document`).
 - [ ] Éligibilité : seul le dernier diplôme obtenu (repris de l'adhésion) ; retirer « autre diplôme pertinent » et son année ; garder `roster/eligibilite.py`.
-- [ ] Retirer niveau et années par domaine, et les champs texte « autres domaines / secteurs / zones » au profit de « Proposer un terme ».
-- [ ] Message de proposition de terme : « l'équipe de gestion » à la place de « le superadmin ».
-- [ ] Catalogue `Certification` relié aux domaines (modèle, migration, versionnage comme les autres termes) et lignes répétables dans l'étape expertise ; « Autre certification » crée une proposition.
-- [ ] Reprise des données : aucun profil en cours perdu ; textes libres « autres » conservés et listés comme propositions à traiter.
+- [ ] Retirer niveau et années par domaine, et supprimer pour le candidat le workflow « Proposer un terme » (page, lien, message) : « Autre » avec zone de texte le remplace ; `CatalogProposal` et les propositions existantes conservés.
+- [ ] Catalogue `Certification` à plat (non relié aux domaines), modèle, migration, versionnage comme les autres termes, liste de départ à valider ; lignes répétables dans l'étape expertise ; « Autre certification » avec zone de texte (intitulé, organisme).
+- [ ] Reprise des données : aucun profil en cours perdu ; textes libres « autres » conservés et réaffichés dans la zone « Autre » ; propositions de termes en attente reprises dans l'onglet « Saisies en Autre » de la gestion.
 - [ ] Page facultative « Mes expériences » hors parcours de candidature.
-- [ ] Tests : parcours complet, brouillon repris, profil en cours non régressé, nom de langue masqué hors « Autre », certifications filtrées par domaine, un seul CV demandé, remplacement du CV sans changement de statut, repli de l'écran de gestion sur l'ancien CV.
+- [ ] Tests : parcours complet, brouillon repris, profil en cours non régressé, nom de langue masqué hors « Autre », certifications communes à tous les domaines, « Autre » avec zone de texte masquée hors choix, un seul CV demandé, remplacement du CV sans changement de statut, repli de l'écran de gestion sur l'ancien CV.
 
 ### 16b — Référentiels du roster dans la gestion
 
 Dépend de 16a (catalogue de certifications).
 
 - [ ] Écran « Référentiels du roster » par famille : domaines, secteurs, zones, langues, certifications ; ajout, modification (version incrémentée), désactivation, jamais de suppression d'un terme utilisé.
-- [ ] File des propositions de termes : accepter, fusionner avec un terme existant, refuser avec motif ; le candidat est prévenu.
+- [ ] Onglet « Saisies en Autre » : textes écrits en « Autre » (domaines, secteurs, zones, certifications) regroupés par texte identique avec le nombre de profils, plus les anciennes propositions en attente ; bouton « Créer le terme » ; sans file de demandes à clôturer.
 - [ ] Accès SUPERADMIN et BUREAU, trace d'audit, entrée dans le menu de gestion.
 - [ ] Tests d'accès (un consultant ordinaire est refusé) et de versionnage.
 
