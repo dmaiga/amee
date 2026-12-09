@@ -3,182 +3,92 @@
 {% block title %}Nouvel appel à mission{% endblock %}
 
 {% block content %}
-<div class="max-w-3xl mx-auto py-8">
+<div class="amee-page amee-page-etroite">
 
-    <div class="mb-8">
-        <h1 class="text-3xl font-bold text-base-content">Publier un appel à mission</h1>
-        <p class="text-sm opacity-60">Décrivez votre besoin pour attirer les meilleurs consultants.</p>
-    </div>
+    <header class="amee-page-header">
+        <div>
+            <h1>Publier un appel à mission</h1>
+            <p>Décrivez votre besoin pour attirer les meilleurs consultants.</p>
+        </div>
+    </header>
 
-    <ul class="steps w-full mb-8 text-sm font-medium">
+    <ul class="steps w-full text-sm font-medium" aria-label="Étapes de l'appel à mission">
         <li id="mission-step-1-label" class="step step-primary">Informations de base</li>
         <li id="mission-step-2-label" class="step">Compétences &amp; secteur</li>
         <li id="mission-step-3-label" class="step">Conditions</li>
         <li id="mission-step-4-label" class="step">Visibilité &amp; récapitulatif</li>
     </ul>
 
-    <form method="post" id="mission-form" class="card bg-base-100 shadow-xl border border-base-300" data-draft="mission-{{ request.user.pk }}" data-draft-files="none">
+    <form method="post" id="mission-form" novalidate data-draft="mission-{{ request.user.pk }}" data-draft-files="none">
         {% csrf_token %}
 
-        <div class="card-body space-y-5">
+        {% if form.errors %}
+        <div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>
+        {% endif %}
+        {% for erreur in form.non_field_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
 
-            {% if form.non_field_errors %}
-                <div class="alert alert-error shadow-sm mb-4">
-                    {{ form.non_field_errors }}
-                </div>
-            {% endif %}
+        <section class="amee-section mission-step-content" id="mission-step-1">
+            <div class="amee-section-entete"><h2 class="amee-section-titre">Informations de base</h2></div>
+            {{ form.titre.as_field_group }}
+            {{ form.objectifs.as_field_group }}
+            {{ form.description.as_field_group }}
+        </section>
 
-            <div class="mission-step-content space-y-5" id="mission-step-1">
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Titre de l'appel à mission</span>
-                    </label>
-                    {{ form.titre }}
-                    {% if form.titre.errors %}<span class="text-error text-xs mt-1">{{ form.titre.errors.0 }}</span>{% endif %}
-                </div>
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Objectif</span>
-                    </label>
-                    {{ form.objectifs }}
-                    {% if form.objectifs.errors %}<span class="text-error text-xs mt-1">{{ form.objectifs.errors.0 }}</span>{% endif %}
-                </div>
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Description détaillée</span>
-                    </label>
-                    {{ form.description }}
-                    {% if form.description.errors %}<span class="text-error text-xs mt-1">{{ form.description.errors.0 }}</span>{% endif %}
-                </div>
+        <section class="amee-section mission-step-content hidden" id="mission-step-2">
+            <div class="amee-section-entete"><h2 class="amee-section-titre">Compétences et secteur</h2></div>
+            {{ form.domaine.as_field_group }}
+            {{ form.niveau_experience_requis.as_field_group }}
+            {{ form.livrables_attendus.as_field_group }}
+        </section>
+
+        <section class="amee-section mission-step-content hidden" id="mission-step-3">
+            <div class="amee-section-entete"><h2 class="amee-section-titre">Conditions</h2></div>
+            {{ form.localisation.as_field_group }}
+            <div class="grid gap-x-4 sm:grid-cols-2">
+                {{ form.duree_estimee_jours.as_field_group }}
+                {{ form.mode_travail.as_field_group }}
+                {{ form.budget_estime.as_field_group }}
+                {{ form.devise.as_field_group }}
+            </div>
+        </section>
+
+        <section class="amee-section mission-step-content hidden" id="mission-step-4">
+            <div class="amee-section-entete"><h2 class="amee-section-titre">Visibilité et récapitulatif</h2></div>
+            <div class="grid gap-x-4 sm:grid-cols-2">
+                {{ form.type_publication.as_field_group }}
+                {{ form.date_fin.as_field_group }}
             </div>
 
-            <div class="mission-step-content hidden space-y-5" id="mission-step-2">
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Domaine d'expertise</span>
-                    </label>
-                    {{ form.domaine }}
-                    {% if form.domaine.errors %}<span class="text-error text-xs mt-1">{{ form.domaine.errors.0 }}</span>{% endif %}
+            <div id="mission-designes" class="amee-champ"{% if form.type_publication.value != "PRIVEE" %} hidden{% endif %}>
+                <span class="amee-champ-libelle">{{ form.consultants_designes.label }}</span>
+                <p class="amee-champ-aide">{{ form.consultants_designes.help_text }}</p>
+                {% if form.consultants_designes.field.queryset %}
+                <div class="grid sm:grid-cols-2 gap-2">
+                    {% for choix in form.consultants_designes %}
+                    <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
+                    {% endfor %}
                 </div>
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Niveau d'expérience requis</span>
-                    </label>
-                    {{ form.niveau_experience_requis }}
-                </div>
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Livrables attendus</span>
-                    </label>
-                    {{ form.livrables_attendus }}
-                    {% if form.livrables_attendus.errors %}<span class="text-error text-xs mt-1">{{ form.livrables_attendus.errors.0 }}</span>{% endif %}
-                </div>
+                {% else %}
+                <p class="amee-champ-aide">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en relation depuis la liste des consultants : l'appel restera invisible tant que vous n'aurez désigné personne.</p>
+                {% endif %}
+                {% for erreur in form.consultants_designes.errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
             </div>
 
-            <div class="mission-step-content hidden space-y-5" id="mission-step-3">
-                <div class="form-control">
-                    <label class="label">
-                        <span class="label-text font-semibold text-base-content">Localisation</span>
-                    </label>
-                    {{ form.localisation }}
-                </div>
-
-                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Charge estimée (Jours/Homme)</span>
-                        </label>
-                        {{ form.duree_estimee_jours }}
-                    </div>
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Mode de travail</span>
-                        </label>
-                        {{ form.mode_travail }}
-                    </div>
-                </div>
-
-                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Budget prévisionnel</span>
-                        </label>
-                        {{ form.budget_estime }}
-                    </div>
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Devise</span>
-                        </label>
-                        {{ form.devise }}
-                    </div>
-                </div>
+            <div class="border-t border-base-200 pt-5">
+                <h3 class="font-semibold mb-1">Récapitulatif</h3>
+                <p class="amee-champ-aide mb-3">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
+                <div id="mission-recap" class="space-y-4 text-sm"></div>
             </div>
+        </section>
 
-            <div class="mission-step-content hidden space-y-5" id="mission-step-4">
-                <div class="bg-base-200 p-4 rounded-xl grid md:grid-cols-2 gap-6">
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Visibilité</span>
-                        </label>
-                        {{ form.type_publication }}
-                        <label class="label">
-                            <span class="label-text-alt text-base-content/70">
-                                Un appel à mission est public par défaut. Choisissez « privé » pour ne le montrer
-                                qu'aux consultants que vous désignez.
-                            </span>
-                        </label>
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text font-semibold text-base-content italic">Date limite de candidature</span>
-                        </label>
-                        {{ form.date_fin }}
-                        <label class="label">
-                            <span class="label-text-alt text-base-content/70">
-                                Après cette date, l'appel à mission ne sera plus visible aux consultants.
-                            </span>
-                        </label>
-                    </div>
-                </div>
-
-                <div id="mission-designes" class="rounded-xl border border-base-300 p-4 space-y-2"{% if form.type_publication.value != "PRIVEE" %} hidden{% endif %}>
-                    <span class="label-text font-semibold text-base-content">{{ form.consultants_designes.label }}</span>
-                    <p class="text-xs opacity-70">{{ form.consultants_designes.help_text }}</p>
-                    {% if form.consultants_designes.field.queryset %}
-                    <div class="grid sm:grid-cols-2 gap-2">
-                        {% for choix in form.consultants_designes %}
-                        <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
-                        {% endfor %}
-                    </div>
-                    {% else %}
-                    <p class="text-sm opacity-70">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en relation depuis la liste des consultants : l'appel restera invisible tant que vous n'aurez désigné personne.</p>
-                    {% endif %}
-                    {% for e in form.consultants_designes.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                </div>
-
-                <div class="border-t border-base-200 pt-5">
-                    <h2 class="font-semibold text-base-content mb-3">Récapitulatif</h2>
-                    <p class="text-xs opacity-60 mb-3">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
-                    <div id="mission-recap" class="space-y-4 text-sm"></div>
-                </div>
-            </div>
-
-            <div class="card-actions justify-between pt-6 border-t border-base-200">
-                <button type="button" id="mission-prev-btn" class="btn btn-ghost invisible">
-                    <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> Précédent
-                </button>
-                <button type="button" id="mission-next-btn" class="btn btn-primary px-8">
-                    Suivant <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
-                </button>
-                <button type="submit" id="mission-submit-btn" class="btn btn-primary px-10 hidden">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                    </svg>
-                    Publier l'appel à mission
-                </button>
-            </div>
-
+        <div class="amee-actions">
+            <button type="button" id="mission-prev-btn" class="btn btn-ghost invisible">
+                <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> Précédent
+            </button>
+            <button type="button" id="mission-next-btn" class="btn btn-primary">
+                Suivant <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
+            </button>
+            <button type="submit" id="mission-submit-btn" class="btn btn-primary hidden">Publier l'appel à mission</button>
         </div>
     </form>
 </div>

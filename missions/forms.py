@@ -47,26 +47,23 @@ class MissionCreateForm(forms.ModelForm):
             lambda user: user.get_full_name() or user.email
         )
 
-        # Appliquer classes DaisyUI
-        for field_name, field in self.fields.items():
-            if isinstance(field.widget, forms.CheckboxSelectMultiple):
-                field.widget.attrs.update({"class": "checkbox checkbox-sm"})
-            elif isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.update({
-                    "class": "textarea textarea-bordered w-full bg-base-100"
-                })
-            elif isinstance(field.widget, forms.DateInput):
-                field.widget.attrs.update({
-                    "class": "input input-bordered w-full bg-base-100"
-                })
-            elif isinstance(field.widget, forms.Select):
-                field.widget.attrs.update({
-                    "class": "select select-bordered w-full bg-base-100"
-                })
-            else:
-                field.widget.attrs.update({
-                    "class": "input input-bordered w-full bg-base-100"
-                })
+        self.fields["type_publication"].help_text = (
+            "Un appel à mission est public par défaut. Choisissez « privé » pour ne le montrer qu'aux consultants que vous désignez."
+        )
+        for champ, libelle in {
+            "titre": "Titre de l'appel à mission",
+            "objectifs": "Objectif",
+            "description": "Description détaillée",
+            "domaine": "Domaine d'expertise",
+            "niveau_experience_requis": "Niveau d'expérience requis",
+            "mode_travail": "Mode de travail",
+            "type_publication": "Visibilité",
+        }.items():
+            self.fields[champ].label = libelle
+        self.fields["date_fin"].label = "Date limite de candidature"
+        self.fields["date_fin"].help_text = "Après cette date, l'appel à mission ne sera plus visible aux consultants."
+        self.fields["duree_estimee_jours"].label = "Charge estimée (jours/homme)"
+        self.fields["budget_estime"].label = "Budget prévisionnel"
 
     def clean(self):
         cleaned_data = super().clean()
@@ -115,7 +112,6 @@ class MissionApplicationForm(forms.ModelForm):
         )
 
         for name, field in self.fields.items():
-
             if isinstance(field.widget, forms.FileInput):
                 field.widget.attrs.update({
                     "class": "file-input file-input-bordered w-full"

@@ -17,31 +17,19 @@ class MemberEditForm(forms.ModelForm):
         ]
 
         widgets = {
-            "first_name": forms.TextInput(attrs={
-                "class": "input input-bordered w-full"
-            }),
-            "last_name": forms.TextInput(attrs={
-                "class": "input input-bordered w-full"
-            }),
-            "nationalite": forms.TextInput(attrs={
-                "class": "input input-bordered w-full"
-            }),
-            "pays_residence": forms.TextInput(attrs={
-                "class": "input input-bordered w-full"
-            }),
-            "phone": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
-                "placeholder": "+223 XX XX XX XX"
-            }),
-            "secondary_phone": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
-                "placeholder": "+223 XX XX XX XX"
-            }),
-            "photo": forms.FileInput(attrs={
-                "class": "file-input file-input-bordered w-full",
-                "accept": "image/*",
-                "id": "photoInput"
-            }),
+            "phone": forms.TextInput(attrs={"placeholder": "+223 XX XX XX XX"}),
+            "secondary_phone": forms.TextInput(attrs={"placeholder": "+223 XX XX XX XX"}),
+            "photo": forms.FileInput(attrs={"accept": "image/*", "id": "photoInput"}),
+        }
+
+        labels = {
+            "first_name": "Prénom",
+            "last_name": "Nom",
+            "phone": "Téléphone officiel",
+            "secondary_phone": "Téléphone secondaire",
+            "photo": "Photo de profil",
+            "nationalite": "Nationalité",
+            "pays_residence": "Pays de résidence",
         }
 
         help_texts = {

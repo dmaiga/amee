@@ -160,11 +160,19 @@ Dépend de 16a (catalogue de certifications).
 
 ### 16c — Autres formulaires prioritaires
 
-- [ ] Connexion et récupération d'accès.
-- [ ] Inscription membre et pourvoyeur.
-- [ ] Profil membre et profil pourvoyeur.
-- [ ] Appel à mission (wizard).
-- [ ] Retirer les classes redondantes de `forms.py` au passage.
+- [x] Connexion et récupération d'accès.
+- [x] Inscription membre et pourvoyeur.
+- [x] Profil membre et profil pourvoyeur.
+- [x] Appel à mission (wizard).
+- [x] Retirer les classes redondantes de `forms.py` au passage.
+
+**Fait et décisions (16c, 2026-12-09)** :
+- **Connexion, récupération d'accès, inscriptions** : ces pages sont celles du site public et ont leur propre système (classes `field`, `input`, `btn--primary`, composant `web_public/components/form_field.html`, déjà libellé, obligatoire, aide, erreur). Elles ne passent pas par le moteur de rendu des espaces connectés, qui s'appuie sur DaisyUI : les migrer casserait leur mise en page sans gain. Rien à changer côté gabarit ; seules les classes DaisyUI mortes du formulaire d'inscription pourvoyeur ont été retirées (le mélangeur `DesignSystemFormMixin` pose déjà la classe publique). Les classes `input` posées par ce mélangeur et par `CustomSetPasswordForm` restent : elles sont le mécanisme du système public.
+- **Profil membre** (`edit_profile.html`) et **profil pourvoyeur** (`settings.html`) : cartes de section (photo, identité, téléphones ; organisation, contact), `as_field_group`, barre d'actions commune, erreurs sous le champ ; libellés portés par les formulaires (accents corrigés : Nationalité, Pays de résidence).
+- **Appel à mission** : gabarit en `amee-page`, une carte de section par étape, champs par le composant commun ; libellés et aides (visibilité, date limite) portés par `MissionCreateForm`. Le script des étapes et du récapitulatif est inchangé (mêmes identifiants).
+- **Classes retirées** : `missions/forms.py::MissionCreateForm`, `memberships/forms.py::MemberEditForm`, `portals/forms.py::PourvoyeurProfileForm` et `PourvoyeurRegistrationForm`, et la classe `MissionCreateForm` dupliquée et inutilisée de `portals/forms.py`.
+- **Volontairement laissé** : `MissionApplicationForm` (candidature à un appel) garde ses classes DaisyUI, car ses gabarits écrivent encore les champs à la main ; il relève du lot 17. Les formulaires du backoffice (`backoffice/forms.py`, `cms/forms.py`, `tresorerie/forms.py`) aussi.
+- **Non contrôlé** : rendu visuel dans un navigateur de ces trois écrans (tests Django seulement).
 
 ## Lot 17 — Pages : cartes, sections, listes
 

@@ -61,26 +61,6 @@ class SecteurActiviteFormMixin:
 
 
 
-class MissionCreateForm(forms.ModelForm):
-    class Meta:
-        model = Mission
-        fields = [
-            "titre", "description", "domaine", 
-            "localisation", "duree_estimee_jours", "budget_estime",
-        ]
-        widgets = {
-            "description": forms.Textarea(attrs={"rows": 4}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # On applique dynamiquement les classes DaisyUI à tous les champs
-        for field_name, field in self.fields.items():
-            if isinstance(field.widget, forms.Textarea):
-                field.widget.attrs.update({"class": "textarea textarea-bordered w-full bg-base-100"})
-            else:
-                field.widget.attrs.update({"class": "input input-bordered w-full bg-base-100"})
-
 class PourvoyeurProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
 
     class Meta:
@@ -96,35 +76,17 @@ class PourvoyeurProfileForm(SecteurActiviteFormMixin, forms.ModelForm):
         ]
 
         widgets = {
-            "nom_entreprise": forms.TextInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "secteur_activite_autre": forms.TextInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "email_pro": forms.EmailInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "telephone_pro": forms.TextInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "nom_contact": forms.TextInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "fonction_contact": forms.TextInput(
-                attrs={"class": "input input-bordered w-full"}
-            ),
-            "logo": forms.FileInput(attrs={
-                "class": "file-input file-input-bordered w-full",
-                "accept": "image/*",
-                "id": "logoInput"
-            }),
+            "logo": forms.FileInput(attrs={"accept": "image/*"}),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._preparer_secteur_activite()
-        self.fields["secteur_activite_choix"].widget.attrs["class"] = "select select-bordered w-full"
+        self.fields["logo"].label = "Logo"
+        self.fields["email_pro"].label = "Email professionnel"
+        self.fields["telephone_pro"].label = "Téléphone"
+        self.fields["nom_contact"].label = "Nom du contact"
+        self.fields["fonction_contact"].label = "Fonction"
 
 
 from django import forms
@@ -161,27 +123,21 @@ class PourvoyeurRegistrationForm(SecteurActiviteFormMixin, DesignSystemFormMixin
 
         widgets = {
             "nom_entreprise": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "Nom officiel de l’entreprise"
             }),
             "secteur_activite_autre": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "Précisez votre secteur"
             }),
             "email_pro": forms.EmailInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "contact@entreprise.com"
             }),
             "telephone_pro": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "+223..."
             }),
             "nom_contact": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "Nom du responsable"
             }),
             "fonction_contact": forms.TextInput(attrs={
-                "class": "input input-bordered w-full",
                 "placeholder": "Directeur, RH..."
             }),
         }

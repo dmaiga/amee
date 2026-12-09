@@ -1,74 +1,43 @@
 {% extends "base_pourvoyeur.html" %}
-{% block title %}Paramètres Profil{% endblock %}
+{% block title %}Paramètres du profil{% endblock %}
 
 {% block content %}
+<div class="amee-page amee-page-etroite">
 
-<div class="max-w-3xl mx-auto">
+  <header class="amee-page-header">
+    <div>
+      <h1>Paramètres du profil</h1>
+      <p>Ces informations identifient votre organisation auprès des consultants.</p>
+    </div>
+  </header>
 
-<h1 class="text-2xl font-bold mb-6">
-Paramètres du profil
-</h1>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    {% if form.errors %}<div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>{% endif %}
 
-<form method="post"
-      enctype="multipart/form-data"
-      class="card bg-base-100 shadow p-6 space-y-4">
+    <section class="amee-section">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Organisation</h2></div>
+      {{ form.nom_entreprise.as_field_group }}
+      {{ form.logo.as_field_group }}
+      {{ form.secteur_activite_choix.as_field_group }}
+      <div id="secteur-activite-autre-champ"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+        {{ form.secteur_activite_autre.as_field_group }}
+      </div>
+    </section>
 
-{% csrf_token %}
+    <section class="amee-section">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Contact</h2></div>
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        {{ form.nom_contact.as_field_group }}
+        {{ form.fonction_contact.as_field_group }}
+        {{ form.email_pro.as_field_group }}
+        {{ form.telephone_pro.as_field_group }}
+      </div>
+      <p class="text-sm"><a href="{% url 'bloques_pourvoyeur' %}" class="link">Consultants bloqués</a></p>
+    </section>
 
-<div>
-<label class="label">Entreprise</label>
-{{ form.nom_entreprise }}
-</div>
-
-<div>
-<label class="label">Logo</label>
-{{ form.logo }}
-</div>
-
-
-<div>
-<label class="label">Secteur d'activité</label>
-{{ form.secteur_activite_choix }}
-{% for e in form.secteur_activite_choix.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</div>
-
-<div id="secteur-activite-autre-champ"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
-<label class="label">{{ form.secteur_activite_autre.label }}</label>
-{{ form.secteur_activite_autre }}
-{% for e in form.secteur_activite_autre.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</div>
-
-<div class="grid md:grid-cols-2 gap-4">
-<div>
-<label class="label">Email professionnel</label>
-{{ form.email_pro }}
-</div>
-
-<div>
-<label class="label">Téléphone</label>
-{{ form.telephone_pro }}
-</div>
-</div>
-
-<div>
-<label class="label">Nom du contact</label>
-{{ form.nom_contact }}
-</div>
-
-<div>
-<label class="label">Fonction</label>
-{{ form.fonction_contact }}
-</div>
-
-<div class="text-sm pt-2"><a href="{% url 'bloques_pourvoyeur' %}" class="link">Consultants bloqués</a></div>
-
-<div class="text-right pt-4">
-<button class="btn btn-primary">
-Enregistrer
-</button>
-</div>
-
-</form>
+    {% include "ui/barre_actions.html" with libelle="Enregistrer" %}
+  </form>
 
 </div>
 
