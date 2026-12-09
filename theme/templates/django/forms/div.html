@@ -1,0 +1,16 @@
+{% comment %}Formulaire commun : erreurs générales en tête, puis un champ après l'autre (voir field.html).{% endcomment %}
+{% if errors %}
+  <div class="amee-erreurs-formulaire" role="alert">
+    {% if errors|length == 1 %}{{ errors.0 }}{% else %}<ul class="list-disc pl-5">{% for erreur in errors %}<li>{{ erreur }}</li>{% endfor %}</ul>{% endif %}
+  </div>
+{% endif %}
+{% if errors and not fields %}
+  <div>{% for field in hidden_fields %}{{ field }}{% endfor %}</div>
+{% endif %}
+{% for field, errors in fields %}
+  {{ field.as_field_group }}
+  {% if forloop.last %}{% for field in hidden_fields %}{{ field }}{% endfor %}{% endif %}
+{% endfor %}
+{% if not fields and not errors %}
+  {% for field in hidden_fields %}{{ field }}{% endfor %}
+{% endif %}

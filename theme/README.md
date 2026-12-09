@@ -16,3 +16,14 @@ npm --prefix theme run build
 Pendant le développement, `npm --prefix theme run watch` recompile le CSS à chaque changement de gabarit ou de source CSS.
 
 La police Public Sans est réutilisée depuis `web_public/static/web_public/fonts/`. En production, `collectstatic` rassemble les ressources de l'application avec les autres fichiers statiques.
+
+## Composants de page et de formulaire
+
+Les composants de la charte ([docs/conception/charte-pages-formulaires.md](../docs/conception/charte-pages-formulaires.md)) sont définis dans `static_src/css/app.css` (préfixe `amee-`) : `amee-page`, `amee-page-header`, `amee-section`, `amee-item-card`, `amee-tuile`, `amee-etat-vide`, `amee-actions`, badges `amee-etat-*`, échelle `amee-elev-0` à `3`, tableaux `table-compact`, champs `amee-champ-*`.
+
+- **Revue visuelle** : en développement (`DEBUG=True`), `/_interface/composants/` montre chaque composant (`?espace=gestion` pour le backoffice). La page est introuvable hors développement.
+- **Formulaires** : `FORM_RENDERER` lit les gabarits du projet ; `theme/templates/django/forms/field.html` et `div.html` rendent `{{ form }}` avec libellé au-dessus, marque « obligatoire », aide et erreur sous le champ (`aria-describedby` relié). Les gabarits qui écrivent `{{ form.champ }}` à la main ne passent pas par là. Les styles de champ ont une spécificité nulle : un widget qui porte déjà ses classes (`input input-bordered`) reste prioritaire.
+- **Gabarits partagés** : `ui/formulaire.html` (formulaire simple en une carte), `ui/barre_actions.html`, `ui/etat_vide.html`.
+- **Analyse des classes** : `tailwind.config.cjs` liste les gabarits à scanner. Une application dont les gabarits héritent des bases d'espace doit y figurer, sinon ses classes ne sont pas compilées ; un test le vérifie pour les applications actuelles.
+- **Après toute modification de classes ou du CSS** : relancer `npm --prefix theme run build` et commiter `static/theme/css/app.css` ; un test échoue si les composants manquent.
+

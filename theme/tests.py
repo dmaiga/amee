@@ -1,0 +1,134 @@
+"""Composants de l'interface: rendu commun des formulaires, garde-fous de la charte, page de revue."""
+import importlib
+from pathlib import Path
+
+import pytest
+from django import forms
+from django.test import override_settings
+from django.urls import reverse
+
+from accounts.models import User
+from theme.forms_demo import FormulaireDemo
+
+RACINE = Path(__file__).resolve().parent.parent
+MODULES_DE_FORMULAIRES = (
+    "web_public.forms", "messagerie.forms", "tickets.forms", "missions.forms", "roster.forms",
+    "backoffice.forms", "quality_control.forms", "portals.forms", "cms.forms", "memberships.forms",
+    "tresorerie.forms", "theme.forms_demo",
+)
+
+
+# ---------- Rendu commun d'un formulaire ----------
+
+def test_un_champ_a_son_libelle_son_aide_et_sa_marque_obligatoire():
+    html = FormulaireDemo().as_div()
+    assert '<label for="id_nom" class="amee-champ-libelle">Nom complet' in html
+    assert "(obligatoire)" in html and 'aria-hidden="true"> *' in html
+    assert 'id="id_nom_helptext"' in html and "apparaîtra dans l" in html
+    # un champ facultatif ne porte aucune marque
+    bloc_presentation = html.split('for="id_presentation"')[1].split("</label>")[0]
+    assert "obligatoire" not in bloc_presentation
+
+
+def test_les_erreurs_s_affichent_sous_le_champ_avec_une_alerte():
+    formulaire = FormulaireDemo({"nom": "", "courriel": "pas-une-adresse", "secteur": ""})
+    html = formulaire.as_div()
+    assert html.count('role="alert"') >= 2
+    assert "amee-champ-erreur" in html
+    assert 'aria-invalid="true"' in html
+    # le champ désigne le bloc qui porte son message (Django pose aria-describedby sur id_<champ>_error)
+    assert 'aria-describedby="id_courriel_error"' in html and 'id="id_courriel_error"' in html
+    # le message suit le champ, pas l'inverse
+    assert html.index('id="id_courriel"') < html.index("Saisissez une adresse de courriel valide")
+
+
+def test_la_case_a_cocher_garde_son_libelle_a_cote():
+    html = FormulaireDemo().as_div()
+    assert "amee-champ-case" in html
+    assert html.index('id="id_visible"') < html.index('for="id_visible"')
+
+
+def test_les_erreurs_generales_viennent_en_tete():
+    class AvecErreurGenerale(forms.Form):
+        a = forms.CharField()
+
+        def clean(self):
+            raise forms.ValidationError("Ce formulaire est incohérent.")
+
+    html = AvecErreurGenerale({"a": "x"}).as_div()
+    assert "amee-erreurs-formulaire" in html and "incohérent" in html
+    assert html.index("amee-erreurs-formulaire") < html.index('id="id_a"')
+
+
+def test_le_rendu_de_django_passe_par_les_gabarits_du_projet():
+    from django.forms.renderers import get_default_renderer
+
+    gabarit = get_default_renderer().get_template("django/forms/field.html")
+    assert "theme/templates" in Path(gabarit.origin.name).as_posix()
+
+
+# ---------- Garde-fous ----------
+
+def _formulaires_du_projet():
+    for nom in MODULES_DE_FORMULAIRES:
+        module = importlib.import_module(nom)
+        for objet in vars(module).values():
+            if isinstance(objet, type) and issubclass(objet, forms.BaseForm) and objet.__module__ == nom:
+                yield nom, objet
+
+
+def test_aucun_champ_visible_n_a_un_libelle_vide():
+    """Un libellé vide (`label=""`) rend un champ muet pour les lecteurs d'écran et pour tout le monde."""
+    sans_libelle = []
+    for nom, classe in _formulaires_du_projet():
+        for champ, objet in classe.base_fields.items():
+            if objet.widget.is_hidden:
+                continue
+            if objet.label is not None and not str(objet.label).strip():
+                sans_libelle.append(f"{nom}.{classe.__name__}.{champ}")
+    assert not sans_libelle, f"Champs visibles sans libellé : {sans_libelle}"
+
+
+def test_le_css_compile_contient_les_composants_de_la_charte():
+    """Le CSS est compilé et suivi dans git: si ce test échoue, lancer `npm --prefix theme run build`."""
+    css = (RACINE / "theme/static/theme/css/app.css").read_text(encoding="utf-8")
+    for classe in (".amee-section", ".amee-page-header", ".amee-item-card", ".amee-item-image", ".amee-actions",
+                   ".amee-etat-vide", ".amee-champ", ".amee-champ-message", ".amee-elev-3", ".table-compact"):
+        assert classe in css, f"{classe} absent du CSS compilé"
+
+
+def test_tailwind_analyse_les_gabarits_de_toutes_les_applications_des_espaces():
+    """Les pages d'assistance, de messagerie et de signalement vivent hors de portals/ et backoffice/."""
+    config = (RACINE / "theme/tailwind.config.cjs").read_text(encoding="utf-8")
+    for dossier in ("portals", "backoffice", "tickets", "messagerie", "quality_control", "theme"):
+        assert f"../{dossier}/templates/**/*.html" in config
+
+
+# ---------- Page de revue ----------
+
+@pytest.fixture
+def membre_de_gestion(db):
+    return User.objects.create_user(email="gestion@test.ml", password="mdp-de-test-123", role="BUREAU")
+
+
+@pytest.mark.django_db
+def test_la_revue_des_composants_est_introuvable_hors_developpement(client, membre_de_gestion):
+    client.force_login(membre_de_gestion)
+    assert client.get(reverse("theme_composants")).status_code == 404
+
+
+@pytest.mark.django_db
+def test_la_revue_des_composants_exige_une_connexion(client):
+    with override_settings(DEBUG=True):
+        assert client.get(reverse("theme_composants")).status_code == 302
+
+
+@pytest.mark.django_db
+def test_la_revue_des_composants_s_affiche_dans_les_deux_espaces(client, membre_de_gestion):
+    client.force_login(membre_de_gestion)
+    with override_settings(DEBUG=True):
+        gestion = client.get(reverse("theme_composants") + "?espace=gestion")
+        assert gestion.status_code == 200
+        assert "backoffice/base.html" in {t.name for t in gestion.templates}
+        for composant in ("amee-section", "amee-item-card", "table-compact", "amee-champ-message", "amee-etat-vide"):
+            assert composant in gestion.content.decode()

@@ -36,4 +36,166 @@
   .amee-focusable {
     @apply focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary;
   }
+
+  /* ------------------------------------------------------------------
+     Page : fond neutre portant des cartes de section (docs/conception/charte-pages-formulaires.md)
+     ------------------------------------------------------------------ */
+  .amee-page {
+    @apply mx-auto w-full max-w-6xl space-y-6 pb-20;
+  }
+
+  .amee-page-etroite {
+    @apply max-w-3xl; /* 48 rem : formulaires et lecture */
+  }
+
+  .amee-page-header {
+    @apply flex flex-wrap items-end justify-between gap-3;
+  }
+
+  .amee-page-header h1 {
+    @apply amee-page-title;
+  }
+
+  .amee-page-header p {
+    @apply mt-1 text-sm text-base-content/70;
+  }
+
+  /* Carte de section : un sujet, un titre, une séparation, le contenu */
+  .amee-section {
+    @apply rounded-xl border border-base-300 bg-base-100 p-4 amee-elev-1 md:p-6;
+  }
+
+  .amee-section-entete {
+    @apply mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-base-300 pb-3;
+  }
+
+  .amee-section-titre {
+    @apply text-lg font-semibold text-base-content;
+  }
+
+  /* Carte d'élément (grille de listes) : image au ratio fixe, hauteur égale par ligne */
+  .amee-item-card {
+    @apply flex h-full flex-col overflow-hidden rounded-xl border border-base-300 bg-base-100 amee-elev-1 transition-shadow hover:amee-elev-2;
+  }
+
+  .amee-item-image {
+    @apply aspect-video w-full bg-base-200 object-cover;
+  }
+
+  .amee-item-corps {
+    @apply flex flex-1 flex-col gap-2 p-4;
+  }
+
+  .amee-item-actions {
+    @apply mt-auto flex flex-wrap items-center justify-end gap-2 pt-2;
+  }
+
+  /* Tuile de chiffre */
+  .amee-tuile {
+    @apply rounded-xl border border-base-300 bg-base-100 p-4 amee-elev-1;
+  }
+
+  .amee-tuile-valeur {
+    @apply text-2xl font-semibold text-base-content;
+  }
+
+  .amee-tuile-libelle {
+    @apply text-xs font-semibold uppercase tracking-wide text-base-content/60;
+  }
+
+  /* État vide : une phrase d'explication et l'action utile */
+  .amee-etat-vide {
+    @apply flex flex-col items-center gap-3 rounded-xl border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center text-sm text-base-content/70;
+  }
+
+  /* Barre d'actions : principale en dernier, alignée à droite */
+  .amee-actions {
+    @apply flex flex-wrap items-center justify-end gap-3 border-t border-base-300 pt-4;
+  }
+
+  /* Badges d'état : mêmes couleurs partout */
+  .amee-etat {
+    @apply badge badge-sm font-medium;
+  }
+  .amee-etat-brouillon { @apply badge-ghost; }
+  .amee-etat-programme { @apply badge-info badge-outline; }
+  .amee-etat-publie { @apply badge-success; }
+  .amee-etat-attention { @apply badge-warning; }
+  .amee-etat-erreur { @apply badge-error; }
+
+  /* Variante compacte des tableaux de travail (backoffice) */
+  .table-compact :where(th, td) {
+    @apply px-3 py-2 text-sm;
+  }
+
+  /* ------------------------------------------------------------------
+     Champ de formulaire (rendu par theme/templates/django/forms/field.html)
+     Les :where() gardent une spécificité nulle : un widget qui porte déjà ses classes (input input-bordered…)
+     reste prioritaire jusqu'à la migration des formulaires (lot 16).
+     ------------------------------------------------------------------ */
+  .amee-champ {
+    @apply mb-4 flex flex-col gap-1;
+  }
+
+  .amee-champ-libelle {
+    @apply text-sm font-medium text-base-content;
+  }
+
+  .amee-champ-requis-marque {
+    @apply text-error;
+  }
+
+  .amee-champ-aide {
+    @apply text-xs text-base-content/65;
+  }
+
+  .amee-champ-message {
+    @apply text-sm font-medium text-error;
+  }
+
+  :where(.amee-champ) :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="range"], [type="color"]), select, textarea) {
+    @apply min-h-11 w-full rounded-lg border border-base-300 bg-base-100 px-3 text-base text-base-content
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30
+      disabled:cursor-not-allowed disabled:bg-base-200 disabled:text-base-content/60;
+  }
+
+  :where(.amee-champ) textarea {
+    @apply min-h-28 py-2;
+  }
+
+  :where(.amee-champ) input[type="file"] {
+    @apply file-input file-input-bordered w-full;
+  }
+
+  :where(.amee-champ) input[type="checkbox"] {
+    @apply checkbox checkbox-primary;
+  }
+
+  :where(.amee-champ) input[type="radio"] {
+    @apply radio radio-primary;
+  }
+
+  .amee-champ-erreur :where(input:not([type="checkbox"], [type="radio"], [type="file"]), select, textarea) {
+    @apply border-error focus:ring-error/30;
+  }
+
+  .amee-champ-case {
+    @apply flex-row items-start gap-3;
+  }
+
+  .amee-champ-case .amee-champ-libelle {
+    @apply cursor-pointer font-normal;
+  }
+
+  .amee-erreurs-formulaire {
+    @apply mb-4 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-sm text-error;
+  }
+}
+
+/* Échelle d'élévation : 0 fond, 1 carte au repos, 2 survol et menus, 3 dialogue et notification */
+@layer utilities {
+  .amee-elev-0 { box-shadow: none; }
+  .amee-elev-1 { box-shadow: 0 1px 2px rgb(28 41 35 / 0.06), 0 1px 3px rgb(28 41 35 / 0.08); }
+  .amee-elev-2 { box-shadow: 0 4px 8px rgb(28 41 35 / 0.10), 0 2px 4px rgb(28 41 35 / 0.06); }
+  .amee-elev-3 { box-shadow: 0 12px 28px rgb(28 41 35 / 0.18), 0 4px 10px rgb(28 41 35 / 0.10); }
 }

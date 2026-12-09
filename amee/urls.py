@@ -68,6 +68,7 @@ urlpatterns = [
     path("signalements/", include("quality_control.urls")),
     path("web/", include("web_public.urls")),
     path("backoffice/", include("backoffice.urls")),
+    path("_interface/", include("theme.urls")),  # revue des composants, 404 hors DEBUG
 ]
 
 if settings.DEBUG:

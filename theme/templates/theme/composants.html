@@ -1,0 +1,113 @@
+{% extends base_template %}
+{% block title %}Revue des composants{% endblock %}
+{% block content %}
+<div class="amee-page">
+
+  <header class="amee-page-header">
+    <div>
+      <h1>Revue des composants</h1>
+      <p>Page de développement : chaque composant de la charte des pages et des formulaires, dans l'espace {% if gestion %}gestion{% else %}personnel{% endif %}.
+        <a class="link" href="?{% if gestion %}espace=perso{% else %}espace=gestion{% endif %}">Voir l'autre espace</a></p>
+    </div>
+    <button type="button" class="btn btn-primary">Action principale</button>
+  </header>
+
+  <section class="amee-section">
+    <div class="amee-section-entete">
+      <h2 class="amee-section-titre">Élévation</h2>
+    </div>
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      {% for n in "0123" %}
+      <div class="rounded-xl border border-base-300 bg-base-100 p-4 text-sm amee-elev-{{ n }}">Niveau {{ n }}</div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="amee-section">
+    <div class="amee-section-entete">
+      <h2 class="amee-section-titre">Tuiles et badges d'état</h2>
+    </div>
+    <div class="grid grid-cols-2 gap-4 md:grid-cols-4">
+      <div class="amee-tuile"><div class="amee-tuile-valeur">12</div><div class="amee-tuile-libelle">Articles</div></div>
+      <div class="amee-tuile"><div class="amee-tuile-valeur">3</div><div class="amee-tuile-libelle">Brouillons</div></div>
+      <div class="amee-tuile"><div class="amee-tuile-valeur">5</div><div class="amee-tuile-libelle">Opportunités</div></div>
+      <div class="amee-tuile"><div class="amee-tuile-valeur">2</div><div class="amee-tuile-libelle">Galeries</div></div>
+    </div>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <span class="amee-etat amee-etat-brouillon">Brouillon</span>
+      <span class="amee-etat amee-etat-programme">Programmé</span>
+      <span class="amee-etat amee-etat-publie">Publié</span>
+      <span class="amee-etat amee-etat-attention">En attente</span>
+      <span class="amee-etat amee-etat-erreur">Refusé</span>
+    </div>
+  </section>
+
+  <section class="amee-section">
+    <div class="amee-section-entete">
+      <h2 class="amee-section-titre">Cartes d'éléments</h2>
+      <button type="button" class="btn btn-sm btn-outline">Action secondaire</button>
+    </div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <article class="amee-item-card">
+        <div class="amee-item-image flex items-center justify-center text-sm text-base-content/50">Pas d'image</div>
+        <div class="amee-item-corps">
+          <span class="amee-etat amee-etat-publie">Publié</span>
+          <h3 class="font-semibold">Titre court</h3>
+          <p class="text-sm text-base-content/70">Une carte sans image garde le même cadre que les autres.</p>
+          <div class="amee-item-actions"><a class="btn btn-ghost btn-sm" href="#">Voir</a><a class="btn btn-primary btn-sm" href="#">Modifier</a></div>
+        </div>
+      </article>
+      <article class="amee-item-card">
+        <div class="amee-item-image flex items-center justify-center text-sm text-base-content/50">Image 16/9</div>
+        <div class="amee-item-corps">
+          <span class="amee-etat amee-etat-brouillon">Brouillon</span>
+          <h3 class="font-semibold">Un titre nettement plus long qui passe sur deux lignes pour vérifier l'alignement des actions</h3>
+          <p class="text-sm text-base-content/70">Les actions restent alignées en bas, quelle que soit la hauteur du texte.</p>
+          <div class="amee-item-actions"><a class="btn btn-ghost btn-sm" href="#">Voir</a><a class="btn btn-primary btn-sm" href="#">Modifier</a></div>
+        </div>
+      </article>
+      <article class="amee-item-card">
+        <div class="amee-item-image flex items-center justify-center text-sm text-base-content/50">Image 16/9</div>
+        <div class="amee-item-corps">
+          <span class="amee-etat amee-etat-programme">Programmé</span>
+          <h3 class="font-semibold">Titre</h3>
+          <div class="amee-item-actions"><a class="btn btn-ghost btn-sm" href="#">Voir</a><a class="btn btn-primary btn-sm" href="#">Modifier</a></div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="amee-section">
+    <div class="amee-section-entete">
+      <h2 class="amee-section-titre">Tableau {% if gestion %}compact{% else %}standard{% endif %}</h2>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="table {% if gestion %}table-compact{% endif %}">
+        <thead><tr><th>Titre</th><th>État</th><th>Audience</th><th class="text-right">Actions</th></tr></thead>
+        <tbody>
+          {% for i in "123" %}
+          <tr><td>Contenu {{ i }}</td><td><span class="amee-etat amee-etat-publie">Publié</span></td><td>Public</td>
+            <td class="text-right"><a class="btn btn-ghost btn-xs" href="#">Voir</a><a class="btn btn-ghost btn-xs" href="#">Modifier</a></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>{% include "ui/etat_vide.html" with message="Aucune mission pour le moment." action_url="#" action_libelle="Publier un appel à mission" %}</section>
+
+  <div class="amee-page-etroite mx-auto w-full space-y-6">
+    <h2 class="amee-section-titre">Formulaire</h2>
+    {% include "ui/formulaire.html" with form=formulaire titre="Identité et visibilité" libelle="Enregistrer" annuler_url="#" multipart=True %}
+
+    <h2 class="amee-section-titre">Formulaire avec erreurs</h2>
+    <form method="post" novalidate>
+      <section class="amee-section">
+        {{ formulaire_erreurs }}
+        {% include "ui/barre_actions.html" with libelle="Envoyer" %}
+      </section>
+    </form>
+  </div>
+
+</div>
+{% endblock %}

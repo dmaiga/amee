@@ -98,7 +98,7 @@ Je recommande le **libellé au-dessus**, pas le libellé flottant de Material : 
 
 ## 3. Mise en œuvre technique
 
-1. **Jetons et composants dans `theme/static_src/css/app.css`**, avec la couche `@layer components` de Tailwind : `.page`, `.page-header`, `.section-card`, `.item-card`, `.form-actions`, `.empty-state`, niveaux d'élévation. Les couleurs viennent du thème `amee` existant.
+1. **Jetons et composants dans `theme/static_src/css/app.css`**, avec la couche `@layer components` de Tailwind : `amee-page`, `amee-page-header`, `amee-section`, `amee-item-card`, `amee-actions`, `amee-etat-vide`, niveaux d'élévation (préfixe `amee-`, comme les composants existants). Les couleurs viennent du thème `amee` existant.
 2. **Rendu des formulaires par le moteur de Django 5.2** : un moteur de rendu qui lit les gabarits du projet (`FORM_RENDERER` avec `TemplatesSetting`) et redéfinit le gabarit d'un champ (`django/forms/field.html`) et ceux des widgets (`input`, `select`, `textarea`, `checkbox`, `clearable_file_input`). Résultat : `{{ form }}` produit partout le même champ avec libellé, aide, obligatoire et erreurs, **sans retoucher les 27 gabarits d'un coup** et sans classes à répéter dans `forms.py`.
 3. **Un gabarit partagé** pour la carte de section de formulaire et un pour la barre d'actions.
 4. **Migration progressive**, écran par écran, comme le prévoit déjà `TODO.md`. Les classes posées dans `forms.py` sont retirées au passage; l'ancien rendu continue de fonctionner tant qu'un écran n'est pas migré.

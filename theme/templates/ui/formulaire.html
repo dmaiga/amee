@@ -1,0 +1,11 @@
+{% comment %}Formulaire simple en une carte de section, avec sa barre d'actions.
+Paramètres : form, titre (facultatif), libelle, annuler_url, annuler_libelle, multipart (pour les fichiers).
+Pour plusieurs sections, écrire plusieurs <section class="amee-section"> autour de `{{ form }}` et inclure ui/barre_actions.html.{% endcomment %}
+<form method="post"{% if multipart %} enctype="multipart/form-data"{% endif %} novalidate>
+  {% csrf_token %}
+  <section class="amee-section">
+    {% if titre %}<div class="amee-section-entete"><h2 class="amee-section-titre">{{ titre }}</h2></div>{% endif %}
+    {{ form }}
+    {% include "ui/barre_actions.html" %}
+  </section>
+</form>

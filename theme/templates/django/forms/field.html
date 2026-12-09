@@ -1,0 +1,27 @@
+{% comment %}
+Champ de formulaire commun (docs/conception/charte-pages-formulaires.md) : libellé au-dessus, aide, erreur sous le champ.
+Remplace le gabarit par défaut de Django pour `{{ form }}`, `form.as_div` et `{{ field.as_field_group }}`.
+Les gabarits qui écrivent `{{ form.champ }}` à la main ne passent pas par ici (migration écran par écran, lot 16).
+{% endcomment %}
+<div class="amee-champ{% if field.widget_type == 'checkbox' %} amee-champ-case{% endif %}{% if field.errors %} amee-champ-erreur{% endif %}{% if field.field.required %} amee-champ-requis{% endif %}">
+{% if field.use_fieldset %}
+  <fieldset{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+    {% if field.label %}<legend class="amee-champ-libelle">{{ field.label }}{% if field.field.required %}<span class="amee-champ-requis-marque" aria-hidden="true"> *</span><span class="sr-only"> (obligatoire)</span>{% endif %}</legend>{% endif %}
+    {% if field.help_text %}<p class="amee-champ-aide" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</p>{% endif %}
+    {{ field }}
+    {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for erreur in field.errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}</div>{% endif %}
+  </fieldset>
+{% elif field.widget_type == 'checkbox' %}
+  {{ field }}
+  <div class="flex flex-col gap-1">
+    {% if field.label %}<label for="{{ field.id_for_label }}" class="amee-champ-libelle">{{ field.label }}{% if field.field.required %}<span class="amee-champ-requis-marque" aria-hidden="true"> *</span><span class="sr-only"> (obligatoire)</span>{% endif %}</label>{% endif %}
+    {% if field.help_text %}<p class="amee-champ-aide" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</p>{% endif %}
+    {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for erreur in field.errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}</div>{% endif %}
+  </div>
+{% else %}
+  {% if field.label %}<label for="{{ field.id_for_label }}" class="amee-champ-libelle">{{ field.label }}{% if field.field.required %}<span class="amee-champ-requis-marque" aria-hidden="true"> *</span><span class="sr-only"> (obligatoire)</span>{% endif %}</label>{% endif %}
+  {{ field }}
+  {% if field.help_text %}<p class="amee-champ-aide" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</p>{% endif %}
+  {% if field.errors %}<div id="{{ field.auto_id }}_error">{% for erreur in field.errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}</div>{% endif %}
+{% endif %}
+</div>

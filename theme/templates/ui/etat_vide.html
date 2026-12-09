@@ -1,0 +1,5 @@
+{% comment %}État vide : explication et action utile. Paramètres : message, action_url (facultatif), action_libelle.{% endcomment %}
+<div class="amee-etat-vide">
+  <p>{{ message }}</p>
+  {% if action_url %}<a href="{{ action_url }}" class="btn btn-primary btn-sm">{{ action_libelle }}</a>{% endif %}
+</div>

@@ -1,0 +1,6 @@
+{% comment %}Barre d'actions : secondaire à gauche de la principale, alignées à droite.
+Paramètres : libelle (action principale, défaut « Enregistrer »), annuler_url (facultatif), annuler_libelle.{% endcomment %}
+<div class="amee-actions">
+  {% if annuler_url %}<a href="{{ annuler_url }}" class="btn btn-ghost">{{ annuler_libelle|default:"Annuler" }}</a>{% endif %}
+  <button type="submit" class="btn btn-primary">{{ libelle|default:"Enregistrer" }}</button>
+</div>

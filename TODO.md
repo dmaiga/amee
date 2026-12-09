@@ -67,13 +67,23 @@ Conception : [navigation-membre-consultant.md](docs/conception/navigation-membre
 
 Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Aucun écran ne change dans ce lot.
 
-- [ ] Jetons et échelle d'élévation (4 niveaux) et d'espacement dans `theme/static_src/css/app.css` ; recompiler `theme/static/`.
-- [ ] Composants : `.page`, `.page-header`, `.section-card`, `.item-card`, `.form-actions`, `.empty-state`, badges d'état.
-- [ ] Variante compacte des tableaux (`table-compact`) pour le backoffice.
-- [ ] `FORM_RENDERER` avec gabarits du projet : champ (libellé au-dessus, obligatoire, aide, erreur) et widgets texte, liste, zone de texte, case, interrupteur, fichier.
-- [ ] Gabarits partagés : carte de section de formulaire, barre d'actions.
-- [ ] Test de garde : un champ sans libellé fait échouer la suite.
+- [x] Jetons et échelle d'élévation (4 niveaux) et d'espacement dans `theme/static_src/css/app.css` ; recompiler `theme/static/`.
+- [x] Composants : `amee-page`, `amee-page-header`, `amee-section`, `amee-item-card`, `amee-actions`, `amee-etat-vide`, badges d'état.
+- [x] Variante compacte des tableaux (`table-compact`) pour le backoffice.
+- [x] `FORM_RENDERER` avec gabarits du projet : champ (libellé au-dessus, obligatoire, aide, erreur) et widgets texte, liste, zone de texte, case, interrupteur, fichier.
+- [x] Gabarits partagés : carte de section de formulaire, barre d'actions.
+- [x] Test de garde : un champ sans libellé fait échouer la suite.
 - [ ] Revue visuelle sur un écran pilote (téléphone et ordinateur) avant de lancer 16 et 17.
+
+**Fait et décisions (lot 15)** — reste la case « Revue visuelle », à faire par toi :
+- **Revue visuelle** : lancer le serveur en `DEBUG=True`, se connecter, ouvrir `/_interface/composants/` (espace personnel) puis `/_interface/composants/?espace=gestion` (backoffice, tableaux compacts). Vérifier téléphone et ordinateur ; consigner tes retours sous ce lot avant de lancer les lots 16 et 17.
+- **Noms** : les composants ont le préfixe `amee-` (convention déjà en place : `amee-panel`, `amee-page-title`), et non `.page` ou `.section-card` comme dans le document de conception.
+- **Rendu des formulaires par le moteur de Django 5.2** (`FORM_RENDERER = TemplatesSetting`, `django.forms` ajouté après `theme` dans `INSTALLED_APPS`). **Aucun écran existant ne change** : les 27 gabarits qui écrivent `{{ form.champ }}` à la main ne passent pas par le nouveau gabarit de champ. Seuls `{{ form }}` et `as_div` l'utilisent.
+- **Pas de gabarits de widget surchargés** : le style des champs vient du CSS (`.amee-champ` avec `:where()`, spécificité nulle), ce qui évite de redéfinir cinq gabarits de widgets et laisse gagner les classes déjà posées dans `forms.py` jusqu'au lot 16.
+- **Erreurs** : le bloc d'erreurs porte l'identifiant `<champ>_error` que Django référence dans `aria-describedby`.
+- **Cause trouvée du rendu « sans classes »** : `tailwind.config.cjs` ne scannait que `portals/` et `backoffice/` ; les pages d'assistance, de messagerie et de signalement (autres applications) n'avaient leurs classes compilées que par hasard. Les gabarits de `tickets`, `messagerie`, `quality_control` et `theme` sont maintenant analysés (CSS recompilé).
+- **Garde-fous** : un test échoue si un champ visible d'un formulaire du projet a un libellé vide, si le CSS compilé ne contient pas les composants (rappel de recompiler), ou si une application des espaces disparaît de la configuration Tailwind. Le libellé manquant d'un champ déclaré sans `label` est impossible (Django en génère un).
+- Échelle d'élévation protégée par `safelist` (un gabarit peut la citer dynamiquement).
 
 ## Lot 16 — Formulaires prioritaires
 

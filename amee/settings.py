@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     
 
     'theme.apps.ThemeConfig',
+    'django.forms',  # après theme: nos gabarits de formulaire passent avant ceux de Django
     'accounts',
     'audit',
     'memberships',
@@ -135,6 +136,9 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'amee.wsgi.application'
 
+
+# Les formulaires se rendent avec les gabarits du projet (theme/templates/django/forms/).
+FORM_RENDERER = 'django.forms.renderers.TemplatesSetting'
 
 AUTH_USER_MODEL = 'accounts.User'
 

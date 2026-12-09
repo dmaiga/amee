@@ -3,7 +3,13 @@ module.exports = {
   content: [
     "../portals/templates/**/*.html",
     "../backoffice/templates/**/*.html",
+    "../tickets/templates/**/*.html",
+    "../messagerie/templates/**/*.html",
+    "../quality_control/templates/**/*.html",
+    "../theme/templates/**/*.html",
   ],
+  // Échelle d'élévation de la charte : conservée même si un gabarit ne cite pas chaque niveau en toutes lettres.
+  safelist: ["amee-elev-0", "amee-elev-1", "amee-elev-2", "amee-elev-3"],
   theme: {
     extend: {
       fontFamily: {
