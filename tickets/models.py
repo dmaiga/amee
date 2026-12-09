@@ -41,6 +41,9 @@ class Ticket(models.Model):
     )
     interne = models.BooleanField(default=False, help_text="Visible des seuls membres du Bureau.")
 
+    # Dernière ouverture du ticket par l'utilisateur concerné : sert à repérer les réponses du Bureau qu'il n'a pas vues.
+    lu_par_utilisateur_le = models.DateTimeField(null=True, blank=True)
+
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
 

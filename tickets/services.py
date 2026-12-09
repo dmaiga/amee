@@ -1,6 +1,6 @@
 """Règles des tickets d'assistance: qui voit quoi, ouverture, réponses, statuts, notifications."""
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, OuterRef, Q, Subquery
 from django.urls import reverse
 from django.utils import timezone
 
@@ -186,3 +186,49 @@ def assigner(ticket, acteur, cible):
     ticket.save(update_fields=["assigne_a", "mis_a_jour_le"])
     if cible is not None:
         _notifier([cible], ticket, f"Un ticket vous est assigné : {ticket.sujet}", exclure=acteur, gestion=True)
+
+
+# ---------- Pastilles : ce qui attend une réponse ----------
+
+def _avec_dernier_message(tickets):
+    """Ajoute l'auteur et la date du dernier message de chaque ticket."""
+    dernier = TicketMessage.objects.filter(ticket=OuterRef("pk")).order_by("-cree_le", "-pk")
+    return tickets.annotate(
+        dernier_auteur_id=Subquery(dernier.values("auteur_id")[:1]),
+        dernier_message_le=Subquery(dernier.values("cree_le")[:1]),
+    )
+
+
+def _non_lus(tickets):
+    """Tickets d'un utilisateur dont le dernier message vient d'un autre (le Bureau) et qu'il n'a pas rouverts depuis."""
+    return _avec_dernier_message(tickets).filter(
+        Q(dernier_auteur_id__isnull=True) | ~Q(dernier_auteur_id=F("utilisateur_id"))
+    ).filter(
+        Q(lu_par_utilisateur_le__isnull=True) | Q(dernier_message_le__gt=F("lu_par_utilisateur_le"))
+    )
+
+
+def non_lus_utilisateur(user):
+    """Nombre de tickets de l'utilisateur avec une réponse du Bureau qu'il n'a pas encore vue."""
+    return _non_lus(Ticket.objects.filter(utilisateur=user, interne=False)).count()
+
+
+def ids_non_lus(tickets):
+    """Identifiants, parmi ces tickets, de ceux qui portent une réponse du Bureau non vue."""
+    ids = set(_non_lus(tickets.model.objects.filter(pk__in=tickets.values("pk"))).values_list("pk", flat=True))
+    return ids
+
+
+def marquer_lu(ticket, user):
+    """L'utilisateur concerné ouvre son ticket : ses réponses non vues sont désormais vues."""
+    if ticket.utilisateur_id != user.pk or ticket.interne:
+        return
+    Ticket.objects.filter(pk=ticket.pk).update(lu_par_utilisateur_le=timezone.now())
+
+
+def a_traiter_par_la_gestion():
+    """Tickets qui attendent le Bureau : nouveaux (ouverts), ou dont le dernier message vient de l'utilisateur."""
+    en_attente = _avec_dernier_message(Ticket.objects.exclude(statut="RESOLU")).filter(
+        Q(statut="OUVERT") | Q(interne=False, dernier_auteur_id=F("utilisateur_id"))
+    )
+    return en_attente

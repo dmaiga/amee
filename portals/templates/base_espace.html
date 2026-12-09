@@ -195,6 +195,7 @@
                         <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Aide</p>
                         <a href="{% url 'ticket_liste' %}" class="nav-link">
                             <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
+                            {% if assistance_non_lus %}<span class="badge badge-error badge-sm ml-auto" data-assistance-badge>{{ assistance_non_lus }}</span>{% endif %}
                         </a>
                         {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
                             <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements

@@ -51,6 +51,11 @@ Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-
 - Reporté au lot 14 : l'assistance du **candidat à l'adhésion** (il n'a pas encore d'espace membre actif).
 - Test de garde des e-mails : `tester_email.py` ajouté aux exceptions (il valide le SMTP réel, hors file).
 
+**Suite du lot 13 (2026-12-09), pastilles de l'assistance** :
+- [x] **Côté utilisateur** (membre, consultant, pourvoyeur, candidat) : pastille sur « Assistance » dans le menu quand le Bureau a répondu (ou ouvert un ticket pour lui) et qu'il n'a pas encore rouvert ce ticket ; « Nouvelle réponse » sur la ligne du ticket dans sa liste. Elle s'éteint à l'ouverture du ticket. Sa propre réponse, les tickets des autres et les tickets internes ne comptent jamais. Champ `Ticket.lu_par_utilisateur_le` (migration 0003) ; les tickets existants sont réputés lus (migration 0004), pour éviter une rafale de pastilles au déploiement.
+- [x] **Côté gestion** : la pastille « Tickets d'assistance » comptait seulement les tickets « Ouverts ». Elle compte maintenant ceux qui attendent le Bureau : tickets ouverts, et tickets non résolus dont le dernier message vient de l'utilisateur (avant, une relance sur un ticket « En cours » ne l'allumait pas, seule la cloche l'indiquait).
+- À savoir : la messagerie interne a sa propre pastille (messages non lus) ; l'assistance et la messagerie restent deux compteurs distincts.
+
 ## Lot 14 — Menu du membre et du consultant par situation
 
 Conception : [navigation-membre-consultant.md](docs/conception/navigation-membre-consultant.md). Dépend de 13.

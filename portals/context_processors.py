@@ -201,6 +201,7 @@ from memberships.models import Membership
 from roster.models import ConsultantProfile
 from quality_control.models import IncidentReview
 from tickets.models import Ticket
+from tickets.services import a_traiter_par_la_gestion
 
 def backoffice_counts(request):
 
@@ -230,5 +231,6 @@ def backoffice_counts(request):
         ).count(),
 
         # Tickets d'assistance à traiter
-        "bo_tickets_ouverts": Ticket.objects.filter(statut="OUVERT").count(),
+        # (nouveaux tickets, ou dernier message venant de l'utilisateur)
+        "bo_tickets_ouverts": a_traiter_par_la_gestion().count(),
     }

@@ -35,7 +35,7 @@
     {% for t in page %}
         <tr>
             <td>#{{ t.pk }}</td>
-            <td><a class="link link-primary font-medium" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.interne %} <span class="badge badge-ghost badge-sm">Interne</span>{% endif %}<div class="text-xs opacity-60">{{ t.get_categorie_display }}</div></td>
+            <td><a class="link link-primary font-medium" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.pk in non_lus %} <span class="badge badge-error badge-sm">Nouvelle réponse</span>{% endif %}{% if t.interne %} <span class="badge badge-ghost badge-sm">Interne</span>{% endif %}<div class="text-xs opacity-60">{{ t.get_categorie_display }}</div></td>
             {% if bureau %}
             <td>{% if t.interne %}—{% else %}{{ t.utilisateur.get_full_name|default:t.utilisateur.email }}{% endif %}</td>
             <td>{% if t.assigne_a %}{{ t.assigne_a.get_full_name|default:t.assigne_a.email }}{% else %}—{% endif %}</td>

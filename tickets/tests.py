@@ -305,3 +305,97 @@ def test_bascule_d_espace_pour_un_consultant_du_bureau(client, consultant_du_bur
     assert "images/logo/logo_amee.jpeg" in perso
     gestion = client.get(reverse("bo_dashboard")).content.decode()
     assert "data-bascule-espace" in gestion and reverse("portal_dashboard") in gestion
+
+
+# ---------- Pastilles « Assistance » ----------
+
+def _badge(client, user, nom="ticket_liste"):
+    client.force_login(user)
+    page = client.get(reverse(nom)).content.decode()
+    return page, "data-assistance-badge" in page
+
+
+def test_la_reponse_du_bureau_allume_la_pastille_de_l_utilisateur_jusqu_a_l_ouverture(client, consultant, bureau):
+    ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
+    services.marquer_lu(ticket, consultant)           # il a vu son propre message
+    assert services.non_lus_utilisateur(consultant) == 0
+    _, allumee = _badge(client, consultant)
+    assert not allumee
+
+    services.repondre(ticket, bureau, "Bien reçu", gestion=True)
+    assert services.non_lus_utilisateur(consultant) == 1
+    page, allumee = _badge(client, consultant)
+    assert allumee and "Nouvelle réponse" in page
+
+    client.get(reverse("ticket_detail", args=[ticket.pk]))      # il ouvre le ticket
+    assert services.non_lus_utilisateur(consultant) == 0
+    assert not _badge(client, consultant)[1]
+
+
+def test_sa_propre_reponse_n_allume_pas_la_pastille(consultant, bureau):
+    ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
+    services.repondre(ticket, bureau, "Bien reçu", gestion=True)
+    services.marquer_lu(ticket, consultant)
+    services.repondre(ticket, consultant, "Merci", gestion=False)
+    assert services.non_lus_utilisateur(consultant) == 0
+
+
+def test_la_pastille_ne_compte_que_ses_propres_tickets_et_jamais_les_internes(consultant, pourvoyeur, bureau, bureau2):
+    autre = services.ouvrir_par_utilisateur(pourvoyeur, "Autre", "QUESTION", "Bonjour")
+    services.repondre(autre, bureau, "Réponse", gestion=True)
+    services.ouvrir_par_bureau(bureau, "Note", "AUTRE", "Entre nous", interne=True)
+    assert services.non_lus_utilisateur(consultant) == 0
+    assert services.non_lus_utilisateur(pourvoyeur) == 1
+
+
+def test_un_ticket_ouvert_par_le_bureau_pour_l_utilisateur_allume_sa_pastille(consultant, bureau):
+    services.ouvrir_par_bureau(bureau, "Votre dossier", "COMPTE", "Il manque une pièce.", utilisateur=consultant)
+    assert services.non_lus_utilisateur(consultant) == 1
+
+
+def test_la_pastille_apparait_aussi_dans_le_menu_du_pourvoyeur(client, pourvoyeur, bureau):
+    ticket = services.ouvrir_par_utilisateur(pourvoyeur, "Aide", "QUESTION", "Bonjour")
+    services.marquer_lu(ticket, pourvoyeur)
+    services.repondre(ticket, bureau, "Bien reçu", gestion=True)
+    assert _badge(client, pourvoyeur, "pourvoyeur-dashboard")[1]
+
+
+def test_le_candidat_a_la_pastille_de_l_assistance(client, bureau, db):
+    visiteur = _user("candidat@test.ml", "VISITEUR")
+    ticket = services.ouvrir_par_utilisateur(visiteur, "Mon dossier", "COMPTE", "Bonjour")
+    services.marquer_lu(ticket, visiteur)
+    services.repondre(ticket, bureau, "Nous l'examinons", gestion=True)
+    assert _badge(client, visiteur)[1]
+
+
+def test_la_gestion_voit_aussi_la_reponse_d_un_utilisateur_sur_un_ticket_en_cours(consultant, bureau):
+    from portals.context_processors import backoffice_counts
+    from django.test import RequestFactory
+
+    def compteur():
+        requete = RequestFactory().get("/")
+        requete.user = bureau
+        return backoffice_counts(requete)["bo_tickets_ouverts"]
+
+    ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
+    assert compteur() == 1                                       # nouveau ticket
+    services.repondre(ticket, bureau, "Bien reçu", gestion=True)  # passe en cours, le Bureau a répondu
+    assert compteur() == 0
+    services.repondre(ticket, consultant, "Autre question", gestion=False)
+    assert compteur() == 1                                       # le dernier message vient de l'utilisateur
+    services.changer_statut(ticket, bureau, "RESOLU", gestion=True)
+    assert compteur() == 0
+
+
+def test_les_tickets_existants_avant_la_mise_en_service_sont_reputes_lus(consultant, bureau):
+    """La migration marque les tickets existants comme lus : pas de rafale de pastilles au déploiement."""
+    from importlib import import_module
+    from django.apps import apps
+    from django.db import connection
+
+    ticket = services.ouvrir_par_utilisateur(consultant, "Ancien", "QUESTION", "Bonjour")
+    services.repondre(ticket, bureau, "Réponse ancienne", gestion=True)
+    Ticket.objects.filter(pk=ticket.pk).update(lu_par_utilisateur_le=None)
+    assert services.non_lus_utilisateur(consultant) == 1
+    import_module("tickets.migrations.0004_marquer_existants_comme_lus").marquer_comme_lus(apps, type("E", (), {"connection": connection})())
+    assert services.non_lus_utilisateur(consultant) == 0

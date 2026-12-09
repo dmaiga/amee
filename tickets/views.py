@@ -61,8 +61,9 @@ def liste(request, gestion=False):
         tickets = tickets.filter(interne=True)
 
     page = Paginator(tickets, 30).get_page(request.GET.get("page"))
+    non_lus = set() if gestion else services.ids_non_lus(tickets)
     return render(request, "tickets/liste.html", _contexte(
-        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, portee=portee,
+        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, portee=portee, non_lus=non_lus,
     ))
 
 
@@ -108,6 +109,8 @@ def detail(request, pk, gestion=False):
             return redirect(URLS[True]["detail"], pk=pk)
         raise PermissionDenied
     url_detail = URLS[gestion]["detail"]
+    if not gestion and request.method == "GET":
+        services.marquer_lu(ticket, request.user)
 
     reponse = ReponseForm()
     if request.method == "POST":
