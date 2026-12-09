@@ -40,6 +40,15 @@ def portal_access_required(level):
 
 
 
+            # CONSULTANT CHECK : profil consultant validé (la disponibilité n'est pas exigée, pour que
+            # le consultant indisponible retrouve ses invitations, missions et mises en relation)
+            if level == "consultant":
+                profil = getattr(user, "profil_roster", None)
+
+                if not profil or profil.statut != "VALIDE":
+                    messages.error(request, "Accès réservé aux consultants validés.")
+                    return redirect("portal_dashboard")
+
             # POURVOYEUR CHECK
             if level == "pourvoyeur":
                 if user.role != "POURVOYEUR":

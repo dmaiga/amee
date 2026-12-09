@@ -26,7 +26,7 @@ from roster.models import ConsultantProfile
 
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("consultant")
 def mises_en_contact(request):
     demandes = (
         DemandeContact.objects.filter(destinataire=request.user)
@@ -40,7 +40,7 @@ def mises_en_contact(request):
 
 @require_POST
 @login_required
-@portal_access_required("member")
+@portal_access_required("consultant")
 def mise_en_contact_repondre(request, pk):
     demande = get_object_or_404(DemandeContact, pk=pk, destinataire=request.user)
     action = request.POST.get("action")

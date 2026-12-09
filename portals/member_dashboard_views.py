@@ -162,6 +162,12 @@ class ConsultantMissionDetailView(
             messages.error(request, MESSAGE_COMPTE_RESTREINT)
             return redirect("consultant_mission_detail", pk=mission.pk)
 
+        # Le membre non consultant consulte l'appel en lecture seule : seul un consultant validé candidate.
+        profil = getattr(request.user, "profil_roster", None)
+        if not profil or profil.statut != "VALIDE":
+            messages.error(request, "Seuls les consultants validés peuvent candidater à un appel à mission.")
+            return redirect("consultant_mission_detail", pk=mission.pk)
+
         # vérifier si déjà postulé
         if MissionApplication.objects.filter(
             mission=mission,

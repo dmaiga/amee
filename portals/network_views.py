@@ -93,7 +93,7 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
 
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("consultant")
 @require_POST
 def reseau_demander(request, profil_id):
     profil = get_object_or_404(ConsultantProfile.publies(), pk=profil_id)
@@ -162,7 +162,7 @@ def _liste_bloques(request, template):
 
 
 @login_required
-@portal_access_required("member")
+@portal_access_required("consultant")
 def bloques_membre(request):
     return _liste_bloques(request, "membres/reseau/bloques.html")
 

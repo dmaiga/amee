@@ -1,11 +1,11 @@
 {% extends "base_espace.html" %}
 
-{% block title %}Mon espace membre-consultant{% endblock %}
+{% block title %}Accueil{% endblock %}
 {% block content %}
 <div class="max-w-6xl mx-auto space-y-6 pb-10">
     <header>
         <div>
-            <h1 class="text-2xl font-bold">Mon espace membre-consultant</h1>
+            <h1 class="text-2xl font-bold">Accueil</h1>
             <p class="text-sm opacity-60">Votre adhésion, votre parcours consultant et les demandes à traiter.</p>
         </div>
     </header>
@@ -79,6 +79,7 @@
         </article>
     </section>
 
+    {% if est_consultant_valide %}
     <section class="card bg-base-100 border border-base-300 shadow-sm">
         <div class="card-body p-4 md:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
@@ -134,6 +135,7 @@
             {% endif %}
         </div>
     </section>
+    {% endif %}
 
     <section class="space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3">

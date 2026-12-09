@@ -32,7 +32,7 @@ def _entrer(request, gestion, detail_pk=None):
         if not acces_gestion(user):
             raise PermissionDenied
         return None
-    if user.role in services.ROLES_UTILISATEURS:
+    if user.role in services.ROLES_ASSISTANCE:
         return None
     if acces_gestion(user):
         return redirect(URLS[True]["detail" if detail_pk else "liste"], *([detail_pk] if detail_pk else []))

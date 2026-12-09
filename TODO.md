@@ -55,13 +55,23 @@ Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-
 
 Conception : [navigation-membre-consultant.md](docs/conception/navigation-membre-consultant.md). Dépend de 13.
 
-- [ ] Fonction qui donne la situation de la personne : candidat à l'adhésion, membre actif, candidat au roster, consultant validé.
-- [ ] Menu en blocs : Communauté, Mon activité, Mon réseau, Aide ; contenu selon la situation (tableau du document).
-- [ ] « Appels à mission » dans Mon activité ; lecture seule pour le membre actif, avec « Devenir consultant » à la place de la candidature.
-- [ ] Le candidat à l'adhésion voit les articles publics.
-- [ ] « Mes signalements » sous Aide, pour le consultant validé.
-- [ ] Accueil orienté actions par situation, avec pastilles.
-- [ ] Tests par situation (une entrée absente n'est pas seulement masquée : l'accès est refusé côté serveur).
+- [x] Fonction qui donne la situation de la personne : candidat à l'adhésion, membre actif, candidat au roster, consultant validé.
+- [x] Menu en blocs : Communauté, Mon activité, Mon réseau, Aide ; contenu selon la situation (tableau du document).
+- [x] « Appels à mission » dans Mon activité ; lecture seule pour le membre actif, avec « Devenir consultant » à la place de la candidature.
+- [x] Le candidat à l'adhésion voit les articles publics.
+- [x] « Mes signalements » sous Aide, pour le consultant validé.
+- [x] Accueil orienté actions par situation, avec pastilles.
+- [x] Tests par situation (une entrée absente n'est pas seulement masquée : l'accès est refusé côté serveur).
+
+**Fait et décisions (lot 14)** :
+- `amee.espaces.situation(user)` : `CANDIDAT` (rôle VISITEUR), `MEMBRE_ACTIF`, `CANDIDAT_ROSTER` (profil brouillon, soumis ou refusé), `CONSULTANT` (profil validé). Exposée aux gabarits par `contexte_espaces` ; le menu (`base_espace.html`) en dépend. Un consultant **indisponible** reste `CONSULTANT` : il retrouve ses invitations et ses missions.
+- **Menu** : Accueil et Mon profil ; Communauté (Articles, Opportunités, Ressources) ; Mon activité (Appels à mission, Invitations, Mes missions) ; Mon réseau (Réseau, Mises en relation, Messagerie) ; Aide (Assistance, Mes signalements). Le membre non consultant voit « Appels à mission » en fin de Communauté (lecture seule). Les entrées n'ont pas de version grisée.
+- **Deux écarts côté serveur corrigés** : (1) `portal_access_required("consultant")` ne vérifiait que l'adhésion ; il exige maintenant un profil consultant validé, ce qui ferme Invitations, Mes missions, Réseau, Mises en relation (y compris la réponse et le blocage) aux autres membres ; (2) le formulaire de candidature n'était masqué que dans l'affichage, le POST accepte désormais seulement un consultant validé.
+- **Candidat à l'adhésion** : il avait un seul écran (la page du dossier, sur le gabarit du site public) et se voyait refuser les tickets. Il accède maintenant à l'assistance (`ROLES_ASSISTANCE`, qui ajoute VISITEUR à `ROLES_UTILISATEURS` sans l'étendre à l'ouverture d'un ticket par la gestion) ; son menu est Accueil (le dossier), Articles (articles publics du site) et Assistance. La page du dossier garde le gabarit public et gagne deux liens (assistance, articles) : la refondre dans le gabarit des espaces relève de la charte (lot 16/17).
+- **« Mon profil » du candidat** : non repris. Il n'a pas de profil avant l'adhésion ; son dossier en tient lieu.
+- **Accueil** : titre « Accueil » (plus « Mon espace membre-consultant »). Le bloc « Réponses à donner » n'apparaît que pour un consultant validé ; la carte « Mon parcours consultant » existait déjà et porte le « Découvrir la candidature » du membre. Le bouton de la fiche d'appel devient « Devenir consultant ».
+- **Messagerie et signalements** : toujours gardés par le **rôle** (CONSULTANT ou POURVOYEUR) côté serveur et par `messagerie_non_lus` côté menu. Un consultant dont le rôle est BUREAU (compte de test `bureau`) ne les voit donc pas : c'est le même défaut « rôle contre identité » qu'au lot 13, à traiter avec le lot 22 (identité) plutôt qu'ici.
+- **À surveiller** : un candidat peut ouvrir des tickets sans limite. Si des abus apparaissent, plafonner le nombre de tickets ouverts par personne.
 
 ## Lot 15 — Composants de page et rendu commun des formulaires
 

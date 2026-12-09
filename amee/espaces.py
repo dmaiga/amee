@@ -47,6 +47,32 @@ def espace_personnel(user):
     return None
 
 
+# Situations d'une personne dans son espace membre (docs/conception/navigation-membre-consultant.md).
+CANDIDAT = "CANDIDAT"                    # compte confirmé, adhésion pas encore active (rôle VISITEUR)
+MEMBRE_ACTIF = "MEMBRE_ACTIF"            # adhésion active, pas de candidature au roster
+CANDIDAT_ROSTER = "CANDIDAT_ROSTER"      # candidature au roster commencée, refusée ou en évaluation
+CONSULTANT = "CONSULTANT"                # profil consultant validé
+
+
+def situation(user):
+    """Situation de la personne dans l'espace membre, ou None (pourvoyeur, anonyme, compte sans adhésion).
+
+    Elle pilote le menu : on affiche ce qui sert maintenant, sans entrées grisées. Les accès sont contrôlés côté
+    serveur (`portal_access_required`), le menu n'est jamais la seule protection.
+    """
+    if not user.is_authenticated or user.role == "POURVOYEUR":
+        return None
+    if user.role == "VISITEUR":
+        return CANDIDAT
+    adhesion = getattr(user, "membership", None)
+    if adhesion is None or not adhesion.est_membre_actif:
+        return None
+    profil = getattr(user, "profil_roster", None)
+    if profil is None:
+        return MEMBRE_ACTIF
+    return CONSULTANT if profil.statut == "VALIDE" else CANDIDAT_ROSTER
+
+
 def espace_de_la_page(path):
     """Espace d'une page d'après son URL: le backoffice est la gestion, le reste est l'espace personnel."""
     return GESTION if path.startswith("/backoffice/") else None
@@ -77,10 +103,11 @@ def contexte_espaces(request):
         return {}
     disponibles = espaces_disponibles(user)
     if len(disponibles) < 2:
-        return {"espaces": [], "espace_actif": disponibles[0] if disponibles else None}
+        return {"espaces": [], "espace_actif": disponibles[0] if disponibles else None, "situation": situation(user)}
     actif = GESTION if espace_de_la_page(request.path) == GESTION else disponibles[0]
     return {
         "espace_actif": actif,
+        "situation": situation(user),
         "espaces": [
             {"code": code, "libelle": LIBELLES[code], "url": reverse(ACCUEILS[code]), "actif": code == actif}
             for code in disponibles

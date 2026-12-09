@@ -10,6 +10,10 @@
             <h1 class="display-lg">Mon dossier d'adhésion</h1>
             <p class="body-lg muted">Bonjour {{ request.user.first_name }}. Cet espace est limité à votre dossier : il s'ouvrira aux ressources et au Roster une fois votre adhésion validée.</p>
         </header>
+        <nav class="cluster" aria-label="Aide et lectures pour le candidat" style="gap: var(--space-4);">
+            <a class="link" href="{% url 'ticket_liste' %}">Assistance : écrire au Bureau</a>
+            <a class="link" href="{% url 'publications' %}">Lire les articles</a>
+        </nav>
 
         {% if etape == "DOSSIER_A_COMPLETER" %}
         <div class="signup">

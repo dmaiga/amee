@@ -188,8 +188,12 @@ def test_ouverture_par_le_bureau_avec_adresse_inconnue_refusee(client, bureau):
 
 def test_anonyme_redirige_et_visiteur_refuse(client, db):
     assert client.get(reverse("ticket_liste")).status_code == 302
+    # le candidat à l'adhésion (VISITEUR) a droit à l'assistance, un compte désactivé non
     visiteur = _user("visiteur@test.ml", "VISITEUR")
     client.force_login(visiteur)
+    assert client.get(reverse("ticket_liste")).status_code == 200
+    visiteur.is_active_account = False
+    visiteur.save(update_fields=["is_active_account"])
     assert client.get(reverse("ticket_liste")).status_code == 403
 
 

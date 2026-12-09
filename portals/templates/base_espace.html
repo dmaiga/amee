@@ -122,19 +122,25 @@
             {% if espaces %}<div class="px-4 pt-4">{% include "_bascule_espace.html" %}</div>{% endif %}
 
             <div class="flex-1 overflow-y-auto p-4">
-                <nav class="space-y-6">
+                <nav class="space-y-6" aria-label="Menu principal" data-situation="{{ situation|default:'' }}">
+                    {% if situation == "CANDIDAT" %}
+                    {# Candidat à l'adhésion : son dossier, les articles publics, l'assistance. #}
                     <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Général</p>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon dossier</p>
+                        <a href="{% url 'adhesion_dossier' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
+                    </div>
+                    <div>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Communauté</p>
+                        <a href="{% url 'publications' %}" class="nav-link"><i class="fa-solid fa-calendar w-5 text-center"></i> Articles</a>
+                    </div>
+                    {% else %}
+                    <div>
                         <a href="{% url 'portal_dashboard' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
                         <a href="{% url 'member_profile' %}" class="nav-link"><i class="fa-solid fa-user w-5 text-center"></i> Mon profil</a>
                     </div>
 
                     <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Espace travail</p>
-                        <a href="{% url 'resources_list' %}" class="nav-link">
-                            <i class="fa-solid fa-folder w-5 text-center"></i> Ressources
-                            {% if cms_new_resources %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_resources }}</span>{% endif %}
-                        </a>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Communauté</p>
                         <a href="{% url 'article_list' %}" class="nav-link">
                             <i class="fa-solid fa-calendar w-5 text-center"></i> Articles
                             {% if cms_new_events %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_events }}</span>{% endif %}
@@ -143,29 +149,32 @@
                             <i class="fa-solid fa-briefcase w-5 text-center"></i> Opportunités
                             {% if cms_new_opportunities %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_opportunities }}</span>{% endif %}
                         </a>
-                                                <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
+                        <a href="{% url 'resources_list' %}" class="nav-link">
+                            <i class="fa-solid fa-folder w-5 text-center"></i> Ressources
+                            {% if cms_new_resources %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_resources }}</span>{% endif %}
+                        </a>
+                        {% if situation != "CONSULTANT" %}
+                        {# Lecture seule : le membre voit ce que lui apporterait le roster, sans pouvoir candidater. #}
+                        <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
+                        {% endif %}
                     </div>
 
+                    {% if situation == "CONSULTANT" %}
                     <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Aide</p>
-                        <a href="{% url 'ticket_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
-                        </a>
-                    </div>
-                    {% if est_consultant_valide %}
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Consultant</p>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon activité</p>
+                        <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
                         <a href="{% url 'sollicitations_list' %}" class="nav-link">
                             <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
                             {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
                         </a>
-                        {% if messagerie_non_lus is not None %}<a href="{% url 'messagerie_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-comments w-5 text-center"></i> Messagerie
-                            <span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
-                        </a>{% endif %}
-                        {% if messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
-                        </a>{% endif %}
+                        <a href="{% url 'consultant_missions' %}" class="nav-link">
+                            <i class="fa-solid fa-handshake w-5 text-center"></i> Mes missions
+                            {% if notif_consultant_missions %}<span class="badge badge-success badge-sm ml-auto">{{ notif_consultant_missions }}</span>{% endif %}
+                        </a>
+                    </div>
+
+                    <div>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon réseau</p>
                         <a href="{% url 'reseau_consultants' %}" class="nav-link">
                             <i class="fa-solid fa-users w-5 text-center"></i> Réseau
                         </a>
@@ -173,14 +182,23 @@
                             <i class="fa-solid fa-address-book w-5 text-center"></i> Mises en relation
                             {% if notif_mises_en_contact %}<span class="badge badge-error badge-sm ml-auto">{{ notif_mises_en_contact }}</span>{% endif %}
                         </a>
-                        <a href="{% url 'consultant_missions' %}" class="nav-link">
-                            <i class="fa-solid fa-handshake w-5 text-center"></i> Mes missions
-                            {% if notif_consultant_missions %}<span class="badge badge-success badge-sm ml-auto">{{ notif_consultant_missions }}</span>{% endif %}
-                        </a>
+                        {% if messagerie_non_lus is not None %}<a href="{% url 'messagerie_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-comments w-5 text-center"></i> Messagerie
+                            <span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
+                        </a>{% endif %}
                     </div>
                     {% endif %}
-                    
+                    {% endif %}
 
+                    <div>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Aide</p>
+                        <a href="{% url 'ticket_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
+                        </a>
+                        {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
+                        </a>{% endif %}
+                    </div>
                 </nav>
             </div>
 

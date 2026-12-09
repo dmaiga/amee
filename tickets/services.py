@@ -14,6 +14,8 @@ from tickets.models import Ticket, TicketMessage
 from workflow.transitions import InvalidStatusTransition, transition_status
 
 ROLES_UTILISATEURS = ("MEMBER", "CONSULTANT", "POURVOYEUR")
+# L'assistance est ouverte aussi au candidat à l'adhésion (rôle VISITEUR), qui n'a pas encore d'espace membre.
+ROLES_ASSISTANCE = ROLES_UTILISATEURS + ("VISITEUR",)
 ROLES_BUREAU = ("SUPERADMIN", "BUREAU", "COMPTA")
 
 
@@ -28,7 +30,7 @@ def est_bureau(user):
 def peut_ouvrir_comme_utilisateur(user):
     """Toute personne d'un espace personnel peut demander de l'aide, y compris si elle a aussi un accès de gestion."""
     return (user.is_authenticated and user.is_active and user.is_active_account
-            and user.role in ROLES_UTILISATEURS)
+            and user.role in ROLES_ASSISTANCE)
 
 
 def membres_bureau():
