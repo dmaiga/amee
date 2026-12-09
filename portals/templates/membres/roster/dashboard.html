@@ -121,10 +121,22 @@ Modifier mon profil consultant
 </a>
 
 <a href="{% url 'roster_evaluations' %}" class="btn btn-outline btn-sm">Mes évaluations (résumé anonymisé)</a>
+<a href="{% url 'roster_repetables' %}" class="btn btn-outline btn-sm">Mes expériences (facultatif)</a>
 
 {% if profil.id_consultant %}
 <p class="text-sm opacity-70">Votre identifiant consultant : <strong>{{ profil.id_consultant }}</strong></p>
 {% endif %}
+
+<form method="post" action="{% url 'roster_cv' %}" enctype="multipart/form-data" class="space-y-3 border-t pt-4" data-mon-cv>
+{% csrf_token %}
+<h3 class="font-bold">Mon CV</h3>
+<p class="text-sm opacity-70">
+{% if profil.cv_public %}CV actuel : {{ profil.cv_public.name|slice:"-60:" }}.{% elif profil.cv_document %}Seul votre ancien CV d'évaluation est conservé : déposez votre CV pour qu'il puisse être transmis aux pourvoyeurs.{% else %}Aucun CV déposé.{% endif %}
+Il est transmis aux pourvoyeurs après votre accord. Vous pouvez le remplacer quand vous voulez, sans nouvelle validation.
+</p>
+<input type="file" name="cv_public" accept=".pdf,.doc,.docx" required class="file-input file-input-bordered w-full">
+<button class="btn btn-primary btn-sm">Remplacer mon CV</button>
+</form>
 
 <form method="post" action="{% url 'roster_disponibilite' %}" class="space-y-3 border-t pt-4">
 {% csrf_token %}

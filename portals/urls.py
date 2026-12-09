@@ -25,7 +25,7 @@ from portals.member_content_views import (
     resource_download, resources_list,
 )
 from portals.roster_views import (
-    roster_accepter_reglement, roster_catalog_proposal, roster_dashboard,
+    roster_accepter_reglement, roster_catalog_proposal, roster_cv, roster_dashboard,
     roster_disponibilite, roster_evaluations, roster_profile, roster_reexamen,
     roster_repetables,
 )
@@ -94,6 +94,7 @@ urlpatterns = [
     path("espace/roster/postuler/", roster_profile, name="roster_profile"),
     path("espace/roster/proposer-terme/", roster_catalog_proposal, name="roster_catalog_proposal"),
     path("espace/roster/donnees-repetables/", roster_repetables, name="roster_repetables"),
+    path("espace/roster/cv/", roster_cv, name="roster_cv"),
     
     path("espace/reseau/", ReseauConsultantsView.as_view(), name="reseau_consultants"),
     path("espace/reseau/<int:profil_id>/demander/", reseau_demander, name="reseau_demander"),

@@ -350,35 +350,35 @@ Aucun dossier d’éligibilité enregistré.
             
             <div class="space-y-2">
                 <div class="flex items-center gap-2">
-                    <span class="font-bold text-sm uppercase tracking-wider">CV Interne</span>
-                    <div class="badge badge-ghost badge-sm border-base-300 italic">Usage Bureau</div>
+                    <span class="font-bold text-sm uppercase tracking-wider text-info">CV du profil</span>
+                    <div class="badge badge-info badge-outline badge-sm italic">Transmis aux pourvoyeurs après accord</div>
                 </div>
-                <p class="text-xs opacity-60">Document complet utilisé pour l'évaluation de l'expert par l'AMEE.</p>
-                {% if profil.cv_document %}
-                <a href="{{ profil.cv_document.url }}" target="_blank"
-                   class="btn btn-primary btn-sm w-full md:w-auto">
-                    <i class="fa-solid fa-file-shield mr-2"></i> Voir CV soumis
+                <p class="text-xs opacity-60">Le CV unique du consultant : il sert à l'évaluation, puis de CV partageable. Le consultant peut le remplacer à tout moment sans revalidation{% if profil.profil_modifie_le %} (dernière modification du profil le {{ profil.profil_modifie_le|date:"d/m/Y" }}){% endif %}.</p>
+                {% if profil.cv_public %}
+                <a href="{{ profil.cv_public.url }}" target="_blank" class="btn btn-info btn-outline btn-sm w-full md:w-auto">
+                    <i class="fa-solid fa-eye mr-2"></i> Voir le CV
+                </a>
+                {% elif profil.cv_document %}
+                <a href="{{ profil.cv_document.url }}" target="_blank" class="btn btn-primary btn-sm w-full md:w-auto">
+                    <i class="fa-solid fa-file-shield mr-2"></i> Voir le CV soumis (ancien CV d'évaluation)
                 </a>
                 {% else %}
-                <div class="text-error text-xs italic font-medium">Aucun document soumis</div>
+                <div class="text-error text-xs italic font-medium">Aucun CV déposé</div>
                 {% endif %}
             </div>
 
+            {% if profil.cv_document and profil.cv_public %}
             <div class="space-y-2 border-l-0 md:border-l md:pl-6 border-base-200">
                 <div class="flex items-center gap-2">
-                    <span class="font-bold text-sm uppercase tracking-wider text-info">CV Public</span>
-                    <div class="badge badge-info badge-outline badge-sm italic">Visible des pourvoyeurs d'emploi</div>
+                    <span class="font-bold text-sm uppercase tracking-wider">Ancien CV d'évaluation</span>
+                    <div class="badge badge-ghost badge-sm border-base-300 italic">Conservé, usage gestion</div>
                 </div>
-                <p class="text-xs opacity-60">Version destinée à être publiée dans le roster pour les partenaires.</p>
-                {% if profil.cv_public %}
-                <a href="{{ profil.cv_public.url }}" target="_blank"
-                   class="btn btn-info btn-outline btn-sm w-full md:w-auto">
-                    <i class="fa-solid fa-eye mr-2"></i> Voir CV Public
+                <p class="text-xs opacity-60">Déposé avant la mise en place du CV unique. Il n'est plus demandé.</p>
+                <a href="{{ profil.cv_document.url }}" target="_blank" class="btn btn-ghost btn-sm w-full md:w-auto">
+                    <i class="fa-solid fa-file-shield mr-2"></i> Voir l'ancien CV
                 </a>
-                {% else %}
-                <div class="text-warning text-xs italic">Non fourni (Version anonymisée manquante)</div>
-                {% endif %}
             </div>
+            {% endif %}
 
         </div>
 

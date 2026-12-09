@@ -95,18 +95,17 @@ def _donnees(profil, **extra):
     )
     donnees.update(extra)
 
+    donnees.update({"certifications-TOTAL_FORMS": "0", "certifications-INITIAL_FORMS": "0",
+                    "certifications-MIN_NUM_FORMS": "0", "certifications-MAX_NUM_FORMS": "1000"})
     donnees["langues-TOTAL_FORMS"] = str(len(langues))
     donnees["langues-INITIAL_FORMS"] = "0"
     donnees["langues-MIN_NUM_FORMS"] = "0"
     donnees["langues-MAX_NUM_FORMS"] = "1000"
     for index, (code, niveau) in enumerate(langues.items()):
         donnees[f"langues-{index}-langue"] = code
-        donnees[f"langues-{index}-niveau"] = niveau
         if code == "autre" and langue_autre_nom:
             donnees[f"langues-{index}-nom_autre"] = langue_autre_nom
 
-    for expertise in Expertise.objects.filter(code__in=donnees.get("mots_cles", [])):
-        donnees.setdefault(f"niveau_expertise_{expertise.pk}", "AUTONOME")
     return donnees
 
 
@@ -388,8 +387,6 @@ def _donnees_formulaire(profil, **extra):
         diplome_principal_environnement="on", annee_diplome_principal="2015", annees_experience_ees="6",
     )
     donnees.update(extra)
-    for expertise in Expertise.objects.filter(code__in=donnees.get("mots_cles", [])):
-        donnees.setdefault(f"niveau_expertise_{expertise.pk}", "AUTONOME")
     return donnees
 
 
@@ -407,8 +404,6 @@ def test_formulaire_refuse_une_annee_impossible(membre_actif):
     for annee in ("1800", str(timezone.now().year + 1)):
         form = ConsultantApplicationForm(_donnees_formulaire(profil, annee_diplome_principal=annee), instance=profil)
         assert not form.is_valid() and "annee_diplome_principal" in form.errors
-    form = ConsultantApplicationForm(_donnees_formulaire(profil, autre_diplome_pertinent="BTS"), instance=profil)
-    assert not form.is_valid() and "annee_autre_diplome" in form.errors
 
 
 def test_formulaire_prerempli_depuis_l_adhesion(membre_actif):
@@ -482,13 +477,14 @@ def test_les_libelles_de_mots_cles_n_ont_pas_de_virgule():
 def test_formulaire_genere_les_textes_lisibles(membre_actif):
     profil = _profil(membre_actif, statut="BROUILLON")
     form = ConsultantApplicationForm(
-        _donnees_formulaire(profil, mots_cles=["eies", "eau"], langue_fr="MATERNELLE", langue_en="C1", domaines_autres="Hydrogéologie"),
+        _donnees_formulaire(profil, mots_cles=["eies", "eau"], domaines_autres="Hydrogéologie"),
         instance=profil)
     assert form.is_valid(), form.errors
     profil = form.save(membre_actif)
     assert profil.mots_cles == ["eies", "eau"]
-    assert profil.langues_niveaux == {"fr": "MATERNELLE", "en": "C1"}
-    assert profil.langues == "Français (Langue maternelle), Anglais (C1 - Autonome (avancé))"
+    # Aucun niveau n'est demandé : ceux déjà déclarés sont conservés, la projection texte ne cite que les langues.
+    assert profil.langues_niveaux == {"fr": "MATERNELLE", "en": "B2"}
+    assert profil.langues == "Français, Anglais"
     assert profil.domaines_expertise == "Étude d'impact environnemental et social (EIES), Eau et assainissement, Hydrogéologie"
 
 
@@ -521,7 +517,7 @@ def test_autre_langue_exige_son_nom(membre_actif):
     assert any(ligne.errors.get("nom_autre") for ligne in form.langues_formset)
     form = ConsultantApplicationForm(_donnees_formulaire(profil, langue_autre="B1", langue_autre_nom="Soninké"), instance=profil)
     assert form.is_valid(), form.errors
-    assert "Soninké (B1" in form.save(membre_actif).langues
+    assert "Soninké" in form.save(membre_actif).langues
 
 
 def test_telephone_professionnel_exige_l_indicatif(membre_actif):
@@ -543,7 +539,7 @@ def test_editer_contacts_ou_langues_ne_declenche_pas_de_revalidation(membre_acti
     assert form.save(membre_actif).statut == "VALIDE"
 
     profil.refresh_from_db()
-    changement = _donnees_formulaire(profil, annees_experience_ees="10", langue_en="C2",
+    changement = _donnees_formulaire(profil, annees_experience_ees="10", langue_bm="x",
                                      email_professionnel="pro@cabinet.ml", telephone_professionnel="+22370000000")
     form = ConsultantApplicationForm(changement, instance=profil)
     assert form.is_valid(), form.errors
@@ -574,20 +570,22 @@ def test_les_contacts_professionnels_sont_montres_apres_acceptation(client, memb
 def test_page_du_formulaire_roster_affiche_les_nouveaux_champs(client, membre_actif):
     client.force_login(membre_actif)
     page = client.get(reverse("roster_profile")).content.decode()
-    assert "CECRL" in page and "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
-    assert "Contacts professionnels" in page and 'name="mots_cles"' in page and 'name="langues-TOTAL_FORMS"' in page
+    assert "Étude d&#x27;impact environnemental et social (EIES)" in page or "Étude d'impact environnemental" in page
+    assert "CECRL" not in page and "Niveau déclaré" not in page and "niveau_expertise" not in page
+    assert 'name="mots_cles"' in page and 'name="langues-TOTAL_FORMS"' in page and 'name="certifications-TOTAL_FORMS"' in page
 
 
-def test_formulaire_roster_en_cinq_etapes_avec_recapitulatif(client, membre_actif):
+def test_formulaire_roster_en_quatre_etapes_plus_recapitulatif(client, membre_actif):
     client.force_login(membre_actif)
     page = client.get(reverse("roster_profile")).content.decode()
     for n in range(1, 6):
         assert f'id="step-{n}"' in page
     assert 'id="step-6"' not in page
     assert 'id="roster-recap"' in page
-    for nom in ("cv_document", "diplome_principal_niveau", "titre_professionnel", "mots_cles",
-                "langues-TOTAL_FORMS", "accepte_reglement"):
+    for nom in ("cv_public", "diplome_principal_niveau", "titre_professionnel", "mots_cles",
+                "langues-TOTAL_FORMS", "certifications-TOTAL_FORMS", "accepte_reglement"):
         assert f'name="{nom}"' in page
+    assert 'name="cv_document"' not in page and 'name="autre_diplome_pertinent"' not in page
 
 
 def test_candidature_en_cours_reste_modifiable_via_la_page(client, membre_actif):
@@ -598,11 +596,11 @@ def test_candidature_en_cours_reste_modifiable_via_la_page(client, membre_actif)
     assert profil.titre_professionnel in reponse.content.decode()
 
 
-def test_la_page_des_certifications_et_experiences_s_ouvre_avec_les_formulaires_vides(client, membre_actif):
+def test_la_page_des_experiences_s_ouvre_avec_le_formulaire_vide(client, membre_actif):
     """Régression : le formulaire d'ajout d'expérience (instance non enregistrée) lisait une relation many-to-many."""
     ConsultantProfile.objects.create(user=membre_actif, statut="BROUILLON")
     client.force_login(membre_actif)
     reponse = client.get(reverse("roster_repetables"))
     assert reponse.status_code == 200
     page = reponse.content.decode()
-    assert "Ajouter une certification" in page and "Ajouter une expérience" in page
+    assert "Ajouter une expérience" in page and "Ajouter une certification" not in page

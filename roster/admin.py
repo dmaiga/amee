@@ -9,6 +9,7 @@ from django.urls import path, reverse
 from django.utils.html import format_html
 from roster.models import (
     CatalogProposal,
+    Certification,
     ConsultantExpertise,
     ConsultantLangue,
     ConsultantProfile,
@@ -89,6 +90,11 @@ class SecteurActiviteAdmin(ProfileCatalogAdmin):
 @admin.register(Langue)
 class LangueAdmin(ProfileCatalogAdmin):
     pass
+
+
+@admin.register(Certification)
+class CertificationAdmin(ProfileCatalogAdmin):
+    list_display = ("code", "libelle", "organisme", "version", "est_actif", "ordre")
 
 
 @admin.register(ZoneGeographique)

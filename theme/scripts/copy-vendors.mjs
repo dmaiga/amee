@@ -38,3 +38,6 @@ if (!lucidePath) {
 }
 await mkdir(dirname(join(staticRoot, "lucide/lucide.min.js")), { recursive: true });
 await cp(lucidePath, join(staticRoot, "lucide/lucide.min.js"));
+
+// Scripts de l'application (sources dans static_src/js) : copiés tels quels, sans transformation.
+await cp(join(themeRoot, "static_src/js"), join(themeRoot, "static/theme/js"), { recursive: true });

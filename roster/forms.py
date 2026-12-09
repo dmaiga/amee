@@ -5,7 +5,7 @@ from django.forms import ModelForm
 from roster import referentiel
 from roster import reglement
 from roster.models import (
-    CatalogProposal,
+    Certification,
     ConsultantExpertise,
     ConsultantProfile,
     ConsultantCertification,
@@ -21,67 +21,39 @@ from roster.services.profil import synchroniser_declarations_consultant
 from django.core.exceptions import ValidationError
 from django.conf import settings
 from django.utils import timezone
+from theme.widgets import ListeEtiquettes
 
 
-class CatalogProposalForm(forms.ModelForm):
+class ConsultantCvForm(forms.ModelForm):
+    """Remplacement du CV du profil, à tout moment, sans nouvelle validation."""
+
     class Meta:
-        model = CatalogProposal
-        fields = ("type_terme", "libelle_propose", "definition_proposee", "justification")
-        labels = {
-            "type_terme": "Type de terme manquant",
-            "libelle_propose": "Nom proposé",
-            "definition_proposee": "Définition ou précision (facultatif)",
-            "justification": "Pourquoi ce terme est-il utile ?",
-        }
-        widgets = {
-            "definition_proposee": forms.Textarea(attrs={"rows": 3}),
-            "justification": forms.Textarea(attrs={"rows": 3}),
-        }
-
-    CATALOGUES = {
-        "EXPERTISE": Expertise,
-        "SECTEUR": SecteurActivite,
-        "LANGUE": Langue,
-        "GEOGRAPHIE": ZoneGeographique,
-    }
+        model = ConsultantProfile
+        fields = ["cv_public"]
+        widgets = {"cv_public": forms.FileInput()}
+        labels = {"cv_public": "Nouveau CV"}
+        help_texts = {"cv_public": "PDF ou Word. Il remplace votre CV actuel; il sera transmis aux pourvoyeurs après votre accord."}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for champ in self.fields.values():
-            champ.widget.attrs["class"] = (
-                "select select-bordered w-full" if isinstance(champ.widget, forms.Select)
-                else "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea)
-                else "input input-bordered w-full"
-            )
-
-    def clean_libelle_propose(self):
-        libelle = " ".join(self.cleaned_data["libelle_propose"].split())
-        type_terme = self.data.get("type_terme")
-        modele = self.CATALOGUES.get(type_terme)
-        if not modele:
-            return libelle
-        if modele.objects.filter(est_actif=True, libelle__iexact=libelle).exists():
-            raise ValidationError("Ce terme existe déjà dans le référentiel. Choisissez-le dans la liste du profil.")
-        return libelle
-
-    def clean(self):
-        cleaned = super().clean()
-        type_terme = cleaned.get("type_terme")
-        libelle = cleaned.get("libelle_propose")
-        if type_terme and libelle and CatalogProposal.objects.filter(
-            type_terme=type_terme,
-            libelle_propose__iexact=libelle,
-            statut="A_EXAMINER",
-        ).exists():
-            self.add_error("libelle_propose", "Une proposition identique attend déjà son examen.")
-        return cleaned
+        self.fields["cv_public"].required = True
 
 
 class ConsultantCertificationForm(forms.ModelForm):
+    """Une ligne de certification : choisie dans la liste commune, ou écrite avec « Autre certification ».
+
+    Les certifications ne sont liées à aucun domaine (docs/conception/candidature-consultant.md).
+    Le champ `certification_choix` porte le choix (identifiant d'une certification, ou `autre`) ; le lien avec le
+    catalogue (`certification`) et l'intitulé sont déduits dans `clean()`.
+    """
+
+    AUTRE = "autre"
+    certification_choix = forms.ChoiceField(label="Certification ou qualification", choices=())
+
     class Meta:
         model = ConsultantCertification
         fields = (
-            "intitule", "organisme", "domaine", "date_obtention", "date_expiration",
+            "intitule", "organisme", "date_obtention", "date_expiration",
             "reference_verification", "preuve", "partage_pourvoyeur",
         )
         widgets = {
@@ -91,28 +63,50 @@ class ConsultantCertificationForm(forms.ModelForm):
             "partage_pourvoyeur": forms.CheckboxInput(),
         }
         labels = {
-            "intitule": "Certification ou qualification",
+            "intitule": "Précisez la certification",
             "organisme": "Organisme émetteur",
-            "domaine": "Domaine",
             "date_obtention": "Date d’obtention",
             "date_expiration": "Date d’expiration (facultatif)",
             "reference_verification": "Lien de vérification (facultatif)",
-            "preuve": "Justificatif privé",
+            "preuve": "Justificatif privé (facultatif)",
             "partage_pourvoyeur": "Autoriser l’affichage de ce titre aux pourvoyeurs",
+        }
+        help_texts = {
+            "intitule": "Écrivez l’intitulé si votre certification ne figure pas dans la liste.",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        deja_choisie = [self.instance.certification_id] if self.instance.certification_id else []
+        self._termes = {
+            str(terme.pk): terme
+            for terme in Certification.objects.filter(Q(est_actif=True) | Q(pk__in=deja_choisie)).order_by("ordre", "libelle")
+        }
+        self.fields["certification_choix"].choices = (
+            [("", "Choisir dans la liste…")]
+            + [(pk, terme.libelle) for pk, terme in self._termes.items()]
+            + [(self.AUTRE, "Autre certification…")]
+        )
+        if self.instance.pk:
+            self.initial["certification_choix"] = (
+                str(self.instance.certification_id) if self.instance.certification_id else self.AUTRE
+            )
+        self.fields["intitule"].required = False
         self.fields["partage_pourvoyeur"].initial = self.instance.partage_pourvoyeur
-        for name, field in self.fields.items():
-            if isinstance(field.widget, forms.CheckboxInput):
-                field.widget.attrs["class"] = "checkbox checkbox-sm"
-            elif isinstance(field.widget, forms.ClearableFileInput):
-                field.widget.attrs["class"] = "file-input file-input-bordered w-full"
-            elif isinstance(field.widget, forms.DateInput):
-                field.widget.attrs["class"] = "input input-bordered w-full"
-            else:
-                field.widget.attrs["class"] = "input input-bordered w-full"
+
+    def clean(self):
+        cleaned = super().clean()
+        choix = cleaned.get("certification_choix")
+        if choix in self._termes:
+            terme = self._termes[choix]
+            self.instance.certification = terme
+            cleaned["intitule"] = terme.libelle
+            cleaned["organisme"] = cleaned.get("organisme") or terme.organisme
+        elif choix == self.AUTRE:
+            self.instance.certification = None
+            if not (cleaned.get("intitule") or "").strip():
+                self.add_error("intitule", "Précisez l'intitulé de votre certification.")
+        return cleaned
 
 
 class ConsultantExperienceForm(forms.ModelForm):
@@ -180,6 +174,15 @@ ConsultantCertificationFormSet = forms.modelformset_factory(
     max_num=20,
     absolute_max=40,
 )
+# Dans la candidature : aucune ligne imposée, le candidat en ajoute autant qu'il en a.
+ConsultantCertificationLigneFormSet = forms.modelformset_factory(
+    ConsultantCertification,
+    form=ConsultantCertificationForm,
+    extra=0,
+    can_delete=True,
+    max_num=20,
+    absolute_max=40,
+)
 ConsultantExperienceFormSet = forms.modelformset_factory(
     ConsultantExperience,
     form=ConsultantExperienceForm,
@@ -191,20 +194,17 @@ ConsultantExperienceFormSet = forms.modelformset_factory(
 
 
 class LangueDeclarationForm(forms.Form):
-    """Une ligne du formset répétable « langues parlées » : pas de valeur pré-remplie."""
+    """Une ligne du formset répétable « langues parlées » : pas de valeur pré-remplie, pas de niveau.
+
+    Le nom de la langue n'est demandé que pour « Autre langue ».
+    """
 
     langue = forms.ChoiceField(label="Langue", choices=())
-    niveau = forms.ChoiceField(label="Niveau", choices=referentiel.NIVEAUX_CECRL)
     nom_autre = forms.CharField(label="Nom de la langue", required=False, max_length=60)
 
     def __init__(self, *args, langue_choices=(), **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["langue"].choices = langue_choices
-        for name, field in self.fields.items():
-            field.widget.attrs["class"] = (
-                "select select-bordered w-full" if isinstance(field.widget, forms.Select)
-                else "input input-bordered w-full"
-            )
 
     def clean(self):
         cleaned = super().clean()
@@ -226,9 +226,9 @@ class ConsultantApplicationForm(ModelForm):
     mots_cles = forms.MultipleChoiceField(
         label="Domaines d'expertise principaux",
         choices=(),
-        widget=forms.CheckboxSelectMultiple,
-        help_text=f"Choisissez jusqu'à {referentiel.MAX_MOTS_CLES} domaines dans la liste.",
-        error_messages={"required": "Choisissez au moins un domaine d'expertise."},
+        required=False,  # un domaine écrit en « Autre » suffit : la règle est contrôlée dans clean()
+        widget=ListeEtiquettes(maximum=referentiel.MAX_MOTS_CLES, autre="id_domaines_autres"),
+        help_text=f"Choisissez jusqu'à {referentiel.MAX_MOTS_CLES} domaines dans la liste. S'il en manque un, choisissez « Autre ».",
     )
 
     publier_profil = forms.BooleanField(
@@ -251,16 +251,11 @@ class ConsultantApplicationForm(ModelForm):
         model = ConsultantProfile
 
         fields = [
-            # ===== ELIGIBILITE =====
-            "cv_document",
-
-            # ===== FORMATION ET ELIGIBILITE =====
+            # ===== FORMATION ET ELIGIBILITE (dernier diplôme obtenu) =====
             "diplome_principal_niveau",
             "diplome_principal_intitule",
             "diplome_principal_environnement",
             "annee_diplome_principal",
-            "autre_diplome_pertinent",
-            "annee_autre_diplome",
 
             # ===== PROFIL CONSULTANT =====
             "titre_professionnel",
@@ -280,7 +275,6 @@ class ConsultantApplicationForm(ModelForm):
         ]
 
         widgets = {
-            "cv_document": forms.FileInput(), 
             "cv_public": forms.FileInput(),
             "resume_public": forms.Textarea(attrs={"rows": 4}),
         }
@@ -290,45 +284,32 @@ class ConsultantApplicationForm(ModelForm):
     # ==================================================
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["cv_document"].required = True
+        # Un seul CV dans le profil (`cv_public`), repris comme CV partageable. Un profil déjà validé qui n'a que
+        # l'ancien CV d'évaluation n'est pas bloqué : il pourra déposer son CV quand il le souhaite.
+        deja_un_cv = bool(self.instance.cv_public or (self.instance.date_validation and self.instance.cv_document))
+        self.fields["cv_public"].required = not deja_un_cv
+        self.fields["cv_public"].label = "Mon CV"
+        self.fields["cv_public"].help_text = (
+            "Il sera transmis aux pourvoyeurs après votre accord. Vous pourrez le remplacer à tout moment, "
+            "sans repasser par une validation. PDF ou Word."
+        )
         for nom in ("annees_experience_ees", "diplome_principal_niveau", "diplome_principal_intitule", "annee_diplome_principal"):
             self.fields[nom].required = True
         self._preparer_expertises()
         self._preparer_langues()
         self._preparer_secteurs_zones()
+        self._preparer_domaines_autres()
         self._preremplir_depuis_l_adhesion()
         # Une nouvelle soumission exige un choix explicite ; aucune case précochée.
         self.fields["accepte_reglement"].initial = False
         if self.instance.pk:
             self.fields["publier_profil"].initial = self.instance.publication_publique
-        
+
         self.fields["resume_public"].widget.attrs["placeholder"] = \
-                    "Décrivez brièvement votre parcours et vos points forts en quelques lignes..."
-        
-        for name, field in self.fields.items():
-            widget = field.widget
-
-            if isinstance(widget, forms.CheckboxSelectMultiple):
-                widget.attrs["class"] = "checkbox checkbox-sm"
-                continue
-
-            if isinstance(widget, forms.CheckboxInput):
-                widget.attrs["class"] = "toggle toggle-success"
-                continue
-
-            if isinstance(widget, forms.Select):
-                widget.attrs["class"] = "select select-bordered w-full"
-                continue
-
-            if isinstance(widget, forms.FileInput):
-                widget.attrs["class"] = "file-input file-input-bordered w-full"
-                continue
-
-            if isinstance(widget, forms.Textarea):
-                widget.attrs["class"] = "textarea textarea-bordered w-full"
-                continue
-
-            widget.attrs["class"] = "input input-bordered w-full"
+            "Décrivez brièvement votre parcours et vos points forts en quelques lignes..."
+        self.fields["resume_public"].label = "Présentation"
+        self.fields["niveau_seniorite"].label = "Niveau de séniorité"
+        self.fields["statut_professionnel"].label = "Situation actuelle"
 
     # ==================================================
     # VALIDATION METIER
@@ -374,45 +355,20 @@ class ConsultantApplicationForm(ModelForm):
         initial_codes.extend(self.codes_expertises_legacy_inconnus)
         self.fields["mots_cles"].initial = initial_codes
         self.current_expertise_codes = set(relation_par_code)
+        # Le niveau et les années déjà déclarés par domaine sont conservés, mais ne sont plus demandés.
+        self._relations_expertise = relation_par_code
 
-        self.expertise_rows = []
-        for term in self.expertise_terms:
-            relation = relation_par_code.get(term.code)
-            niveau_name = f"niveau_expertise_{term.pk}"
-            annees_name = f"annees_expertise_{term.pk}"
-            niveau = forms.ChoiceField(
-                choices=[("", "Choisir un niveau")] + list(ConsultantExpertise.NIVEAU_CHOICES),
-                required=False,
-                label="Niveau déclaré",
-                initial=relation.niveau_declare if relation else "",
-            )
-            annees = forms.IntegerField(
-                required=False,
-                min_value=0,
-                max_value=60,
-                label="Années dans ce domaine",
-                initial=relation.annees_experience if relation else None,
-            )
-            self.fields[niveau_name] = niveau
-            self.fields[annees_name] = annees
-            self.expertise_rows.append({
-                "code": term.code,
-                "checkbox": term.code,
-                "niveau": self[niveau_name],
-                "annees": self[annees_name],
-            })
-
-        for code in self.codes_expertises_legacy_inconnus:
-            self.expertise_rows.append({"code": code, "checkbox": code, "niveau": None, "annees": None})
-
-    @property
-    def champs_expertises(self):
-        choix = list(self["mots_cles"])
-        return [dict(row, champ=choix[index]) for index, row in enumerate(self.expertise_rows)]
+    def _preparer_domaines_autres(self):
+        self.fields["domaines_autres"].label = "Précisez le ou les domaines"
+        self.fields["domaines_autres"].widget = forms.Textarea(attrs={"rows": 2})
+        self.fields["domaines_autres"].help_text = "Un domaine par ligne. L'équipe de gestion lit ces mentions pour compléter la liste."
 
     def _preparer_langues(self):
         """Formset répétable, sans ligne pré-remplie : l'utilisateur ajoute les langues qu'il parle réellement."""
         niveaux = self.instance.langues_niveaux or {}
+        # Les niveaux déjà déclarés sont conservés, mais ne sont plus demandés.
+        self._niveaux_existants = {relation.langue.code: relation.niveau_declare for relation in
+                                   (self.instance.langues_structurees.select_related("langue") if self.instance.pk else [])}
         relations = list(self.instance.langues_structurees.select_related("langue")) if self.instance.pk else []
         relation_ids = [relation.langue_id for relation in relations]
         self.langue_terms = list(
@@ -426,16 +382,12 @@ class ConsultantApplicationForm(ModelForm):
         langue_choices = [(term.code, term.libelle) for term in self.langue_terms] + [("autre", "Autre langue")]
 
         initial = [
-            {"langue": relation.langue.code, "niveau": relation.niveau_declare}
+            {"langue": relation.langue.code}
             for relation in relations
             if relation.statut_declaration != "RETIRE"
         ]
         if niveaux.get("autre"):
-            initial.append({
-                "langue": "autre",
-                "niveau": niveaux["autre"],
-                "nom_autre": self.instance.langue_autre_nom,
-            })
+            initial.append({"langue": "autre", "nom_autre": self.instance.langue_autre_nom})
 
         prefix = f"{self.prefix}-langues" if self.prefix else "langues"
         self.langues_formset = LangueFormSet(
@@ -459,12 +411,12 @@ class ConsultantApplicationForm(ModelForm):
             queryset=SecteurActivite.objects.filter(pk__in=[term.pk for term in self.secteur_terms]),
             required=False,
             initial=secteur_ids_selectionnes,
-            widget=forms.CheckboxSelectMultiple,
-            help_text="Sélectionnez les secteurs proposés, puis complétez avec « Autre » si un secteur manque.",
+            widget=ListeEtiquettes(autre="id_secteurs_autres"),
+            help_text="Choisissez vos secteurs d'expérience. S'il en manque un, choisissez « Autre ».",
         )
-        self.fields["secteurs_autres"].label = "Autres secteurs (facultatif)"
+        self.fields["secteurs_autres"].label = "Précisez le ou les secteurs"
         self.fields["secteurs_autres"].widget = forms.Textarea(attrs={"rows": 2})
-        self.fields["secteurs_autres"].help_text = "Un secteur par ligne. Ces termes restent recherchables et pourront être normalisés plus tard."
+        self.fields["secteurs_autres"].help_text = "Un secteur par ligne. L'équipe de gestion lit ces mentions pour compléter la liste."
 
         relations_zones = list(self.instance.zones_structurees.select_related("zone")) if self.instance.pk else []
         ids_zones = [relation.zone_id for relation in relations_zones]
@@ -479,12 +431,12 @@ class ConsultantApplicationForm(ModelForm):
             queryset=ZoneGeographique.objects.filter(pk__in=[term.pk for term in self.zone_terms]),
             required=False,
             initial=zones_ids_selectionnees,
-            widget=forms.CheckboxSelectMultiple,
-            help_text="Sélectionnez les zones proposées, puis complétez avec « Autre » si une zone manque.",
+            widget=ListeEtiquettes(autre="id_zones_autres"),
+            help_text="Choisissez les pays, régions ou zones où vous avez travaillé. S'il en manque, choisissez « Autre ».",
         )
-        self.fields["zones_autres"].label = "Autres pays, régions ou zones (facultatif)"
+        self.fields["zones_autres"].label = "Précisez le ou les pays, régions ou zones"
         self.fields["zones_autres"].widget = forms.Textarea(attrs={"rows": 2})
-        self.fields["zones_autres"].help_text = "Un pays, une région ou une zone par ligne. Ces termes restent recherchables."
+        self.fields["zones_autres"].help_text = "Un pays, une région ou une zone par ligne. L'équipe de gestion lit ces mentions pour compléter la liste."
 
     def clean_secteurs_autres(self):
         return "\n".join(dict.fromkeys(" ".join(ligne.split()) for ligne in self.cleaned_data.get("secteurs_autres", "").splitlines() if ligne.strip()))
@@ -519,35 +471,31 @@ class ConsultantApplicationForm(ModelForm):
                 if ligne.cleaned_data.get("DELETE"):
                     continue
                 code = ligne.cleaned_data.get("langue")
-                niveau = ligne.cleaned_data.get("niveau")
-                if not code or not niveau:
+                if not code:
                     continue
                 if code in codes_vus:
                     ligne.add_error("langue", "Cette langue a déjà été ajoutée.")
                     continue
                 codes_vus.add(code)
-                niveaux[code] = niveau
+                # Le niveau n'est plus demandé : celui qui était déjà déclaré est conservé.
+                niveaux[code] = self._niveaux_existants.get(code) or (self.instance.langues_niveaux or {}).get(code, "")
                 if code == "autre":
                     langue_autre_nom = ligne.cleaned_data.get("nom_autre", "")
             if not niveaux:
-                self.add_error(None, "Ajoutez au moins une langue de travail avec votre niveau.")
+                self.add_error(None, "Ajoutez au moins une langue parlée.")
         else:
-            self.add_error(None, "Vérifiez les langues renseignées : chaque ligne doit avoir une langue et un niveau.")
+            self.add_error(None, "Vérifiez les langues renseignées : chaque ligne doit avoir une langue.")
         self._niveaux_langues = niveaux
         self._langue_autre_nom = langue_autre_nom
 
-        for term in self.expertise_terms:
-            niveau = cleaned.get(f"niveau_expertise_{term.pk}")
-            if term.code in (cleaned.get("mots_cles") or []):
-                if not niveau:
-                    self.add_error(f"niveau_expertise_{term.pk}", "Indiquez votre niveau pour ce domaine.")
+        # Un domaine de la liste, ou un domaine écrit en « Autre », suffit.
+        if not cleaned.get("mots_cles") and not (cleaned.get("domaines_autres") or "").strip():
+            self.add_error("mots_cles", "Choisissez au moins un domaine d'expertise, ou précisez-le avec « Autre ».")
         for nom, terms in (("secteurs_structures", self.secteur_terms), ("zones_structurees", self.zone_terms)):
             selection = cleaned.get(nom) or []
             ids_actifs_ou_existants = {term.pk for term in terms}
             if any(terme.pk not in ids_actifs_ou_existants for terme in selection):
                 self.add_error(nom, "La sélection contient une entrée qui n’est plus disponible.")
-        if cleaned.get("autre_diplome_pertinent") and not cleaned.get("annee_autre_diplome"):
-            self.add_error("annee_autre_diplome", "Indiquez l'année d'obtention de cet autre diplôme.")
         return cleaned
 
     def _clean_annee(self, nom):
@@ -558,9 +506,6 @@ class ConsultantApplicationForm(ModelForm):
 
     def clean_annee_diplome_principal(self):
         return self._clean_annee("annee_diplome_principal")
-
-    def clean_annee_autre_diplome(self):
-        return self._clean_annee("annee_autre_diplome")
 
     def clean_annees_experience_ees(self):
         annees = self.cleaned_data.get("annees_experience_ees")
@@ -597,18 +542,12 @@ class ConsultantApplicationForm(ModelForm):
             **self.niveaux_langues_non_references,
             **self._niveaux_langues,
         }
-        libelles_niveaux = dict(referentiel.NIVEAUX_CECRL)
         if not self.niveaux_langues_non_references:
-            profil.langues = ", ".join(
-                [
-                    f"{next(term.libelle for term in self.langue_terms if term.code == code)} "
-                    f"({libelles_niveaux.get(niveau, niveau)})"
-                    for code, niveau in self._niveaux_langues.items()
-                    if code != "autre" and any(term.code == code for term in self.langue_terms)
-                ]
-                + ([f"{profil.langue_autre_nom} ({libelles_niveaux.get(self._niveaux_langues['autre'], self._niveaux_langues['autre'])})"]
-                   if self._niveaux_langues.get("autre") and profil.langue_autre_nom else [])
-            )
+            libelles = {term.code: term.libelle for term in self.langue_terms}
+            noms = [libelles[code] for code in self._niveaux_langues if code in libelles]
+            if "autre" in self._niveaux_langues and profil.langue_autre_nom:
+                noms.append(profil.langue_autre_nom)
+            profil.langues = ", ".join(noms)
         if not codes_inconnus:
             profil.domaines_expertise = ", ".join(
                 [termes_expertise[code].libelle for code in codes_tries]
@@ -639,13 +578,12 @@ class ConsultantApplicationForm(ModelForm):
                     motif="Le consultant a modifié son profil après validation. Le statut reste inchangé.",
                     etat_avant=etat_avant,
                 )
+            # Niveau et années par domaine ne sont plus demandés : les valeurs déjà déclarées sont conservées.
             expertise_lignes = [
                 {
                     "expertise": termes_expertise[code],
-                    "niveau_declare": self.cleaned_data[f"niveau_expertise_{termes_expertise[code].pk}"],
-                    "annees_experience": self.cleaned_data.get(
-                        f"annees_expertise_{termes_expertise[code].pk}"
-                    ),
+                    "niveau_declare": getattr(self._relations_expertise.get(code), "niveau_declare", ""),
+                    "annees_experience": getattr(self._relations_expertise.get(code), "annees_experience", None),
                 }
                 for code in codes_tries
             ]

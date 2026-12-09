@@ -26,4 +26,7 @@ Les composants de la charte ([docs/conception/charte-pages-formulaires.md](../do
 - **Gabarits partagés** : `ui/formulaire.html` (formulaire simple en une carte), `ui/barre_actions.html`, `ui/etat_vide.html`.
 - **Analyse des classes** : `tailwind.config.cjs` liste les gabarits à scanner. Une application dont les gabarits héritent des bases d'espace doit y figurer, sinon ses classes ne sont pas compilées ; un test le vérifie pour les applications actuelles.
 - **Après toute modification de classes ou du CSS** : relancer `npm --prefix theme run build` et commiter `static/theme/css/app.css` ; un test échoue si les composants manquent.
+- **Liste déroulante + étiquettes** : `theme.widgets.ListeEtiquettes` (choix multiple natif, amélioré par `static_src/js/liste_etiquettes.js`, copié dans `static/theme/js/` par le build). Options : `maximum` (nombre de choix) et `autre` (id d'une zone de texte révélée par le choix « Autre »). Sans JavaScript, la liste à choix multiple native reste utilisable.
+- **Classes de composants** : une classe définie dans `@layer components` n'est compilée que si un gabarit la cite. Un composant fabriqué par JavaScript doit donc avoir son modèle HTML dans un gabarit (`<template>`).
+- **Contrôle dans un navigateur** : les tests Django vérifient le HTML, pas le JavaScript. Pour un composant interactif, générer la page avec le client de test, l'ouvrir dans Chrome sans tête (`--headless=new --dump-dom`) avec un petit script de contrôle, et lire le résultat.
 

@@ -187,6 +187,29 @@
     @apply cursor-pointer font-normal;
   }
 
+  /* Liste déroulante + étiquettes (theme.widgets.ListeEtiquettes) */
+  .amee-etiquettes {
+    @apply flex flex-col gap-2;
+  }
+
+  .amee-etiquettes-selection {
+    @apply flex flex-wrap gap-2 empty:hidden;
+  }
+
+  .amee-etiquette {
+    @apply inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/10 py-1 pl-3 pr-1 text-sm text-primary;
+  }
+
+  .amee-etiquette-retirer {
+    @apply flex h-6 w-6 items-center justify-center rounded-full text-base leading-none hover:bg-primary/20
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary;
+  }
+
+  .amee-etiquettes-choix {
+    @apply min-h-11 w-full rounded-lg border border-base-300 bg-base-100 px-3 text-base text-base-content
+      focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 disabled:bg-base-200;
+  }
+
   .amee-erreurs-formulaire {
     @apply mb-4 rounded-lg border border-error/40 bg-error/10 px-4 py-3 text-sm text-error;
   }

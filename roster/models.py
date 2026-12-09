@@ -177,6 +177,17 @@ class ZoneGeographique(CatalogTerm):
             raise ValidationError({"parent": "Un pays ne peut pas dépendre d’une autre zone."})
 
 
+class Certification(CatalogTerm):
+    """Certification ou qualification courante, à plat : elle n'est liée à aucun domaine d'expertise.
+
+    Elle fait partie de la panoplie du consultant quel que soit son domaine (docs/conception/candidature-consultant.md).
+    Ce qui manque à la liste s'écrit en « Autre » sur la ligne du consultant et se lit dans l'écran de gestion.
+    """
+
+    organisme = models.CharField(max_length=160, blank=True)
+    CHAMPS_VERSIONNES = CatalogTerm.CHAMPS_VERSIONNES + ("organisme",)
+
+
 class CatalogProposal(models.Model):
     TYPE_CHOICES = (
         ("EXPERTISE", "Expertise"),
@@ -901,7 +912,8 @@ class ConsultantLangue(ConsultantDeclarationMixin):
         ConsultantProfile, on_delete=models.CASCADE, related_name="langues_structurees"
     )
     langue = models.ForeignKey(Langue, on_delete=models.PROTECT, related_name="consultants")
-    niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES)
+    # Le niveau n'est plus demandé à la candidature (cahier des charges) ; les niveaux déjà déclarés sont conservés.
+    niveau_declare = models.CharField(max_length=12, choices=NIVEAU_CHOICES, blank=True)
     partage_pourvoyeur = models.BooleanField(default=False)
     cree_le = models.DateTimeField(auto_now_add=True)
     mis_a_jour_le = models.DateTimeField(auto_now=True)
@@ -935,6 +947,10 @@ class ConsultantZoneGeographique(ConsultantDeclarationMixin):
 class ConsultantCertification(ConsultantDeclarationMixin):
     profil = models.ForeignKey(
         ConsultantProfile, on_delete=models.CASCADE, related_name="certifications_structurees"
+    )
+    # Certification choisie dans la liste commune ; vide pour une saisie « Autre » (alors `intitule` porte le texte).
+    certification = models.ForeignKey(
+        "Certification", null=True, blank=True, on_delete=models.PROTECT, related_name="consultants"
     )
     intitule = models.CharField(max_length=180)
     organisme = models.CharField(max_length=180, blank=True)

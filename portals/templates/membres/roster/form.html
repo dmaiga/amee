@@ -1,629 +1,211 @@
 {% extends "base_espace.html" %}
+{% load static %}
+{% block title %}Ma candidature consultant{% endblock %}
 {% block content %}
 
-<div class="max-w-3xl mx-auto mb-20">
+<div class="amee-page amee-page-etroite" data-candidature>
 
-    <ul class="steps w-full mb-8 text-sm font-medium">
-        <li id="step-1-label" class="step step-primary">Éligibilité &amp; CV</li>
-        <li id="step-2-label" class="step">Formation</li>
-        <li id="step-3-label" class="step">Profil</li>
-        <li id="step-4-label" class="step">Langues &amp; domaines</li>
-        <li id="step-5-label" class="step">Publication &amp; récapitulatif</li>
-    </ul>
+  <header class="amee-page-header">
+    <div>
+      <h1>{% if profil.date_validation %}Mon profil consultant{% else %}Ma candidature consultant{% endif %}</h1>
+      <p>Quatre étapes courtes, puis un récapitulatif à relire avant d'envoyer.</p>
+    </div>
+  </header>
 
-    <form method="post" enctype="multipart/form-data" id="multistep-form" data-draft="roster-{{ request.user.pk }}" data-draft-files="none">
-        {% csrf_token %}
+  <ul class="steps w-full text-sm font-medium" data-etapes aria-label="Étapes de la candidature">
+    <li id="step-1-label" class="step step-primary">Mon profil</li>
+    <li id="step-2-label" class="step">Mon expertise</li>
+    <li id="step-3-label" class="step">Formation</li>
+    <li id="step-4-label" class="step">Contact et règlement</li>
+    <li id="step-5-label" class="step">Récapitulatif</li>
+  </ul>
 
-        {% if form.errors %}
-        <div class="alert alert-error mb-6 rounded-lg text-sm italic">
-            Certains champs comportent des erreurs. Veuillez les vérifier dans les étapes correspondantes.
+  <form method="post" enctype="multipart/form-data" id="multistep-form" novalidate data-draft="roster-{{ request.user.pk }}" data-draft-files="none">
+    {% csrf_token %}
+
+    {% if form.errors or formset_certifications.errors %}
+    <div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger. Nous avons ouvert l'étape concernée.</div>
+    {% endif %}
+
+    {# ===================== ÉTAPE 1 : MON PROFIL ===================== #}
+    <section class="amee-section" id="step-1" data-etape="1">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Mon profil</h2></div>
+
+      {{ form.titre_professionnel.as_field_group }}
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        {{ form.niveau_seniorite.as_field_group }}
+        {{ form.statut_professionnel.as_field_group }}
+      </div>
+      {{ form.resume_public.as_field_group }}
+
+      <fieldset class="amee-champ" data-langues>
+        <legend class="amee-champ-libelle">Langues parlées <span class="amee-champ-requis-marque" aria-hidden="true">*</span><span class="sr-only">(obligatoire)</span></legend>
+        <p class="amee-champ-aide">Ajoutez les langues que vous parlez. Elles servent à la recherche des pourvoyeurs.</p>
+        {% if form.niveaux_langues_non_references %}
+        <p class="amee-champ-aide">Des anciennes langues ne sont pas encore rapprochées de la liste. Elles sont conservées et ne servent pas aux filtres.</p>
+        {% endif %}
+        {% for erreur in form.non_field_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
+        {{ form.langues_formset.management_form }}
+        <div class="flex flex-col gap-3" data-lignes="langues">
+          {% for ligne in form.langues_formset %}
+          {% include "membres/roster/_ligne_langue.html" with ligne=ligne %}
+          {% endfor %}
+        </div>
+        <template data-modele="langues">{% include "membres/roster/_ligne_langue.html" with ligne=form.langues_formset.empty_form %}</template>
+        <div><button type="button" class="btn btn-outline btn-sm" data-ajouter="langues">+ Ajouter une langue</button></div>
+      </fieldset>
+
+      <div class="amee-champ" data-cv>
+        {{ form.cv_public.as_field_group }}
+        {% if profil.cv_public %}<p class="amee-champ-aide" data-cv-actuel>CV actuel : {{ profil.cv_public.name|slice:"-60:" }}. Déposer un nouveau fichier le remplace.</p>
+        {% elif profil.cv_document %}<p class="amee-champ-aide" data-cv-actuel>Votre ancien CV d'évaluation est conservé. Déposez votre CV pour qu'il puisse être transmis aux pourvoyeurs.</p>{% endif %}
+      </div>
+    </section>
+
+    {# ===================== ÉTAPE 2 : MON EXPERTISE ===================== #}
+    <section class="amee-section" id="step-2" data-etape="2">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Mon expertise</h2></div>
+
+      {{ form.mots_cles.as_field_group }}
+      <div data-bloc-autre>{{ form.domaines_autres.as_field_group }}</div>
+
+      {{ form.secteurs_structures.as_field_group }}
+      <div data-bloc-autre>{{ form.secteurs_autres.as_field_group }}</div>
+
+      {{ form.zones_structurees.as_field_group }}
+      <div data-bloc-autre>
+        {{ form.zones_autres.as_field_group }}
+        {% if profil.experience_geographique %}
+        <div class="amee-champ-aide">
+          <p><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable tant qu'elle n'est pas remplacée.</p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button type="button" class="btn btn-xs btn-outline" data-reprendre-zone-legacy="{{ profil.experience_geographique }}">Reprendre dans la zone « Autre »</button>
+            <button type="submit" name="effacer_ancienne_zone" value="1" formnovalidate class="btn btn-xs btn-ghost">Effacer cette ancienne saisie</button>
+          </div>
         </div>
         {% endif %}
+      </div>
 
-
-        <div class="step-content space-y-6" id="step-1">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Éligibilité et CV</h2>
-                <p class="text-xs opacity-50">Votre CV et votre expérience servent à évaluer votre éligibilité au roster.</p>
-            </div>
-            <div class="grid gap-5">
-                <div class="form-control p-4 border rounded-xl bg-base-50 {% if form.cv_document.errors %}border-error{% endif %}">
-    <span class="label-text font-bold mb-3 block">
-        CV Complet (Évaluation interne) <span class="text-error">*</span>
-    </span>
-
-    {% if profil.cv_document %}
-    <div id="file-eval-box" class="flex items-center justify-between p-3 bg-white border rounded-lg mb-3 shadow-sm">
-        <div class="flex items-center gap-2 truncate">
-            <i class="fa-solid fa-file-pdf text-accent"></i>
-            <span class="text-sm font-medium truncate max-w-xs">{{ profil.cv_document.name|slice:"-30:" }}</span>
+      <fieldset class="amee-champ" data-certifications>
+        <legend class="amee-champ-libelle">Certifications et qualifications</legend>
+        <p class="amee-champ-aide">Facultatif. Choisissez dans la liste, quel que soit votre domaine, ou écrivez la vôtre avec « Autre certification ». Les justificatifs restent privés.</p>
+        {% if profil.certifications or profil.attestations %}
+        <p class="amee-champ-aide"><b>Anciennes mentions conservées :</b> {{ profil.certifications }} {{ profil.attestations }}. Elles ne sont pas reprises automatiquement : ajoutez-les ci-dessous une par une.</p>
+        {% endif %}
+        {{ formset_certifications.management_form }}
+        {% for erreur in formset_certifications.non_form_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
+        <div class="flex flex-col gap-3" data-lignes="certifications">
+          {% for ligne in formset_certifications %}
+          {% include "membres/roster/_ligne_certification.html" with ligne=ligne %}
+          {% endfor %}
         </div>
-        <div class="flex gap-2">
-            <input type="checkbox" name="cv_document-clear" id="cv_document-clear_id" class="hidden">
-            <button type="button" 
-                    onclick="document.getElementById('cv_document-clear_id').checked=true; document.getElementById('file-eval-box').style.display='none';" 
-                    class="btn btn-xs btn-outline btn-error">
-                Supprimer
-            </button>
+        <template data-modele="certifications">{% include "membres/roster/_ligne_certification.html" with ligne=formset_certifications.empty_form %}</template>
+        <div><button type="button" class="btn btn-outline btn-sm" data-ajouter="certifications">+ Ajouter une certification</button></div>
+      </fieldset>
+    </section>
+
+    {# ===================== ÉTAPE 3 : FORMATION ET ÉLIGIBILITÉ ===================== #}
+    <section class="amee-section" id="step-3" data-etape="3">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Formation et éligibilité</h2></div>
+      <p class="amee-champ-aide mb-4">Indiquez votre dernier diplôme obtenu ou, si c'est plus parlant pour votre dossier, celui qui compte le plus. Repris de votre adhésion : corrigez-le si besoin.</p>
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        {{ form.diplome_principal_niveau.as_field_group }}
+        {{ form.annee_diplome_principal.as_field_group }}
+      </div>
+      {{ form.diplome_principal_intitule.as_field_group }}
+      {{ form.diplome_principal_environnement.as_field_group }}
+      {{ form.annees_experience_ees.as_field_group }}
+    </section>
+
+    {# ===================== ÉTAPE 4 : CONTACT, VISIBILITÉ ET RÈGLEMENT ===================== #}
+    <section class="amee-section" id="step-4" data-etape="4">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Contact, visibilité et règlement</h2></div>
+
+      <p class="amee-champ-aide mb-4">Vos coordonnées ne sont transmises à un pourvoyeur qu'après votre accord.</p>
+      <div class="grid gap-x-4 sm:grid-cols-2">
+        {{ form.email_professionnel.as_field_group }}
+        {{ form.telephone_professionnel.as_field_group }}
+      </div>
+      {{ form.lien_linkedin.as_field_group }}
+
+      {% if profil.statut == "VALIDE" %}
+      <div class="alert alert-info text-sm mb-4">
+        Votre validation reste acquise lorsque vous mettez votre profil à jour. Le Bureau voit la date de modification;
+        s’il constate un problème, il peut suspendre la visibilité du profil et demander une nouvelle vérification.
+        Votre disponibilité se change à part depuis votre espace consultant.
+      </div>
+      {% endif %}
+
+      {{ form.publier_profil.as_field_group }}
+
+      <div class="amee-champ-aide mb-2">
+        Lisez le <a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">règlement du roster</a> avant de confirmer.{% if not reglement_approuve %} Ce texte est en cours de validation : l'envoi de la candidature n'est pas encore possible.{% endif %}
+      </div>
+      {{ form.accepte_reglement.as_field_group }}
+    </section>
+
+    {# ===================== ÉTAPE 5 : RÉCAPITULATIF ===================== #}
+    <section class="amee-section" id="step-5" data-etape="5">
+      <div class="amee-section-entete"><h2 class="amee-section-titre">Récapitulatif</h2></div>
+      <p class="amee-champ-aide mb-4">Relisez votre dossier. « Modifier » vous ramène à l'étape concernée.</p>
+      <div id="roster-recap" class="flex flex-col gap-3 text-sm" data-recap></div>
+      <template data-modele-recap>
+        <div class="rounded-lg border border-base-200 p-3">
+          <div class="mb-2 flex items-center justify-between gap-3">
+            <span class="font-semibold" data-recap-titre></span>
+            <button type="button" class="btn btn-xs btn-outline" data-recap-modifier>Modifier</button>
+          </div>
+          <dl class="flex flex-col gap-1" data-recap-lignes></dl>
         </div>
+      </template>
+      <template data-modele-recap-ligne>
+        <div class="flex flex-wrap gap-2"><dt class="opacity-60"></dt><dd class="font-medium break-words"></dd></div>
+      </template>
+    </section>
+
+    <div class="amee-actions" data-navigation>
+      <button type="button" class="btn btn-ghost invisible" data-precedent>Précédent</button>
+      <button type="button" class="btn btn-neutral" data-suivant>Suivant</button>
+      <button type="submit" class="btn btn-primary" data-envoyer>{% if profil.date_validation %}Enregistrer mon profil{% else %}Envoyer ma candidature{% endif %}</button>
     </div>
-    {% endif %}
-
-    {{ form.cv_document }}
-
-    {% if form.cv_document.errors %}
-        <div class="label pb-0">
-            <span class="label-text-alt text-error font-semibold italic">
-                <i class="fa-solid fa-circle-exclamation mr-1"></i>
-                {{ form.cv_document.errors|first }}
-            </span>
-        </div>
-    {% else %}
-        <div class="label pb-0">
-            <span class="label-text-alt opacity-50 italic text-xs text-info">
-                Formats: PDF, DOCX, JPG (Max 10 Mo)
-            </span>
-        </div>
-    {% endif %}
-</div>
-                <label class="form-control w-full md:w-1/3">
-                    <span class="label-text mb-1 italic text-xs">Expérience dans l'environnement (ans) <span class="text-error">*</span></span>
-                    {{ form.annees_experience_ees }}
-                    {% for e in form.annees_experience_ees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                </label>
-                {% if profil.attestations or profil.certifications %}
-                <div class="alert alert-info text-sm">Les anciennes mentions de certification/attestation restent visibles comme historique. Ajoutez les nouveaux éléments dans l’espace dédié; ils ne seront pas transmis aux pourvoyeurs avant vérification et votre autorisation.</div>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-2">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Formation</h2>
-                <p class="text-xs opacity-50">Diplômes et éligibilité : le Bureau décide.</p>
-            </div>
-            <div class="grid gap-5">
-                <div class="p-4 border rounded-xl space-y-4">
-                    <div>
-                        <span class="label-text font-semibold block">Formation et éligibilité</span>
-                        <p class="text-xs opacity-60">Option 1 : licence ou plus en environnement (ou domaine social ou connexe) et 2 ans d'expérience. Option 2 : 5 ans d'expérience avec un autre diplôme, dossier soumis au Conseil. Le Bureau décide.</p>
-                    </div>
-                    <div class="grid md:grid-cols-3 gap-4">
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Niveau du diplôme principal</span>
-                            {{ form.diplome_principal_niveau }}
-                            {% for e in form.diplome_principal_niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                        <label class="form-control md:col-span-2">
-                            <span class="label-text mb-1 italic text-xs">Domaine / intitulé du diplôme principal</span>
-                            {{ form.diplome_principal_intitule }}
-                            {% for e in form.diplome_principal_intitule.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                    </div>
-                    <div class="grid md:grid-cols-3 gap-4">
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Année d'obtention</span>
-                            {{ form.annee_diplome_principal }}
-                            {% for e in form.annee_diplome_principal.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                        <label class="flex items-center gap-3 md:col-span-2 pt-5">
-                            {{ form.diplome_principal_environnement }}
-                            <span class="label-text text-xs">Ce diplôme est en environnement, social ou domaine connexe</span>
-                        </label>
-                    </div>
-                    <div class="grid md:grid-cols-3 gap-4">
-                        <label class="form-control md:col-span-2">
-                            <span class="label-text mb-1 italic text-xs">Autre diplôme pertinent (facultatif)</span>
-                            {{ form.autre_diplome_pertinent }}
-                        </label>
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Année</span>
-                            {{ form.annee_autre_diplome }}
-                            {% for e in form.annee_autre_diplome.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-3">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Profil professionnel</h2>
-                <p class="text-xs opacity-50">Votre titre, votre parcours, vos secteurs et zones d'expérience.</p>
-            </div>
-            <div class="grid gap-5">
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1">Titre professionnel</span>
-                    {{ form.titre_professionnel }}
-                </label>
-                <div class="grid md:grid-cols-2 gap-4">
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Séniorité</span>
-                        {{ form.niveau_seniorite }}
-                    </label>
-                    <label class="form-control">
-                        <span class="label-text mb-1 italic text-xs">Statut</span>
-                        {{ form.statut_professionnel }}
-                    </label>
-                </div>
-                <label class="form-control w-full">
-                    <span class="label-text font-semibold mb-1">Résumé exécutif</span>
-                    {{ form.resume_public }}
-                </label>
-                <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
-                    <legend class="label-text font-semibold px-1">Secteurs d’expérience</legend>
-                    <p class="text-xs opacity-70">{{ form.secteurs_structures.help_text }}</p>
-                    {% if form.secteur_terms %}
-                    <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.secteurs_structures }}</div>
-                    {% else %}
-                    <p class="mt-2 text-sm opacity-70">Le catalogue est en cours de constitution. Vous pouvez saisir vos secteurs dans « Autres secteurs ».</p>
-                    {% endif %}
-                    {% for error in form.secteurs_structures.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
-                    <label class="form-control mt-3">
-                        <span class="label-text mb-1">{{ form.secteurs_autres.label }}</span>
-                        {{ form.secteurs_autres }}
-                        <span class="text-xs opacity-70">{{ form.secteurs_autres.help_text }}</span>
-                        {% for error in form.secteurs_autres.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
-                    </label>
-                    {% if profil.secteurs_experience %}
-                    <div class="alert alert-info mt-3 text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.secteurs_experience }}. Elle reste consultable; vous pouvez la remplacer ou la préciser avec le catalogue et « Autres secteurs ».</span></div>
-                    {% endif %}
-                </fieldset>
-                <fieldset class="form-control w-full rounded-xl border border-base-300 p-4">
-                    <legend class="label-text font-semibold px-1">Zones géographiques d’expérience</legend>
-                    <p class="text-xs opacity-70">{{ form.zones_structurees.help_text }}</p>
-                    {% if form.zone_terms %}
-                    <div class="mt-3 grid gap-2 sm:grid-cols-2">{{ form.zones_structurees }}</div>
-                    {% else %}
-                    <p class="mt-2 text-sm opacity-70">Le catalogue est en cours de constitution. Vous pouvez saisir vos zones dans « Autres pays, régions ou zones ».</p>
-                    {% endif %}
-                    {% for error in form.zones_structurees.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
-                    <label class="form-control mt-3">
-                        <span class="label-text mb-1">{{ form.zones_autres.label }}</span>
-                        {{ form.zones_autres }}
-                        <span class="text-xs opacity-70">{{ form.zones_autres.help_text }}</span>
-                        {% for error in form.zones_autres.errors %}<span class="text-xs text-error">{{ error }}</span>{% endfor %}
-                    </label>
-                    {% if profil.experience_geographique %}
-                    <div class="alert alert-info mt-3 text-xs flex-col items-start gap-2">
-                        <span><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable tant qu'elle n'est pas remplacée.</span>
-                        <div class="flex flex-wrap gap-2">
-                            <button type="button" class="btn btn-xs btn-outline" data-reprendre-zone-legacy="{{ profil.experience_geographique }}">Reprendre dans « Autres zones »</button>
-                            <button type="submit" name="effacer_ancienne_zone" value="1" formnovalidate class="btn btn-xs btn-ghost">Effacer cette ancienne saisie</button>
-                        </div>
-                    </div>
-                    {% endif %}
-                </fieldset>
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-4">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Langues et domaines d'expertise</h2>
-                <p class="text-xs opacity-50">Les langues et domaines servent à la recherche des pourvoyeurs.</p>
-            </div>
-            <div class="grid gap-5">
-                <fieldset class="p-4 border rounded-xl space-y-3">
-                    <legend class="label-text font-semibold px-1">Langues de travail et niveau (CECRL) <span class="text-error">*</span></legend>
-                    <p class="text-xs opacity-70">Ajoutez chaque langue que vous utilisez professionnellement, avec votre niveau réel. Les langues ajoutées servent à la recherche des pourvoyeurs.</p>
-                    {% if form.niveaux_langues_non_references %}
-                    <div class="alert alert-warning text-xs">Des anciennes langues ne sont pas encore rapprochées du catalogue. Elles sont conservées et ne sont pas utilisées dans les filtres.</div>
-                    {% endif %}
-                    {% for e in form.non_field_errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
-
-                    {{ form.langues_formset.management_form }}
-                    <div id="langues-rows" class="space-y-3">
-                        {% for langue_form in form.langues_formset %}
-                        <div class="grid md:grid-cols-4 gap-3 items-end p-3 rounded-lg bg-base-200" data-langue-row>
-                            {% for hidden in langue_form.hidden_fields %}{{ hidden }}{% endfor %}
-                            <label class="form-control">
-                                <span class="label-text mb-1 italic text-xs">Langue</span>
-                                {{ langue_form.langue }}
-                                {% for e in langue_form.langue.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                            </label>
-                            <label class="form-control">
-                                <span class="label-text mb-1 italic text-xs">Niveau</span>
-                                {{ langue_form.niveau }}
-                                {% for e in langue_form.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                            </label>
-                            <label class="form-control langue-nom-autre"{% if langue_form.langue.value != "autre" %} hidden{% endif %}>
-                                <span class="label-text mb-1 italic text-xs">Nom de la langue</span>
-                                {{ langue_form.nom_autre }}
-                                {% for e in langue_form.nom_autre.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                            </label>
-                            <label class="label cursor-pointer justify-start gap-2 text-xs">
-                                {{ langue_form.DELETE }} Retirer cette langue
-                            </label>
-                        </div>
-                        {% endfor %}
-                    </div>
-                    <template id="langue-empty-form">
-                        <div class="grid md:grid-cols-4 gap-3 items-end p-3 rounded-lg bg-base-200" data-langue-row>
-                            <label class="form-control">
-                                <span class="label-text mb-1 italic text-xs">Langue</span>
-                                {{ form.langues_formset.empty_form.langue }}
-                            </label>
-                            <label class="form-control">
-                                <span class="label-text mb-1 italic text-xs">Niveau</span>
-                                {{ form.langues_formset.empty_form.niveau }}
-                            </label>
-                            <label class="form-control langue-nom-autre" hidden>
-                                <span class="label-text mb-1 italic text-xs">Nom de la langue</span>
-                                {{ form.langues_formset.empty_form.nom_autre }}
-                            </label>
-                            <label class="label cursor-pointer justify-start gap-2 text-xs">
-                                {{ form.langues_formset.empty_form.DELETE }} Retirer cette langue
-                            </label>
-                        </div>
-                    </template>
-                    <button type="button" id="langue-add-btn" class="btn btn-outline btn-sm">+ Ajouter une langue</button>
-                </fieldset>
-                <fieldset class="form-control w-full">
-                    <legend class="label-text font-semibold mb-1">Domaines d’expertise principaux <span class="text-error">*</span></legend>
-                    <p class="text-xs opacity-60 mb-2">{{ form.mots_cles.help_text }}</p>
-                    <p class="text-xs opacity-70 mb-3">Ces données professionnelles servent aux filtres des pourvoyeurs lorsque votre profil est actif. Votre nom et votre photo restent soumis à votre choix de publication.</p>
-                    {% if form.codes_expertises_legacy_inconnus %}
-                    <div class="alert alert-warning text-xs">Des anciens codes d’expertise ne sont pas encore rapprochés du catalogue. Ils sont conservés et ne sont pas utilisés dans les filtres.</div>
-                    {% endif %}
-                    <div class="grid md:grid-cols-2 gap-x-6 gap-y-2">
-                        {% for row in form.champs_expertises %}
-                        <div class="rounded-lg border border-base-300 p-3" data-expertise-row>
-                            <label class="flex items-center gap-2 text-sm font-medium">
-                                {{ row.champ.tag }} <span>{{ row.champ.choice_label }}</span>
-                            </label>
-                            {% if row.niveau %}
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-3 {% if not row.champ.data.selected %}hidden{% endif %}" data-expertise-details>
-                                <label class="form-control">
-                                    <span class="label-text mb-1 italic text-xs">Niveau déclaré <span class="text-error">*</span></span>
-                                    {{ row.niveau }}
-                                    {% for e in row.niveau.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                                </label>
-                                <label class="form-control">
-                                    <span class="label-text mb-1 italic text-xs">Années d’expérience dans ce domaine</span>
-                                    {{ row.annees }}
-                                    {% for e in row.annees.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                                </label>
-                            </div>
-                            {% endif %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                    {% for e in form.mots_cles.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                    <label class="form-control mt-3">
-                        <span class="label-text mb-1 italic text-xs">Autres domaines hors liste (facultatif)</span>
-                        {{ form.domaines_autres }}
-                    </label>
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-base-200 p-3">
-                        <p class="text-sm">Un terme utile manque au référentiel ? Proposez-le pour examen.</p>
-                        <a href="{% url 'roster_catalog_proposal' %}" class="btn btn-outline btn-sm">Proposer un terme</a>
-                    </div>
-                </fieldset>
-                <div class="rounded-lg border border-primary/30 bg-base-200 p-4 space-y-3">
-                    <div>
-                        <h3 class="font-semibold">Certifications et expériences détaillées</h3>
-                        <p class="text-sm opacity-70">Ajoutez chaque certification et mission séparément. Les justificatifs restent privés et les lignes modifiées passent en revue.</p>
-                    </div>
-                    {% if profil.certifications or profil.attestations %}
-                    <div class="alert alert-info text-xs"><span><b>Ancienne saisie conservée :</b> {{ profil.certifications }} {{ profil.attestations }}. Ces mentions restent historiques et ne sont pas importées automatiquement.</span></div>
-                    {% endif %}
-                    <a href="{% url 'roster_repetables' %}" target="_blank" rel="noopener" class="btn btn-outline btn-sm">Gérer certifications et expériences</a>
-                </div>
-            </div>
-        </div>
-
-        <div class="step-content hidden space-y-6" id="step-5">
-            <div class="border-b pb-2 mb-4">
-                <h2 class="text-xl font-semibold text-base-content">Coordonnées, visibilité et règlement</h2>
-                <p class="text-xs opacity-50">Gérez ce qui sera visible, puis vérifiez le récapitulatif avant d'enregistrer.</p>
-            </div>
-            <div class="grid gap-5">
-                <div class="form-control p-4 border rounded-xl">
-                    <span class="label-text font-bold mb-3 block">CV Public </span>
-                    {% if profil.cv_public %}
-                    <div id="file-pub-box" class="flex items-center justify-between p-3 bg-base-100 border rounded-lg mb-3">
-                        <span class="text-sm font-medium truncate">{{ profil.cv_public.name|slice:"-30:" }}</span>
-                        <input type="checkbox" name="cv_public-clear" id="cv_public-clear_id" class="hidden">
-                        <button type="button" onclick="document.getElementById('cv_public-clear_id').checked=true; document.getElementById('file-pub-box').style.display='none';" class="btn btn-xs btn-outline btn-error">Supprimer</button>
-                    </div>
-                    {% endif %}
-                    
-    {% if form.cv_public.errors %}
-        <div class="label pb-0">
-            <span class="label-text-alt text-error font-semibold italic">
-                <i class="fa-solid fa-circle-exclamation mr-1"></i>
-                {{ form.cv_public.errors|first }}
-            </span>
-        </div>
-    {% else %}
-        <div class="label pb-0">
-            <span class="label-text-alt opacity-50 italic text-xs text-info">
-                Formats: PDF, DOCX, JPG (Max 10 Mo)
-            </span>
-        </div>
-    {% endif %}
-                    {{ form.cv_public }}
-                </div>
-
-                <label class="form-control">
-                    <span class="label-text font-bold mb-2">Lien LinkedIn</span>
-                    {{ form.lien_linkedin }}
-                </label>
-
-                <div class="p-4 border rounded-xl space-y-3">
-                    <div>
-                        <span class="label-text font-bold block">Contacts professionnels (facultatif)</span>
-                        <p class="text-xs opacity-60">Partagés uniquement avec les pourvoyeurs d'emploi dont vous acceptez la demande de mise en relation. Si vous les laissez vides, votre email et votre téléphone de compte sont utilisés.</p>
-                    </div>
-                    <div class="grid md:grid-cols-2 gap-4">
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Email professionnel</span>
-                            {{ form.email_professionnel }}
-                            {% for e in form.email_professionnel.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                        <label class="form-control">
-                            <span class="label-text mb-1 italic text-xs">Téléphone professionnel (avec indicatif)</span>
-                            {{ form.telephone_professionnel }}
-                            {% for e in form.telephone_professionnel.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-                        </label>
-                    </div>
-                </div>
-
-                {% if profil.statut == "VALIDE" %}
-                <div class="alert alert-info text-sm mt-4">
-                    Votre validation reste acquise lorsque vous mettez votre profil à jour. Le Bureau voit la date de modification;
-                    s’il constate un problème, il peut suspendre la visibilité du profil et demander une nouvelle vérification.
-                    Votre disponibilité se change à part depuis votre espace consultant.
-                </div>
-                {% endif %}
-
-                <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
-                    <div class="pr-4">
-                        <span class="font-bold text-sm">Montrer mon nom et ma photo aux pourvoyeurs (facultatif)</span>
-                        <p class="text-xs opacity-60">Si vous cochez, les pourvoyeurs d'emploi connectés verront votre nom, votre prénom et votre photo dans leur liste de consultants. Sinon, votre identité reste masquée jusqu'à l'acceptation d'une mise en relation. Vos coordonnées et votre CV ne sont partagés qu'après cette acceptation. Modifiable à tout moment depuis votre espace consultant.</p>
-                    </div>
-                    {{ form.publier_profil }}
-                </div>
-
-                <div class="flex items-center justify-between p-4 bg-slate-50 border rounded-xl mt-4">
-                    <div class="pr-4">
-                        <span class="font-bold text-sm">Règlement du roster</span>
-                        <p class="text-xs opacity-60">Lisez le <a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">règlement du roster</a> avant de confirmer.{% if not reglement_approuve %} Ce texte est encore soumis à validation de l'AMEE.{% endif %}</p>
-                        {% if form.accepte_reglement.errors %}<p class="text-xs text-error mt-1">{{ form.accepte_reglement.errors.0 }}</p>{% endif %}
-                    </div>
-                    {{ form.accepte_reglement }}
-                </div>
-                <div class="border-t pt-5">
-                    <h3 class="font-semibold mb-1">Récapitulatif</h3>
-                    <p class="text-xs opacity-60 mb-3">Cliquez sur « Modifier » pour revenir à une étape.</p>
-                    <div id="roster-recap" class="space-y-3 text-sm"></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="flex justify-between items-center mt-12 pt-6 border-t">
-            <button type="button" id="prev-btn" class="btn btn-ghost btn-sm invisible">
-                <i class="fa-solid fa-arrow-left mr-2"></i> Précédent
-            </button>
-            
-            <button type="button" id="next-btn" class="btn btn-neutral px-8">
-                Suivant <i class="fa-solid fa-arrow-right ml-2"></i>
-            </button>
-
-            <button type="submit" id="submit-btn" class="btn btn-primary px-8 hidden">
-                Enregistrer le dossier
-            </button>
-        </div>
-    </form>
+  </form>
 </div>
 
-<script>
-    let currentStep = 1;
-    const totalSteps = 5;
-
-    function updateStepper() {
-        document.querySelectorAll('.step-content').forEach(el => el.classList.add('hidden'));
-        document.getElementById(`step-${currentStep}`).classList.remove('hidden');
-
-        document.querySelectorAll('.step').forEach((el, index) => {
-            if (index + 1 <= currentStep) el.classList.add('step-primary');
-            else el.classList.remove('step-primary');
-        });
-
-        document.getElementById('prev-btn').classList.toggle('invisible', currentStep === 1);
-
-        if (currentStep === totalSteps) {
-            document.getElementById('next-btn').classList.add('hidden');
-            document.getElementById('submit-btn').classList.remove('hidden');
-            renderRecap();
-        } else {
-            document.getElementById('next-btn').classList.remove('hidden');
-            document.getElementById('submit-btn').classList.add('hidden');
-        }
-    }
-
-    // Après une erreur de validation, ouvrir l'étape qui porte la première erreur.
-    (function () {
-        for (let n = 1; n <= totalSteps; n++) {
-            const erreurs = document.querySelectorAll(`#step-${n} .text-error`);
-            if (Array.from(erreurs).some(el => el.textContent.trim() && !el.closest('.label-text'))) {
-                currentStep = n;
-                return;
-            }
-        }
-    })();
-
-    document.querySelectorAll("[data-expertise-row]").forEach((row) => {
-        const checkbox = row.querySelector('input[type="checkbox"]');
-        const details = row.querySelector("[data-expertise-details]");
-        if (!checkbox || !details) return;
-        checkbox.addEventListener("change", () => {
-            details.classList.toggle("hidden", !checkbox.checked);
-        });
-    });
-
-    document.getElementById('next-btn').addEventListener('click', () => {
-        if (currentStep < totalSteps) { currentStep++; updateStepper(); window.scrollTo(0,0); }
-    });
-
-    document.getElementById('prev-btn').addEventListener('click', () => {
-        if (currentStep > 1) { currentStep--; updateStepper(); window.scrollTo(0,0); }
-    });
-
-    (function () {
-        var container = document.getElementById('langues-rows');
-        var addBtn = document.getElementById('langue-add-btn');
-        var emptyTemplate = document.getElementById('langue-empty-form');
-        var totalInput = document.querySelector('input[name="{{ form.langues_formset.prefix }}-TOTAL_FORMS"]');
-        if (!container || !addBtn || !emptyTemplate || !totalInput) return;
-
-        function bindRow(row) {
-            var select = row.querySelector('select[name$="-langue"]');
-            var nomField = row.querySelector('.langue-nom-autre');
-            if (!select || !nomField) return;
-            select.addEventListener('change', function () {
-                nomField.hidden = select.value !== 'autre';
-            });
-        }
-        container.querySelectorAll('[data-langue-row]').forEach(bindRow);
-
-        addBtn.addEventListener('click', function () {
-            var index = parseInt(totalInput.value, 10);
-            var html = emptyTemplate.innerHTML.replace(/__prefix__/g, index);
-            var wrapper = document.createElement('div');
-            wrapper.innerHTML = html.trim();
-            var row = wrapper.firstElementChild;
-            container.appendChild(row);
-            bindRow(row);
-            totalInput.value = index + 1;
-        });
-    })();
-
-    (function () {
-        var zoneTextarea = document.getElementById('{{ form.zones_autres.id_for_label }}');
-        document.querySelectorAll('[data-reprendre-zone-legacy]').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                if (!zoneTextarea) return;
-                var valeur = btn.dataset.reprendreZoneLegacy;
-                zoneTextarea.value = zoneTextarea.value ? zoneTextarea.value + '\n' + valeur : valeur;
-                zoneTextarea.focus();
-            });
-        });
-    })();
-
-    const recapSections = [
-        { titre: "Éligibilité et CV", step: 1, champs: [
-            { label: "CV complet", type: "file", name: "cv_document", existant: "#file-eval-box" },
-            { label: "Expérience (ans)", name: "annees_experience_ees" },
-        ]},
-        { titre: "Formation", step: 2, champs: [
-            { label: "Niveau du diplôme principal", type: "select", name: "diplome_principal_niveau" },
-            { label: "Intitulé", name: "diplome_principal_intitule" },
-            { label: "Année d'obtention", name: "annee_diplome_principal" },
-            { label: "Diplôme en environnement ou domaine connexe", type: "check", name: "diplome_principal_environnement" },
-            { label: "Autre diplôme pertinent", name: "autre_diplome_pertinent" },
-            { label: "Année de l'autre diplôme", name: "annee_autre_diplome" },
-        ]},
-        { titre: "Profil professionnel", step: 3, champs: [
-            { label: "Titre professionnel", name: "titre_professionnel" },
-            { label: "Séniorité", type: "select", name: "niveau_seniorite" },
-            { label: "Statut", type: "select", name: "statut_professionnel" },
-            { label: "Résumé", name: "resume_public" },
-            { label: "Secteurs", type: "group", name: "secteurs_structures" },
-            { label: "Autres secteurs", name: "secteurs_autres" },
-            { label: "Zones", type: "group", name: "zones_structurees" },
-            { label: "Autres zones", name: "zones_autres" },
-        ]},
-        { titre: "Langues et domaines", step: 4, champs: [
-            { label: "Langues", type: "langues" },
-            { label: "Domaines d'expertise", type: "group", name: "mots_cles" },
-            { label: "Autres domaines", name: "domaines_autres" },
-        ]},
-        { titre: "Publication", step: 5, champs: [
-            { label: "Lien LinkedIn", name: "lien_linkedin" },
-            { label: "Email professionnel", name: "email_professionnel" },
-            { label: "Téléphone professionnel", name: "telephone_professionnel" },
-            { label: "Nom et photo visibles des pourvoyeurs", type: "check", name: "publier_profil" },
-            { label: "Règlement accepté", type: "check", name: "accepte_reglement" },
-        ]},
-    ];
-
-    function champ(name) {
-        return document.querySelector(`#multistep-form [name="${name}"]`);
-    }
-
-    function valeurRecap(c) {
-        if (c.type === "langues") {
-            const lignes = [];
-            document.querySelectorAll("#langues-rows [data-langue-row]").forEach(row => {
-                const supprimee = row.querySelector('input[type="checkbox"][name$="-DELETE"]');
-                if (supprimee && supprimee.checked) return;
-                const langue = row.querySelector('select[name$="-langue"]');
-                const niveau = row.querySelector('select[name$="-niveau"]');
-                if (!langue || !langue.value) return;
-                let nom = langue.options[langue.selectedIndex].textContent.trim();
-                if (langue.value === "autre") {
-                    const autre = row.querySelector('input[name$="-nom_autre"]');
-                    if (autre && autre.value.trim()) nom = autre.value.trim();
-                }
-                lignes.push(`${nom} (${niveau.options[niveau.selectedIndex].textContent.trim()})`);
-            });
-            return lignes.join(", ");
-        }
-        if (c.type === "group") {
-            return Array.from(document.querySelectorAll(`#multistep-form input[name="${c.name}"]:checked`))
-                .map(i => (i.closest("label") || i.parentNode).textContent.trim()).join(", ");
-        }
-        const el = champ(c.name);
-        if (!el) return "";
-        if (c.type === "check") return el.checked ? "Oui" : "Non";
-        if (c.type === "select") {
-            const o = el.options[el.selectedIndex];
-            return o && el.value ? o.textContent.trim() : "";
-        }
-        if (c.type === "file") {
-            if (el.files && el.files[0]) return el.files[0].name;
-            const existant = c.existant && document.querySelector(c.existant);
-            return existant && existant.style.display !== "none" ? "Fichier déjà enregistré" : "";
-        }
-        return (el.value || "").trim();
-    }
-
-    function renderRecap() {
-        const conteneur = document.getElementById("roster-recap");
-        conteneur.innerHTML = "";
-        recapSections.forEach(section => {
-            const bloc = document.createElement("div");
-            bloc.className = "rounded-lg border border-base-200 p-3";
-            const entete = document.createElement("div");
-            entete.className = "flex items-center justify-between gap-3 mb-2";
-            const titre = document.createElement("span");
-            titre.className = "font-semibold";
-            titre.textContent = section.titre;
-            const modifier = document.createElement("button");
-            modifier.type = "button";
-            modifier.className = "btn btn-xs btn-outline";
-            modifier.textContent = "Modifier";
-            modifier.addEventListener("click", () => { currentStep = section.step; updateStepper(); window.scrollTo(0, 0); });
-            entete.appendChild(titre);
-            entete.appendChild(modifier);
-            bloc.appendChild(entete);
-            section.champs.forEach(c => {
-                const ligne = document.createElement("div");
-                ligne.className = "flex flex-wrap gap-2";
-                const label = document.createElement("span");
-                label.className = "opacity-60";
-                label.textContent = c.label + " :";
-                const val = document.createElement("span");
-                val.className = "font-medium break-words";
-                val.textContent = valeurRecap(c) || "—";
-                ligne.appendChild(label);
-                ligne.appendChild(val);
-                bloc.appendChild(ligne);
-            });
-            conteneur.appendChild(bloc);
-        });
-    }
-
-    updateStepper();
+<script type="application/json" id="recap-config">
+[
+  {"titre": "Mon profil", "etape": 1, "champs": [
+    {"label": "Titre professionnel", "name": "titre_professionnel"},
+    {"label": "Séniorité", "name": "niveau_seniorite", "type": "select"},
+    {"label": "Situation", "name": "statut_professionnel", "type": "select"},
+    {"label": "Présentation", "name": "resume_public"},
+    {"label": "Langues", "type": "langues"},
+    {"label": "CV", "name": "cv_public", "type": "file", "existant": {{ profil.cv_public|yesno:"true,false" }}}
+  ]},
+  {"titre": "Mon expertise", "etape": 2, "champs": [
+    {"label": "Domaines", "name": "mots_cles", "type": "multi"},
+    {"label": "Autres domaines", "name": "domaines_autres"},
+    {"label": "Secteurs", "name": "secteurs_structures", "type": "multi"},
+    {"label": "Autres secteurs", "name": "secteurs_autres"},
+    {"label": "Zones", "name": "zones_structurees", "type": "multi"},
+    {"label": "Autres zones", "name": "zones_autres"},
+    {"label": "Certifications", "type": "certifications"}
+  ]},
+  {"titre": "Formation", "etape": 3, "champs": [
+    {"label": "Niveau du diplôme", "name": "diplome_principal_niveau", "type": "select"},
+    {"label": "Intitulé", "name": "diplome_principal_intitule"},
+    {"label": "Année d'obtention", "name": "annee_diplome_principal"},
+    {"label": "Diplôme en environnement ou domaine connexe", "name": "diplome_principal_environnement", "type": "check"},
+    {"label": "Années d'expérience", "name": "annees_experience_ees"}
+  ]},
+  {"titre": "Contact et règlement", "etape": 4, "champs": [
+    {"label": "E-mail professionnel", "name": "email_professionnel"},
+    {"label": "Téléphone professionnel", "name": "telephone_professionnel"},
+    {"label": "Lien LinkedIn", "name": "lien_linkedin"},
+    {"label": "Nom et photo visibles des pourvoyeurs", "name": "publier_profil", "type": "check"},
+    {"label": "Règlement accepté", "name": "accepte_reglement", "type": "check"}
+  ]}
+]
 </script>
+<script src="{% static 'theme/js/liste_etiquettes.js' %}" defer></script>
+<script src="{% static 'portals/js/candidature.js' %}" defer></script>
 {% endblock %}

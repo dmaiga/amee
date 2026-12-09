@@ -1,0 +1,11 @@
+{% comment %}Liste déroulante + étiquettes retirables (theme.widgets.ListeEtiquettes).
+Le `<select multiple>` natif reste la source des valeurs envoyées ; le JavaScript le masque et le pilote.{% endcomment %}
+<div class="amee-etiquettes" data-liste-etiquettes{% if widget.maximum %} data-maximum="{{ widget.maximum }}"{% endif %}{% if widget.autre %} data-autre="{{ widget.autre }}" data-libelle-autre="{{ widget.libelle_autre }}"{% endif %}>
+  {% include "django/forms/widgets/select.html" %}
+  <div class="amee-etiquettes-selection" data-etiquettes aria-live="polite"></div>
+  <p class="amee-champ-aide" data-etiquettes-compteur hidden></p>
+  {# Modèle de l'étiquette : il cite les classes pour que la compilation du CSS les conserve. #}
+  <template data-modele-etiquette>
+    <span class="amee-etiquette"><span data-texte></span><button type="button" class="amee-etiquette-retirer" data-retirer aria-label="Retirer">&times;</button></span>
+  </template>
+</div>

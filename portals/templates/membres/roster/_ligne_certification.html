@@ -1,0 +1,21 @@
+{# Une ligne de certification : liste commune ou « Autre certification » (intitulé écrit seulement dans ce cas). #}
+<div class="rounded-lg bg-base-200 p-3" data-ligne>
+  {% for champ_cache in ligne.hidden_fields %}{{ champ_cache }}{% endfor %}
+  {{ ligne.certification_choix.as_field_group }}
+  <div data-intitule-autre class="{% if ligne.certification_choix.value != 'autre' %}hidden{% endif %}">
+    {{ ligne.intitule.as_field_group }}
+    {{ ligne.organisme.as_field_group }}
+  </div>
+  <div class="grid gap-x-4 sm:grid-cols-2">
+    {{ ligne.date_obtention.as_field_group }}
+    {{ ligne.date_expiration.as_field_group }}
+  </div>
+  {{ ligne.preuve.as_field_group }}
+  {{ ligne.partage_pourvoyeur.as_field_group }}
+  <details class="mb-3 text-sm">
+    <summary class="cursor-pointer">Plus de précisions</summary>
+    <div class="mt-2">{{ ligne.reference_verification.as_field_group }}</div>
+  </details>
+  <div class="hidden">{{ ligne.DELETE }}</div>
+  <button type="button" class="btn btn-ghost btn-xs" data-retirer-ligne>Retirer cette certification</button>
+</div>
