@@ -47,9 +47,8 @@ class MissionCreateForm(forms.ModelForm):
             lambda user: user.get_full_name() or user.email
         )
 
-        self.fields["type_publication"].help_text = (
-            "Un appel à mission est public par défaut. Choisissez « privé » pour ne le montrer qu'aux consultants que vous désignez."
-        )
+        # Libellés courts : l'explication de chaque choix s'affiche sous la liste (gabarit de l'étape Visibilité).
+        self.fields["type_publication"].choices = [("PUBLIQUE", "Public"), ("PRIVEE", "Privé")]
         for champ, libelle in {
             "titre": "Titre de l'appel à mission",
             "objectifs": "Objectif",
@@ -61,7 +60,7 @@ class MissionCreateForm(forms.ModelForm):
         }.items():
             self.fields[champ].label = libelle
         self.fields["date_fin"].label = "Date limite de candidature"
-        self.fields["date_fin"].help_text = "Après cette date, l'appel à mission ne sera plus visible aux consultants."
+        self.fields["date_fin"].help_text = "Après cette date, l'appel n'est plus visible."
         self.fields["duree_estimee_jours"].label = "Charge estimée (jours/homme)"
         self.fields["budget_estime"].label = "Budget prévisionnel"
 

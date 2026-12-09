@@ -44,11 +44,13 @@ def test_profil_pourvoyeur_champs_communs(client, pourvoyeur_verifie):  # noqa: 
 def test_appel_a_mission_etapes_et_champs_communs(client, pourvoyeur_verifie):  # noqa: F811
     client.force_login(pourvoyeur_verifie)
     html = _page(client, "pourvoyeur_mission_create")
-    assert html.count('class="amee-section mission-step-content') == 4
+    assert html.count('class="amee-section mission-step-content') == 5
+    assert "Visible par tous les consultants validés." in html
+    assert "<option value=\"PUBLIQUE\" selected>Public</option>" in html
     for libelle in ("Titre de l&#x27;appel à mission", "Date limite de candidature", "Visibilité", "Mode de travail"):
         assert libelle in html or libelle.replace("&#x27;", "'") in html
     assert "input-bordered" not in html
-    assert "Un appel à mission est public par défaut" in html
+    assert "Appel à mission public : visible par tous" not in html
 
 
 @pytest.mark.django_db
