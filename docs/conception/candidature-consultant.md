@@ -1,6 +1,6 @@
 # Conception : candidature au roster (devenir consultant)
 
-**État : brouillon avec recommandations, à valider.** Remplace le wizard actuel de [form.html](../../portals/templates/membres/roster/form.html) et de `ConsultantApplicationForm`. S'appuie sur [charte-pages-formulaires.md](charte-pages-formulaires.md) (rendu des champs), [identite-visibilite-acces.md](identite-visibilite-acces.md) (visibilité) et les règles d'éligibilité de `roster/eligibilite.py` (inchangées). Origine : remarques de revue du 2026-12-09.
+**État : décisions prises, à valider avant la mise en service.** Remplace le wizard actuel de [form.html](../../portals/templates/membres/roster/form.html) et de `ConsultantApplicationForm`. S'appuie sur [charte-pages-formulaires.md](charte-pages-formulaires.md) (rendu des champs), [identite-visibilite-acces.md](identite-visibilite-acces.md) (visibilité) et les règles d'éligibilité de `roster/eligibilite.py` (inchangées). Origine : remarques de revue du 2026-12-09.
 
 ## Constat (état du code)
 
@@ -77,7 +77,7 @@ Aujourd'hui, seuls les superadmins modifient les référentiels, par l'administr
 - un écran **« Référentiels du roster »** dans la gestion, par famille : domaines, secteurs, zones, langues, **certifications**;
 - ajout, modification (la version augmente comme l'impose `CatalogTerm.clean`), désactivation d'un terme (jamais de suppression d'un terme déjà utilisé);
 - un onglet **« Saisies en Autre »** : les textes écrits par les candidats dans les zones « Autre » (domaines, secteurs, zones, certifications), regroupés par texte identique (sans tenir compte de la casse), avec le nombre de profils concernés. L'équipe y décide d'ajouter ou non le terme à la liste; le bouton **« Créer le terme »** l'ajoute au référentiel. Sans suivi imposé : c'est une lecture, pas une file de demandes à clôturer;
-- accès pour les rôles de gestion (SUPERADMIN, BUREAU), avec trace d'audit.
+- accès pour **les trois rôles de gestion** (SUPERADMIN, BUREAU, COMPTA), avec trace d'audit.
 
 Première version : les profils qui ont écrit le texte gardent leur texte jusqu'à leur prochaine modification. Rattacher automatiquement ces profils au nouveau terme est une amélioration ultérieure.
 
@@ -101,7 +101,7 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 - En tant que candidat, je relis tout avant d'envoyer et je corrige une section en un clic.
 - En tant que membre de l'équipe de gestion, j'ajoute ou corrige un terme du référentiel et je lis ce que les candidats ont écrit en « Autre » pour décider d'étoffer la liste.
 
-## Recommandations à valider
+## Décisions prises (validées le 2026-12-09)
 
 1. **Quatre étapes plus le récapitulatif**, dans l'ordre profil, expertise, formation et éligibilité, contact et règlement.
 2. **Langues dans l'étape « Mon profil »**, séparées des domaines (qui passent à l'étape expertise).
@@ -111,21 +111,34 @@ Aucun profil en cours ne doit se perdre (reprise du lot 3) :
 6. **Règlement à l'étape 4**, pas dans le récapitulatif, pour que le récapitulatif reste une simple relecture.
 7. **Catalogue de certifications à plat**, non relié aux domaines, avec une courte liste de départ, géré par l'équipe de gestion dans l'écran des référentiels, qui lit aussi les saisies en « Autre ».
 
-## Points ouverts
+## Précisions
 
-1. Liste de départ des certifications : à valider (proposition dans la section suivante).
-2. « Créer le terme » rattache-t-il aussi les profils qui avaient écrit ce texte ? Recommandation : pas en première version.
+- **« Créer le terme » ne rattache pas les profils existants** (première version). Exemple : dix candidats ont écrit « Gestion de la biodiversité » en « Autre ». L'équipe de gestion crée ce terme dans la liste : les dix profils gardent leur texte tel quel, et chacun pourra choisir le nouveau terme à sa prochaine modification. Les rattacher automatiquement viendra plus tard si le besoin se confirme.
+- **Qui peut créer un terme :** les trois rôles de gestion (SUPERADMIN, BUREAU, COMPTA).
 
-## Liste de départ proposée pour les certifications (à valider)
+## Liste de départ des certifications (à ajuster par l'équipe de gestion)
 
-Seulement pour que la liste ne soit pas vide au lancement. L'équipe de gestion l'ajuste ensuite dans l'écran des référentiels.
+Liste générique, choisie parmi des certifications courantes dans les grandes institutions et les bureaux d'études actifs au Mali et en Afrique de l'Ouest. Elle sert à ce que la liste ne soit pas vide au lancement; l'équipe de gestion l'ajuste ensuite dans l'écran des référentiels, et « Autre » couvre le reste. L'intitulé d'un agrément national est à vérifier par l'AMEE avant la mise en service.
 
-- Gestion de projet (PMP)
+**Gestion de projet**
+- Gestion de projet (PMP, PMI)
 - Gestion de projet (PRINCE2)
+- Gestion du cycle de projet (GCP)
+- Suivi-évaluation de projets et programmes (certification)
+
+**Normes et management**
 - ISO 14001 : management environnemental
 - ISO 45001 : santé et sécurité au travail
 - ISO 9001 : management de la qualité
-- Auditeur interne ou principal (ISO 14001, 45001 ou 9001)
-- Normes de performance de la SFI (IFC) et sauvegardes de la Banque mondiale
+- Auditeur interne ou auditeur principal (ISO 14001, 45001, 9001)
+
+**Environnement, social et sécurité**
+- Normes de performance de la SFI (IFC) et cadre environnemental et social de la Banque mondiale
 - Évaluation d'impact environnemental et social (formation certifiante)
-- Systèmes d'information géographique (SIG)
+- Réinstallation involontaire et évaluation sociale (formation certifiante)
+- Hygiène, sécurité et environnement (HSE) : NEBOSH ou IOSH
+
+**Outils et marchés**
+- Systèmes d'information géographique (SIG : ArcGIS ou QGIS)
+- Passation de marchés et procédures des bailleurs (Banque mondiale, BAD, Union européenne)
+- Agrément national d'expert ou de bureau d'études en évaluation environnementale (le cas échéant)
