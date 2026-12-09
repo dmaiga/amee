@@ -114,6 +114,7 @@
                 {% endif %}
             </ul>
             <div class="sidebar-footer p-3 border-t border-base-300 space-y-1">
+                <a href="{% url 'acceuil' %}" class="btn btn-ghost btn-sm w-full justify-start gap-3" title="Voir le site public"><i data-lucide="globe"></i><span class="sidebar-footer-label">Site public</span></a>
                 <a href="{% url 'portal_dashboard' %}" class="btn btn-ghost btn-sm w-full justify-start gap-3" title="Retour à l'espace personnel"><i data-lucide="arrow-left-circle"></i><span class="sidebar-footer-label">Espace personnel</span></a>
                 <a href="{% url 'logout' %}" class="btn btn-ghost btn-sm w-full justify-start gap-3 text-error" title="Déconnexion"><i data-lucide="log-out"></i><span class="sidebar-footer-label">Déconnexion</span></a>
             </div>

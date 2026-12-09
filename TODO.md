@@ -178,7 +178,8 @@ Dépend de 16a (catalogue de certifications).
 
 Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulaires.md). Dépend de 15.
 
-- [ ] Cartes d'articles et de galeries : image au ratio 16/9 fixe, visuel de remplacement, hauteur égale par ligne.
+- [ ] Cartes d'articles et de galeries : image au ratio 16/9 fixe, visuel de remplacement, hauteur égale par ligne. **Inclut la liste des articles de l'espace connecté** (vue « Liste » : l'image n'a pas de cadre carré, le titre, la description et le bouton ne sont pas alignés ; vue « Cartes » aussi) : miniature dans un cadre à ratio fixe, titre, extrait, métadonnées, action sur une grille stable (retour du 2026-12-09).
+- [ ] Barre de filtres d'en-tête de page (liste déroulante, recherche, bouton « Filtrer ») : composant commun, libellés au-dessus alignés, hauteur identique, retour à la ligne propre sur téléphone ; à appliquer à « Missions et invitations », « Articles », « Ressources », « Opportunités » et aux listes du backoffice (retour du 2026-12-09 : champs et boutons de hauteurs différentes, libellés sur deux lignes qui décalent les champs).
 - [ ] Pages brutes (texte sur le fond) mises en cartes de section.
 - [ ] Listes du backoffice en variante compacte.
 - [ ] Tableaux de bord en cartes et tuiles.
