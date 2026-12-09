@@ -124,6 +124,7 @@ TEMPLATES = [
                 'portals.context_processors.notifications',
                 'portals.context_processors.backoffice_counts',
                 'messagerie.context_processors.messagerie',
+                'amee.espaces.contexte_espaces',
                 'web_public.context_processors.site_info',
 
                  

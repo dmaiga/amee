@@ -72,6 +72,7 @@
                 <span class="w-9 h-9 shrink-0 bg-success rounded-lg flex items-center justify-center text-white font-bold text-xl">A</span>
                 <span class="drawer-brand-text"><span class="block font-bold text-base leading-tight">AMEE</span><span class="block text-xs opacity-60">Backoffice</span></span>
             </a>
+            {% if espaces %}<div class="px-3 pt-3">{% include "_bascule_espace.html" %}</div>{% endif %}
             <ul class="menu backoffice-menu p-3 flex-1 overflow-y-auto">
                 <li><a href="{% url 'bo_dashboard' %}" title="Tableau de bord"><i data-lucide="layout-dashboard"></i><span class="nav-label">Tableau de bord</span></a></li>
 
@@ -89,7 +90,7 @@
                 <li><a href="{% url 'bo_missions' %}" title="Missions"><i data-lucide="handshake"></i><span class="nav-label">Appels et missions</span></a></li>
                 <li><a href="{% url 'bo_demandes_contact' %}" title="Demandes et signalements"><i data-lucide="messages-square"></i><span class="nav-label">Demandes et signalements</span></a></li>
 
-                <li><a href="{% url 'ticket_liste' %}" title="Tickets d'assistance"><i data-lucide="life-buoy"></i><span class="nav-label">Tickets d'assistance</span>{% if bo_tickets_ouverts > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_tickets_ouverts }}</span>{% endif %}</a></li>
+                <li><a href="{% url 'bo_tickets_liste' %}" title="Tickets d'assistance"><i data-lucide="life-buoy"></i><span class="nav-label">Tickets d'assistance</span>{% if bo_tickets_ouverts > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_tickets_ouverts }}</span>{% endif %}</a></li>
 
                 <li class="menu-title"><span>QUALITÉ</span></li>
                 <li><a href="{% url 'bo_incidents' %}" title="Incidents"><i data-lucide="shield-alert"></i><span class="nav-label">Incidents</span>{% if bo_open_incidents > 0 %}<span class="badge badge-error badge-sm ml-auto nav-badge">{{ bo_open_incidents }}</span>{% endif %}</a></li>

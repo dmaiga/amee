@@ -1,6 +1,7 @@
 from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
+from tickets import views as ticket_views
 from . import cms_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
@@ -67,6 +68,11 @@ urlpatterns = [
     path("qualite/incidents/<int:incident_id>/affecter/", affecter_incident,name="bo_affecter_incident"),
     path( "qualite/incidents/<int:incident_id>/statuer/", statuer_incident,name="bo_statuer_incident"),
     # ---  ---
+
+    # --- Assistance : tickets traités par la gestion (l'espace personnel a ses propres pages /tickets/) ---
+    path("tickets/", ticket_views.liste, {"gestion": True}, name="bo_tickets_liste"),
+    path("tickets/nouveau/", ticket_views.nouveau, {"gestion": True}, name="bo_ticket_nouveau"),
+    path("tickets/<int:pk>/", ticket_views.detail, {"gestion": True}, name="bo_ticket_detail"),
 
     path("cms/", cms_views.cms_dashboard, name="bo_cms_dashboard"),
 

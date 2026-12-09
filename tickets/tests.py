@@ -96,8 +96,8 @@ def test_les_membres_du_mandat_en_cours_font_partie_du_bureau(consultant):
     BoardMembership.objects.create(membership=consultant.membership, mandat=mandat, role=role)
     assert consultant in services.membres_bureau()
     assert services.est_bureau(consultant)
-    # il n'ouvre alors plus de ticket comme simple utilisateur
-    assert not services.peut_ouvrir_comme_utilisateur(consultant)
+    # son accès de gestion ne lui retire pas l'assistance de son espace personnel
+    assert services.peut_ouvrir_comme_utilisateur(consultant)
 
 
 # ---------- Réponses et statuts ----------
@@ -161,12 +161,12 @@ def test_le_bureau_voit_tout_et_repond_depuis_l_ecran(client, consultant, bureau
     ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
     interne = services.ouvrir_par_bureau(bureau, "Note interne", "AUTRE", "Entre nous", interne=True)
     client.force_login(bureau)
-    page = client.get(reverse("ticket_liste")).content.decode()
+    page = client.get(reverse("bo_tickets_liste")).content.decode()
     assert "Aide" in page and "Note interne" in page
-    client.post(reverse("ticket_detail", args=[ticket.pk]), {"action": "repondre", "texte": "Bien reçu"})
+    client.post(reverse("bo_ticket_detail", args=[ticket.pk]), {"action": "repondre", "texte": "Bien reçu"})
     ticket.refresh_from_db()
     assert ticket.statut == "EN_COURS" and ticket.messages.count() == 2
-    client.post(reverse("ticket_detail", args=[interne.pk]), {"action": "statut", "statut": "RESOLU"})
+    client.post(reverse("bo_ticket_detail", args=[interne.pk]), {"action": "statut", "statut": "RESOLU"})
     interne.refresh_from_db()
     assert interne.statut == "RESOLU"
 
@@ -181,7 +181,7 @@ def test_ouverture_depuis_l_ecran_utilisateur_et_pourvoyeur(client, consultant, 
 
 def test_ouverture_par_le_bureau_avec_adresse_inconnue_refusee(client, bureau):
     client.force_login(bureau)
-    reponse = client.post(reverse("ticket_nouveau"), {
+    reponse = client.post(reverse("bo_ticket_nouveau"), {
         "sujet": "S", "categorie": "AUTRE", "texte": "T", "email_utilisateur": "inconnu@test.ml"})
     assert reponse.status_code == 200 and "email_utilisateur" in reponse.context["form"].errors
 
@@ -195,9 +195,109 @@ def test_anonyme_redirige_et_visiteur_refuse(client, db):
 
 def test_compteur_du_bureau_et_gabarits_des_trois_espaces(client, consultant, pourvoyeur, bureau):
     services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
-    for user in (consultant, pourvoyeur, bureau):
+    for user in (consultant, pourvoyeur):
         client.force_login(user)
         assert client.get(reverse("ticket_liste")).status_code == 200
         assert client.get(reverse("ticket_nouveau")).status_code == 200
     client.force_login(bureau)
+    assert client.get(reverse("bo_tickets_liste")).status_code == 200
+    assert client.get(reverse("bo_ticket_nouveau")).status_code == 200
     assert 'title="Tickets d\'assistance"' in client.get(reverse("bo_dashboard")).content.decode()
+
+
+# ---------- Espaces: le gabarit suit l'espace, pas le rôle ----------
+
+@pytest.fixture
+def consultant_du_bureau(consultant):
+    """Consultant qui siège au Bureau: deux espaces, une seule identité."""
+    mandat = Mandat.objects.create(nom="2026", date_debut=timezone.now().date(), date_fin=timezone.now().date() + timedelta(days=365))
+    role = BoardRole.objects.create(titre="Secrétaire")
+    BoardMembership.objects.create(membership=consultant.membership, mandat=mandat, role=role)
+    return consultant
+
+
+def _gabarits(reponse):
+    return {t.name for t in reponse.templates}
+
+
+def test_un_consultant_du_bureau_garde_son_gabarit_dans_son_espace(client, consultant_du_bureau):
+    client.force_login(consultant_du_bureau)
+    for nom in ("ticket_liste", "ticket_nouveau"):
+        page = client.get(reverse(nom))
+        assert page.status_code == 200
+        assert "base_espace.html" in _gabarits(page) and "backoffice/base.html" not in _gabarits(page)
+    gestion = client.get(reverse("bo_tickets_liste"))
+    assert "backoffice/base.html" in _gabarits(gestion)
+
+
+def test_un_consultant_du_bureau_ouvre_et_suit_son_propre_ticket_dans_son_espace(client, consultant_du_bureau, bureau):
+    client.force_login(consultant_du_bureau)
+    reponse = client.post(reverse("ticket_nouveau"), {"sujet": "Ma question", "categorie": "QUESTION", "texte": "Bonjour"})
+    assert reponse.status_code == 302 and reponse.url == reverse("ticket_detail", args=[Ticket.objects.get().pk])
+    ticket = Ticket.objects.get()
+    assert "base_espace.html" in _gabarits(client.get(reponse.url))
+
+    # sa réponse depuis son espace compte comme celle d'un utilisateur, pas du Bureau
+    client.post(reponse.url, {"action": "repondre", "texte": "Précision"})
+    ticket.refresh_from_db()
+    assert ticket.statut == "OUVERT"
+    # il n'est pas prévenu de son propre ticket
+    assert not Notification.objects.filter(user=consultant_du_bureau, type="TICKET").exists()
+    assert Notification.objects.filter(user=bureau, type="TICKET", url__startswith="/backoffice/tickets/").exists()
+
+
+def test_un_consultant_du_bureau_ne_voit_pas_les_tickets_des_autres_dans_son_espace(client, consultant_du_bureau, pourvoyeur):
+    autre = services.ouvrir_par_utilisateur(pourvoyeur, "Sujet du pourvoyeur", "QUESTION", "Bonjour")
+    client.force_login(consultant_du_bureau)
+    assert list(client.get(reverse("ticket_liste")).context["page"]) == []
+    # un ancien lien mène à la gestion, où son accès lui permet de le traiter
+    reponse = client.get(reverse("ticket_detail", args=[autre.pk]))
+    assert reponse.status_code == 302 and reponse.url == reverse("bo_ticket_detail", args=[autre.pk])
+    assert client.get(reponse.url).status_code == 200
+
+
+def test_un_consultant_ordinaire_n_a_aucun_acces_a_la_gestion_des_tickets(client, consultant, pourvoyeur):
+    ticket = services.ouvrir_par_utilisateur(pourvoyeur, "Aide", "QUESTION", "Bonjour")
+    client.force_login(consultant)
+    assert client.get(reverse("bo_tickets_liste")).status_code == 403
+    assert client.get(reverse("bo_ticket_detail", args=[ticket.pk])).status_code == 403
+    assert client.get(reverse("bo_ticket_nouveau")).status_code == 403
+    assert client.get(reverse("bo_dashboard")).status_code == 403
+    mien = services.ouvrir_par_utilisateur(consultant, "Mien", "QUESTION", "x")
+    client.post(reverse("ticket_detail", args=[mien.pk]), {"action": "assigner", "assigne_a": str(consultant.pk)})
+    mien.refresh_from_db()
+    assert mien.assigne_a is None
+
+
+def test_le_bureau_sans_espace_personnel_est_redirige_vers_la_gestion(client, bureau):
+    client.force_login(bureau)
+    assert client.get(reverse("ticket_liste")).url == reverse("bo_tickets_liste")
+    assert client.get(reverse("ticket_nouveau")).status_code == 302
+
+
+def test_assistance_dans_le_menu_d_un_membre_non_consultant(client, db):
+    membre = _membre("simple@test.ml", role="MEMBER")
+    client.force_login(membre)
+    page = client.get(reverse("portal_dashboard"))
+    assert page.status_code == 200
+    assert reverse("ticket_liste") in page.content.decode()
+    assert reverse("bo_dashboard") not in page.content.decode()
+
+
+def test_bascule_d_espace_selon_les_acces(client, consultant, bureau):
+    # consultant ordinaire: pas de bascule
+    client.force_login(consultant)
+    assert "data-bascule-espace" not in client.get(reverse("portal_dashboard")).content.decode()
+    # gestion seule: pas de bascule non plus
+    client.force_login(bureau)
+    assert "data-bascule-espace" not in client.get(reverse("bo_dashboard")).content.decode()
+
+
+def test_bascule_d_espace_pour_un_consultant_du_bureau(client, consultant_du_bureau):
+    client.force_login(consultant_du_bureau)
+    perso = client.get(reverse("portal_dashboard")).content.decode()
+    assert "data-bascule-espace" in perso and reverse("bo_dashboard") in perso
+    assert "Espace Bureau" not in perso and "Espace<br>membre-consultant" not in perso
+    assert "images/logo/logo_amee.jpeg" in perso
+    gestion = client.get(reverse("bo_dashboard")).content.decode()
+    assert "data-bascule-espace" in gestion and reverse("portal_dashboard") in gestion

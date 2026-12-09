@@ -32,13 +32,24 @@ Les lots **13 à 24** viennent de la revue UX du 2026-12-08. Chacun s'appuie sur
 
 Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md), [navigation-membre-consultant.md](docs/conception/navigation-membre-consultant.md).
 
-- [ ] Une seule fonction commune choisit le gabarit **selon l'espace demandé**, jamais selon le rôle ; elle remplace les trois `_base_template` de `tickets`, `messagerie` et `quality_control`.
-- [ ] Fonction `acces_gestion(user)` qui dit si la personne peut entrer dans le backoffice (implémentation actuelle : rôles BUREAU, COMPTA, SUPERADMIN ; le lot 21 la remplace sans toucher aux appelants).
-- [ ] Bascule d'espace : liste déroulante en haut de la barre latérale (espace actif avec bordure, autre espace proposé), visible seulement avec un accès à la gestion.
-- [ ] Retirer le lien « Espace Bureau » du menu membre-consultant.
-- [ ] Logo AMEE dans l'en-tête du menu membre-consultant, retirer « (Espace membre-consultant) ».
-- [ ] « Assistance » visible par tous les membres et les candidats.
-- [ ] Tests : un consultant du Bureau voit le gabarit consultant sur assistance, messagerie et signalement ; un consultant ordinaire n'a aucune entrée de gestion et reçoit un refus sur le backoffice.
+- [x] Une seule fonction commune choisit le gabarit **selon l'espace demandé**, jamais selon le rôle ; elle remplace les trois `_base_template` de `tickets`, `messagerie` et `quality_control`.
+- [x] Fonction `acces_gestion(user)` qui dit si la personne peut entrer dans le backoffice (implémentation actuelle : rôles BUREAU, COMPTA, SUPERADMIN ; le lot 21 la remplace sans toucher aux appelants).
+- [x] Bascule d'espace : liste déroulante en haut de la barre latérale (espace actif avec bordure, autre espace proposé), visible seulement avec un accès à la gestion.
+- [x] Retirer le lien « Espace Bureau » du menu membre-consultant.
+- [x] Logo AMEE dans l'en-tête du menu membre-consultant, retirer « (Espace membre-consultant) ».
+- [x] « Assistance » visible par tous les membres et les candidats.
+- [x] Tests : un consultant du Bureau voit le gabarit consultant sur assistance, messagerie et signalement ; un consultant ordinaire n'a aucune entrée de gestion et reçoit un refus sur le backoffice.
+
+**Fait et décisions (lot 13)** :
+- `amee/espaces.py` : `acces_gestion`, `espace_personnel`, `gabarit_espace(user, gestion)`, `espaces_disponibles`, et le context processor `contexte_espaces` (variables `espaces` et `espace_actif`). L'espace actif se déduit de l'URL : `/backoffice/` est la gestion, le reste l'espace personnel.
+- **Le défaut était dans les tickets seuls** : la messagerie et les signalements ne choisissaient déjà pas le gabarit selon le Bureau. Ils utilisent maintenant la fonction commune, sans changement de comportement.
+- **Tickets : deux espaces, deux jeux d'URL.** `/tickets/` est l'assistance personnelle (ses propres tickets, toujours le formulaire utilisateur) ; `/backoffice/tickets/` (`bo_tickets_liste`, `bo_ticket_nouveau`, `bo_ticket_detail`) est le traitement par la gestion. Un ancien lien `/tickets/…` d'une personne de la gestion redirige vers la gestion. Les notifications aux personnes du Bureau pointent vers la gestion.
+- **Conséquence voulue** : un consultant du Bureau peut ouvrir un ticket pour lui-même (avant, son accès de gestion le lui interdisait) ; sa réponse depuis son espace compte comme celle d'un utilisateur, et il n'est pas prévenu de son propre ticket.
+- Les fonctions de `tickets/services.py` reçoivent un paramètre `gestion` ; sans précision il est déduit de l'accès (compatibilité des appels existants).
+- Bascule : `portals/templates/_bascule_espace.html`, insérée dans les trois barres latérales, visible seulement avec deux espaces.
+- Le titre « Mon espace membre-consultant » de la page d'accueil reste : il sera retravaillé au lot 14.
+- Reporté au lot 14 : l'assistance du **candidat à l'adhésion** (il n'a pas encore d'espace membre actif).
+- Test de garde des e-mails : `tester_email.py` ajouté aux exceptions (il valide le SMTP réel, hors file).
 
 ## Lot 14 — Menu du membre et du consultant par situation
 

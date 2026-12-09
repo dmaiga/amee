@@ -10,7 +10,7 @@
         <h1 class="text-2xl font-bold">{% if bureau %}Tickets d'assistance{% else %}Assistance{% endif %}</h1>
         <p class="text-sm opacity-70 mt-1">{% if bureau %}Échanges avec les utilisateurs et tickets internes au Bureau.{% else %}Écrivez au Bureau de l'AMEE : une question, un problème, une demande concernant votre compte.{% endif %}</p>
     </div>
-    <a href="{% url 'ticket_nouveau' %}" class="btn btn-primary btn-sm">Nouveau ticket</a>
+    <a href="{% url urls.nouveau %}" class="btn btn-primary btn-sm">Nouveau ticket</a>
 </div>
 
 <form method="get" class="flex flex-wrap gap-2">
@@ -35,7 +35,7 @@
     {% for t in page %}
         <tr>
             <td>#{{ t.pk }}</td>
-            <td><a class="link link-primary font-medium" href="{% url 'ticket_detail' t.pk %}">{{ t.sujet }}</a>{% if t.interne %} <span class="badge badge-ghost badge-sm">Interne</span>{% endif %}<div class="text-xs opacity-60">{{ t.get_categorie_display }}</div></td>
+            <td><a class="link link-primary font-medium" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.interne %} <span class="badge badge-ghost badge-sm">Interne</span>{% endif %}<div class="text-xs opacity-60">{{ t.get_categorie_display }}</div></td>
             {% if bureau %}
             <td>{% if t.interne %}—{% else %}{{ t.utilisateur.get_full_name|default:t.utilisateur.email }}{% endif %}</td>
             <td>{% if t.assigne_a %}{{ t.assigne_a.get_full_name|default:t.assigne_a.email }}{% else %}—{% endif %}</td>

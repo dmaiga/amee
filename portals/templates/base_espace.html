@@ -115,11 +115,11 @@
         <label for="drawer-toggle" class="drawer-overlay"></label>
         <aside class="member-sidebar bg-white border-r flex flex-col h-full">
             <div class="h-16 flex items-center px-5 border-b">
-                <span class="text-xl font-bold">AMEE<span class="text-primary">.</span></span>
-                <span class="ml-auto max-w-28 text-right text-[10px] leading-tight tracking-wide text-slate-500">
-                    Espace<br>membre-consultant
-                </span>
+                <a href="{% url 'portal_dashboard' %}" class="flex items-center" aria-label="AMEE, accueil">
+                    <img src="{% static 'images/logo/logo_amee.jpeg' %}" alt="AMEE" class="h-10 w-auto">
+                </a>
             </div>
+            {% if espaces %}<div class="px-4 pt-4">{% include "_bascule_espace.html" %}</div>{% endif %}
 
             <div class="flex-1 overflow-y-auto p-4">
                 <nav class="space-y-6">
@@ -146,6 +146,12 @@
                                                 <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
                     </div>
 
+                    <div>
+                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Aide</p>
+                        <a href="{% url 'ticket_liste' %}" class="nav-link">
+                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
+                        </a>
+                    </div>
                     {% if est_consultant_valide %}
                     <div>
                         <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Consultant</p>
@@ -157,9 +163,6 @@
                             <i class="fa-solid fa-comments w-5 text-center"></i> Messagerie
                             <span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
                         </a>{% endif %}
-                        <a href="{% url 'ticket_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
-                        </a>
                         {% if messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
                             <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
                         </a>{% endif %}
@@ -176,18 +179,6 @@
                         </a>
                     </div>
                     {% endif %}
-{% if request.user.est_membre_bureau_actif %}
-<div>
-    <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">
-        Administration
-    </p>
-
-    <a href="{% url 'bo_dashboard' %}" class="nav-link">
-        <i class="fa-solid fa-shield-halved w-5 text-center"></i>
-        Espace Bureau
-    </a>
-</div>
-{% endif %}
                     
 
                 </nav>

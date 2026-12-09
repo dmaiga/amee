@@ -1,0 +1,15 @@
+{% comment %}Bascule entre l'espace personnel et la gestion. Affichée seulement si la personne a accès aux deux.
+Contexte: `espaces` et `espace_actif` (amee/espaces.py).{% endcomment %}
+{% if espaces %}
+<div class="dropdown w-full" data-bascule-espace>
+    <div tabindex="0" role="button" class="flex w-full items-center justify-between gap-2 rounded-lg border-2 border-primary px-3 py-2 text-sm font-semibold bg-white" aria-haspopup="true" aria-label="Changer d'espace">
+        <span>{% for e in espaces %}{% if e.actif %}{{ e.libelle }}{% endif %}{% endfor %}</span>
+        <i class="fa-solid fa-chevron-down text-xs opacity-60" aria-hidden="true"></i>
+    </div>
+    <ul tabindex="0" class="dropdown-content menu z-50 mt-1 w-full rounded-lg border border-base-300 bg-white p-1 shadow">
+        {% for e in espaces %}{% if not e.actif %}
+        <li><a href="{{ e.url }}" class="text-sm">{{ e.libelle }}</a></li>
+        {% endif %}{% endfor %}
+    </ul>
+</div>
+{% endif %}

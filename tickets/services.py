@@ -26,8 +26,9 @@ def est_bureau(user):
 
 
 def peut_ouvrir_comme_utilisateur(user):
+    """Toute personne d'un espace personnel peut demander de l'aide, y compris si elle a aussi un accès de gestion."""
     return (user.is_authenticated and user.is_active and user.is_active_account
-            and user.role in ROLES_UTILISATEURS and not est_bureau(user))
+            and user.role in ROLES_UTILISATEURS)
 
 
 def membres_bureau():
@@ -45,29 +46,36 @@ def membres_bureau():
     )
 
 
-def peut_voir(user, ticket):
+def _en_gestion(user, gestion):
+    """`gestion` dit dans quel espace on agit; sans précision, on l'infère de l'accès de la personne."""
+    return est_bureau(user) if gestion is None else gestion
+
+
+def peut_voir(user, ticket, gestion=None):
+    """En gestion: tout ticket, pour qui a l'accès. Dans l'espace personnel: ses propres tickets non internes."""
     if not user.is_authenticated or not user.is_active or not user.is_active_account:
         return False
-    if est_bureau(user):
-        return True
+    if _en_gestion(user, gestion):
+        return est_bureau(user)
     return not ticket.interne and ticket.utilisateur_id == user.pk
 
 
-def tickets_visibles(user):
-    if est_bureau(user):
-        return Ticket.objects.all()
+def tickets_visibles(user, gestion=None):
+    if _en_gestion(user, gestion):
+        return Ticket.objects.all() if est_bureau(user) else Ticket.objects.none()
     return Ticket.objects.filter(utilisateur=user, interne=False)
 
 
-def _url(ticket):
-    return reverse("ticket_detail", args=[ticket.pk])
+def _url(ticket, gestion=False):
+    """Adresse du ticket dans l'espace de son lecteur: la gestion pour le Bureau, l'espace personnel sinon."""
+    return reverse("bo_ticket_detail" if gestion else "ticket_detail", args=[ticket.pk])
 
 
-def _notifier(destinataires, ticket, message, exclure=None):
+def _notifier(destinataires, ticket, message, exclure=None, gestion=False):
     for destinataire in destinataires:
         if exclure is not None and destinataire.pk == exclure.pk:
             continue
-        Notification.objects.create(user=destinataire, type="TICKET", message=message, url=_url(ticket))
+        Notification.objects.create(user=destinataire, type="TICKET", message=message, url=_url(ticket, gestion))
 
 
 def _destinataires_bureau(ticket, auteur):
@@ -98,7 +106,7 @@ def ouvrir_par_utilisateur(utilisateur, sujet, categorie, texte):
         sujet=sujet.strip(), categorie=categorie, utilisateur=utilisateur, ouvert_par=utilisateur
     )
     TicketMessage.objects.create(ticket=ticket, auteur=utilisateur, texte=texte.strip())
-    _notifier(membres_bureau(), ticket, f"Nouveau ticket : {ticket.sujet}")
+    _notifier(membres_bureau(), ticket, f"Nouveau ticket : {ticket.sujet}", exclure=utilisateur, gestion=True)
     return ticket
 
 
@@ -121,18 +129,19 @@ def ouvrir_par_bureau(auteur, sujet, categorie, texte, utilisateur=None, interne
     )
     TicketMessage.objects.create(ticket=ticket, auteur=auteur, texte=texte.strip())
     if interne:
-        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Ticket interne : {ticket.sujet}")
+        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Ticket interne : {ticket.sujet}", gestion=True)
     else:
         _prevenir_utilisateur(ticket, "Le Bureau de l'AMEE vous a ouvert un ticket d'assistance.")
     return ticket
 
 
 @transaction.atomic
-def repondre(ticket, auteur, texte):
-    if not peut_voir(auteur, ticket):
+def repondre(ticket, auteur, texte, gestion=None):
+    gestion = _en_gestion(auteur, gestion)
+    if not peut_voir(auteur, ticket, gestion):
         raise TicketImpossible("Vous n'avez pas accès à ce ticket.")
     message = TicketMessage.objects.create(ticket=ticket, auteur=auteur, texte=texte.strip())
-    du_bureau = est_bureau(auteur)
+    du_bureau = gestion
 
     if du_bureau and ticket.statut == "OUVERT":
         transition_status(ticket, "EN_COURS", actor=auteur, reason="Première réponse du Bureau")
@@ -143,24 +152,25 @@ def repondre(ticket, auteur, texte):
     if du_bureau and not ticket.interne:
         _prevenir_utilisateur(ticket, "Le Bureau a répondu à votre ticket d'assistance.")
     elif du_bureau:
-        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Réponse sur le ticket interne : {ticket.sujet}")
+        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Réponse sur le ticket interne : {ticket.sujet}", gestion=True)
     else:
-        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Réponse de l'utilisateur : {ticket.sujet}")
+        _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Réponse de l'utilisateur : {ticket.sujet}", gestion=True)
     return message
 
 
 @transaction.atomic
-def changer_statut(ticket, acteur, nouveau):
-    if not peut_voir(acteur, ticket):
+def changer_statut(ticket, acteur, nouveau, gestion=None):
+    gestion = _en_gestion(acteur, gestion)
+    if not peut_voir(acteur, ticket, gestion):
         raise TicketImpossible("Vous n'avez pas accès à ce ticket.")
-    if not est_bureau(acteur) and nouveau != "RESOLU":
+    if not gestion and nouveau != "RESOLU":
         raise TicketImpossible("Vous pouvez seulement indiquer que votre demande est résolue.")
     try:
         transition_status(ticket, nouveau, actor=acteur, reason="Changement de statut du ticket")
     except InvalidStatusTransition as erreur:
         raise TicketImpossible("Ce changement de statut n'est pas possible.") from erreur
     ticket.save(update_fields=["mis_a_jour_le"])
-    if est_bureau(acteur) and not ticket.interne:
+    if gestion and not ticket.interne:
         _notifier([ticket.utilisateur], ticket, f"Votre ticket est maintenant : {ticket.get_statut_display().lower()}")
 
 
@@ -173,4 +183,4 @@ def assigner(ticket, acteur, cible):
     ticket.assigne_a = cible
     ticket.save(update_fields=["assigne_a", "mis_a_jour_le"])
     if cible is not None:
-        _notifier([cible], ticket, f"Un ticket vous est assigné : {ticket.sujet}", exclure=acteur)
+        _notifier([cible], ticket, f"Un ticket vous est assigné : {ticket.sujet}", exclure=acteur, gestion=True)

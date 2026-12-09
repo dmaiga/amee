@@ -5,6 +5,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
+from amee.espaces import gabarit_espace
 from interactions.models import ContactRequest
 from quality_control import signalements
 from quality_control.models import Signalement
@@ -21,10 +22,6 @@ class SignalementForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.fields["categorie"].widget.attrs["class"] = "select select-bordered w-full"
         self.fields["description"].widget.attrs["class"] = "textarea textarea-bordered w-full"
-
-
-def _base_template(user):
-    return "base_pourvoyeur.html" if user.role == "POURVOYEUR" else "base_espace.html"
 
 
 def _acces(user):
@@ -52,7 +49,7 @@ def nouveau(request, contact_id):
             return redirect("signalement_liste")
 
     return render(request, "quality_control/signalement_nouveau.html", {
-        "base_template": _base_template(request.user), "form": form, "contact": contact,
+        "base_template": gabarit_espace(request.user), "form": form, "contact": contact,
     })
 
 
@@ -65,5 +62,5 @@ def liste(request):
         .select_related("contact_request__mission", "incident")
     ]
     return render(request, "quality_control/signalement_liste.html", {
-        "base_template": _base_template(request.user), "lignes": lignes,
+        "base_template": gabarit_espace(request.user), "lignes": lignes,
     })

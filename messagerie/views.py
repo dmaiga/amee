@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.formats import date_format
 
 from accounts.models import User
+from amee.espaces import gabarit_espace
 from interactions.services import sont_bloques
 from messagerie import services
 from messagerie.forms import MessageForm
@@ -29,10 +30,6 @@ def acces_messagerie(view):
         return portal_access_required(niveau)(view)(request, *args, **kwargs)
 
     return wrapper
-
-
-def _base_template(user):
-    return "base_pourvoyeur.html" if user.role == "POURVOYEUR" else "base_espace.html"
 
 
 def _horodatage(valeur):
@@ -69,7 +66,7 @@ def _conversation_ou_404(moi, autre):
 def liste(request):
     conversations, sans_conversation = services.resume_conversations(request.user)
     return render(request, "messagerie/liste.html", {
-        "base_template": _base_template(request.user),
+        "base_template": gabarit_espace(request.user),
         "conversations": conversations, "sans_conversation": sans_conversation,
     })
 
@@ -93,7 +90,7 @@ def fil(request, user_id):
     services.marquer_lus(conversation, moi)
     recents = list(conversation.messages.order_by("-cree_le", "-pk")[:NB_MESSAGES_AFFICHES])[::-1]
     return render(request, "messagerie/fil.html", {
-        "base_template": _base_template(moi), "autre": autre, "nom_autre": services.nom_affiche(autre),
+        "base_template": gabarit_espace(moi), "autre": autre, "nom_autre": services.nom_affiche(autre),
         "ouverte": ouverte, "form": form,
         "fil": [_message_json(m, moi) for m in recents],
         "dernier_id": recents[-1].pk if recents else 0,

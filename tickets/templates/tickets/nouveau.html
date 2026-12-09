@@ -22,7 +22,7 @@
         {% endfor %}
         {% for e in form.non_field_errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
         <div class="flex justify-end gap-2">
-            <a href="{% url 'ticket_liste' %}" class="btn btn-ghost btn-sm">Annuler</a>
+            <a href="{% url urls.liste %}" class="btn btn-ghost btn-sm">Annuler</a>
             <button class="btn btn-primary btn-sm">Ouvrir le ticket</button>
         </div>
     </div>

@@ -214,6 +214,7 @@ def test_aucun_envoi_direct_hors_du_service_courrier():
         "amee/courrier.py", "amee/mailing.py",            # le service et son envoi direct
         "web_public/newsletter.py",                        # circuit propre de la lettre d'information
         "courrier/tests.py",
+        "backoffice/management/commands/tester_email.py",  # valide le SMTP réel, hors file, sur demande de l'opérateur
     }
     motif = re.compile(r"send_mail_logged|(?<!def )send_mail\(|EmailMessage|EmailMultiAlternatives|\.send\(|mail_admins|mail_managers")
     fautifs = []
