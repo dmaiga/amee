@@ -1,4 +1,4 @@
-{% load static %}<!DOCTYPE html>
+{% load static theme_static %}<!DOCTYPE html>
 <html lang="{% block html_lang %}fr{% endblock %}">
 <head>
     <meta charset="UTF-8">
@@ -39,9 +39,9 @@
     <meta name="theme-color" content="#174D3A">
     <link rel="preload" href="{% static 'web_public/fonts/public-sans.woff2' %}" as="font" type="font/woff2" crossorigin>
     {% include "web_public/components/favicon.html" %}
-    <link rel="stylesheet" href="{% static 'web_public/css/amee.css' %}">
-    <script src="{% static 'web_public/js/amee-forms.js' %}" defer></script>
-    <script src="{% static 'web_public/js/amee-carousel.js' %}" defer></script>
+    <link rel="stylesheet" href="{% static_v 'web_public/css/amee.css' %}">
+    <script src="{% static_v 'web_public/js/amee-forms.js' %}" defer></script>
+    <script src="{% static_v 'web_public/js/amee-carousel.js' %}" defer></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>

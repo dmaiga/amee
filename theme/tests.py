@@ -132,3 +132,36 @@ def test_la_revue_des_composants_s_affiche_dans_les_deux_espaces(client, membre_
         assert "backoffice/base.html" in {t.name for t in gestion.templates}
         for composant in ("amee-section", "amee-item-card", "table-compact", "amee-champ-message", "amee-etat-vide"):
             assert composant in gestion.content.decode()
+
+
+# ---------- Fichiers statiques versionnés ----------
+
+def test_l_adresse_du_css_porte_une_version_stable():
+    from theme.templatetags.theme_static import static_v
+
+    premiere = static_v("theme/css/app.css")
+    assert premiere.startswith("/static/theme/css/app.css?v=") and len(premiere.split("?v=")[1]) == 10
+    assert static_v("theme/css/app.css") == premiere
+
+
+def test_la_version_change_quand_le_contenu_change(tmp_path):
+    from theme.templatetags.theme_static import _empreinte
+
+    fichier = tmp_path / "exemple.css"
+    fichier.write_text("a{color:red}")
+    avant = _empreinte(str(fichier))
+    fichier.write_text("a{color:blue}")
+    assert _empreinte(str(fichier)) != avant
+
+
+def test_un_fichier_introuvable_garde_l_adresse_ordinaire():
+    from theme.templatetags.theme_static import static_v
+
+    assert static_v("theme/css/inexistant.css") == "/static/theme/css/inexistant.css"
+
+
+@pytest.mark.django_db
+def test_les_pages_des_espaces_chargent_le_css_versionne(client, membre_de_gestion):
+    client.force_login(membre_de_gestion)
+    page = client.get(reverse("bo_dashboard")).content.decode()
+    assert "/static/theme/css/app.css?v=" in page

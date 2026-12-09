@@ -1,4 +1,4 @@
-{% load static %}
+{% load static theme_static %}
 <!DOCTYPE html>
 <html lang="fr" data-theme="amee">
 <head>
@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>AMEE Backoffice | {% block title %}{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'theme/css/app.css' %}">
+    <link rel="stylesheet" href="{% static_v 'theme/css/app.css' %}">
     <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
     <script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
     <style>

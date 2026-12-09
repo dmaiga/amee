@@ -1,5 +1,5 @@
 {% extends "base_espace.html" %}
-{% load static %}
+{% load static theme_static %}
 {% block title %}Ma candidature consultant{% endblock %}
 {% block content %}
 
@@ -206,6 +206,6 @@
   ]}
 ]
 </script>
-<script src="{% static 'theme/js/liste_etiquettes.js' %}" defer></script>
-<script src="{% static 'portals/js/candidature.js' %}" defer></script>
+<script src="{% static_v 'theme/js/liste_etiquettes.js' %}" defer></script>
+<script src="{% static_v 'portals/js/candidature.js' %}" defer></script>
 {% endblock %}

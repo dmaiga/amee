@@ -1,4 +1,4 @@
-{% load static %}
+{% load static theme_static %}
 <!DOCTYPE html>
 <html lang="fr" data-theme="amee">
 
@@ -9,7 +9,7 @@
 
 <title>{% block title %}AMEE | Espace pourvoyeur d'emploi{% endblock %}</title>
 
-<link rel="stylesheet" href="{% static 'theme/css/app.css' %}">
+<link rel="stylesheet" href="{% static_v 'theme/css/app.css' %}">
 <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
 <script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
 <style>
@@ -456,7 +456,7 @@ lucide.createIcons();
 </script>
 
 
-<script src="{% static 'web_public/js/amee-forms.js' %}" defer></script>
-{% if messagerie_non_lus is not None %}<script src="{% static 'messagerie/js/messagerie.js' %}" data-etat-url="{% url 'messagerie_api_etat' %}" defer></script>{% endif %}
+<script src="{% static_v 'web_public/js/amee-forms.js' %}" defer></script>
+{% if messagerie_non_lus is not None %}<script src="{% static_v 'messagerie/js/messagerie.js' %}" data-etat-url="{% url 'messagerie_api_etat' %}" defer></script>{% endif %}
 </body>
 </html>
