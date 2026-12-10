@@ -135,6 +135,7 @@ ul, ol { margin: 0; padding: 0; }
 .section--deep { background: var(--brand-deep); color: var(--on-deep); }
 .section--deep h1, .section--deep h2, .section--deep h3 { color: var(--on-deep); }
 .section--deep .eyebrow { color: var(--border); }
+.hero .eyebrow { color: var(--border); }
 .section__head { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-6); max-width: 720px; }
 .section__head--row { max-width: none; flex-direction: row; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--space-4); }
 .stack { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -559,6 +560,17 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 .article-aside { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: 104px; }
 .article-aside__group { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
 .article-newsletter { padding: var(--space-5); background: var(--brand-tint); border-radius: var(--radius-md); }
+/* Image d'un article : secondaire, cliquable pour l'agrandir (le texte et les documents passent avant) */
+.article-vignette { margin: 0; }
+.article-vignette button { position: relative; display: block; width: 100%; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-sunken); overflow: hidden; cursor: zoom-in; }
+.article-vignette img { display: block; width: 100%; max-height: 300px; object-fit: contain; }
+.article-vignette__agrandir { position: absolute; right: var(--space-2); bottom: var(--space-2); padding: 2px var(--space-2); border-radius: var(--radius-sm); background: rgb(0 0 0 / 0.65); color: #fff; font-size: 12px; }
+.article-vignette--mobile { display: none; }
+@media (max-width: 960px) {
+  .article-vignette--aside { display: none; }
+  .article-vignette--mobile { display: block; }
+  .article-vignette--mobile img { max-height: 200px; }
+}
 .article-figure { margin: 0; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .article-figure a { display: flex; justify-content: center; }
 .article-figure__img { width: auto; max-width: 100%; max-height: 560px; object-fit: contain; }
@@ -572,10 +584,13 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 }
 
 /* ---------- Galerie ---------- */
-.gallery-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7) var(--space-5); }
+.gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-5); }
+@media (max-width: 900px) { .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .gallery-grid { grid-template-columns: minmax(0, 1fr); } }
 .gallery-tile { display: block; color: var(--ink); }
 .gallery-tile:hover { text-decoration: none; }
-.gallery-tile__image { width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--surface-sunken); border-radius: var(--radius-md); }
+.gallery-tile__image { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--surface-sunken); border-radius: var(--radius-md); }
+.gallery-tile__content .body-sm { white-space: nowrap; }
 .gallery-tile__content { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); padding-top: var(--space-3); }
 .gallery-tile:hover h2, .gallery-tile:hover h3 { text-decoration: underline; }
 /* Le rail déborde jusqu'aux bords de l'écran ; le premier album s'aligne sur le contenu. */
@@ -627,6 +642,11 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
   .carousel-actions { width: 100%; justify-content: space-between; }
   .carousel-actions .text-link { margin-right: auto; }
 }
+.apercu-bandeau { position: sticky; top: 0; z-index: 50; padding: var(--space-3) var(--space-5); background: var(--warning-tint); color: var(--warning-text); border-bottom: 1px solid var(--warning-text); font-size: 15px; text-align: center; }
+.apercu-bandeau a { margin-left: var(--space-3); font-weight: 600; }
+.lead-post--video { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; font: inherit; color: inherit; width: 100%; }
+.lead-post--video .video-card__poster { aspect-ratio: 16 / 10; border-radius: var(--radius-md); }
+.lead-post--video:hover .lead-post__title { text-decoration: underline; }
 .video-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5); }
 .video-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 @media (max-width: 900px) { .video-grid--3 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -644,6 +664,13 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 .video-card:hover .video-card__play { transform: scale(1.08); background: var(--brand); }
 .video-card__body { display: flex; flex-direction: column; gap: var(--space-1); padding: 0 var(--space-4) var(--space-4); }
 .video-card__body .h3 { font-size: 17px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Médiathèque de l'accueil : albums et vidéos de même taille, visuel qui remplit le cadre */
+.bleed-carousel--media .bleed-carousel__slide { flex-basis: clamp(260px, 26vw, 320px); }
+.bleed-carousel--media .card--media { align-self: stretch; }
+.bleed-carousel--media .card--media .card__media { display: block; width: 100%; height: 200px; aspect-ratio: auto; object-fit: cover; }
+.bleed-carousel--media .video-card__poster { aspect-ratio: auto; height: 200px; }
+.bleed-carousel--media .card--media .card__content { gap: var(--space-1); padding: var(--space-4); }
+.bleed-carousel--media .h3 { font-size: 17px; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .bleed-carousel--video .video-card.bleed-carousel__slide { flex-basis: clamp(280px, 28vw, 340px); align-self: stretch; }
 [data-carousel] .bleed-carousel__track.is-dragging button { pointer-events: none; }
 .video-dialog__stage { aspect-ratio: 16 / 9; width: 100%; background: #000; }

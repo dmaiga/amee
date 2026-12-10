@@ -808,3 +808,113 @@ def test_les_videos_rejoignent_le_fil_des_publications_avec_leur_filtre(client):
     assert 'id="videos"' not in tout                      # plus de section vidéo à part
     seules = client.get(reverse("publications") + "?type=VIDEO").content.decode()
     assert "Spot colloque" in seules and "Un article" not in seules
+
+
+@pytest.mark.django_db
+def test_l_accueil_montre_les_albums_meme_non_mis_a_la_une_avec_les_plus_en_avant_d_abord(client):
+    from cms.models import Gallery
+
+    for i in range(8):
+        Gallery.objects.create(title=f"Album {i}", publie=True)
+    en_avant = Gallery.objects.create(title="Album à la une", publie=True, is_featured=True)
+    Gallery.objects.create(title="Album brouillon", publie=False)
+    html = client.get("/").content.decode()
+    assert "Album à la une" in html and "Album brouillon" not in html
+    assert html.count('class="card card--media bleed-carousel__slide"') == 6   # six albums au plus, pas seulement les mis en avant
+    assert 'id="mediatheque-piste"' in html and 'data-carousel-next' in html    # en carrousel, comme le fil des actualités
+    assert html.index("Album à la une") < html.index("Album 7")           # la une d'abord, puis les plus récents
+    assert en_avant.pk and "Album 0" not in html                          # six au plus
+
+
+@pytest.mark.django_db
+def test_a_la_une_passe_avant_la_date_puis_la_date_decide_entre_deux_a_la_une(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Article, Video
+
+    maintenant = timezone.now()
+    Article.objects.create(titre="Article récent", type="ACTUALITE", contenu="x", publie=True, date_publication=maintenant - timedelta(days=1))
+    Article.objects.create(titre="Article ancien en une", type="ACTUALITE", contenu="x", publie=True, a_la_une=True,
+                           date_publication=maintenant - timedelta(days=40))
+    Article.objects.create(titre="Article en une récent", type="ACTUALITE", contenu="x", publie=True, a_la_une=True,
+                           date_publication=maintenant - timedelta(days=10))
+    html = client.get("/").content.decode()
+    assert html.index("Article en une récent") < html.index("Article ancien en une") < html.index("Article récent")
+
+
+@pytest.mark.django_db
+def test_une_video_a_la_une_ouvre_la_page_publications_meme_si_des_articles_sont_plus_recents(client):
+    from cms.models import Article, Video
+
+    Article.objects.create(titre="Article tout récent", type="ACTUALITE", contenu="x", publie=True)
+    Video.objects.create(titre="Spot de campagne", lien="https://youtu.be/dQw4w9WgXcQ", a_la_une=True)
+    html = client.get("/web/publications/").content.decode()
+    assert 'id="a-la-une"' in html and "lead-post--video" in html
+    assert html.index("Spot de campagne") < html.index("Article tout récent")
+    # sans vidéo à la une, c'est l'article le plus récent qui ouvre la page
+    Video.objects.update(a_la_une=False)
+    html = client.get("/web/publications/").content.decode()
+    assert "lead-post--video" not in html and html.index("Article tout récent") < html.index("Spot de campagne")
+
+
+@pytest.mark.django_db
+def test_le_fil_des_publications_met_les_a_la_une_avant_les_plus_recents(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Article, Video
+
+    maintenant = timezone.now()
+    Article.objects.create(titre="Article lead", type="ACTUALITE", contenu="x", publie=True, a_la_une=True, date_publication=maintenant)
+    Article.objects.create(titre="Récent simple", type="ACTUALITE", contenu="x", publie=True, date_publication=maintenant - timedelta(days=1))
+    Article.objects.create(titre="Ancien en une", type="EVENEMENT", contenu="x", publie=True, a_la_une=True, date_publication=maintenant - timedelta(days=90))
+    Video.objects.create(titre="Vidéo simple", lien="https://youtu.be/aaaaaaaaaaa")
+    html = client.get("/web/publications/").content.decode()
+    # l'article « Article lead » est en tête ; dans le fil, l'article « en une » ancien passe avant les contenus simples et récents
+    assert html.index("Ancien en une") < html.index("Récent simple") and html.index("Ancien en une") < html.index("Vidéo simple")
+
+
+@pytest.mark.django_db
+def test_l_accueil_separe_les_videos_puis_les_albums_en_deux_carrousels(client):
+    from cms.models import Gallery, Video
+
+    Gallery.objects.create(title="Album du colloque", publie=True)
+    Video.objects.create(titre="Spot du colloque", lien="https://youtu.be/dQw4w9WgXcQ")
+    html = client.get("/").content.decode()
+    assert 'id="videos-piste"' in html and 'id="mediatheque-piste"' in html
+    assert html.index('id="videos-piste"') < html.index('id="mediatheque-piste"')
+    assert "Spot du colloque" in html and "Album du colloque" in html
+
+
+@pytest.mark.django_db
+def test_le_partage_utilise_l_image_du_contenu_et_le_logo_en_repli(client, settings, tmp_path):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from cms.models import Article, Gallery
+
+    settings.MEDIA_ROOT = tmp_path
+    avec = Article.objects.create(titre="Avec image", type="ACTUALITE", contenu="x", publie=True,
+                                  image=SimpleUploadedFile("a.png", _png(), "image/png"))
+    sans = Article.objects.create(titre="Sans image", type="ACTUALITE", contenu="x", publie=True)
+
+    def og(url):
+        html = client.get(url).content.decode()
+        image = html.split('property="og:image" content="', 1)[1].split('"', 1)[0]
+        carte = html.split('name="twitter:card" content="', 1)[1].split('"', 1)[0]
+        return image, carte
+
+    image, carte = og(reverse("pub_article_detail", args=[avec.slug]))
+    assert image.startswith("http://testserver/media/") and "logo-amee" not in image and carte == "summary_large_image"
+    image, carte = og(reverse("pub_article_detail", args=[sans.slug]))
+    assert "logo-amee" in image and carte == "summary"
+    galerie = Gallery.objects.create(title="Album", publie=True)
+    image, carte = og(reverse("public_gallery_detail", args=[galerie.slug]))
+    assert "logo-amee" in image and carte == "summary"                       # album sans photo : logo
+    galerie.cover_image = SimpleUploadedFile("c.png", _png(), "image/png")
+    galerie.save()
+    image, _ = og(reverse("public_gallery_detail", args=[galerie.slug]))
+    assert "logo-amee" not in image and "/media/" in image
+    assert "logo-amee" in og("/")[0]                                         # pages sans image : logo

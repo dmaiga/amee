@@ -15,8 +15,9 @@
     <meta property="og:description" content="{% block og_description %}{{ site.tagline }}{% endblock %}">
     <meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
     <meta property="og:locale" content="{% block og_locale %}fr_ML{% endblock %}">
-    <meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'web_public/img/logo-amee.png' %}">
-    <meta name="twitter:card" content="summary">
+    {# Image de partage : celle du contenu quand il en a une, sinon le logo de l'AMEE #}
+    <meta property="og:image" content="{% block og_image %}{{ request.scheme }}://{{ request.get_host }}{% static 'web_public/img/logo-amee.png' %}{% endblock %}">
+    <meta name="twitter:card" content="{% block twitter_card %}summary{% endblock %}">
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -43,6 +44,7 @@
     <script src="{% static_v 'web_public/js/amee-forms.js' %}" defer></script>
     <script src="{% static_v 'web_public/js/amee-carousel.js' %}" defer></script>
     <script src="{% static_v 'web_public/js/amee-video.js' %}" defer></script>
+    <script src="{% static_v 'web_public/js/amee-lightbox.js' %}" defer></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>

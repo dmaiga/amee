@@ -125,28 +125,56 @@
 </section>
 {% endif %}
 
-{% if featured_galleries or videos %}
-<section class="section section--sunken" id="mediatheque">
+{% if videos %}
+<section class="section section--sunken" id="videos" aria-labelledby="videos-titre" data-carousel>
     <div class="container">
-        <div class="section__head section__head--center">
-            <p class="eyebrow">Médiathèque</p>
-            <h2 class="display-lg">L'association en images et en vidéos</h2>
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Campagnes et temps forts</p>
+                <h2 class="display-lg" id="videos-titre">Vidéos</h2>
+            </div>
+            <div class="carousel-actions">
+                <a href="{% url 'public_gallery_list' %}#videos" class="text-link">Toutes les vidéos</a>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="videos-piste" aria-label="Vidéos précédentes">←</button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-controls="videos-piste" aria-label="Vidéos suivantes">→</button>
+            </div>
         </div>
-        <div class="grid grid--3">
-            {% for gallery in featured_galleries %}
-            <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media">
+    </div>
+    <div class="bleed-carousel bleed-carousel--media">
+        <div class="bleed-carousel__track" id="videos-piste" tabindex="0" role="region" aria-label="Vidéos, défilement horizontal : faites glisser ou utilisez les flèches">
+            {% for video in videos %}{% include "web_public/components/video_card.html" with v=video carrousel=True %}{% endfor %}
+        </div>
+    </div>
+    {% include "web_public/components/video_dialog.html" %}
+</section>
+{% endif %}
+
+{% if galeries_accueil %}
+<section class="section" id="mediatheque" aria-labelledby="mediatheque-titre" data-carousel>
+    <div class="container">
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Médiathèque</p>
+                <h2 class="display-lg" id="mediatheque-titre">L'association en images</h2>
+            </div>
+            <div class="carousel-actions">
+                <a href="{% url 'public_gallery_list' %}#albums" class="text-link">Tous les albums</a>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="mediatheque-piste" aria-label="Albums précédents">←</button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-controls="mediatheque-piste" aria-label="Albums suivants">→</button>
+            </div>
+        </div>
+    </div>
+    <div class="bleed-carousel bleed-carousel--media">
+        <div class="bleed-carousel__track" id="mediatheque-piste" tabindex="0" role="region" aria-label="Albums photo, défilement horizontal : faites glisser ou utilisez les flèches">
+            {% for gallery in galeries_accueil %}
+            <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media bleed-carousel__slide" draggable="false">
                 {% include "web_public/components/gallery_cover.html" with g=gallery classe="card__media" %}
-                <div class="card__content">
-                    <h3 class="h3">{{ gallery.title }}</h3>
-                    {% if gallery.description %}<p class="body-sm muted">{{ gallery.description|truncatewords:14 }}</p>{% endif %}
-                </div>
+                <span class="card__content">
+                    <span class="h3">{{ gallery.title }}</span>
+                    <span class="news__item-meta">Album · {{ gallery.photo_count }} photo{{ gallery.photo_count|pluralize }}</span>
+                </span>
             </a>
             {% endfor %}
-            {% for video in videos %}{% include "web_public/components/video_card.html" with v=video %}{% endfor %}
-        </div>
-        {% if videos %}{% include "web_public/components/video_dialog.html" %}{% endif %}
-        <div class="news__more">
-            <a href="{% url 'public_gallery_list' %}" class="btn btn--secondary btn--lg">Toute la médiathèque</a>
         </div>
     </div>
 </section>

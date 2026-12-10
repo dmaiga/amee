@@ -76,7 +76,7 @@ def offres_ouvertes():
     """Offres publiques non expirées: d'abord celles qui ont une date limite (la plus proche en premier),
     puis celles sans date limite, qui restent ouvertes tant que le Bureau ne les retire pas."""
     return (
-        Opportunity.objects.filter(publie=True, reserve_aux_membres=False)
+        Opportunity.objects.visibles().filter(reserve_aux_membres=False)
         .filter(Q(date_limite__gte=timezone.now().date()) | Q(date_limite__isnull=True))
         .order_by(F("date_limite").asc(nulls_last=True))
     )
@@ -86,13 +86,10 @@ def fcfa(montant):
     """5000 -> « 5 000 FCFA » (espace insécable fine)."""
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
 def acceuil(request):
-    featured_galleries = Gallery.objects.filter(is_featured=True, publie=True).prefetch_related('videos')[:3]
-    publies = Article.objects.filter(publie=True).order_by('-date_publication')
-    # L'article à la une (le plus récent de ceux marqués) passe en tête, sinon le plus récent
-    a_la_une = publies.filter(a_la_une=True).first()
-    latest_articles = list(publies.exclude(pk=a_la_une.pk)[:9]) if a_la_une else list(publies[:10])
-    if a_la_une:
-        latest_articles.insert(0, a_la_une)
+    # « À la une » place un album en premier ; les autres figurent aussi (6 albums au plus)
+    galeries_accueil = Gallery.objects.filter(publie=True).order_by('-is_featured', '-created_at').prefetch_related('videos')[:6]
+    # À la une d'abord (entre deux « à la une », le plus récent), puis les plus récents
+    latest_articles = list(Article.objects.visibles().order_by('-a_la_une', '-date_publication')[:10])
     active_opps = offres_ouvertes()[:3]
     partenaires = Organization.objects.filter(est_affilie=True, est_actif=True)
 
@@ -100,15 +97,15 @@ def acceuil(request):
         'featured_article': latest_articles[0] if latest_articles else None,
         'other_articles': latest_articles[1:],
         'fil_articles': latest_articles,
-        'videos': list(Video.publiees()[:3]),
-        'featured_galleries': featured_galleries,
+        'videos': list(Video.publiees()[:8]),
+        'galeries_accueil': galeries_accueil,
         'active_opps': active_opps,
         'partenaires': partenaires,
     })
 
 
 def gallery_list(request):
-    galleries = Gallery.objects.filter(publie=True).order_by('-created_at').prefetch_related('videos')
+    galleries = Gallery.objects.filter(publie=True).order_by('-is_featured', '-created_at').prefetch_related('videos')
     return render(request, 'web_public/gallery/list.html', {
         'galleries': galleries,
         'videos': list(Video.publiees()),
@@ -229,6 +226,7 @@ def board_list(request):
     })
 
 TYPE_RESSOURCE = 'RESSOURCE'
+EPOQUE = timezone.make_aware(timezone.datetime(1970, 1, 1))   # date de repli pour trier un contenu sans date
 TYPE_VIDEO = 'VIDEO'
 
 
@@ -240,7 +238,7 @@ def _carte_article(a):
 
 def _carte_video(v):
     return {'titre': v.libelle, 'date': v.ajoute_le, 'url': '', 'badge': 'Vidéo', 'image': None,
-            'ressource': False, 'video': v, 'a_la_une': False, 'nouveau': v.est_nouveau}
+            'ressource': False, 'video': v, 'a_la_une': v.a_la_une, 'nouveau': v.est_nouveau}
 
 
 def _carte_ressource(r):
@@ -251,8 +249,8 @@ def _carte_ressource(r):
 
 def ressource_detail(request, pk):
     """Page d'une ressource non réservée aux membres : description et bouton de téléchargement."""
-    ressource = get_object_or_404(Resource, pk=pk, reserve_aux_membres=False)
-    autres = Resource.objects.filter(reserve_aux_membres=False).exclude(pk=ressource.pk).order_by('-cree_le')[:3]
+    ressource = get_object_or_404(Resource.objects.visibles(), pk=pk, reserve_aux_membres=False)
+    autres = Resource.objects.visibles().filter(reserve_aux_membres=False).exclude(pk=ressource.pk).order_by('-cree_le')[:3]
     return render(request, 'web_public/publications/ressource_detail.html', {
         'ressource': ressource,
         'autres_ressources': autres,
@@ -261,7 +259,7 @@ def ressource_detail(request, pk):
 
 def ressource_telecharger(request, pk):
     """Téléchargement public d'une ressource non réservée aux membres."""
-    ressource = get_object_or_404(Resource, pk=pk, reserve_aux_membres=False)
+    ressource = get_object_or_404(Resource.objects.visibles(), pk=pk, reserve_aux_membres=False)
     Resource.objects.filter(pk=ressource.pk).update(telechargements=F('telechargements') + 1)
     return FileResponse(ressource.fichier.open('rb'), as_attachment=True,
                         filename=ressource.fichier.name.split('/')[-1])
@@ -269,7 +267,7 @@ def ressource_telecharger(request, pk):
 
 def publications(request):
     """Publications: opportunités ouvertes puis fil filtrable (articles, ressources libres et vidéos)."""
-    tous = Article.objects.filter(publie=True).order_by('-date_publication')
+    tous = Article.objects.visibles().order_by('-date_publication')
 
     # Filtres: uniquement les types réellement publiés
     libelles = dict(Article.TYPE_CHOICES)
@@ -283,7 +281,7 @@ def publications(request):
         for c in comptes
     ]
     # Ressources non réservées et vidéos publiées: même famille, elles se mêlent au fil
-    ressources = list(Resource.objects.filter(reserve_aux_membres=False))
+    ressources = list(Resource.objects.visibles().filter(reserve_aux_membres=False))
     videos = list(Video.publiees())
     if ressources:
         types.append({'value': TYPE_RESSOURCE, 'label': 'Ressources', 'count': len(ressources)})
@@ -294,26 +292,39 @@ def publications(request):
         type_actif = ''
 
     a_la_une = None
+    video_a_la_une = None
     if type_actif == TYPE_RESSOURCE:
         flux = [_carte_ressource(r) for r in ressources]
     elif type_actif == TYPE_VIDEO:
         flux = [_carte_video(v) for v in videos]
     else:
         articles = tous.filter(type=type_actif) if type_actif else tous
-        # Article à la une: le plus récent des articles marqués « à la une », sinon le plus récent;
-        # affiché en page 1 uniquement
-        a_la_une = articles.filter(a_la_une=True).first() or articles.first()
+        # En tête (page 1) : le contenu « à la une » le plus récent, article ou vidéo ; sinon l'article le plus récent
+        une_article = articles.filter(a_la_une=True).first()
+        une_video = next((v for v in videos if v.a_la_une), None) if not type_actif else None
+        if une_article and une_video:
+            if une_article.date_publication and une_article.date_publication >= une_video.ajoute_le:
+                une_video = None
+            else:
+                une_article = None
+        if une_video:
+            video_a_la_une = une_video
+        else:
+            a_la_une = une_article or articles.first()
         reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
         flux = [_carte_article(a) for a in reste]
         if not type_actif:
-            flux += [_carte_ressource(r) for r in ressources] + [_carte_video(v) for v in videos]
-    flux.sort(key=lambda c: c['date'], reverse=True)
+            flux += [_carte_ressource(r) for r in ressources]
+            flux += [_carte_video(v) for v in videos if v != video_a_la_une]
+    # À la une d'abord, puis du plus récent au plus ancien
+    flux.sort(key=lambda c: (c['a_la_une'], c['date'] or EPOQUE), reverse=True)
     page_obj = Paginator(flux, 9).get_page(request.GET.get('page'))
 
     opportunities = offres_ouvertes()
 
     return render(request, 'web_public/publications/publications.html', {
         'a_la_une': a_la_une if page_obj.number == 1 else None,
+        'video_a_la_une': video_a_la_une if page_obj.number == 1 else None,
         'articles': page_obj,
         'types': types,
         'type_actif': type_actif,
@@ -324,7 +335,7 @@ def publications(request):
 
 def article_detail(request, slug):
     article = get_object_or_404(
-        Article.objects.filter(publie=True).filter(Q(slug_fr=slug) | Q(slug_en=slug))
+        Article.objects.visibles().filter(Q(slug_fr=slug) | Q(slug_en=slug))
     )
     language = "en" if (
         article.titre_en and article.contenu_en and article.slug_en
@@ -342,7 +353,7 @@ def article_detail(request, slug):
 
     mots = len(strip_tags(article.contenu).split())
     related = (
-        Article.objects.filter(publie=True)
+        Article.objects.visibles()
         .exclude(pk=article.pk)
         .order_by('-date_publication')[:8]
     )
@@ -360,7 +371,7 @@ def article_detail(request, slug):
 
 def opportunity_detail(request, pk):
     # On vérifie que l'opportunité est bien publique
-    opportunity = get_object_or_404(Opportunity, pk=pk, publie=True, reserve_aux_membres=False)
+    opportunity = get_object_or_404(Opportunity.objects.visibles(), pk=pk, reserve_aux_membres=False)
     return render(request, 'web_public/publications/opportunity_detail.html', {'opp': opportunity})
 
 

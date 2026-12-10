@@ -46,6 +46,27 @@
         </a>
     </div>
 </section>
+{% elif video_a_la_une %}
+<section class="section" id="a-la-une" aria-label="À la une">
+    <div class="container">
+        <p class="eyebrow" style="margin-bottom: var(--space-4);">À la une</p>
+        {% with v=video_a_la_une infos=video_a_la_une.infos %}
+        <button type="button" class="lead-post lead-post--video" data-video-title="{{ v.libelle }}" {% if v.est_fichier %}data-video-file="{{ v.fichier.url }}"{% else %}data-video-embed="{{ infos.embed }}"{% endif %} aria-label="Lire la vidéo : {{ v.libelle }}">
+            <span class="card__visual video-card__poster lead-post__image">
+                {% if infos.miniature %}<img src="{{ infos.miniature }}" alt="" referrerpolicy="no-referrer">{% elif v.est_fichier %}<video src="{{ v.fichier.url }}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>{% endif %}
+                <span class="video-card__play" aria-hidden="true">▶</span>
+                <span class="card__flags"><span class="badge badge--une">À la une</span>{% if v.est_nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}</span>
+            </span>
+            <span class="lead-post__body">
+                <span class="row"><span class="badge badge--neutral">Vidéo</span><span class="body-sm muted">{{ v.ajoute_le|date:"j F Y" }}</span></span>
+                <span class="lead-post__title">{{ v.libelle }}</span>
+                {% if v.description %}<span class="body-lg muted">{{ v.description|truncatewords:24 }}</span>{% endif %}
+                <span class="text-link">Lire la vidéo <span aria-hidden="true">▶</span></span>
+            </span>
+        </button>
+        {% endwith %}
+    </div>
+</section>
 {% endif %}
 
 {% if opportunities %}
@@ -135,7 +156,6 @@
             {% endif %}
             {% endfor %}
         </div>
-        {% include "web_public/components/video_dialog.html" %}
 
         {% if articles.has_other_pages %}
         <nav class="pager" aria-label="Pagination">
@@ -155,6 +175,8 @@
         {% endif %}
     </div>
 </section>
+
+{% include "web_public/components/video_dialog.html" %}
 
 <section class="section section--tint" aria-label="Newsletter">
     <div class="container container--narrow">

@@ -13,8 +13,11 @@
 {% block og_title %}{{ article.titre }} | AMEE Mali{% endblock %}
 {% block og_description %}{% firstof article.contenu article.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
 {% block og_type %}article{% endblock %}
+{% block og_image %}{% if article.image %}{{ request.scheme }}://{{ request.get_host }}{{ article.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block twitter_card %}{% if article.image %}summary_large_image{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
+{% include "web_public/components/apercu_bandeau.html" %}
 <article class="section" style="padding-top: var(--space-6);">
     <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">
@@ -37,10 +40,11 @@
         <div class="article-layout">
             <div class="stack stack--lg" style="min-width: 0;">
                 {% if article.image %}
-                <figure class="article-figure">
-                    <a href="{{ article.image.url }}" target="_blank" rel="noopener" aria-label="Ouvrir l'image en grand">
-                        <img src="{{ article.image|thumb:640 }}" alt="" class="article-figure__img">
-                    </a>
+                <figure class="article-vignette article-vignette--mobile">
+                    <button type="button" data-lightbox="{{ article.image.url }}" aria-label="Agrandir l'image de l'article">
+                        <img src="{{ article.image|thumb:640 }}" alt="" loading="lazy">
+                        <span class="article-vignette__agrandir">Agrandir</span>
+                    </button>
                 </figure>
                 {% endif %}
 
@@ -63,6 +67,14 @@
             </div>
 
             <aside class="article-aside" aria-label="Informations et actions">
+                {% if article.image %}
+                <figure class="article-vignette article-vignette--aside">
+                    <button type="button" data-lightbox="{{ article.image.url }}" aria-label="Agrandir l'image de l'article">
+                        <img src="{{ article.image|thumb:640 }}" alt="" loading="lazy">
+                        <span class="article-vignette__agrandir">Cliquer pour agrandir</span>
+                    </button>
+                </figure>
+                {% endif %}
                 {% if article.lien_externe %}
                 <div class="card card--featured">
                     <h2 class="h3">Ressource complémentaire</h2>
@@ -87,6 +99,7 @@
         </div>
     </div>
 </article>
+{% if article.image %}{% include "web_public/components/lightbox.html" %}{% endif %}
 {% if related %}
 <section class="section section--sunken" aria-labelledby="articles-lies-titre" data-carousel>
     <div class="container">

@@ -6,6 +6,7 @@
 {% block og_description %}{% firstof opp.description opp.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
 
 {% block content %}
+{% include "web_public/components/apercu_bandeau.html" %}
 <section class="section">
     <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">

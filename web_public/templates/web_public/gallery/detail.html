@@ -10,6 +10,8 @@
 {% if gallery.slug_fr %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_fr %}">{% endif %}
 {% endblock %}
 {% block og_title %}{{ gallery.title }} | Médiathèque AMEE{% endblock %}
+{% block og_image %}{% if gallery.cover_image %}{{ request.scheme }}://{{ request.get_host }}{{ gallery.cover_image.url }}{% elif photos %}{{ request.scheme }}://{{ request.get_host }}{{ photos.0.image.url }}{% else %}{{ block.super }}{% endif %}{% endblock %}
+{% block twitter_card %}{% if gallery.cover_image or photos %}summary_large_image{% else %}{{ block.super }}{% endif %}{% endblock %}
 {% block meta_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
 {% block og_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
 
