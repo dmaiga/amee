@@ -10,6 +10,7 @@ urlpatterns = [
 
     path('publications/', views.publications, name='publications'),
     path('publications/articles/<slug:slug>/', views.article_detail, name='pub_article_detail'),
+    path('publications/ressources/<int:pk>/', views.ressource_detail, name='pub_ressource_detail'),
     path('publications/ressources/<int:pk>/telecharger/', views.ressource_telecharger, name='pub_ressource_telecharger'),
     path('publications/opportunite/<int:pk>/', views.opportunity_detail, name='pub_opportunity_detail'),
     

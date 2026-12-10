@@ -712,11 +712,14 @@ def test_les_ressources_non_reservees_se_melent_aux_actualites(client):
 
     html = client.get(reverse("publications")).content.decode()
     assert "Guide libre" in html and "Guide réservé" not in html
-    assert reverse("pub_ressource_telecharger", args=[libre.pk]) in html
+    assert reverse("pub_ressource_detail", args=[libre.pk]) in html
 
     seul = client.get(reverse("publications") + "?type=RESSOURCE").content.decode()
     assert "Guide libre" in seul and "Actualité du jour" not in seul
 
+    detail = client.get(reverse("pub_ressource_detail", args=[libre.pk]))
+    assert detail.status_code == 200 and reverse("pub_ressource_telecharger", args=[libre.pk]) in detail.content.decode()
+    assert client.get(reverse("pub_ressource_detail", args=[reservee.pk])).status_code == 404
     assert client.get(reverse("pub_ressource_telecharger", args=[libre.pk])).status_code == 200
     libre.refresh_from_db()
     assert libre.telechargements == 1
@@ -745,3 +748,63 @@ def test_le_fil_de_l_accueil_est_un_carrousel_qui_commence_par_la_une(client):
     assert 'id="fil-expertise"' in html and "data-carousel" in html
     assert html.index("Programme colloque") < html.index("Récent")
     assert "bleed-carousel__slide--une" in html
+
+
+@pytest.mark.django_db
+def test_badges_nouveau_et_a_la_une_dans_le_fil_de_l_accueil(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Article
+
+    Article.objects.create(titre="Récent", type="ACTUALITE", contenu="x", publie=True)
+    Article.objects.create(titre="Ancien en une", type="EVENEMENT", contenu="y", publie=True, a_la_une=True,
+                           date_publication=timezone.now() - timedelta(days=60))
+    html = client.get("/").content.decode()
+    assert 'class="badge badge--new">Nouveau' in html and 'class="badge badge--une">À la une' in html
+    # l'article ancien est à la une mais pas « Nouveau »: un seul badge Nouveau pour deux cartes
+    assert html.count('class="badge badge--new"') == 1
+
+
+@pytest.mark.django_db
+def test_une_video_de_couverture_remplace_l_image_dans_la_liste_des_galeries(client):
+    from cms.models import Gallery, Video
+
+    g = Gallery.objects.create(title="Campagne", publie=True)
+    Video.objects.create(gallery=g, titre="Clip", lien="https://youtu.be/dQw4w9WgXcQ", est_couverture=True)
+    html = client.get(reverse("public_gallery_list")).content.decode()
+    assert "i.ytimg.com/vi/dQw4w9WgXcQ" in html and "cover__play" in html
+    # une seule couverture par galerie
+    autre = Video.objects.create(gallery=g, titre="Autre", lien="https://youtu.be/aaaaaaaaaaa", est_couverture=True)
+    assert list(g.videos.filter(est_couverture=True)) == [autre]
+
+
+@pytest.mark.django_db
+def test_la_mediatheque_reunit_albums_et_videos_et_le_menu_porte_son_nom(client):
+    from cms.models import Gallery, Video
+
+    Gallery.objects.create(title="Colloque 2026", publie=True)
+    Video.objects.create(titre="Spot du colloque", lien="https://youtu.be/dQw4w9WgXcQ")
+    Video.objects.create(titre="Brouillon caché", lien="https://youtu.be/aaaaaaaaaaa", publie=False)
+    html = client.get(reverse("public_gallery_list")).content.decode()
+    assert "<h1 class=\"display-xl\">Médiathèque</h1>" in html
+    assert "Colloque 2026" in html and "Spot du colloque" in html and "Brouillon caché" not in html
+    assert 'id="albums"' in html and 'id="videos"' in html
+    accueil = client.get("/").content.decode()
+    assert ">Médiathèque</a>" in accueil and ">Galerie</a>" not in accueil
+
+
+@pytest.mark.django_db
+def test_les_videos_rejoignent_le_fil_des_publications_avec_leur_filtre(client):
+    from cms.models import Article, Video
+
+    Article.objects.create(titre="Un article", type="ACTUALITE", contenu="x", publie=True)
+    Article.objects.create(titre="Un autre", type="EVENEMENT", contenu="y", publie=True)
+    Video.objects.create(titre="Spot colloque", lien="https://youtu.be/dQw4w9WgXcQ")
+    tout = client.get(reverse("publications")).content.decode()
+    assert "Spot colloque" in tout and 'data-video-embed="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"' in tout
+    assert ">Vidéos <span>" in tout                       # pastille de filtre
+    assert 'id="videos"' not in tout                      # plus de section vidéo à part
+    seules = client.get(reverse("publications") + "?type=VIDEO").content.decode()
+    assert "Spot colloque" in seules and "Un article" not in seules

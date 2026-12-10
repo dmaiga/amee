@@ -1,0 +1,8 @@
+{% load thumbnails %}{% comment %}Couverture d'une galerie : vidéo choisie (clip lu en boucle, ou vignette YouTube), sinon image de couverture. Paramètres : g, classe.{% endcomment %}
+{% with v=g.video_couverture %}<span class="cover">
+{% if v and v.est_fichier %}<video class="{{ classe }}" src="{{ v.fichier.url }}" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
+{% elif v and v.infos.miniature %}<img src="{{ v.infos.miniature }}" alt="" class="{{ classe }}" loading="lazy" referrerpolicy="no-referrer">
+{% elif g.cover_image %}<img src="{{ g.cover_image|thumb:640 }}" alt="" class="{{ classe }}" loading="lazy">
+{% else %}<span class="{{ classe }}" aria-hidden="true"></span>{% endif %}
+{% if v %}<span class="cover__play" aria-hidden="true">▶</span>{% endif %}
+</span>{% endwith %}

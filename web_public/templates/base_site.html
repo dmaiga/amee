@@ -42,6 +42,7 @@
     <link rel="stylesheet" href="{% static_v 'web_public/css/amee.css' %}">
     <script src="{% static_v 'web_public/js/amee-forms.js' %}" defer></script>
     <script src="{% static_v 'web_public/js/amee-carousel.js' %}" defer></script>
+    <script src="{% static_v 'web_public/js/amee-video.js' %}" defer></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -68,7 +69,7 @@
                 </div>
 
                 <a href="{% url 'publications' %}" class="nl{% if current == 'publications' or current == 'pub_article_detail' or current == 'pub_opportunity_detail' %} nl--on{% endif %}">Publications</a>
-                <a href="{% url 'public_gallery_list' %}" class="nl{% if current == 'public_gallery_list' or current == 'public_gallery_detail' %} nl--on{% endif %}">Galerie</a>
+                <a href="{% url 'public_gallery_list' %}" class="nl{% if current == 'public_gallery_list' or current == 'public_gallery_detail' %} nl--on{% endif %}">Médiathèque</a>
                 <a href="{% url 'contact' %}" class="nl{% if current == 'contact' %} nl--on{% endif %}">Contact</a>
             </nav>
 
@@ -107,7 +108,7 @@
                     <a href="{% url 'about_association' %}" class="body-sm">L'association</a>
                     <a href="{% url 'board_list' %}" class="body-sm">Bureau exécutif</a>
                     <a href="{% url 'publications' %}" class="body-sm">Publications</a>
-                    <a href="{% url 'public_gallery_list' %}" class="body-sm">Galerie</a>
+                    <a href="{% url 'public_gallery_list' %}" class="body-sm">Médiathèque</a>
                     <a href="{% url 'adhesion_info' %}" class="body-sm">Devenir membre</a>
                     <a href="{% url 'login' %}" class="body-sm">Espace membre</a>
                     <a href="{% url 'politique_confidentialite' %}" class="body-sm">Politique de confidentialité</a>

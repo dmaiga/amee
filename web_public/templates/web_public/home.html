@@ -70,10 +70,12 @@
         <div class="bleed-carousel__track" id="fil-expertise" tabindex="0" role="region" aria-label="Actualités, défilement horizontal : faites glisser ou utilisez les flèches">
             {% for article in fil_articles %}
             <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media publication-card bleed-carousel__slide{% if forloop.first %} bleed-carousel__slide--une{% endif %}" draggable="false">
-                {% if article.image %}<img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" draggable="false">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
+                <span class="card__visual">
+                    {% if article.image %}<img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" draggable="false">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
+                    <span class="card__flags">{% if article.a_la_une %}<span class="badge badge--une">À la une</span>{% endif %}{% if article.est_nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}</span>
+                </span>
                 <span class="card__content">
                     <span class="row">
-                        {% if forloop.first and article.a_la_une %}<span class="badge badge--brand">À la une</span>{% endif %}
                         <span class="badge badge--neutral">{{ article.get_type_display }}</span>
                         <span class="news__item-meta">{{ article.date_publication|date:"j F Y" }}</span>
                     </span>
@@ -123,30 +125,28 @@
 </section>
 {% endif %}
 
-{% if featured_galleries %}
-<section class="section section--sunken">
+{% if featured_galleries or videos %}
+<section class="section section--sunken" id="mediatheque">
     <div class="container">
         <div class="section__head section__head--center">
             <p class="eyebrow">Médiathèque</p>
-            <h2 class="display-lg">L'association en images</h2>
+            <h2 class="display-lg">L'association en images et en vidéos</h2>
         </div>
         <div class="grid grid--3">
             {% for gallery in featured_galleries %}
             <a href="{% url 'public_gallery_detail' gallery.slug %}" class="card card--media">
-                {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image|thumb:640 }}" alt="" class="card__media" loading="lazy">
-                {% else %}
-                <div class="card__media" aria-hidden="true"></div>
-                {% endif %}
+                {% include "web_public/components/gallery_cover.html" with g=gallery classe="card__media" %}
                 <div class="card__content">
                     <h3 class="h3">{{ gallery.title }}</h3>
                     {% if gallery.description %}<p class="body-sm muted">{{ gallery.description|truncatewords:14 }}</p>{% endif %}
                 </div>
             </a>
             {% endfor %}
+            {% for video in videos %}{% include "web_public/components/video_card.html" with v=video %}{% endfor %}
         </div>
+        {% if videos %}{% include "web_public/components/video_dialog.html" %}{% endif %}
         <div class="news__more">
-            <a href="{% url 'public_gallery_list' %}" class="btn btn--secondary btn--lg">Toutes les galeries</a>
+            <a href="{% url 'public_gallery_list' %}" class="btn btn--secondary btn--lg">Toute la médiathèque</a>
         </div>
     </div>
 </section>

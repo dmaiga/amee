@@ -17,7 +17,7 @@ from django.core.paginator import Paginator
 from django.utils.html import strip_tags
 
 
-from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership, Resource
+from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership, Resource, Video
 from memberships.models import Membership
 from organizations.models import Organization
 from portals.models import PourvoyeurProfile
@@ -86,7 +86,7 @@ def fcfa(montant):
     """5000 -> « 5 000 FCFA » (espace insécable fine)."""
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
 def acceuil(request):
-    featured_galleries = Gallery.objects.filter(is_featured=True, publie=True)[:3]
+    featured_galleries = Gallery.objects.filter(is_featured=True, publie=True).prefetch_related('videos')[:3]
     publies = Article.objects.filter(publie=True).order_by('-date_publication')
     # L'article à la une (le plus récent de ceux marqués) passe en tête, sinon le plus récent
     a_la_une = publies.filter(a_la_une=True).first()
@@ -100,6 +100,7 @@ def acceuil(request):
         'featured_article': latest_articles[0] if latest_articles else None,
         'other_articles': latest_articles[1:],
         'fil_articles': latest_articles,
+        'videos': list(Video.publiees()[:3]),
         'featured_galleries': featured_galleries,
         'active_opps': active_opps,
         'partenaires': partenaires,
@@ -107,8 +108,11 @@ def acceuil(request):
 
 
 def gallery_list(request):
-    galleries = Gallery.objects.filter(publie=True).order_by('-created_at')
-    return render(request, 'web_public/gallery/list.html', {'galleries': galleries})
+    galleries = Gallery.objects.filter(publie=True).order_by('-created_at').prefetch_related('videos')
+    return render(request, 'web_public/gallery/list.html', {
+        'galleries': galleries,
+        'videos': list(Video.publiees()),
+    })
 
 def gallery_detail(request, slug):
     gallery = get_object_or_404(
@@ -121,16 +125,18 @@ def gallery_detail(request, slug):
     if slug == gallery.slug_en and language == "fr" and gallery.slug_fr:
         return redirect("public_gallery_detail", slug=gallery.slug_fr, permanent=True)
     photos = list(gallery.photos.all().order_by('pk'))
+    videos = list(gallery.videos.filter(publie=True))
     autres = (
         Gallery.objects.filter(publie=True).exclude(pk=gallery.pk)
         .order_by('-created_at')
-        .prefetch_related('photos')[:8]
+        .prefetch_related('photos', 'videos')[:8]
     )
     request.LANGUAGE_CODE = language
     with translation.override(language):
         return render(request, 'web_public/gallery/detail.html', {
             'gallery': gallery,
             'photos': photos,
+            'videos': videos,
             'autres_galeries': autres,
             'seo_language': language,
             'seo_og_locale': 'en_US' if language == 'en' else 'fr_ML',
@@ -223,16 +229,34 @@ def board_list(request):
     })
 
 TYPE_RESSOURCE = 'RESSOURCE'
+TYPE_VIDEO = 'VIDEO'
 
 
 def _carte_article(a):
     return {'titre': a.titre, 'date': a.date_publication, 'url': reverse('pub_article_detail', args=[a.slug]),
-            'badge': a.get_type_display(), 'image': a.image, 'telechargement': False}
+            'badge': a.get_type_display(), 'image': a.image, 'ressource': False,
+            'a_la_une': a.a_la_une, 'nouveau': a.est_nouveau}
+
+
+def _carte_video(v):
+    return {'titre': v.libelle, 'date': v.ajoute_le, 'url': '', 'badge': 'Vidéo', 'image': None,
+            'ressource': False, 'video': v, 'a_la_une': False, 'nouveau': v.est_nouveau}
 
 
 def _carte_ressource(r):
-    return {'titre': r.titre, 'date': r.cree_le, 'url': reverse('pub_ressource_telecharger', args=[r.pk]),
-            'badge': r.get_categorie_display(), 'image': None, 'telechargement': True}
+    return {'titre': r.titre, 'date': r.cree_le, 'url': reverse('pub_ressource_detail', args=[r.pk]),
+            'badge': r.get_categorie_display(), 'image': None, 'ressource': True,
+            'a_la_une': False, 'nouveau': r.est_nouveau}
+
+
+def ressource_detail(request, pk):
+    """Page d'une ressource non réservée aux membres : description et bouton de téléchargement."""
+    ressource = get_object_or_404(Resource, pk=pk, reserve_aux_membres=False)
+    autres = Resource.objects.filter(reserve_aux_membres=False).exclude(pk=ressource.pk).order_by('-cree_le')[:3]
+    return render(request, 'web_public/publications/ressource_detail.html', {
+        'ressource': ressource,
+        'autres_ressources': autres,
+    })
 
 
 def ressource_telecharger(request, pk):
@@ -244,7 +268,7 @@ def ressource_telecharger(request, pk):
 
 
 def publications(request):
-    """Publications: opportunités ouvertes puis fil d'actualités filtrable."""
+    """Publications: opportunités ouvertes puis fil filtrable (articles, ressources libres et vidéos)."""
     tous = Article.objects.filter(publie=True).order_by('-date_publication')
 
     # Filtres: uniquement les types réellement publiés
@@ -258,22 +282,22 @@ def publications(request):
         }
         for c in comptes
     ]
+    # Ressources non réservées et vidéos publiées: même famille, elles se mêlent au fil
+    ressources = list(Resource.objects.filter(reserve_aux_membres=False))
+    videos = list(Video.publiees())
+    if ressources:
+        types.append({'value': TYPE_RESSOURCE, 'label': 'Ressources', 'count': len(ressources)})
+    if videos:
+        types.append({'value': TYPE_VIDEO, 'label': 'Vidéos', 'count': len(videos)})
     type_actif = request.GET.get('type', '')
     if type_actif not in {t['value'] for t in types}:
         type_actif = ''
 
-    # Ressources non réservées: elles se mêlent au fil des actualités (filtre « Ressources »)
-    ressources = Resource.objects.filter(reserve_aux_membres=False)
-    nb_ressources = ressources.count()
-    if nb_ressources:
-        types.append({'value': TYPE_RESSOURCE, 'label': 'Ressources', 'count': nb_ressources})
-    if type_actif == '' and request.GET.get('type') == TYPE_RESSOURCE and nb_ressources:
-        type_actif = TYPE_RESSOURCE
-
+    a_la_une = None
     if type_actif == TYPE_RESSOURCE:
-        articles = tous.none()
-        a_la_une = None
         flux = [_carte_ressource(r) for r in ressources]
+    elif type_actif == TYPE_VIDEO:
+        flux = [_carte_video(v) for v in videos]
     else:
         articles = tous.filter(type=type_actif) if type_actif else tous
         # Article à la une: le plus récent des articles marqués « à la une », sinon le plus récent;
@@ -282,7 +306,7 @@ def publications(request):
         reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
         flux = [_carte_article(a) for a in reste]
         if not type_actif:
-            flux += [_carte_ressource(r) for r in ressources]
+            flux += [_carte_ressource(r) for r in ressources] + [_carte_video(v) for v in videos]
     flux.sort(key=lambda c: c['date'], reverse=True)
     page_obj = Paginator(flux, 9).get_page(request.GET.get('page'))
 
@@ -293,7 +317,7 @@ def publications(request):
         'articles': page_obj,
         'types': types,
         'type_actif': type_actif,
-        'total_articles': tous.count() + nb_ressources,
+        'total_articles': tous.count() + len(ressources) + len(videos),
         'opportunities': opportunities,
     })
 

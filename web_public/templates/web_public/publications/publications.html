@@ -26,14 +26,16 @@
     <div class="container">
         <p class="eyebrow" style="margin-bottom: var(--space-4);">À la une</p>
         <a href="{% url 'pub_article_detail' a_la_une.slug %}" class="lead-post">
-            {% if a_la_une.image %}
-            <img src="{{ a_la_une.image|thumb:640 }}" alt="" class="lead-post__image">
-            {% else %}
-            <div class="lead-post__image" aria-hidden="true"></div>
-            {% endif %}
+            <span class="card__visual">
+                {% if a_la_une.image %}
+                <img src="{{ a_la_une.image|thumb:640 }}" alt="" class="lead-post__image">
+                {% else %}
+                <span class="lead-post__image" aria-hidden="true" style="display: block;"></span>
+                {% endif %}
+                <span class="card__flags"><span class="badge badge--une">À la une</span>{% if a_la_une.est_nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}</span>
+            </span>
             <div class="lead-post__body">
                 <div class="row">
-                    {% if a_la_une.a_la_une %}<span class="badge badge--brand">À la une</span>{% endif %}
                     <span class="badge badge--neutral">{{ a_la_une.get_type_display }}</span>
                     <span class="body-sm muted">{{ a_la_une.date_publication|date:"j F Y" }}</span>
                 </div>
@@ -111,23 +113,29 @@
         {% if articles %}
         <div class="grid grid--3">
             {% for article in articles %}
-            <a href="{{ article.url }}" class="card card--media publication-card"{% if article.telechargement %} download{% endif %}>
-                {% if article.image %}
-                <img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="lazy">
-                {% else %}
-                <div class="card__media" aria-hidden="true"></div>
-                {% endif %}
+            {% if article.video %}{% include "web_public/components/video_card.html" with v=article.video %}{% else %}
+            <a href="{{ article.url }}" class="card card--media publication-card">
+                <span class="card__visual">
+                    {% if article.image %}
+                    <img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="lazy">
+                    {% else %}
+                    <span class="card__media" aria-hidden="true"></span>
+                    {% endif %}
+                    <span class="card__flags">{% if article.a_la_une %}<span class="badge badge--une">À la une</span>{% endif %}{% if article.nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}</span>
+                </span>
                 <div class="card__content">
                     <div class="row">
                         <span class="badge badge--neutral">{{ article.badge }}</span>
                         <span class="body-sm muted">{{ article.date|date:"j F Y" }}</span>
                     </div>
                     <h3 class="h3">{{ article.titre|truncatechars:90 }}</h3>
-                    {% if article.telechargement %}<span class="text-link">Télécharger <span aria-hidden="true">↓</span></span>{% endif %}
+                    {% if article.ressource %}<span class="text-link">Voir la ressource <span aria-hidden="true">→</span></span>{% endif %}
                 </div>
             </a>
+            {% endif %}
             {% endfor %}
         </div>
+        {% include "web_public/components/video_dialog.html" %}
 
         {% if articles.has_other_pages %}
         <nav class="pager" aria-label="Pagination">

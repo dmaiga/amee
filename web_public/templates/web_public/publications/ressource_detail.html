@@ -1,0 +1,65 @@
+{% extends "base_site.html" %}
+
+{% block title %}{{ ressource.titre }}{% endblock %}
+{% block meta_description %}{% firstof ressource.description ressource.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
+{% block og_title %}{{ ressource.titre }} | Ressources AMEE{% endblock %}
+{% block og_description %}{% firstof ressource.description ressource.titre as description %}{{ description|striptags|truncatechars:160 }}{% endblock %}
+
+{% block content %}
+<article class="section" style="padding-top: var(--space-6);">
+    <div class="container stack stack--lg">
+        <nav aria-label="Fil d'Ariane">
+            <ol class="crumbs" style="list-style: none;">
+                <li><a href="{% url 'publications' %}">Publications</a></li>
+                <li><a href="{% url 'publications' %}?type=RESSOURCE#actualites">Ressources</a></li>
+            </ol>
+        </nav>
+
+        <header class="article-head">
+            <div class="row">
+                <span class="badge badge--neutral">{{ ressource.get_categorie_display }}</span>
+                {% if ressource.est_nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}
+                <span class="body-sm muted">{{ ressource.cree_le|date:"j F Y" }}</span>
+            </div>
+            <h1 class="display-lg article-title">{{ ressource.titre }}</h1>
+        </header>
+
+        <div class="article-layout">
+            <div class="stack stack--lg" style="min-width: 0;">
+                {% if ressource.description %}
+                <div class="prose prose--article">{{ ressource.description|linebreaks }}</div>
+                {% else %}
+                <p class="muted">Aucune description pour cette ressource.</p>
+                {% endif %}
+            </div>
+
+            <aside class="article-aside" aria-label="Téléchargement">
+                <div class="card card--featured">
+                    <h2 class="h3">Document à télécharger</h2>
+                    <p class="body-sm muted">
+                        {% if ressource.extension %}Format {{ ressource.extension }}{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %}
+                        {% if ressource.telechargements %}<br>{{ ressource.telechargements }} téléchargement{{ ressource.telechargements|pluralize }}{% endif %}
+                    </p>
+                    <a href="{% url 'pub_ressource_telecharger' ressource.pk %}" class="btn btn--primary btn--full">Télécharger</a>
+                </div>
+                <div class="article-aside__group">
+                    <a href="{% url 'publications' %}?type=RESSOURCE#actualites" class="btn btn--secondary btn--full">Toutes les ressources</a>
+                </div>
+            </aside>
+        </div>
+    </div>
+</article>
+
+{% if autres_ressources %}
+<section class="section section--sunken" aria-labelledby="autres-ressources">
+    <div class="container stack">
+        <h2 class="h2" id="autres-ressources">Autres ressources</h2>
+        <ul class="stack">
+            {% for r in autres_ressources %}
+            <li><a href="{% url 'pub_ressource_detail' r.pk %}">{{ r.titre }}</a> <span class="body-sm muted">· {{ r.get_categorie_display }}</span></li>
+            {% endfor %}
+        </ul>
+    </div>
+</section>
+{% endif %}
+{% endblock %}

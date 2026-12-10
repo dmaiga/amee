@@ -1,41 +1,58 @@
 {% extends "base_site.html" %}
 {% load thumbnails %}
 
-{% block title %}Galerie{% endblock %}
-{% block meta_description %}Les moments forts de l'AMEE en images : séminaires, ateliers de formation et assemblées générales.{% endblock %}
-{% block og_title %}Galeries photos de l’AMEE{% endblock %}
-{% block og_description %}Revivez les activités de l’AMEE en images : séminaires, ateliers de formation et assemblées générales.{% endblock %}
+{% block title %}Médiathèque{% endblock %}
+{% block meta_description %}Les moments forts de l'AMEE en images et en vidéos : séminaires, ateliers de formation, assemblées générales et campagnes.{% endblock %}
+{% block og_title %}Médiathèque de l’AMEE : photos et vidéos{% endblock %}
+{% block og_description %}Revivez les activités de l’AMEE en images et en vidéos : séminaires, ateliers de formation, assemblées générales et campagnes.{% endblock %}
 
 {% block content %}
 <section class="hero hero--page hero--compact">
     <div class="hero__inner">
         <p class="eyebrow">Médiathèque officielle</p>
-        <h1 class="display-xl">Galerie</h1>
-        <p class="body-lg hero__lead">Retrouvez en images les moments forts de l'AMEE : séminaires, ateliers de formation technique et assemblées générales.</p>
+        <h1 class="display-xl">Médiathèque</h1>
+        <p class="body-lg hero__lead">Retrouvez en images et en vidéos les moments forts de l'AMEE : séminaires, ateliers de formation technique, assemblées générales et campagnes.</p>
+        {% if galleries and videos %}
+        <div class="row">
+            <a href="#albums" class="btn btn--on-deep">Albums photo</a>
+            <a href="#videos" class="btn btn--outline-on-deep">Vidéos</a>
+        </div>
+        {% endif %}
     </div>
 </section>
 
-<section class="section">
-    <div class="container">
-        {% if galleries %}
+{% if galleries %}
+<section class="section" id="albums" aria-labelledby="albums-titre">
+    <div class="container stack stack--lg">
+        <h2 class="display-lg" id="albums-titre">Albums photo</h2>
         <div class="gallery-grid">
             {% for gallery in galleries %}
             <a href="{% url 'public_gallery_detail' gallery.slug %}" class="gallery-tile">
-                {% if gallery.cover_image %}
-                <img src="{{ gallery.cover_image|thumb:640 }}" alt="" class="gallery-tile__image" loading="lazy">
-                {% else %}
-                <div class="gallery-tile__image" aria-hidden="true"></div>
-                {% endif %}
+                {% include "web_public/components/gallery_cover.html" with g=gallery classe="gallery-tile__image" %}
                 <div class="gallery-tile__content">
-                    <h2 class="h3">{{ gallery.title }}</h2>
+                    <h3 class="h3">{{ gallery.title }}</h3>
                     <span class="body-sm muted">{{ gallery.photos.count }} photo{{ gallery.photos.count|pluralize }}</span>
                 </div>
             </a>
             {% endfor %}
         </div>
-        {% else %}
-        <div class="empty"><p class="empty__title">Aucune galerie publiée pour le moment</p></div>
-        {% endif %}
     </div>
 </section>
+{% endif %}
+
+{% if videos %}
+<section class="section section--sunken" id="videos" aria-labelledby="videos-titre">
+    <div class="container stack stack--lg">
+        <h2 class="display-lg" id="videos-titre">Vidéos</h2>
+        <div class="video-grid video-grid--3">
+            {% for video in videos %}{% include "web_public/components/video_card.html" with v=video %}{% endfor %}
+        </div>
+        {% include "web_public/components/video_dialog.html" %}
+    </div>
+</section>
+{% endif %}
+
+{% if not galleries and not videos %}
+<section class="section"><div class="container"><div class="empty"><p class="empty__title">Aucun contenu publié pour le moment</p></div></div></section>
+{% endif %}
 {% endblock %}

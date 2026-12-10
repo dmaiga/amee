@@ -9,7 +9,7 @@
 {% if gallery.title_en and gallery.slug_en and gallery.slug_en != gallery.slug_fr %}<link rel="alternate" hreflang="en" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_en %}">{% endif %}
 {% if gallery.slug_fr %}<link rel="alternate" hreflang="x-default" href="{{ request.scheme }}://{{ request.get_host }}{% url 'public_gallery_detail' gallery.slug_fr %}">{% endif %}
 {% endblock %}
-{% block og_title %}{{ gallery.title }} | Galerie AMEE{% endblock %}
+{% block og_title %}{{ gallery.title }} | Médiathèque AMEE{% endblock %}
 {% block meta_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
 {% block og_description %}{% firstof gallery.description gallery.title as gallery_description %}{{ gallery_description|striptags|truncatechars:160 }}{% endblock %}
 
@@ -18,19 +18,30 @@
     <div class="container stack stack--lg">
         <nav aria-label="Fil d'Ariane">
             <ol class="crumbs" style="list-style: none;">
-                <li><a href="{% url 'public_gallery_list' %}">Galerie</a></li>
+                <li><a href="{% url 'public_gallery_list' %}">Médiathèque</a></li>
                 <li aria-current="page">{{ gallery.title }}</li>
             </ol>
         </nav>
 
         <header class="article-head">
             <div class="row">
-                <span class="badge badge--brand">{{ photos|length }} photo{{ photos|length|pluralize }}</span>
+                {% if photos or not videos %}<span class="badge badge--brand">{{ photos|length }} photo{{ photos|length|pluralize }}</span>{% endif %}
+                {% if videos %}<span class="badge badge--brand">{{ videos|length }} vidéo{{ videos|length|pluralize }}</span>{% endif %}
                 <span class="body-sm muted">{{ gallery.created_at|date:"j F Y" }}</span>
             </div>
             <h1 class="display-lg">{{ gallery.title }}</h1>
             {% if gallery.description %}<p class="body-lg muted" style="max-width: 70ch;">{{ gallery.description|linebreaksbr }}</p>{% endif %}
         </header>
+
+        {% if videos %}
+        <section aria-labelledby="videos-titre" class="stack">
+            <h2 class="h2" id="videos-titre">Vidéos</h2>
+            <div class="video-grid">
+                {% for video in videos %}{% include "web_public/components/video_card.html" with v=video %}{% endfor %}
+            </div>
+            {% include "web_public/components/video_dialog.html" %}
+        </section>
+        {% endif %}
 
         {% if photos %}
         <div class="photo-grid" role="group" aria-label="Photos de l'album {{ gallery.title }}">
@@ -54,7 +65,7 @@
                 {% if photos|length > 1 %}<button type="button" class="photo-dialog__nav" id="photo-next" aria-label="Photo suivante">→</button>{% endif %}
             </div>
         </dialog>
-        {% else %}
+        {% elif not videos %}
         <div class="empty"><p class="empty__title">Cet album ne contient pas encore de photos</p></div>
         {% endif %}
     </div>
@@ -69,7 +80,7 @@
                 <h2 class="display-lg" id="autres-titre">Autres albums</h2>
             </div>
             <div class="carousel-actions">
-                <a href="{% url 'public_gallery_list' %}" class="text-link">Toutes les galeries</a>
+                <a href="{% url 'public_gallery_list' %}" class="text-link">Toute la médiathèque</a>
                 <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="autres-albums" aria-label="Albums précédents">←</button>
                 <button type="button" class="carousel-arrow" data-carousel-next aria-controls="autres-albums" aria-label="Albums suivants">→</button>
             </div>
@@ -79,11 +90,7 @@
         <div class="bleed-carousel__track" id="autres-albums" tabindex="0" role="region" aria-label="Autres albums, défilement horizontal">
             {% for g in autres_galeries %}
             <a href="{% url 'public_gallery_detail' g.slug %}" class="gallery-tile bleed-carousel__slide">
-                {% if g.cover_image %}
-                <img src="{{ g.cover_image|thumb:640 }}" alt="" class="gallery-tile__image" loading="lazy">
-                {% else %}
-                <div class="gallery-tile__image" aria-hidden="true"></div>
-                {% endif %}
+                {% include "web_public/components/gallery_cover.html" with g=g classe="gallery-tile__image" %}
                 <div class="gallery-tile__content">
                     <h3 class="h3">{{ g.title }}</h3>
                     <span class="body-sm muted">{{ g.photos.all|length }} photo{{ g.photos.all|length|pluralize }}</span>
