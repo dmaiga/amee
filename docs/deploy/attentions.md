@@ -27,11 +27,13 @@ Toutes les précautions (« Attentions ») de [../deploy.md](../deploy.md), regr
 - `SECURE_PROXY_SSL_HEADER_ENABLED=True` nécessaire derrière un proxy HTTPS, sinon la redirection HTTPS peut boucler.
 - `ANTIABUS_PROXY_DE_CONFIANCE=True` activé à tort : un robot peut falsifier son adresse IP et contourner les limites anti-abus. Laisser `False` si le doute existe.
 - `NEWSLETTER_LOT_MAX` à régler selon la limite horaire de l'hébergeur.
+- **Conversion des vidéos** : si `ffmpeg` est installé, une vidéo téléversée est convertie (MP4 720p léger) puis l'original est supprimé ; sinon elle est publiée telle quelle. Détails, réglages et cron : [cron.md](cron.md#conversion-des-vidéos-toutes-les-5-minutes).
+- `VIDEO_MAX_MB` (300 par défaut) : taille maximale d'une vidéo téléversée dans une galerie. Sur cPanel/Apache/Passenger, la limite de l'hébergeur (taille de requête, durée d'envoi) peut être plus basse : tester un envoi réel de la taille visée avant de relever la valeur. Un envoi de plusieurs centaines de Mo peut échouer (durée, taille de requête) : compresser la vidéo avant l'envoi (visé : 20 à 60 Mo pour un spot d'une à deux minutes), ou préférer un lien YouTube (la bande passante et le disque du serveur sont comptés pour chaque lecture d'une vidéo téléversée).
 
 ## Section 3: Première installation
 
 - Le dossier `PRIVATE_MEDIA_ROOT` doit exister, être inscriptible par l'application et **ne jamais être servi par le serveur web** (pas d'alias, pas de `location`).
-- Le dossier `media/` (images publiques) est servi par le serveur web; `DEBUG=False` ne le sert pas via Django.
+- Le dossier `media/` (images publiques et vidéos téléversées des galeries) est servi par le serveur web; `DEBUG=False` ne le sert pas via Django. Les vidéos sont lues par plages d'octets par le navigateur : le serveur web doit les servir lui-même (c'est le cas d'Apache).
 - `seed_members_be` **exige `--password`** s'il y a des comptes à créer (il refuse avant d'écrire quoi que ce soit). Si tous les comptes existent déjà, il n'en faut pas: il ne complète alors que l'identifiant membre et ne touche ni au mot de passe ni au reste. **Il n'envoie jamais d'email.**
 - Les 19 comptes partagent le mot de passe saisi: ils doivent le changer aussitôt via « Mot de passe oublié ». Ne pas réutiliser un mot de passe réel (voir le piège ci-dessus pour l'historique du shell).
 - `seed_mandat` crée « Mandat 2025-2026 » avec un texte provisoire mais rédigé pour le mot du président (non politique, dans le sens de l'association), affiché tel quel sur le site public une fois approuvé : le relire et l'approuver depuis le backoffice avant l'ouverture, et revoir les dates du mandat.

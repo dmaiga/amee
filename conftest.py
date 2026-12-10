@@ -20,6 +20,13 @@ def reglement_valide_pour_les_tests(settings):
     settings.ROSTER_REGLEMENT_APPROUVE = True
 
 
+@pytest.fixture(autouse=True)
+def sans_conversion_video(settings):
+    """Les tests ne lancent jamais ffmpeg : la conversion est testée à part, avec un faux ffmpeg."""
+    settings.VIDEO_TRAITEMENT = False
+    settings.VIDEO_TRAITEMENT_AUTO = False
+
+
 @pytest.fixture
 def antiabus():
     """Champs anti-abus valides, comme ceux d'un formulaire affiché dans un navigateur."""

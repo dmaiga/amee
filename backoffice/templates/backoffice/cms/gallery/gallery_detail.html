@@ -18,7 +18,8 @@
             </a>
             <h1 class="text-3xl font-black tracking-tight">{{ gallery.title }}</h1>
             {% if gallery.publie %}<span class="badge badge-success">Publiée</span>{% else %}<span class="badge badge-ghost">Brouillon</span>{% endif %}
-            <span class="badge badge-lg badge-ghost font-mono">{{ photos|length }} Photos</span>
+            <span class="badge badge-lg badge-ghost font-mono whitespace-nowrap">{{ photos|length }} Photo{{ photos|length|pluralize }}</span>
+            {% if videos %}<span class="badge badge-lg badge-ghost font-mono whitespace-nowrap">{{ videos|length }} Vidéo{{ videos|length|pluralize }}</span>{% endif %}
         </div>
     </div>
 
@@ -32,38 +33,113 @@
     </div>
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
-    
-    <div class="lg:col-span-1">
-        <div class="card bg-base-100 shadow-sm border border-base-300 sticky top-4">
-            <div class="card-body p-5">
-                <h3 class="font-bold text-sm uppercase tracking-widest mb-4 flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-primary"></span>
-                    Ajouter des médias
-                </h3>
-                <form method="post" enctype="multipart/form-data" class="space-y-4">
-                    {% csrf_token %}
-                    <div class="form-control">
-                        <input type="file" name="images" multiple class="file-input file-input-bordered file-input-primary w-full" accept="image/*" required />
-                    </div>
-                    <button type="submit" class="btn btn-primary w-full shadow-md">
-                        Importer maintenant
-                    </button>
-                </form>
-                <div class="mt-4 p-3 bg-base-200 rounded-lg text-xs opacity-70">
-                    <p>💡 <strong>Sélection multiple :</strong> Maintenez <code>Ctrl</code> ou <code>Cmd</code> pour choisir plusieurs photos.</p>
-                </div>
-                  {% if gallery.is_featured %}
-                <div class="absolute top-2 right-2 badge badge-warning badge-sm">À la une</div>
-            {% endif %}
-            </div>
+<div class="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6 mb-10">
+
+    <div class="card bg-base-100 shadow-sm border border-base-300">
+        <div class="card-body p-5 gap-3">
+            <h2 class="font-bold text-sm uppercase tracking-widest flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-primary"></span>
+                Ajouter des photos
+            </h2>
+            <form method="post" enctype="multipart/form-data" class="space-y-3">
+                {% csrf_token %}
+                <input type="file" name="images" multiple class="file-input file-input-bordered file-input-primary w-full" accept="image/*" required />
+                <p class="text-xs opacity-60">Sélection multiple : maintenez <kbd class="kbd kbd-xs">Ctrl</kbd> ou <kbd class="kbd kbd-xs">Cmd</kbd> pour choisir plusieurs photos.</p>
+                <button type="submit" class="btn btn-primary w-full">Importer les photos</button>
+            </form>
         </div>
     </div>
 
-    <div class="lg:col-span-3">
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-            {% for photo in photos %}
-            <div class="group relative aspect-square bg-base-300 rounded-xl overflow-hidden border border-base-200 shadow-sm hover:shadow-md transition-all">
+    <div class="card bg-base-100 shadow-sm border border-base-300">
+        <div class="card-body p-5 gap-3">
+            <h2 class="font-bold text-sm uppercase tracking-widest flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-secondary"></span>
+                Ajouter une vidéo
+            </h2>
+            <form method="post" enctype="multipart/form-data" class="space-y-3" id="video-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="video">
+                {% for e in video_form.non_field_errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
+                <div class="grid sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="label py-1" for="{{ video_form.titre.id_for_label }}"><span class="label-text font-medium">Titre (facultatif)</span></label>
+                        {{ video_form.titre }}
+                    </div>
+                    <div>
+                        <label class="label py-1" for="{{ video_form.lien.id_for_label }}"><span class="label-text font-medium">Lien YouTube, Vimeo ou Drive</span></label>
+                        {{ video_form.lien }}
+                        {% for e in video_form.lien.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
+                    </div>
+                </div>
+                <div>
+                    <label class="label py-1" for="{{ video_form.fichier.id_for_label }}"><span class="label-text font-medium">ou un fichier vidéo (MP4 ou WebM)</span></label>
+                    {{ video_form.fichier }}
+                    {% for e in video_form.fichier.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
+                    <p class="text-xs opacity-60 mt-1">{{ video_max_mb }} Mo au maximum. {% if video_conversion %}Converti automatiquement en MP4 720p léger.{% else %}Compressez la vidéo avant l'envoi.{% endif %} Pour une vidéo longue, préférez un lien YouTube.</p>
+                </div>
+                <div class="flex flex-wrap gap-x-6 gap-y-1">
+                    <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.est_couverture }}<span class="label-text">Couverture de la galerie <span class="opacity-60">(clip &lt; 30 s)</span></span></label>
+                    <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.a_la_une }}<span class="label-text">À la une</span></label>
+                </div>
+                <button type="submit" class="btn btn-secondary w-full">Ajouter la vidéo</button>
+            </form>
+            {% if videos_libres %}
+            <form method="post" class="flex flex-wrap items-end gap-2 border-t border-base-200 pt-3">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="rattacher">
+                <div class="min-w-0 flex-1">
+                    <label class="label py-1" for="video-existante"><span class="label-text font-medium">Ou ranger une vidéo existante</span></label>
+                    <select name="video" id="video-existante" class="select select-bordered w-full">
+                        {% for v in videos_libres %}<option value="{{ v.pk }}">{{ v.libelle }}</option>{% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-outline">Ranger ici</button>
+            </form>
+            {% endif %}
+            <p class="text-xs opacity-60">Une vidéo peut aussi être publiée seule : <a class="link" href="{% url 'bo_video_create' %}">créer une vidéo indépendante</a>.</p>
+        </div>
+    </div>
+</div>
+
+{% if videos %}
+<h2 class="font-bold text-lg mb-3">Vidéos ({{ videos|length }})</h2>
+<ul class="grid gap-3 mb-10">
+    {% for video in videos %}
+    <li class="flex flex-wrap items-center gap-3 rounded-xl border border-base-300 bg-base-100 p-3">
+        <span class="text-2xl" aria-hidden="true">🎬</span>
+        <div class="min-w-0 flex-1 basis-48">
+            <p class="font-medium truncate">{{ video.libelle }}{% if video.a_la_une %} <span class="badge badge-primary badge-sm">À la une</span>{% endif %}{% if video.statut_traitement == "ATTENTE" or video.statut_traitement == "EN_COURS" %} <span class="badge badge-warning badge-sm">Conversion en cours</span>{% elif video.statut_traitement == "ECHEC" %} <span class="badge badge-error badge-sm">Conversion échouée</span>{% endif %}</p>
+            <p class="text-xs opacity-60 truncate">
+                {% if video.est_fichier %}Fichier téléversé (<a class="link" href="{{ video.fichier.url }}" target="_blank" rel="noopener">voir</a>)
+                {% else %}{{ video.infos.fournisseur|default:"lien"|capfirst }} — <a class="link" href="{{ video.lien }}" target="_blank" rel="noopener">{{ video.lien }}</a>{% endif %}
+            </p>
+        </div>
+        <form action="{% url 'bo_video_une' video.pk %}" method="post" class="flex items-center gap-2">
+            {% csrf_token %}
+            <input type="hidden" name="retour" value="{{ request.get_full_path }}">
+            <label class="label cursor-pointer gap-2 p-0"><span class="label-text text-xs">À la une</span><input type="checkbox" class="toggle toggle-primary toggle-sm" {% if video.a_la_une %}checked{% endif %} onchange="this.form.submit()"></label>
+        </form>
+        <form action="{% url 'video_couverture' video.pk %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm {% if video.est_couverture %}text-primary font-semibold{% endif %}">{% if video.est_couverture %}★ Couverture{% else %}☆ Couverture{% endif %}</button>
+        </form>
+        <form action="{% url 'video_detacher' video.pk %}" method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" title="Garde la vidéo, hors de cette galerie">Sortir</button>
+        </form>
+        <form action="{% url 'video_delete' video.pk %}" method="post" onsubmit="return confirm('Retirer cette vidéo de la galerie ?');">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm text-error">Supprimer</button>
+        </form>
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+
+<h2 class="font-bold text-lg mb-3">Photos ({{ photos|length }})</h2>
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 gap-4">
+    {% for photo in photos %}
+    <div class="group relative aspect-square bg-base-300 rounded-xl overflow-hidden border border-base-200 shadow-sm hover:shadow-md transition-all">
                 <img src="{{ photo.image.url }}" class="object-cover w-full h-full transform group-hover:scale-105 transition-transform duration-500" loading="lazy" />
                 
                 <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center transition-opacity gap-2">
@@ -91,9 +167,7 @@
                     <p class="text-sm opacity-50 italic font-serif">Votre galerie attend ses premières images...</p>
                 </div>
             </div>
-            {% endfor %}
-        </div>
-    </div>
+    {% endfor %}
 </div>
 
 <div class="mt-12 flex justify-center border-t border-base-200 pt-8">

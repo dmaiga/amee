@@ -128,7 +128,9 @@ class BoardMembershipForm(forms.ModelForm):
 
 
 from django import forms
-from .models import Gallery, Photo
+from .models import Gallery, Photo, Video
+from .video_traitement import traitement_actif
+from .videos import analyser
 
 class GalleryForm(forms.ModelForm):
     class Meta:
@@ -187,6 +189,78 @@ class MultipleFileField(forms.FileField):
         else:
             result = single_file_clean(data, initial)
         return result
+
+class VideoForm(forms.ModelForm):
+    """Une vidéo par lien (YouTube, Vimeo, Google Drive) ou par fichier (MP4, WebM). La galerie est facultative."""
+
+    titre_obligatoire = True
+
+    class Meta:
+        model = Video
+        fields = ["titre", "description", "lien", "fichier", "gallery", "a_la_une", "est_couverture", "publie"]
+        widgets = {
+            "titre": forms.TextInput(attrs={"placeholder": "Titre de la vidéo", "class": "input input-bordered w-full"}),
+            "description": forms.Textarea(attrs={"rows": 3, "class": "textarea textarea-bordered w-full"}),
+            "lien": forms.URLInput(attrs={"placeholder": "https://www.youtube.com/watch?v=…", "class": "input input-bordered w-full"}),
+            "a_la_une": forms.CheckboxInput(attrs={"class": "toggle toggle-primary"}),
+            "est_couverture": forms.CheckboxInput(attrs={"class": "checkbox checkbox-sm"}),
+            "publie": forms.CheckboxInput(attrs={"class": "toggle toggle-success"}),
+            "fichier": forms.ClearableFileInput(attrs={"accept": "video/mp4,video/webm,.mp4,.webm", "class": "file-input file-input-bordered w-full"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._fichier_avant = self.instance.fichier.name if self.instance.pk and self.instance.fichier else ""
+        self.fields["titre"].required = self.titre_obligatoire
+        if "gallery" in self.fields:
+            self.fields["gallery"].queryset = Gallery.objects.all()
+            self.fields["gallery"].empty_label = "Aucune (vidéo seule)"
+
+    def clean(self):
+        donnees = super().clean()
+        lien = (donnees.get("lien") or "").strip()
+        fichier = donnees.get("fichier")
+        if self.errors:
+            return donnees
+        if bool(lien) == bool(fichier):
+            raise forms.ValidationError("Indiquez soit un lien, soit un fichier vidéo (pas les deux, pas aucun).")
+        if lien:
+            try:
+                donnees["lien"] = analyser(lien)["lien"]
+            except ValueError as erreur:
+                self.add_error("lien", str(erreur))
+        if "gallery" in self.fields and donnees.get("est_couverture") and not donnees.get("gallery"):
+            self.add_error("est_couverture", "Choisissez d'abord une galerie pour en faire la couverture.")
+        return donnees
+
+    def save(self, commit=True):
+        video = super().save(commit=False)
+        nouveau = video.fichier and not video.fichier._committed
+        if nouveau and traitement_actif():
+            # Le fichier envoyé attend dans la zone privée; la version convertie le remplacera.
+            video.source = video.fichier.file
+            video.fichier = self._fichier_avant
+            video.statut_traitement = Video.ATTENTE
+            video.erreur_traitement = ""
+        elif nouveau:
+            video.statut_traitement = Video.PRET     # sans ffmpeg: publiée telle quelle
+        if video.lien:
+            video.statut_traitement = Video.PRET
+        if commit:
+            video.save()
+            self.save_m2m()
+        return video
+
+
+class GalleryVideoForm(VideoForm):
+    """Ajout rapide depuis la fiche d'une galerie (la galerie est déjà connue)."""
+
+    titre_obligatoire = False
+
+    class Meta(VideoForm.Meta):
+        fields = ["titre", "lien", "fichier", "a_la_une", "est_couverture"]
+        widgets = {**VideoForm.Meta.widgets, "titre": forms.TextInput(attrs={"placeholder": "Titre (facultatif)", "class": "input input-bordered w-full"})}
+
 
 class PhotoForm(forms.ModelForm):
     images = MultipleFileField(

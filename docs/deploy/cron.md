@@ -5,6 +5,7 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 ## À installer
 
 - [ ] Envoi des e-mails en file — **chaque minute** (voir « File d'e-mails »)
+- [ ] Conversion des vidéos téléversées — **toutes les 5 minutes**, seulement si ffmpeg est installé (voir « Conversion des vidéos »)
 - [ ] Purge des inscriptions abandonnées — quotidienne, 03h15
 - [ ] Levée des suspensions échues — quotidienne, 03h30
 - [ ] Purge des données échues (messages, tickets, signalements, notifications) — quotidienne, 03h45
@@ -36,6 +37,20 @@ Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais �
 - Suivi : « File d'e-mails » dans le back-office (Bureau et SUPERADMIN), avec « Remettre en file » et « Abandonner » ; une alerte apparaît sur le tableau de bord en cas d'échec.
 - Premier passage en `--dry-run` : annonce ce qui partirait, sans rien envoyer.
 - Un passage qui plante en plein envoi peut, rarement, renvoyer un e-mail déjà parti (au moins une fois, jamais zéro).
+
+## Conversion des vidéos: toutes les 5 minutes
+
+Une vidéo téléversée dans le back-office attend dans une zone privée, est convertie par ffmpeg (MP4 720p léger, H.264 + AAC), puis l'original est supprimé. Le traitement est lancé juste après l'envoi ; ce cron est le **filet de sécurité** (reprise d'une vidéo oubliée ou d'un processus interrompu).
+
+```cron
+*/5 * * * * cd /chemin/vers/amee && /usr/bin/flock -n /tmp/amee-videos.lock .venv/bin/python manage.py traiter_videos >> logs/cron-videos.log 2>&1
+```
+
+- **ffmpeg doit être installé sur le serveur** (`ffmpeg -version`). S'il est absent, rien n'est converti : les vidéos sont publiées telles quelles, comme avant, et ce cron n'est pas nécessaire. Sur un hébergement mutualisé, demander à l'hébergeur ou indiquer un binaire statique dans `FFMPEG_BIN`.
+- Statuts visibles dans Vidéos (back-office) : « En attente de conversion », « Conversion en cours », « Conversion échouée » (message d'erreur au survol, bouton « Relancer », l'original est conservé).
+- Une vidéo « en cours » depuis plus de `VIDEO_TRAITEMENT_TIMEOUT` + 5 minutes repart toute seule en attente.
+- Réglages (`.env`) : `FFMPEG_BIN`, `VIDEO_TRAITEMENT` (False = jamais de conversion), `VIDEO_TRAITEMENT_AUTO` (False = seulement par le cron), `VIDEO_PRESET` (`veryfast` si le serveur est lent), `VIDEO_TRAITEMENT_TIMEOUT` (1800 s), `VIDEO_MAX_MB` (taille maximale de l'original, 300).
+- La conversion consomme du processeur et peut dépasser les limites d'un hébergement mutualisé : surveiller `logs/cron-videos.log` après les premiers envois.
 
 ## Purge des inscriptions abandonnées: quotidienne
 

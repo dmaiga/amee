@@ -10,6 +10,14 @@ from django.utils.text import slugify
 User = get_user_model()
 
 
+JOURS_NOUVEAU = 14
+
+
+def _est_recent(date):
+    """Vrai si la date est dans les JOURS_NOUVEAU derniers jours (pour le badge « Nouveau »)."""
+    return bool(date) and 0 <= (timezone.now() - date).days < JOURS_NOUVEAU
+
+
 class SoftDeleteQuerySet(models.QuerySet):
     def delete(self):
         """Suppression douce: les lignes restent en base et peuvent être restaurées."""
@@ -166,6 +174,10 @@ class Article(SoftDeleteModel):
     def __str__(self):
         return self.titre
 
+    @property
+    def est_nouveau(self):
+        return self.publie and _est_recent(self.date_publication)
+
 class ArticleDocument(models.Model):
     """Document joint à une actualité (PDF, Word, Excel, PowerPoint). Public comme l'article."""
     article = models.ForeignKey(Article, on_delete=models.CASCADE, related_name="documents")
@@ -258,6 +270,23 @@ class Resource(SoftDeleteModel):
 
     def __str__(self):
         return f"[{self.get_categorie_display()}] {self.titre}"
+
+    @property
+    def est_nouveau(self):
+        return _est_recent(self.cree_le)
+
+    @property
+    def extension(self):
+        nom = self.fichier.name or ""
+        return nom.rsplit(".", 1)[-1].upper() if "." in nom else ""
+
+    @property
+    def taille(self):
+        """Taille du fichier en octets, ou None si le fichier est introuvable."""
+        try:
+            return self.fichier.size
+        except (OSError, ValueError):
+            return None
     
     def save(self, *args, **kwargs):
         generate_unique_slug(self, 'titre_fr', 'slug_fr')
@@ -391,6 +420,11 @@ class Gallery(SoftDeleteModel):
         super().save(*args, **kwargs)
 
     @property
+    def video_couverture(self):
+        """Vidéo choisie comme couverture (compatible avec prefetch_related('videos'))."""
+        return next((v for v in self.videos.all() if v.est_couverture and v.publie), None)
+
+    @property
     def photo_count(self):
         """Retourne le nombre de photos dans la galerie"""
         return self.photos.count()
@@ -462,6 +496,95 @@ class Photo(SoftDeleteModel):
     def get_absolute_url(self):
         from django.urls import reverse
         return reverse('photo_detail', kwargs={'pk': self.pk})
+
+class Video(SoftDeleteModel):
+    """Vidéo publiée sur le site: un lien YouTube, Vimeo ou Google Drive, ou un fichier téléversé.
+
+    Indépendante: le rattachement à une galerie est facultatif.
+    """
+    gallery = models.ForeignKey(
+        Gallery, on_delete=models.SET_NULL, null=True, blank=True, related_name="videos",
+        verbose_name="Galerie", help_text="Facultatif : range la vidéo dans une galerie",
+    )
+    titre = models.CharField(max_length=200, blank=True, verbose_name="Titre")
+    description = models.TextField(blank=True, verbose_name="Description")
+    publie = models.BooleanField(default=True, verbose_name="Publiée")
+    lien = models.URLField(max_length=500, blank=True, verbose_name="Lien de la vidéo")
+    fichier = SecureFileField(upload_to="galleries/videos/", profile=uploads.VIDEO, blank=True, verbose_name="Fichier vidéo")
+    # Traitement d'un fichier téléversé: l'original attend dans une zone privée (source), puis la version
+    # convertie est enregistrée dans `fichier` et l'original est supprimé.
+    ATTENTE, EN_COURS, PRET, ECHEC = "ATTENTE", "EN_COURS", "PRET", "ECHEC"
+    STATUTS_TRAITEMENT = (
+        (ATTENTE, "En attente de traitement"),
+        (EN_COURS, "Traitement en cours"),
+        (PRET, "Prête"),
+        (ECHEC, "Échec du traitement"),
+    )
+    source = SecureFileField(upload_to="videos/a_traiter/", profile=uploads.VIDEO, private=True, blank=True, editable=False)
+    statut_traitement = models.CharField(max_length=10, choices=STATUTS_TRAITEMENT, default=PRET, editable=False, db_index=True)
+    erreur_traitement = models.TextField(blank=True, editable=False)
+    traitement_debut = models.DateTimeField(null=True, blank=True, editable=False)
+    a_la_une = models.BooleanField(
+        default=False, verbose_name="À la une",
+        help_text="Mise en avant en tête de la médiathèque et de l'accueil",
+    )
+    est_couverture = models.BooleanField(
+        default=False, verbose_name="Couverture de la galerie",
+        help_text="Cette vidéo sert de couverture à la galerie (idéal : un clip de moins de 30 secondes)",
+    )
+    ajoute_le = models.DateTimeField(auto_now_add=True)
+    ajoute_par = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        verbose_name = "Vidéo"
+        verbose_name_plural = "Vidéos"
+        ordering = ["ajoute_le", "pk"]
+
+    def __str__(self):
+        return self.libelle
+
+    @property
+    def libelle(self):
+        return self.titre or "Vidéo"
+
+    @property
+    def est_nouveau(self):
+        return self.publie and _est_recent(self.ajoute_le)
+
+    @classmethod
+    def publiees(cls):
+        """Vidéos visibles sur le site: publiées, et dans une galerie publiée si elles y sont rangées."""
+        return cls.objects.filter(publie=True).filter(
+            models.Q(gallery__isnull=True) | models.Q(gallery__publie=True)
+        ).exclude(lien="", fichier="").select_related("gallery").order_by("-a_la_une", "-ajoute_le", "-pk")
+
+    @property
+    def infos(self):
+        """Fournisseur, adresse d'intégration et miniature d'un lien (None pour un fichier)."""
+        from cms.videos import analyser
+
+        if not self.lien:
+            return None
+        try:
+            return analyser(self.lien)
+        except ValueError:
+            return None
+
+    @property
+    def est_fichier(self):
+        return bool(self.fichier)
+
+    @property
+    def en_traitement(self):
+        return self.statut_traitement in (self.ATTENTE, self.EN_COURS)
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        if self.est_couverture:
+            # Une seule vidéo de couverture par galerie
+            if self.gallery_id:
+                Video._base_manager.filter(gallery_id=self.gallery_id).exclude(pk=self.pk).update(est_couverture=False)
+
 
 class PhotoTag(models.Model):
     """Modèle pour les tags/catégories de photos"""

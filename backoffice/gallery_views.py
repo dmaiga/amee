@@ -3,9 +3,11 @@
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
 
+from amee import uploads
 from amee.access import area_required
-from cms.forms import GalleryForm, PhotoForm
-from cms.models import Gallery, Photo
+from cms.forms import GalleryForm, GalleryVideoForm, PhotoForm
+from cms import video_traitement
+from cms.models import Gallery, Video, Photo
 
 
 @area_required("bureau")
@@ -57,7 +59,30 @@ def gallery_detail(request, pk):
     # Alignement sur le related_name='photos'
     photos = gallery.photos.all()
     
-    if request.method == 'POST':
+    video_form = GalleryVideoForm()
+    if request.method == 'POST' and request.POST.get('action') == 'video':
+        video_form = GalleryVideoForm(request.POST, request.FILES)
+        form = PhotoForm(initial={'gallery': gallery})
+        if video_form.is_valid():
+            video = video_form.save(commit=False)
+            video.gallery = gallery
+            video.ajoute_par = request.user
+            video.save()
+            if video.en_traitement:
+                video_traitement.declencher_en_arriere_plan()
+            messages.success(request, "Vidéo ajoutée." + (" Le fichier est en cours de conversion ; elle sera publiée dès qu'il est prêt." if video.en_traitement else ""))
+            return redirect('gallery_detail', pk=gallery.pk)
+    elif request.method == 'POST' and request.POST.get('action') == 'rattacher':
+        # Range dans cette galerie une vidéo existante qui n'est dans aucune galerie
+        existante = Video.objects.filter(gallery__isnull=True, pk=request.POST.get('video') or 0).first()
+        if existante:
+            existante.gallery = gallery
+            existante.save(update_fields=['gallery'])
+            messages.success(request, "Vidéo rangée dans la galerie.")
+        else:
+            messages.error(request, "Choisissez une vidéo à ranger dans la galerie.")
+        return redirect('gallery_detail', pk=gallery.pk)
+    elif request.method == 'POST':
         # On utilise PhotoForm pour l'ajout multiple de photos
         form = PhotoForm(request.POST, request.FILES)
         if form.is_valid():
@@ -79,8 +104,47 @@ def gallery_detail(request, pk):
     return render(request, 'backoffice/cms/gallery/gallery_detail.html', {
         'gallery': gallery,
         'photos': photos,
+        'videos': gallery.videos.all(),
+        'videos_libres': Video.objects.filter(gallery__isnull=True),
+        'video_max_mb': uploads.max_mb(uploads.VIDEO),
+        'video_conversion': video_traitement.traitement_actif(),
+        'video_form': video_form,
         'photo_form': form # On passe le formulaire de photo au template
     })
+
+
+@area_required("bureau")
+def gallery_video_couverture(request, pk):
+    """Définit (ou retire) la vidéo de couverture de la galerie."""
+    video = get_object_or_404(Video, pk=pk)
+    if request.method == 'POST':
+        video.est_couverture = not video.est_couverture
+        video.save(update_fields=['est_couverture'])
+        messages.success(request, "Cette vidéo est la couverture de la galerie." if video.est_couverture else "Couverture vidéo retirée.")
+    return redirect('gallery_detail', pk=video.gallery_id)
+
+
+@area_required("bureau")
+def gallery_video_detacher(request, pk):
+    """Sort la vidéo de la galerie sans la supprimer : elle reste publiée comme vidéo seule."""
+    video = get_object_or_404(Video, pk=pk)
+    gallery_pk = video.gallery_id
+    if request.method == 'POST' and gallery_pk:
+        video.gallery = None
+        video.est_couverture = False
+        video.save(update_fields=['gallery', 'est_couverture'])
+        messages.success(request, "Vidéo sortie de la galerie ; elle reste disponible dans « Vidéos ».")
+    return redirect('gallery_detail', pk=gallery_pk) if gallery_pk else redirect('bo_videos_list')
+
+
+@area_required("bureau")
+def gallery_video_delete(request, pk):
+    video = get_object_or_404(Video, pk=pk)
+    gallery_pk = video.gallery_id
+    if request.method == 'POST':
+        video.supprimer(par=request.user)
+        messages.success(request, "Vidéo retirée de la galerie (placée dans la corbeille).")
+    return redirect('gallery_detail', pk=gallery_pk)
 
 
 @area_required("bureau")

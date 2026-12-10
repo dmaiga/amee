@@ -23,6 +23,7 @@ IMAGE = "image"
 PIECE_JUSTIFICATIVE = "piece"
 OFFICE = "office"
 MESSAGERIE = "messagerie"
+VIDEO = "video"
 
 KIND_EXTENSIONS = {
     "pdf": {"pdf"},
@@ -33,6 +34,8 @@ KIND_EXTENSIONS = {
     "jpeg": {"jpg", "jpeg"},
     "png": {"png"},
     "webp": {"webp"},
+    "mp4": {"mp4"},
+    "webm": {"webm"},
 }
 
 PROFILES = {
@@ -41,10 +44,11 @@ PROFILES = {
     PIECE_JUSTIFICATIVE: ("pdf", "doc", "docx", "jpeg", "png", "webp"),
     OFFICE: ("pdf", "doc", "docx", "xlsx", "pptx"),
     MESSAGERIE: ("pdf", "jpeg", "png", "webp"),
+    VIDEO: ("mp4", "webm"),
 }
 
 # Taille maximale propre à un profil (octets); sinon MAX_UPLOAD_BYTES.
-PROFILE_MAX_BYTES = {MESSAGERIE: 5 * 1024 * 1024}
+PROFILE_MAX_BYTES = {MESSAGERIE: 5 * 1024 * 1024, VIDEO: 300 * 1024 * 1024}
 
 PROFILE_LABELS = {
     DOCUMENT: "PDF ou Word (.doc, .docx)",
@@ -52,6 +56,7 @@ PROFILE_LABELS = {
     PIECE_JUSTIFICATIVE: "PDF, Word ou image (JPG, PNG, WebP)",
     OFFICE: "PDF, Word, Excel ou PowerPoint",
     MESSAGERIE: "PDF ou image (JPG, PNG, WebP)",
+    VIDEO: "vidéo MP4 ou WebM",
 }
 
 IMAGE_KINDS = {"jpeg", "png", "webp"}
@@ -68,6 +73,11 @@ def accepted_extensions(profile):
 
 
 def max_bytes(profile=None):
+    if profile == VIDEO:
+        # Réglable sans toucher au code: VIDEO_MAX_MB dans les réglages (300 par défaut)
+        from django.conf import settings
+
+        return int(getattr(settings, "VIDEO_MAX_MB", 300)) * 1024 * 1024
     return PROFILE_MAX_BYTES.get(profile, MAX_UPLOAD_BYTES)
 
 
@@ -94,6 +104,10 @@ def detect_kind(upload):
         return "png"
     if head[:4] == b"RIFF" and head[8:12] == b"WEBP":
         return "webp"
+    if head[4:8] == b"ftyp" and head[8:12] in (b"isom", b"iso2", b"mp41", b"mp42", b"avc1", b"dash"):
+        return "mp4"
+    if head.startswith(b"\x1a\x45\xdf\xa3"):
+        return "webm"
     if head.startswith(OLE_SIGNATURE):
         return "doc"
     if head.startswith(b"PK"):

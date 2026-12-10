@@ -8,17 +8,19 @@
         <h2>
              Pilotage CMS
         </h2>
+        <a href="{% url 'bo_videos_list' %}" class="btn btn-outline btn-sm">Vidéos</a>
         <a href="{% url 'bo_corbeille' %}" class="btn btn-ghost btn-sm">Corbeille</a>
     </div>
 
 
     <!-- ================= KPI ================= -->
-<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-        <div class="amee-tuile"><p class="amee-tuile-libelle">Articles</p><p class="amee-tuile-valeur">{{ articles_total }}</p></div>
-        <div class="amee-tuile"><p class="amee-tuile-libelle">Ressources</p><p class="amee-tuile-valeur">{{ resources_total }}</p></div>
-        <div class="amee-tuile"><p class="amee-tuile-libelle">Opportunités</p><p class="amee-tuile-valeur">{{ opportunities_actives }}</p></div>
-        <div class="amee-tuile"><p class="amee-tuile-libelle">Galeries</p><p class="amee-tuile-valeur">{{ galleries_total }}</p></div>
-        <div class="amee-tuile"><p class="amee-tuile-libelle">Brouillons</p><p class="amee-tuile-valeur">{{ articles_brouillons }}</p></div>
+<div class="grid grid-cols-3 sm:grid-cols-6 gap-3">
+        <div class="amee-tuile amee-tuile--compacte"><p class="amee-tuile-libelle">Articles</p><p class="amee-tuile-valeur">{{ articles_total }}</p></div>
+        <div class="amee-tuile amee-tuile--compacte"><p class="amee-tuile-libelle">Ressources</p><p class="amee-tuile-valeur">{{ resources_total }}</p></div>
+        <div class="amee-tuile amee-tuile--compacte"><p class="amee-tuile-libelle">Opportunités</p><p class="amee-tuile-valeur">{{ opportunities_actives }}</p></div>
+        <a href="{% url 'bo_videos_list' %}" class="amee-tuile amee-tuile--compacte block"><p class="amee-tuile-libelle">Vidéos</p><p class="amee-tuile-valeur">{{ videos_total }}</p></a>
+        <div class="amee-tuile amee-tuile--compacte"><p class="amee-tuile-libelle">Galeries</p><p class="amee-tuile-valeur">{{ galleries_total }}</p></div>
+        <div class="amee-tuile amee-tuile--compacte"><p class="amee-tuile-libelle">Brouillons</p><p class="amee-tuile-valeur">{{ articles_brouillons }}</p></div>
     </div>
 
     <!-- ================= ARTICLES ================= -->

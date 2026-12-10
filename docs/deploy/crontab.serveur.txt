@@ -20,6 +20,10 @@ MAILTO=""
 # La sortie normale est jetée ; seules les erreurs vont dans logs/cron-courrier.log.
 * * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-courrier.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_courrier_en_file > /dev/null 2>> logs/cron-courrier.log
 
+# --- Conversion des vidéos téléversées : toutes les 5 minutes (seulement si ffmpeg est installé sur le serveur) ---
+# Décommenter après avoir vérifié `ffmpeg -version`. Le traitement part déjà juste après l'envoi ; ce cron est le filet de sécurité.
+# */5 * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-videos.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py traiter_videos >> logs/cron-videos.log 2>&1
+
 # --- Purges et levées : chaque nuit ---------------------------------------------------------------
 # 03h15 : inscriptions abandonnées et journal anti-abus
 15 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_inscriptions >> logs/cron-purges.log 2>&1

@@ -104,6 +104,15 @@ urlpatterns = [
     path("cms/opportunities/<int:opportunity_id>/supprimer/", cms_views.opportunity_delete, name="bo_opportunity_delete"),
 
     # ---  ---
+
+    path("cms/videos/", cms_views.videos_list, name="bo_videos_list"),
+    path("cms/videos/create/", cms_views.video_form, name="bo_video_create"),
+    path("cms/videos/<int:video_id>/edit/", cms_views.video_form, name="bo_video_edit"),
+    path("cms/videos/<int:video_id>/supprimer/", cms_views.video_delete, name="bo_video_delete"),
+    path("cms/videos/<int:video_id>/une/", cms_views.video_a_la_une, name="bo_video_une"),
+    path("cms/videos/<int:video_id>/relancer/", cms_views.video_relancer, name="bo_video_relancer"),
+
+    # ---  ---
     path('cms/galleries/', gallery_views.gallery_list, name='gallery_list'),
     path('cms/galleries/create/', gallery_views.gallery_create, name='gallery_create'),
     path('cms/galleries/<int:pk>/modifier/', gallery_views.gallery_update, name='gallery_update'),
@@ -112,6 +121,9 @@ urlpatterns = [
     path('cms/galleries/<int:pk>/delete/', gallery_views.gallery_delete, name='gallery_delete'),
     path('cms/galleries/photo/<int:pk>/supprimer/', gallery_views.gallery_photo_delete, name='photo_delete'),
     path('photo/<int:pk>/supprimer/', gallery_views.gallery_photo_delete),
+    path('cms/galleries/video/<int:pk>/sortir/', gallery_views.gallery_video_detacher, name='video_detacher'),
+    path('cms/galleries/video/<int:pk>/couverture/', gallery_views.gallery_video_couverture, name='video_couverture'),
+    path('cms/galleries/video/<int:pk>/supprimer/', gallery_views.gallery_video_delete, name='video_delete'),
     path('cms/galleries/image/<int:pk>/delete/', gallery_views.gallery_image_delete, name='gallery_image_delete'),
     path("parametres/", organization_views.parametres_association, name="bo_parametres"),
     path("courrier/", courrier_views.courrier_file, name="bo_courrier"),

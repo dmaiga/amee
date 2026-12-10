@@ -1,6 +1,7 @@
 """Vues du backoffice pour ce domaine."""
 """Vues HTTP du backoffice AMEE."""
 
+from amee import uploads
 from amee.access import area_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
@@ -10,8 +11,10 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from cms import video_traitement
+from cms.forms import VideoForm
 from backoffice.forms import ArticleDocumentFormSet, ArticleForm, OpportunityForm, ResourceForm
-from cms.models import Article, Gallery, Opportunity, Resource
+from cms.models import Article, Gallery, Opportunity, Resource, Video
 from portals.models import Notification
 
 
@@ -24,6 +27,8 @@ def cms_dashboard(request):
         "resources_total": Resource.objects.count(),
         "opportunities_actives":Opportunity.objects.filter(publie=True).count(),
         'galleries_total': Gallery.objects.count(),
+        "videos_total": Video.objects.count(),
+        "videos": Video.objects.select_related("gallery").order_by("-ajoute_le")[:5],
         
         'galleries': Gallery.objects.all().order_by('-created_at')[:5],
         "articles": Article.objects.order_by("-date_publication")[:5],
@@ -393,6 +398,7 @@ FAMILLES_CORBEILLE = {
     "ressource": (Resource, "Ressource", "titre", "bo_ressources_list"),
     "opportunite": (Opportunity, "Opportunité", "titre", "bo_opportunities_list"),
     "galerie": (Gallery, "Galerie", "title", "gallery_list"),
+    "video": (Video, "Vidéo", "libelle", "bo_videos_list"),
 }
 
 
@@ -401,6 +407,77 @@ def _supprimer(request, modele, pk, retour, libelle):
     objet.supprimer(par=request.user)
     messages.success(request, f"{libelle} placé dans la corbeille. Vous pouvez le restaurer depuis la corbeille.")
     return redirect(retour)
+
+
+@area_required("bureau")
+def videos_list(request):
+    recherche = (request.GET.get("q") or "").strip()
+    statut = request.GET.get("statut") or ""
+    videos = Video.objects.select_related("gallery").order_by("-ajoute_le", "-pk")
+    if recherche:
+        videos = videos.filter(titre__icontains=recherche)
+    if statut == "publie":
+        videos = videos.filter(publie=True)
+    elif statut == "brouillon":
+        videos = videos.filter(publie=False)
+    return render(request, "backoffice/cms/videos/videos_list.html", {
+        "videos": videos, "search": recherche, "selected_statut": statut,
+    })
+
+
+@area_required("bureau")
+def video_form(request, video_id=None):
+    video = get_object_or_404(Video, pk=video_id) if video_id else None
+    if request.method == "POST":
+        form = VideoForm(request.POST, request.FILES, instance=video)
+        if form.is_valid():
+            video = form.save(commit=False)
+            if not video.ajoute_par_id:
+                video.ajoute_par = request.user
+            video.save()
+            if video.en_traitement:
+                video_traitement.declencher_en_arriere_plan()
+            messages.success(request, "Vidéo enregistrée." + (" Le fichier est en cours de conversion ; elle sera publiée dès qu'il est prêt." if video.en_traitement else ""))
+            return redirect("bo_videos_list")
+    else:
+        form = VideoForm(instance=video)
+    return render(request, "backoffice/cms/videos/video_form.html", {
+        "form": form, "video": video, "video_max_mb": uploads.max_mb(uploads.VIDEO),
+        "video_conversion": video_traitement.traitement_actif(),
+    })
+
+
+@area_required("bureau")
+@require_POST
+def video_a_la_une(request, video_id):
+    """Met la vidéo à la une, ou la retire, depuis la liste."""
+    video = get_object_or_404(Video, pk=video_id)
+    video.a_la_une = not video.a_la_une
+    video.save(update_fields=["a_la_une"])
+    messages.success(request, f"« {video.libelle} » est à la une." if video.a_la_une else f"« {video.libelle} » n'est plus à la une.")
+    return redirect(request.POST.get("retour") if (request.POST.get("retour") or "").startswith("/backoffice/") else "bo_videos_list")
+
+
+@area_required("bureau")
+@require_POST
+def video_relancer(request, video_id):
+    """Relance la conversion d'une vidéo en échec ou restée en attente (l'original est conservé)."""
+    video = get_object_or_404(Video, pk=video_id, statut_traitement__in=[Video.ECHEC, Video.ATTENTE])
+    if video.source:
+        video.statut_traitement = Video.ATTENTE
+        video.erreur_traitement = ""
+        video.save(update_fields=["statut_traitement", "erreur_traitement"])
+        video_traitement.declencher_en_arriere_plan()
+        messages.success(request, "Conversion relancée.")
+    else:
+        messages.error(request, "L'original n'est plus disponible : renvoyez le fichier.")
+    return redirect("bo_videos_list")
+
+
+@area_required("bureau")
+@require_POST
+def video_delete(request, video_id):
+    return _supprimer(request, Video, video_id, "bo_videos_list", "La vidéo")
 
 
 @area_required("bureau")
