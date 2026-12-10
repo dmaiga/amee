@@ -6,7 +6,7 @@ Liste de travail courante, **hors code** : ce qui reste à faire sur le serveur,
 
 ## 1. Serveur distant : tâches planifiées (cron)
 
-Le fichier de référence est [crontab.serveur.txt](../deploy/crontab.serveur.txt), le détail de chaque tâche est dans [cron.md](../deploy/cron.md). État relevé avec `crontab -l` le 2026-12-10. **Mise à jour en une commande** : `scripts/installer_cron.sh` (contrôle le fichier, sauvegarde l'ancien crontab, demande confirmation, puis remplace tout le crontab par le contenu du fichier de référence).
+Le fichier de référence est [crontab.serveur.txt](../deploy/crontab.serveur.txt), le détail de chaque tâche est dans [cron.md](../deploy/cron.md). État relevé avec `crontab -l` le 2026-12-10. **Mise à jour en une commande** : `scripts/installer_cron.sh` (garde une copie de l'ancien crontab, puis le remplace par le contenu du fichier de référence).
 
 | Tâche | Quand | État relevé | À faire |
 |---|---|---|---|

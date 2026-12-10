@@ -12,7 +12,7 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 - [ ] Lettre d'information (nouvelles publications et mises en avant du Bureau) — **toutes les 15 minutes** (voir « Lettre d'information »)
 - [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les tâches ci-dessus
 
-**Serveur LWS : fichier prêt à charger**, avec les chemins réels du projet et de l'environnement virtuel : [crontab.serveur.txt](crontab.serveur.txt). Installation sans copier-coller : `scripts/installer_cron.sh` (sauvegarde l'ancien crontab, contrôle le fichier, installe).
+**Serveur LWS : fichier prêt à charger**, avec les chemins réels du projet et de l'environnement virtuel : [crontab.serveur.txt](crontab.serveur.txt). Installation : `scripts/installer_cron.sh` (garde une copie de l'ancien crontab puis installe ce fichier ; à la main : `crontab docs/deploy/crontab.serveur.txt`).
 
 ## Précautions communes à toutes les tâches
 

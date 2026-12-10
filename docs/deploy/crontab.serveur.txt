@@ -1,12 +1,10 @@
 # ======================================================================================
 # Tâches planifiées AMEE (serveur LWS, production amee-ml.com)
 #
-# INSTALLER (une seule commande, depuis le dossier du projet, sans copier-coller) :
+# INSTALLER (depuis le dossier du projet) :
 #       scripts/installer_cron.sh
-#   Il contrôle ce fichier, sauvegarde l'ancien crontab dans ~/amee_backups, affiche l'ancien contenu,
-#   demande confirmation, puis REMPLACE tout le crontab par le contenu de ce fichier.
-#   Retour arrière : la commande `crontab <copie>` est affichée à la fin.
-# À la main, sans le script :   crontab docs/deploy/crontab.serveur.txt
+#   Il garde une copie de l'ancien crontab dans ~/amee_backups, puis remplace tout le crontab par ce fichier.
+#   Équivalent à la main :   crontab docs/deploy/crontab.serveur.txt
 # Vérifier ensuite avec :       crontab -l
 #
 # Chemins de ce serveur (à adapter seulement si l'installation change) :
