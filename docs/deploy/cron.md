@@ -5,11 +5,11 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 ## À installer
 
 - [ ] Envoi des e-mails en file — **chaque minute** (voir « File d'e-mails »)
-- [ ] Conversion des vidéos téléversées — **toutes les 5 minutes**, seulement si ffmpeg est installé (voir « Conversion des vidéos »)
+- [ ] Conversion des vidéos téléversées — **toutes les 5 minutes**, seulement si ffmpeg est installé (voir « Conversion des vidéos ») ; facultatif, laissé désactivé tant que les vidéos passent par des liens
 - [ ] Purge des inscriptions abandonnées — quotidienne, 03h15
 - [ ] Levée des suspensions échues — quotidienne, 03h30
 - [ ] Purge des données échues (messages, tickets, signalements, notifications) — quotidienne, 03h45
-- [ ] Envoi de la lettre d'information — hebdomadaire ou mensuelle (au choix du Bureau), ex. lundi 09h00
+- [ ] Lettre d'information (nouvelles publications et mises en avant du Bureau) — **toutes les 15 minutes** (voir « Lettre d'information »)
 - [ ] Sauvegarde (base + fichiers) — quotidienne, 04h00, **après** les tâches ci-dessus
 
 **Serveur LWS : fichier prêt à charger**, avec les chemins réels du projet et de l'environnement virtuel : [crontab.serveur.txt](crontab.serveur.txt). Installation sans copier-coller : `scripts/installer_cron.sh` (sauvegarde l'ancien crontab, contrôle le fichier, installe).
@@ -23,7 +23,7 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 
 ## File d'e-mails: chaque minute
 
-Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais écrit en base) : confirmation d'adresse, lien de mot de passe (définition, renvoi, réinitialisation), « mot de passe oublié », confirmation d'abonnement à la lettre, formulaire de contact et « un compte existe déjà » (qui doit répondre aussi lentement qu'une inscription normale). **Différé** : tout le reste (mises en relation, mission confirmée, demande de retour, tickets, sanctions, adhésion enregistrée). Un e-mail différé est déposé dans la file et part au passage suivant de la commande.
+Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais écrit en base) : confirmation d'adresse, lien de mot de passe (définition, renvoi, réinitialisation), « mot de passe oublié », formulaire de contact et « un compte existe déjà » (qui doit répondre aussi lentement qu'une inscription normale). **Différé** : tout le reste (mises en relation, mission confirmée, demande de retour, tickets, sanctions, adhésion enregistrée). Un e-mail différé est déposé dans la file et part au passage suivant de la commande.
 
 ```cron
 # Chaque minute
@@ -79,7 +79,7 @@ Remet visibles les consultants dont la suspension (1 à 3 mois) est arrivée à 
 
 ## Purge des données échues: quotidienne
 
-Supprime, selon les durées réglées dans le back-office (Paramètres du site, « Durées de conservation ») : les conversations de la messagerie dont la relation n'est plus active et dont le dernier message est échu (avec leurs pièces jointes sur le disque), les tickets résolus échus, les signalements classés sans suite échus, les signalements avec sanction échus après la fin de ses effets, les notifications lues échues et le journal des e-mails (30 jours pour les envoyés, 90 pour les échecs, réglables ; un e-mail encore en attente n'est jamais supprimé).
+Supprime, selon les durées réglées dans le back-office (Paramètres du site, « Durées de conservation ») : les conversations de la messagerie dont la relation n'est plus active et dont le dernier message est échu (avec leurs pièces jointes sur le disque), les tickets résolus échus, les signalements classés sans suite échus, les signalements avec sanction échus après la fin de ses effets, les notifications lues échues, les messages du formulaire de contact déjà traités et échus (jamais un message « Nouveau ») et le journal des e-mails (30 jours pour les envoyés, 90 pour les échecs, réglables ; un e-mail encore en attente n'est jamais supprimé).
 
 ```cron
 # Tous les jours à 03h45

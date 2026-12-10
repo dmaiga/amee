@@ -1,6 +1,6 @@
 # Conception : contenus et publication (backoffice)
 
-**État : livré (lot 20), voir [TODO.md](../../TODO.md).** Écarts avec le texte ci-dessous : la famille **Vidéo** s'ajoute aux quatre familles ; la page est un gabarit unique avec onglets ; la publication programmée est une règle commune (publié + date). Concerne l'équipe de gestion (rôle BUREAU, voir [identite-visibilite-acces.md](identite-visibilite-acces.md)). L'apparence des listes et des cartes relève de la charte des pages (document à venir).
+**État : livré (lot 20), voir [lots livrés](../archive/lots-livres.md).** Écarts avec le texte ci-dessous : la famille **Vidéo** s'ajoute aux quatre familles ; la page est un gabarit unique avec onglets ; la publication programmée est une règle commune (publié + date). Concerne l'équipe de gestion (rôle BUREAU, voir [identite-visibilite-acces.md](identite-visibilite-acces.md)). L'apparence des listes et des cartes relève de la charte des pages (document à venir).
 
 ## Constat (état du code)
 

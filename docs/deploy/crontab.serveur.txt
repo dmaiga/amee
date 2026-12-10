@@ -1,14 +1,20 @@
 # ======================================================================================
-# Tâches planifiées AMEE (serveur LWS, test.amee-ml.com puis amee-ml.com)
-# Installer SANS copier-coller :   scripts/installer_cron.sh      (sauvegarde l'ancien crontab, contrôle, installe)
-# ou, à la main :                  crontab docs/deploy/crontab.serveur.txt
-# Vérifier ensuite avec :          crontab -l
+# Tâches planifiées AMEE (serveur LWS, production amee-ml.com)
+#
+# INSTALLER (une seule commande, depuis le dossier du projet, sans copier-coller) :
+#       scripts/installer_cron.sh
+#   Il contrôle ce fichier, sauvegarde l'ancien crontab dans ~/amee_backups, affiche l'ancien contenu,
+#   demande confirmation, puis REMPLACE tout le crontab par le contenu de ce fichier.
+#   Retour arrière : la commande `crontab <copie>` est affichée à la fin.
+# À la main, sans le script :   crontab docs/deploy/crontab.serveur.txt
+# Vérifier ensuite avec :       crontab -l
 #
 # Chemins de ce serveur (à adapter seulement si l'installation change) :
 #   projet  /home/c2769971c/repositories/amee
 #   python  /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python
 # Chaque ligne se place d'abord dans le projet (cd) : Django y lit le fichier .env.
 # Les heures sont celles du serveur.
+# Avant d'installer : le code du serveur doit être à jour (git pull, migrate, redémarrage).
 # ======================================================================================
 
 SHELL=/bin/bash
@@ -29,7 +35,7 @@ MAILTO=""
 15 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_inscriptions >> logs/cron-purges.log 2>&1
 # 03h30 : fin des suspensions de consultants arrivées à échéance
 30 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py lever_suspensions >> logs/cron-purges.log 2>&1
-# 03h45 : données échues (messages, tickets, signalements, notifications lues, journal d'e-mails)
+# 03h45 : données échues (messages, tickets, signalements, notifications lues, messages de contact traités, journal d'e-mails)
 45 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_donnees_anciennes >> logs/cron-purges.log 2>&1
 
 # --- Sauvegarde : APRÈS les purges (base + media + fichiers privés, dans ~/amee_backups) -----------
@@ -37,5 +43,7 @@ MAILTO=""
 
 # --- Lettre d'information : toutes les 15 minutes ------------------------------------------------
 # Annonce les nouvelles publications (datées du 15/12/2026 ou après) et envoie les mises en avant du Bureau.
-# NE PAS ACTIVER sur le serveur de test (il contient les vraies adresses) : à décommenter sur amee-ml.com.
-# */15 * * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_newsletter >> logs/cron-newsletter.log 2>&1
+# Avant le 15/12/2026 elle ne fait rien (rien d'antérieur n'est jamais annoncé). Sans publication ni mise en avant : aucun envoi.
+# flock -n : si un passage dure plus de 15 minutes, le suivant ne se lance pas (pas de chevauchement).
+# Régler NEWSLETTER_LOT_MAX dans .env : lot x 4 passages par heure doit rester sous la limite d'envoi de l'hébergeur.
+*/15 * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-newsletter.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_newsletter >> logs/cron-newsletter.log 2>&1

@@ -1,38 +1,70 @@
 # Écarts restant à traiter
 
-Mis à jour le 2026-12-10. Liste de travail courante : ne contient **que des tâches encore ouvertes**, classées par priorité. Les audits de recherche, de chiffrage et les décisions par thème qui ont servi à les identifier sont clos ; une fois leurs écarts traités ou tranchés, ils ont été retirés de `docs/audit/` pour garder une lecture claire. Les évolutions issues de l'audit « interface et réseau de contacts » (lots 1 à 12 de [TODO.md](../../TODO.md)) sont toutes livrées : le document de notes a été supprimé, son historique est dans git.
+> Profil : DevOps et propriétaire. Régime : opérationnel (éditable, tenu à jour à chaque déploiement).
 
-**Règle de suivi :** dès qu'une ligne est réalisée, vérifiée et, lorsqu'une décision est nécessaire, validée par toi, elle est **supprimée de ce fichier**. Il n'y a pas de section « fait ». Tu prends les décisions métier et de publication indiquées ci-dessous ; les correctifs techniques peuvent être préparés avant ta validation.
+Liste de travail courante, **hors code** : ce qui reste à faire sur le serveur, dans le backoffice, ou à valider par le propriétaire. Elle ne contient que des lignes encore ouvertes : une ligne réalisée et vérifiée est **supprimée**. Le travail de développement est dans [TODO.md](../../TODO.md) ; les décisions prises sont dans [JOURNAL_DECISIONS.md](../JOURNAL_DECISIONS.md).
 
-## P1 — À régler avant la mise en production
+## 1. Serveur distant : tâches planifiées (cron)
 
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
+Le fichier de référence est [crontab.serveur.txt](../deploy/crontab.serveur.txt), le détail de chaque tâche est dans [cron.md](../deploy/cron.md). État relevé avec `crontab -l` le 2026-12-10. **Mise à jour en une commande** : `scripts/installer_cron.sh` (contrôle le fichier, sauvegarde l'ancien crontab, demande confirmation, puis remplace tout le crontab par le contenu du fichier de référence).
+
+| Tâche | Quand | État relevé | À faire |
+|---|---|---|---|
+| File d'e-mails (`envoyer_courrier_en_file`) | chaque minute | active, avec `flock` | Rien. Vérifier de temps en temps `logs/cron-courrier.log`. |
+| Purge des inscriptions | 03h15 | active | Rien. |
+| Levée des suspensions | 03h30 | active | Rien. |
+| Purge des données échues | 03h45 | active | Rien (couvre aussi les messages de contact traités, sans changer la ligne). |
+| Sauvegarde | 04h00 | active | Vérifier qu'une sauvegarde récente existe dans `~/amee_backups`. |
+| Lettre d'information (`envoyer_newsletter`) | toutes les 15 minutes | **active, mais sans `flock`** ; l'ancienne ligne du lundi est en commentaire | **1.** Vérifier tout de suite que le code déployé est à jour (voir ci-dessous). **2.** Remplacer la ligne par celle de crontab.serveur.txt (avec `flock`). **3.** Régler `NEWSLETTER_LOT_MAX` dans `.env`. **4.** Retirer les deux lignes en commentaire du lundi. |
+| Conversion des vidéos (`traiter_videos`) | toutes les 5 minutes | absente (voulu) | Rien tant que les vidéos passent par des liens. |
+
+**Contrôle urgent avant tout le reste** : la ligne `*/15` est déjà active. Avec une **ancienne** version du code, `envoyer_newsletter` toutes les 15 minutes enverrait aux abonnés les publications des 30 derniers jours. Vérifier :
+```
+git log --oneline -1        # doit montrer b1eb882 ou un commit plus récent
+python manage.py envoyer_newsletter --dry-run
+```
+La réponse attendue est « Rien à annoncer (publications datées du 15/12/2026 ou après) ». Si le code n'est pas à jour ou si le `--dry-run` montre une édition, **commenter la ligne `*/15` aussitôt**, puis déployer (`git pull`, `migrate`, redémarrage).
+
+## 2. Serveur distant : à exécuter une fois
+
+| Réf. | À faire | Critère de sortie |
 |---|---|---|
-| APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte dans le back-office (Paramètres du site, rubrique « Protection des données ») : la politique de confidentialité, les CGU et le règlement du roster l'affichent alors à la place de « en cours d'obtention ». La politique de confidentialité indique actuellement que la démarche est en cours. | Le numéro et la portée du récépissé sont vérifiés à réception, sans annoncer une conformité non confirmée. |
-| Exploitation | Configurer et vérifier sur LWS les tâches planifiées de [cron.md](../deploy/cron.md) (**envoi des e-mails en file, chaque minute**, purge des inscriptions, levée des suspensions, purge des données échues, newsletter, sauvegarde), puis effectuer le contrôle de déploiement sur l'environnement cible. | Les commandes s'exécutent selon le calendrier retenu et `check --deploy` ne présente pas d'avertissement inexpliqué. |
+| Base | `python manage.py rapport_base` ; si un compte pourvoyeur sans profil est bloquant (votre compte de test), `python manage.py reprise_donnees_importees` en simulation, puis `--appliquer`. | « Aucun point bloquant ». |
+| Comptes `@amee.com` | Si `rapport_base` en signale, corriger leur adresse dans le backoffice ou les désactiver (adresses de départ des seeds, domaine qui n'est pas le nôtre). | Plus d'avertissement. |
+| Miniatures | Après le déploiement des images : `python manage.py regenerer_miniatures`. | Les images des cartes se chargent légères. |
+| Vérification de déploiement | `python manage.py check --deploy` (seuls `security.W005` et `security.W021` sont tolérés). | Aucun autre avertissement. |
+| Test d'envoi | `python manage.py tester_email <adresse>` avec la vraie configuration SMTP. | Le message arrive, pas en indésirables (SPF et DKIM du domaine de `DEFAULT_FROM_EMAIL`). |
 
-## P2 — Évolutions issues de la revue UX (lots 13 à 24)
+## 3. Backoffice : réglages à renseigner (Paramètres du site)
 
-Le détail des lots est dans [TODO.md](../../TODO.md) ; les décisions sont dans [docs/conception/](../conception/README.md). Cette table ne contient que **ce que tu dois valider ou fournir**.
-
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
+| Réf. | À faire | Critère de sortie |
 |---|---|---|
-| Conception | Relire les six documents de [docs/conception/](../conception/README.md) (état « décisions prises, à valider »). | Chaque document est confirmé ou corrigé; les corrections sont reportées avant le lot concerné. |
+| APDP | Obtenir le récépissé demandé à l'APDP puis renseigner sa référence exacte (rubrique « Association et site », Protection des données). Les pages légales l'affichent alors à la place de « en cours d'obtention ». | Numéro et portée vérifiés à réception, sans annoncer une conformité non confirmée. |
+| Copies des messages de contact | Rubrique « E-mails » : cocher la case des copies et saisir les adresses des personnes qui suivent le formulaire de contact. | Le statut affiche « Copies actives ». |
+| WhatsApp et réseaux sociaux | Rubrique « Association et site » : numéro WhatsApp avec indicatif (ex. 22376560306) et adresses LinkedIn, Facebook, YouTube, Instagram, X (seuls les réseaux renseignés s'affichent). | Le bouton WhatsApp et les icônes apparaissent sur le site. |
+| Questions fréquentes | Relire les 4 questions de départ (Paramètres, Questions fréquentes) : texte et montants. | Les réponses sont exactes. |
+| Spot du colloque | Publier la vidéo sur YouTube (publique ou non répertoriée, intégration autorisée), coller son lien dans le CMS (Vidéo, Lien), puis supprimer le fichier de 30 Mo du serveur. | Le spot se lit sur le site sans charger un fichier lourd. |
+| Contrôle du formulaire | Écrire un message depuis le formulaire de contact : il doit apparaître dans « Messages reçus » avec la pastille « Nouveau » et partir à l'adresse de contact. | Message vu et copie reçue. |
+
+## 4. Validations attendues du propriétaire (lots 18 à 24)
+
+Le détail des lots est dans [TODO.md](../../TODO.md) ; les décisions de conception sont dans [docs/conception/](../conception/README.md).
+
+| Réf. | Ce qui reste à faire | Ce que tu valides |
+|---|---|---|
+| Conception | Relire les documents de [docs/conception/](../conception/README.md) encore à l'état « décisions prises, à valider ». | Chaque document est confirmé ou corrigé avant le lot concerné. |
 | Texte profil privé | Relire le message affiché sur le tableau de bord (ébauche dans [identite-visibilite-acces.md](../conception/identite-visibilite-acces.md)). | Texte final validé avant le lot 22. |
-| Consentement | Rédiger la phrase de consentement au partage des informations de base, affichée à l'inscription. Elle doit être cohérente avec la politique de confidentialité et le récépissé APDP. | Texte validé avant le lot 22; la politique de confidentialité est mise à jour en même temps. |
-| Modèles d'identité | Valider la répartition proposée par l'étude du lot 23. | Décision écrite sous le lot 23 avant toute migration. |
-| Groupe de gestion | Confirmer les quatre personnes et leurs rôles avant d'exécuter le seed en production. | Liste confirmée; premier SUPERADMIN créé par `createsuperuser`. |
-| Comptes en `@amee.com` | Lancer `python manage.py rapport_base` sur le serveur : s'il signale des comptes aux adresses de départ des seeds (`…@amee.com`), corriger leur adresse dans le backoffice ou les désactiver. | Le rapport ne signale plus de compte en `@amee.com`. |
+| Consentement | Rédiger la phrase de consentement au partage des informations de base, affichée à l'inscription ; cohérente avec la politique de confidentialité et le récépissé APDP. | Texte validé avant le lot 22. |
+| Modèles d'identité | Valider la répartition proposée par l'étude du lot 23. | Décision écrite avant toute migration. |
+| Groupe de gestion | Confirmer les quatre personnes et leurs rôles avant d'exécuter le seed en production. | Liste confirmée ; premier SUPERADMIN créé par `createsuperuser`. |
 
-## P3 — Vidéos : à simplifier plus tard
+## 5. Vidéos : simplifier plus tard
 
-**Principe retenu (2026-12-10)** : la vidéo normale est un **lien** (YouTube, Vimeo, Drive). Le téléversement d'un fichier reste **exceptionnel** (ex. un spot) et ne justifie pas une infrastructure. Le traitement actuel (statuts, ffmpeg en sous-processus, cron de secours) est jugé trop lourd : à **simplifier** plutôt qu'à enrichir, en évitant l'usine à gaz. Rien ci-dessous ne bloque la mise en ligne.
+Le principe est tranché : le lien est le cas courant, le fichier téléversé reste exceptionnel. Rien ci-dessous ne bloque la mise en ligne.
 
-| Réf. | Ce qui reste à faire | Ce que tu valides / critère de sortie |
+| Réf. | Ce qui reste à faire | Critère de sortie |
 |---|---|---|
-| Vidéo — simplifier le pipeline | Revoir le traitement des fichiers téléversés pour le rendre minimal : par exemple un seul envoi accepté en mp4/webm déjà compressé (conversion faite à la main avec ffmpeg avant l'envoi, comme pour le spot), sans statuts, sans cron ni lancement en arrière-plan ; ou conserver une conversion unique et simple. Les liens restent le cas courant. À trancher avant tout nouveau développement vidéo. | Une décision écrite : ce qu'on garde, ce qu'on retire du code actuel (`cms/video_traitement.py`, commande `traiter_videos`, réglages `VIDEO_*`). |
-| Vidéo — serveur | Seulement si la conversion est conservée : vérifier ffmpeg sur LWS (ou `FFMPEG_BIN`), activer le cron `traiter_videos`, tester avec une vraie vidéo. | Une vidéo de plusieurs dizaines de Mo est traitée sans dépasser les limites de l'hébergeur. |
-| Vidéo — vignette | Image d'aperçu pour les fichiers téléversés (les liens YouTube/Vimeo en ont déjà une). | Une carte de vidéo téléversée montre une vraie image au lieu du fond vert. |
-| Vidéo — nettoyage | Purger les fichiers orphelins : `private_media/videos/tmp`, originaux d'échecs anciens, fichiers des vidéos restées longtemps dans la corbeille. | Le disque ne grossit pas sans raison ; commande de purge planifiée. |
-
-Le cache fichier et l'optimisation des images sont regroupés dans le **lot 25 — Performance** de [TODO.md](../../TODO.md).
+| Simplifier le traitement | Revoir le traitement des fichiers téléversés pour le rendre minimal (par exemple accepter un MP4 ou WebM déjà converti à la main, sans statuts ni cron), ou conserver une conversion unique et simple. À trancher avant tout nouveau développement vidéo. | Une décision écrite : ce qu'on garde et ce qu'on retire (`cms/video_traitement.py`, commande `traiter_videos`, réglages `VIDEO_*`). |
+| Serveur | Seulement si la conversion est conservée : vérifier ffmpeg sur le serveur, activer le cron, tester avec une vraie vidéo. | Une vidéo de plusieurs dizaines de Mo est traitée sans dépasser les limites de l'hébergeur. |
+| Vignette | Image d'aperçu pour les fichiers téléversés (les liens YouTube et Vimeo en ont déjà une). | Une carte de vidéo téléversée montre une vraie image. |
+| Nettoyage | Purger les fichiers orphelins : `private_media/videos/tmp`, originaux d'échecs anciens, fichiers des vidéos restées longtemps dans la corbeille. | Le disque ne grossit pas sans raison ; purge planifiée. |
