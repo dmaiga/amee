@@ -841,3 +841,70 @@ def test_toutes_les_fiches_de_contenu_ont_la_meme_barre_retour_puis_modifier_pui
         html = gestion.get(url).content.decode()
         assert html.index(retour) < html.index(">Modifier</a>") < html.index(">Supprimer</button>"), url
         assert "text-primary hover:underline" in html and "Public" in html or "Membres" in html
+
+
+# ---------- Textes « en gras » copiés d'un réseau social, miniatures en arrière-plan ----------
+
+def test_normaliser_texte_ne_touche_que_les_lettres_decoratives():
+    from amee.texte import normaliser_texte
+
+    gras = "𝟏𝐞𝐫 𝐂𝐨𝐥𝐥𝐨𝐪𝐮𝐞 𝘀𝗰𝗶𝗲𝗻𝘁𝗶𝗳𝗶𝗾𝘂𝗲"
+    assert normaliser_texte(gras) == "1er Colloque scientifique"
+    normal = "La 27ᵉ édition — à Bamako 🌍  ok"
+    assert normaliser_texte(normal) == normal
+    assert normaliser_texte("") == "" and normaliser_texte(None) is None
+
+
+@pytest.mark.django_db
+def test_un_titre_en_gras_unicode_est_remis_en_lettres_ordinaires():
+    from cms.models import Article, Gallery
+
+    article = Article.objects.create(titre_fr="𝐀𝐬𝐬𝐞𝐦𝐛𝐥é𝐞 𝐠é𝐧é𝐫𝐚𝐥𝐞", contenu_fr="𝗧𝗲𝘅𝘁𝗲 𝗲𝗻 𝗴𝗿𝗮𝘀")
+    article.refresh_from_db()
+    assert article.titre_fr == "Assemblée générale"
+    assert article.contenu_fr == "Texte en gras"
+    galerie = Gallery.objects.create(title="𝐀𝐥𝐛𝐮𝐦")
+    galerie.refresh_from_db()
+    assert galerie.title == "Album"
+
+
+def _champ_image(tmp_path, nom="public/grande.jpg", taille=(1800, 1200)):
+    storage = FileSystemStorage(location=tmp_path, base_url="/media/")
+    buffer = BytesIO()
+    Image.new("RGB", taille, "green").save(buffer, format="JPEG")
+    storage.save(nom, ContentFile(buffer.getvalue()))
+
+    class Champ:
+        name = nom
+        url = f"/media/{nom}"
+
+    champ = Champ()
+    champ.storage = storage
+    return champ, storage
+
+
+def test_miniature_en_arriere_plan_sert_l_original_puis_la_miniature(tmp_path, settings):
+    import time
+
+    from amee import thumbnails
+
+    settings.MINIATURES_ARRIERE_PLAN = True
+    champ, storage = _champ_image(tmp_path)
+    # Pas d'attente : l'image d'origine est servie tout de suite…
+    assert thumbnail_url(champ, 640) == "/media/public/grande.jpg"
+    # …et la miniature arrive peu après.
+    for _ in range(100):
+        if not thumbnails._en_cours:
+            break
+        time.sleep(0.05)
+    assert storage.exists("public/grande.thumb-640.webp") and storage.exists("public/grande.thumb-96.webp")
+    assert thumbnail_url(champ, 640) == "/media/public/grande.thumb-640.webp"
+
+
+def test_preparer_miniatures_cree_les_deux_tailles(tmp_path):
+    from amee.thumbnails import preparer_miniatures
+
+    champ, storage = _champ_image(tmp_path)
+    preparer_miniatures(champ)  # sans arrière-plan en test
+    assert storage.exists("public/grande.thumb-640.webp") and storage.exists("public/grande.thumb-96.webp")
+    preparer_miniatures(champ)  # déjà prêtes : rien ne se refait

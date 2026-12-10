@@ -1,5 +1,6 @@
 from amee import uploads
 from amee.fields import SecureFileField, SecureImageField
+from amee.texte import normaliser_texte
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -54,6 +55,15 @@ class SoftDeleteModel(models.Model):
 
     class Meta:
         abstract = True
+
+    def save(self, *args, **kwargs):
+        # Texte « en gras » copié d'un réseau social (lettres mathématiques) : remis en lettres ordinaires.
+        for champ in self._meta.concrete_fields:
+            if isinstance(champ, (models.CharField, models.TextField)):
+                valeur = getattr(self, champ.attname, None)
+                if isinstance(valeur, str):
+                    setattr(self, champ.attname, normaliser_texte(valeur))
+        super().save(*args, **kwargs)
 
     @property
     def est_supprime(self):

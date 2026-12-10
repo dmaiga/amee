@@ -27,6 +27,12 @@ def sans_conversion_video(settings):
     settings.VIDEO_TRAITEMENT_AUTO = False
 
 
+@pytest.fixture(autouse=True)
+def miniatures_sur_linstant(settings):
+    """Pas de fil d'arrière-plan en test : les miniatures se préparent tout de suite, de façon prévisible."""
+    settings.MINIATURES_ARRIERE_PLAN = False
+
+
 @pytest.fixture
 def antiabus():
     """Champs anti-abus valides, comme ceux d'un formulaire affiché dans un navigateur."""

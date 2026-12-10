@@ -97,10 +97,11 @@ Conception : [charte-pages-formulaires.md](docs/conception/charte-pages-formulai
 - [x] `FORM_RENDERER` avec gabarits du projet : champ (libellé au-dessus, obligatoire, aide, erreur) et widgets texte, liste, zone de texte, case, interrupteur, fichier.
 - [x] Gabarits partagés : carte de section de formulaire, barre d'actions.
 - [x] Test de garde : un champ sans libellé fait échouer la suite.
-- [ ] Revue visuelle sur un écran pilote (téléphone et ordinateur) avant de lancer 16 et 17.
+- [x] Revue visuelle sur un écran pilote : **close** (décision du 2026-12-10, voir ci-dessous).
 
-**Fait et décisions (lot 15)** — reste la case « Revue visuelle », à faire par toi :
-- **Revue visuelle** : lancer le serveur en `DEBUG=True`, se connecter, ouvrir `/_interface/composants/` (espace personnel) puis `/_interface/composants/?espace=gestion` (backoffice, tableaux compacts). Vérifier téléphone et ordinateur ; consigner tes retours sous ce lot avant de lancer les lots 16 et 17.
+**Fait et décisions (lot 15)** — lot **clos le 2026-12-10** :
+- **Revue visuelle close sans travail supplémentaire** : l'adaptation au téléphone ne concerne que le **site public** et les espaces **pourvoyeur** et **membre-consultant**, pas l'administration (backoffice), qui n'a pas à faire l'objet d'une réflexion ni d'un travail sur ce point.
+- **Pour mémoire** (page d'essai, plus requise) : lancer le serveur en `DEBUG=True`, se connecter, ouvrir `/_interface/composants/` (espace personnel) puis `/_interface/composants/?espace=gestion` (backoffice, tableaux compacts). Vérifier téléphone et ordinateur ; consigner tes retours sous ce lot avant de lancer les lots 16 et 17.
 - **Noms** : les composants ont le préfixe `amee-` (convention déjà en place : `amee-panel`, `amee-page-title`), et non `.page` ou `.section-card` comme dans le document de conception.
 - **Rendu des formulaires par le moteur de Django 5.2** (`FORM_RENDERER = TemplatesSetting`, `django.forms` ajouté après `theme` dans `INSTALLED_APPS`). **Aucun écran existant ne change** : les 27 gabarits qui écrivent `{{ form.champ }}` à la main ne passent pas par le nouveau gabarit de champ. Seuls `{{ form }}` et `as_div` l'utilisent.
 - **Pas de gabarits de widget surchargés** : le style des champs vient du CSS (`.amee-champ` avec `:where()`, spécificité nulle), ce qui évite de redéfinir cinq gabarits de widgets et laisse gagner les classes déjà posées dans `forms.py` jusqu'au lot 16.
@@ -283,3 +284,19 @@ Dernier lot, une fois les autres livrés.
   - Préférer **une constante unique** importée par les trois seeds, plutôt que trois listes à tenir à jour.
   - Les comptes déjà créés en base avec les anciennes adresses doivent être **mis à jour, pas recréés** : les seeds retrouvent les personnes par adresse, et un seed relancé avec de nouvelles adresses créerait des doublons sans lien avec leurs adhésions, cotisations et fonctions du Bureau. Prévoir une commande ou une étape de reprise avec simulation par défaut (comme `reprise_donnees_importees`), puis `rapport_base` pour vérifier.
   - Aucun e-mail ne doit partir à cette occasion (changement d'adresse sans notification).
+
+## Lot 25 — Performance : revue et optimisation
+
+À ouvrir à ta demande (numéro hors de l'ordre des dépendances : sans lien avec les lots 18 à 24). Commencer par **mesurer** (Lighthouse ou PageSpeed sur l'accueil, les publications et la médiathèque, en mobile) avant de modifier quoi que ce soit.
+
+- [x] **Image du bandeau d'accueil** (fait le 2026-12-10) : `web_public/static/images/home_hero.jpg` pèse **5,6 Mo** (6048 × 4024 px) alors qu'elle s'affiche en fond à 35 % d'opacité. La réduire (environ 1920 px de large, WebP ou JPEG progressif, moins de 200 Ko), prévoir une version plus petite pour le téléphone (`srcset`), `fetchpriority="high"` sur cette image et pas de chargement différé.
+- [~] **Toutes les images du site** (partiel : miniatures préparées en arrière-plan, texte « en gras » nettoyé ; reste le contrôle du poids des images de `static/` et le `width`/`height` partout) : contrôler le poids des images du dossier `static/` et des images téléversées (articles, galeries, vignettes) ; redimensionner et recompresser à l'envoi (largeur maximale, WebP), `width` et `height` explicites pour éviter les sauts de mise en page, `loading="lazy"` sous la ligne de flottaison.
+- [ ] **Fichiers statiques** : compression (gzip/brotli) et en-têtes de cache longs sur `/static/` (déjà versionnés par `static_v`), polices préchargées, CSS et JS inutilisés retirés.
+- [ ] **Requêtes** : `select_related` / `prefetch_related` et nombre de requêtes de l'accueil, des publications, de la médiathèque et des listes du backoffice (test de plafond de requêtes par page).
+- [ ] **Cache fichier (`FileBasedCache`)** pour les pages publiques coûteuses (accueil, publications, médiathèque) et les compteurs : dossier hors du code et hors `media/`, durée de vie courte (`TIMEOUT`), plafond d'entrées (`MAX_ENTRIES`), **invalidation à chaque publication, modification, suppression ou restauration d'un contenu** (signaux), jamais de cache pour une page connectée ni pour un aperçu, commande `vider_cache` (appelée aussi par `deployer.sh`). Tests : un contenu modifié ou dépublié disparaît tout de suite du site public.
+- [ ] Mesure avant / après notée sous le lot (poids de page, temps d'affichage du bandeau, nombre de requêtes).
+
+**Fait (2026-12-10)** :
+- Bandeau d'accueil : `home_hero.jpg` (5,6 Mo) remplacé par `home_hero-1440.jpg` (216 Ko) et WebP 720 / 1440 px (56 / 225 Ko), balise `<picture>`, `fetchpriority="high"`. `home_logo_2.jpg` (**23 Mo**, référencé nulle part) supprimé.
+- Images du CMS : déjà réduites à 1600 px et recompressées à l'envoi ; les miniatures (96 et 640 px) se préparent maintenant **en arrière-plan juste après l'envoi** (`cms/signals.py`, `amee/thumbnails.py`) au lieu de la première visite ; en attendant, la page sert l'image d'origine. Décodage JPEG réduit (`draft`), plus rapide. Réglage `MINIATURES_ARRIERE_PLAN` (désactivé en test). Images déjà en ligne : `python manage.py regenerer_miniatures`.
+- Titres et textes copiés d'un réseau social en « gras » Unicode (𝐀𝐬𝐬𝐞𝐦𝐛𝐥é𝐞) : remis en lettres ordinaires à l'enregistrement (`amee/texte.py`) et sur les contenus existants (migration `cms.0016`).

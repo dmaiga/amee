@@ -222,6 +222,8 @@ VIDEO_MAX_MB = env.int("VIDEO_MAX_MB", default=300)
 # Traitement des vidéos téléversées (ffmpeg): converties en MP4 720p léger, puis l'original est supprimé.
 # Sans ffmpeg sur le serveur, la vidéo est publiée telle quelle.
 FFMPEG_BIN = env("FFMPEG_BIN", default="")                      # chemin de ffmpeg ; vide = cherché dans le PATH
+# Miniatures d'images préparées juste après l'envoi, en arrière-plan (False = sur l'instant)
+MINIATURES_ARRIERE_PLAN = env.bool("MINIATURES_ARRIERE_PLAN", default=True)
 VIDEO_TRAITEMENT = env.bool("VIDEO_TRAITEMENT", default=True)    # False = jamais de conversion
 VIDEO_TRAITEMENT_AUTO = env.bool("VIDEO_TRAITEMENT_AUTO", default=True)  # lance le traitement juste après l'envoi
 VIDEO_PRESET = env("VIDEO_PRESET", default="medium")             # vitesse/qualité x264 (veryfast ... slow)

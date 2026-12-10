@@ -183,6 +183,7 @@ def optimize_image(upload, kind, max_side=MAX_IMAGE_SIDE, convert_png=True):
     stream = _stream(upload)
     stream.seek(0)
     with Image.open(stream) as source:
+        source.draft("RGB", (max_side * 2, max_side * 2))  # JPEG: décodage réduit, 2 à 3 fois plus rapide
         img = ImageOps.exif_transpose(source)
         img.load()
 

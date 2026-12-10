@@ -9,7 +9,10 @@
 
 {% block content %}
 <section class="hero hero--home">
-    <img src="{% static 'images/home_hero.jpg' %}" alt="" class="hero__image">
+    <picture>
+        <source type="image/webp" srcset="{% static 'images/home_hero-720.webp' %} 720w, {% static 'images/home_hero-1440.webp' %} 1440w" sizes="100vw">
+        <img src="{% static 'images/home_hero-1440.jpg' %}" alt="" class="hero__image" width="1440" height="958" fetchpriority="high" decoding="async">
+    </picture>
     <div class="hero__inner">
         <h1 class="display-xl">Organiser et encadrer l'expertise en évaluation environnementale et sociale au Mali</h1>
         <p class="body-lg hero__lead">L'AMEE fédère les acteurs de l'évaluation environnementale et sociale (EES) pour promouvoir l'excellence et un développement normé.</p>
