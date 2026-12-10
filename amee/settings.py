@@ -289,3 +289,9 @@ ANTIABUS_PROXY_DE_CONFIANCE = env.bool("ANTIABUS_PROXY_DE_CONFIANCE", default=Fa
 # --- Lettre d'information ---
 # Envois maximum par passage de `envoyer_newsletter` (les hébergeurs mutualisés limitent les emails par heure).
 NEWSLETTER_LOT_MAX = env.int("NEWSLETTER_LOT_MAX", default=100)
+# La lettre d'information n'annonce que les publications datées de ce jour ou après : jamais l'ancien contenu.
+NEWSLETTER_A_PARTIR_DU = env("NEWSLETTER_A_PARTIR_DU", default="2026-12-15")
+# Regroupement : on attend ce délai après la dernière publication (plusieurs publications = un seul e-mail,
+# et le temps de se raviser) ; la plus ancienne n'attend jamais plus que le délai maximal.
+NEWSLETTER_DELAI_REGROUPEMENT_MIN = env.int("NEWSLETTER_DELAI_REGROUPEMENT_MIN", default=30)
+NEWSLETTER_ATTENTE_MAX_H = env.int("NEWSLETTER_ATTENTE_MAX_H", default=4)

@@ -1,0 +1,37 @@
+{% extends "backoffice/base.html" %}
+{% block title %}{% if edition %}Modifier la mise en avant{% else %}Mettre un contenu en avant{% endif %}{% endblock %}
+{% block content %}
+<div class="amee-page amee-page-etroite">
+<div class="amee-page-header">
+<h1>{% if edition %}Modifier la mise en avant{% else %}Mettre un contenu en avant{% endif %}</h1>
+<p class="text-sm opacity-70">Choisissez un ou plusieurs contenus publiés, même anciens : les abonnés les reçoivent par e-mail, avec un lien cliquable. Rien n'est envoyé avant que vous lanciez l'envoi.</p>
+</div>
+
+<form method="post" class="space-y-4">
+{% csrf_token %}
+{% for e in form.non_field_errors %}<div class="alert alert-error text-sm">{{ e }}</div>{% endfor %}
+
+<div class="card bg-base-100 border"><div class="card-body p-4 gap-3">
+<label class="form-control"><span class="label-text font-semibold">{{ form.sujet.label }}</span>{{ form.sujet }}{% for e in form.sujet.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}</label>
+<label class="form-control"><span class="label-text font-semibold">{{ form.introduction.label }}</span>{{ form.introduction }}
+<span class="text-xs opacity-60">{{ form.introduction.help_text }}</span>{% for e in form.introduction.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}</label>
+</div></div>
+
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+<div class="card bg-base-100 border"><div class="card-body p-4 gap-2 max-h-96 overflow-y-auto">
+<h3 class="font-bold">{{ form.articles.label }}</h3>
+{% for choix in form.articles %}<label class="flex items-start gap-2 text-sm">{{ choix.tag }}<span>{{ choix.choice_label }}</span></label>{% empty %}<p class="text-sm opacity-60">Aucune actualité publiée.</p>{% endfor %}
+</div></div>
+<div class="card bg-base-100 border"><div class="card-body p-4 gap-2 max-h-96 overflow-y-auto">
+<h3 class="font-bold">{{ form.offres.label }}</h3>
+{% for choix in form.offres %}<label class="flex items-start gap-2 text-sm">{{ choix.tag }}<span>{{ choix.choice_label }}</span></label>{% empty %}<p class="text-sm opacity-60">Aucune opportunité publique.</p>{% endfor %}
+</div></div>
+</div>
+
+<div class="flex gap-3">
+<button class="btn btn-primary">Enregistrer le brouillon</button>
+<a href="{% if edition %}{% url 'bo_mise_en_avant_detail' edition.pk %}{% else %}{% url 'bo_newsletter' %}{% endif %}" class="btn btn-ghost">Annuler</a>
+</div>
+</form>
+</div>
+{% endblock %}

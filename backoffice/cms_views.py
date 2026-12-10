@@ -248,7 +248,7 @@ def newsletter_abonnes(request):
         "recherche": recherche,
         "statuts": AbonneNewsletter.STATUT_CHOICES,
         "comptes": comptes,
-        "editions": EditionNewsletter.objects.all()[:10],
+        "editions": EditionNewsletter.objects.all()[:15],
     })
 
 @require_POST
@@ -273,7 +273,7 @@ def newsletter_abonne_action(request, pk):
 
 @area_required("bureau")
 def newsletter_export(request):
-    """Export CSV des abonnés confirmés."""
+    """Export CSV des abonnés."""
     import csv
 
     from django.http import HttpResponse
@@ -283,9 +283,9 @@ def newsletter_export(request):
     reponse["Content-Disposition"] = 'attachment; filename="abonnes-newsletter.csv"'
     reponse.write("\ufeff")  # Excel
     ecrivain = csv.writer(reponse, delimiter=";")
-    ecrivain.writerow(["email", "langue", "inscrit le", "confirmé le"])
+    ecrivain.writerow(["email", "langue", "inscrit le"])
     for a in AbonneNewsletter.objects.filter(statut="CONFIRME").order_by("email"):
-        ecrivain.writerow([a.email, a.langue, a.cree_le.date().isoformat(), a.confirme_le.date().isoformat() if a.confirme_le else ""])
+        ecrivain.writerow([a.email, a.langue, a.cree_le.date().isoformat()])
     return reponse
 
 

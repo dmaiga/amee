@@ -30,7 +30,7 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 | `purger_inscriptions [--dry-run]` | Supprime certaines inscriptions abandonnées et purge le journal anti-abus. | Suppression en base; commencer par `--dry-run`. |
 | `traiter_videos [--limite N]` | Convertit les vidéos téléversées en attente (MP4 720p léger) puis supprime les originaux. | Nécessite ffmpeg ; lancé juste après chaque envoi et par cron (5 min) comme filet de sécurité. Voir [cron.md](../../docs/deploy/cron.md). |
 | `lever_suspensions` | Lève les suspensions de consultant arrivées à échéance. | Peut rétablir la visibilité dans le roster et notifier la personne. |
-| `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Envoie la newsletter aux abonnés confirmés. | Envoi externe; faire `--dry-run` avant le premier envoi. |
+| `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Annonce aux abonnés les nouvelles publications du site (datées du 15/12/2026 ou après, une seule fois chacune) et envoie les mises en avant lancées par le Bureau, par lots. | À planifier toutes les 15 minutes ; ne fait rien s'il n'y a rien à envoyer. Envoi externe : faire `--dry-run` avant le premier envoi. |
 
 Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy/cron.md](../../../docs/deploy/cron.md).
 

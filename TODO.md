@@ -310,17 +310,28 @@ Numéro hors de l'ordre des dépendances : sans lien avec les lots 18 à 24. Com
 - **Fichiers statiques** : le site public ne charge que `amee.css`, quatre polices, quatre petits scripts et le logo (moins de 0,3 Mo en tout). FontAwesome, Lucide et l'application Tailwind (`theme/`) ne servent qu'aux espaces connectés et au backoffice : rien à retirer pour le public. Supprimés : `home_logo_2.jpg` (23 Mo, inutilisé) et l'ancien bandeau de 5,6 Mo. **Compression et durées de cache Apache** : **non appliqués** (décision du 2026-12-10, pas de modification du serveur pour ce trafic) ; procédure gardée dans [docs/deploy/performance.md](docs/deploy/performance.md).
 - **Reste, second temps** : requêtes du backoffice et des espaces connectés ; `width`/`height` sur toutes les cartes ; mesure en production (PageSpeed mobile) ; en-têtes Apache si la mesure le justifie.
 
-## Lot 26 — Messages de contact : boîte de réception du Bureau
+## Lot 26 — Messages reçus par le formulaire de contact
 
-À ouvrir à ta demande (hors de l'ordre des dépendances). Aujourd'hui, un message du formulaire de contact n'existe que dans la boîte `contact@` : rien n'est gardé dans l'application, personne ne voit qui a écrit ni si on a répondu. Le formulaire (prénom, nom, e-mail, téléphone facultatif, objet en liste, message de 15 à 5 000 caractères) est déjà prêt à alimenter cette boîte.
+À ouvrir à ta demande (hors de l'ordre des dépendances). **Périmètre volontairement réduit** (précisé le 2026-12-10) : le Bureau doit seulement **voir** les messages écrits depuis le formulaire de contact du site et **suivre** lesquels ont été traités. On ne répond pas aux messages depuis l'application, on ne lit pas la boîte `contact@`, il n'y a pas de messagerie : les réponses se font comme aujourd'hui, par e-mail, depuis la boîte habituelle. Aujourd'hui un message n'existe que dans cette boîte : rien n'est gardé dans l'application, personne ne voit combien de messages sont arrivés ni lesquels attendent.
 
-- [ ] Modèle `MessageContact` : prénom, nom, e-mail, téléphone, objet, message, date, statut (Nouveau, Répondu, Classé), traité par, note interne. Enregistré **en plus** de l'e-mail actuel (l'e-mail reste le filet de sécurité).
-- [ ] Page « Messages de contact » dans le menu CONTENUS ET COMMUNICATION, avant Newsletter : liste filtrable (statut, objet), pastille « Nouveau » dans le menu, fiche du message.
-- [ ] **Répondre depuis la fiche** : le texte part de l'adresse de l'association (en `reply_to` : `contact@`), est consigné (qui, quand, texte) et passe le message à « Répondu ». Même règle que partout : tout envoi passe par `amee/courrier.py`.
-- [ ] Vie privée : mention sous le formulaire (« vos informations servent uniquement à vous répondre »), durée de conservation réglable dans les paramètres (ex. 24 mois, purge par `purger_donnees_anciennes`), politique de confidentialité et registre mis à jour ; un contact peut demander la suppression.
-- [ ] Anti-abus inchangé (champ piège, délai, limites) : un message écarté n'est jamais enregistré.
-- [ ] Option, plus tard : proposer à la personne de s'abonner à la lettre d'information (case à cocher, jamais cochée d'office ; double confirmation déjà en place).
-- [ ] Tests : message enregistré, réponse envoyée et consignée, purge, accès réservé à la gestion.
+Le formulaire (prénom, nom, e-mail, téléphone facultatif, objet en liste, message de 15 à 5 000 caractères) est déjà prêt à alimenter cette page.
 
-**Décision à prendre avant de coder** : lire directement la boîte `contact@` dans l'application (protocole IMAP) est **écarté** : mots de passe de la boîte à stocker, pièces jointes et spams à gérer, pannes de l'hébergeur de messagerie ; une boîte qui n'est pas celle de l'application ne s'y reflète jamais fidèlement. Les messages du **formulaire** sont enregistrés et on y répond depuis l'application ; les e-mails écrits directement à `contact@` restent dans la messagerie habituelle.
+- [ ] Enregistrer chaque message du formulaire en base, **en plus** de l'e-mail actuel (qui reste le filet de sécurité) : prénom, nom, e-mail, téléphone, objet, message, date et état. Un message écarté par le contrôle anti-abus n'est jamais enregistré.
+- [ ] Nouvelle entrée du menu **CONTENUS ET COMMUNICATION**, avant « Newsletter », nommée **« Messages reçus »**, avec une pastille indiquant le nombre de nouveaux messages.
+- [ ] Liste des messages, le plus récent d'abord : nom, objet, date, extrait ; pastille **« Nouveau »** sur ceux qui n'ont jamais été ouverts ; filtre par état et par objet ; recherche par nom ou adresse.
+- [ ] Fiche d'un message : prénom, nom, e-mail (lien pour écrire), téléphone, objet, message en entier, date. L'ouvrir le fait passer de « Nouveau » à « Lu ».
+- [ ] Bouton **« Marquer comme répondu »** (et pour revenir en arrière) : l'état « Répondu » s'affiche sur la liste, avec qui l'a marqué et quand. C'est un simple repère de suivi pour le Bureau ; l'application n'envoie rien.
+- [ ] Accès réservé à la gestion, comme les autres pages du Bureau ; aucun message n'est visible d'un compte non autorisé.
+- [ ] Vie privée : phrase sous le formulaire (« vos informations servent uniquement à vous répondre »), durée de conservation réglable dans les paramètres (ex. 24 mois, purge avec les autres données anciennes), politique de confidentialité mise à jour ; suppression possible d'un message à la demande de la personne.
+- [ ] Tests : message enregistré, anti-abus (rien d'enregistré), pastilles (menu et liste), passage Nouveau → Lu → Répondu, droits d'accès, purge.
+- [ ] Textes de la page en français courant, sans vocabulaire technique (voir la section « avant de remettre l'outil à l'équipe »).
 
+Pas dans ce lot (écarté pour l'instant) : répondre depuis l'application, lecture de la boîte `contact@` par IMAP, inscription à la newsletter proposée au contact, pièces jointes.
+
+## À faire avant de remettre l'outil à l'équipe de prise en charge
+
+- [ ] **Retirer le vocabulaire technique des textes que le Bureau lit** (noms de commandes, « tâche planifiée », « cron », chemins de documents). Le Bureau n'a pas à connaître ces mots ; la technique reste dans `docs/`. Textes à reprendre (fait pour la page Newsletter, dont un test garde l'absence de jargon) :
+  - Paramètres du site : aide de « Envoi des e-mails » (« commande planifiée… ») et de « Durées de conservation » (`purger_donnees_anciennes`) dans `backoffice/organization_views.py` ; aide du champ « E-mails par passage » dans `web_public/models.py` ;
+  - page « File d'envoi des e-mails » (`backoffice/templates/backoffice/courrier/file.html`) : nom de commande `envoyer_courrier_en_file` ;
+  - tout nouveau texte écrit pour le Bureau : dire ce que la personne voit et fait, pas comment la machine s'y prend.
+- [ ] Relire les libellés « Campagne », « édition », « lot », « passage » dans les pages et e-mails visibles du Bureau : préférer « envoi », « mise en avant », « nouveautés ».

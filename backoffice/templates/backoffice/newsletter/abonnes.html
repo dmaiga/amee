@@ -6,9 +6,12 @@
 <div class="amee-page-header">
 <div>
 <h1>Lettre d'information</h1>
-<p class="text-sm opacity-70">Abonnement avec double confirmation par email. Les envois se font avec la commande <code>envoyer_newsletter</code> (voir docs/deploy.md).</p>
+<p class="text-sm opacity-70">L'inscription est immédiate, sans e-mail de confirmation. Les nouvelles publications du site sont annoncées automatiquement aux abonnés ; vous pouvez aussi mettre un contenu en avant, même ancien.</p>
 </div>
-<a href="{% url 'bo_newsletter_export' %}" class="btn btn-outline btn-sm">Exporter les abonnés confirmés (CSV)</a>
+<div class="flex flex-wrap gap-2">
+<a href="{% url 'bo_mise_en_avant_create' %}" class="btn btn-primary btn-sm">Mettre un contenu en avant</a>
+<a href="{% url 'bo_newsletter_export' %}" class="btn btn-outline btn-sm">Exporter les abonnés (CSV)</a>
+</div>
 </div>
 
 <div class="stats shadow border">
@@ -36,14 +39,13 @@
 
 <div class="overflow-x-auto">
 <table class="table table-zebra table-compact">
-<thead><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th>Confirmé le</th><th></th></tr></thead>
+<thead><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th></th></tr></thead>
 <tbody>
 {% for a in abonnes %}
 <tr>
 <td>{{ a.email }}</td>
 <td>{{ a.get_statut_display }}</td>
 <td>{{ a.cree_le|date:"d/m/Y" }}</td>
-<td>{{ a.confirme_le|date:"d/m/Y"|default:"—" }}</td>
 <td class="flex gap-2">
 {% if a.statut == "CONFIRME" %}
 <form method="post" action="{% url 'bo_newsletter_action' a.pk %}">{% csrf_token %}<button name="action" value="desabonner" class="btn btn-xs btn-outline">Désabonner</button></form>
@@ -52,19 +54,32 @@
 </td>
 </tr>
 {% empty %}
-<tr><td colspan="5" class="p-4">{% include "ui/etat_vide.html" with message="Aucun abonné pour le moment." %}</td></tr>
+<tr><td colspan="4" class="p-4">{% include "ui/etat_vide.html" with message="Aucun abonné pour le moment." %}</td></tr>
 {% endfor %}
 </tbody>
 </table>
 </div>
 
-{% if editions %}
 <div>
-<h2 class="font-bold mb-2">Dernières éditions</h2>
-<ul class="text-sm space-y-1">
-{% for e in editions %}<li>{{ e.cree_le|date:"d/m/Y" }} · {{ e.sujet }} · {{ e.envois.count }} envoi(s) · {% if e.terminee_le %}terminée{% else %}en cours{% endif %}</li>{% endfor %}
-</ul>
-</div>
+<h2 class="font-bold mb-2">Envois aux abonnés</h2>
+{% if editions %}
+<div class="overflow-x-auto"><table class="table table-compact">
+<thead><tr><th>Date</th><th>Objet</th><th>Type</th><th>État</th><th>Envoyés</th><th></th></tr></thead>
+<tbody>
+{% for e in editions %}
+<tr>
+<td>{{ e.cree_le|date:"d/m/Y" }}</td>
+<td>{{ e.sujet }}</td>
+<td>{{ e.get_origine_display }}</td>
+<td>{{ e.etat_libelle }}</td>
+<td>{{ e.envois.count }}</td>
+<td><a href="{% url 'bo_mise_en_avant_detail' e.pk %}" class="btn btn-xs btn-outline">Ouvrir</a></td>
+</tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<p class="text-sm opacity-70">Aucun envoi pour le moment.</p>
 {% endif %}
+</div>
 </div>
 {% endblock %}

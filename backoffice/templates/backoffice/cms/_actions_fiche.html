@@ -1,10 +1,11 @@
 {% comment %}Barre d'actions commune des fiches de contenu : retour (texte) en premier, puis Modifier, Aperçu, Supprimer.
-Paramètres : retour_url, retour_libelle, modifier_url, supprimer_url, apercu_url (facultatif).{% endcomment %}
+Paramètres : retour_url, retour_libelle, modifier_url, supprimer_url, apercu_url, newsletter_param (article ou offre) et newsletter_id (facultatifs).{% endcomment %}
 <div class="flex flex-wrap items-center gap-3">
     <a href="{{ retour_url }}" class="inline-flex items-center gap-1 text-base font-semibold text-primary hover:underline">
         <span aria-hidden="true">←</span> {{ retour_libelle }}
     </a>
     <a href="{{ modifier_url }}" class="btn btn-primary">Modifier</a>
     {% if apercu_url %}<a href="{{ apercu_url }}" class="btn btn-outline" target="_blank" rel="noopener">Aperçu</a>{% endif %}
+    {% if newsletter_param %}<a href="{% url 'bo_mise_en_avant_create' %}?{{ newsletter_param }}={{ newsletter_id }}" class="btn btn-outline">Mettre en avant dans la newsletter</a>{% endif %}
     <form method="post" action="{{ supprimer_url }}" onsubmit="return confirm('Placer cet élément dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost text-error">Supprimer</button></form>
 </div>

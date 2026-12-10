@@ -35,6 +35,7 @@ MAILTO=""
 # --- Sauvegarde : APRÈS les purges (base + media + fichiers privés, dans ~/amee_backups) -----------
 0 4 * * * cd /home/c2769971c/repositories/amee && ./scripts/sauvegarder.sh >> logs/cron-sauvegarde.log 2>&1
 
-# --- Lettre d'information : chaque lundi 09h00 --------------------------------------------------
+# --- Lettre d'information : toutes les 15 minutes ------------------------------------------------
+# Annonce les nouvelles publications (datées du 15/12/2026 ou après) et envoie les mises en avant du Bureau.
 # NE PAS ACTIVER sur le serveur de test (il contient les vraies adresses) : à décommenter sur amee-ml.com.
-# 0 9 * * 1 cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_newsletter >> logs/cron-newsletter.log 2>&1
+# */15 * * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_newsletter >> logs/cron-newsletter.log 2>&1

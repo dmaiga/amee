@@ -1,0 +1,36 @@
+{% extends "backoffice/base.html" %}
+{% block title %}{{ edition.sujet }}{% endblock %}
+{% block content %}
+<div class="amee-page amee-page-etroite">
+<div class="amee-page-header">
+<div>
+<p class="text-sm"><a class="link" href="{% url 'bo_newsletter' %}">← Retour à la lettre d'information</a></p>
+<h1>{{ edition.sujet }}</h1>
+<p class="text-sm opacity-70">{{ edition.get_origine_display }} · créée le {{ edition.cree_le|date:"d/m/Y" }} · <strong>{{ edition.etat_libelle }}</strong></p>
+</div>
+</div>
+
+<div class="stats shadow border">
+<div class="stat"><div class="stat-title">Abonnés</div><div class="stat-value text-2xl">{{ abonnes }}</div></div>
+<div class="stat"><div class="stat-title">Déjà envoyés</div><div class="stat-value text-2xl">{{ envoyes }}</div></div>
+{% if edition.etat == "EN_COURS" %}<div class="stat"><div class="stat-title">Restants</div><div class="stat-value text-2xl">{{ restants }}</div><div class="stat-desc">Ils partent progressivement</div></div>{% endif %}
+</div>
+
+<div class="card bg-base-100 border"><div class="card-body p-4 gap-2">
+<h3 class="font-bold">Aperçu du message</h3>
+<pre class="whitespace-pre-wrap text-sm">{{ edition.corps }}</pre>
+<p class="text-xs opacity-60">Chaque abonné reçoit en plus, en bas, son propre lien de désabonnement.</p>
+</div></div>
+
+{% if edition.etat == "BROUILLON" %}
+<div class="flex flex-wrap gap-3">
+<a href="{% url 'bo_mise_en_avant_edit' edition.pk %}" class="btn btn-outline">Modifier</a>
+<form method="post" action="{% url 'bo_mise_en_avant_action' edition.pk %}">{% csrf_token %}<button name="action" value="test" class="btn btn-outline">M'envoyer un test</button></form>
+<form method="post" action="{% url 'bo_mise_en_avant_action' edition.pk %}" onsubmit="return confirm('Envoyer ce message à {{ abonnes }} abonné(s) ? Cette action ne peut pas être annulée.')">{% csrf_token %}<button name="action" value="envoyer" class="btn btn-primary">Lancer l'envoi</button></form>
+<form method="post" action="{% url 'bo_mise_en_avant_action' edition.pk %}" onsubmit="return confirm('Supprimer ce brouillon ?')">{% csrf_token %}<button name="action" value="supprimer" class="btn btn-ghost text-error">Supprimer le brouillon</button></form>
+</div>
+{% elif edition.etat == "EN_COURS" %}
+<p class="text-sm opacity-70">L'envoi est lancé : les e-mails restants partent progressivement, rien à faire de votre côté.</p>
+{% endif %}
+</div>
+{% endblock %}

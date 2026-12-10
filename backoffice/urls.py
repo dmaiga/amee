@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from tickets import views as ticket_views
-from . import cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
+from . import newsletter_views, cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
@@ -136,6 +136,10 @@ urlpatterns = [
     path("newsletter/", cms_views.newsletter_abonnes, name="bo_newsletter"),
     path("newsletter/export/", cms_views.newsletter_export, name="bo_newsletter_export"),
     path("newsletter/<int:pk>/", cms_views.newsletter_abonne_action, name="bo_newsletter_action"),
+    path("newsletter/mise-en-avant/nouvelle/", newsletter_views.mise_en_avant_form, name="bo_mise_en_avant_create"),
+    path("newsletter/mise-en-avant/<int:pk>/", newsletter_views.mise_en_avant_detail, name="bo_mise_en_avant_detail"),
+    path("newsletter/mise-en-avant/<int:pk>/modifier/", newsletter_views.mise_en_avant_form, name="bo_mise_en_avant_edit"),
+    path("newsletter/mise-en-avant/<int:pk>/action/", newsletter_views.mise_en_avant_action, name="bo_mise_en_avant_action"),
 
     # ---  ---
 

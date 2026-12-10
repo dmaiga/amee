@@ -168,6 +168,10 @@ class Article(SoftDeleteModel):
         help_text="Mis en avant en tête de la page d'accueil et des publications (le plus récent des articles à la une)",
     )
     
+    newsletter_le = models.DateTimeField(
+        null=True, blank=True, editable=False,
+        help_text="Date à laquelle les abonnés de la lettre d'information en ont été informés (vide : pas encore).",
+    )
     date_publication = models.DateTimeField(
         null=True,
         blank=True,
@@ -258,6 +262,10 @@ class Opportunity(SoftDeleteModel):
     reserve_aux_membres = models.BooleanField(default=True)
     fichier_joint = SecureFileField(upload_to="cms/opportunites/", profile=uploads.OFFICE, private=True, null=True, blank=True)
     publie = models.BooleanField(default=True)
+    newsletter_le = models.DateTimeField(
+        null=True, blank=True, editable=False,
+        help_text="Date à laquelle les abonnés de la lettre d'information en ont été informés (vide : pas encore).",
+    )
     date_publication = models.DateTimeField(
         null=True, blank=True,
         help_text="Laisser vide pour publier tout de suite ; une date à venir programme la publication",

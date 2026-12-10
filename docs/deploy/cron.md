@@ -92,21 +92,24 @@ Supprime, selon les durées réglées dans le back-office (Paramètres du site, 
 - Raccourcir une durée supprime au prochain passage tout ce qui devient échu : vérifier avec `--dry-run` d'abord.
 - Les sauvegardes déjà réalisées contiennent encore les données supprimées jusqu'à leur propre expiration (`BACKUP_RETENTION_JOURS`).
 
-## Envoi de la lettre d'information: hebdomadaire ou mensuelle
+## Lettre d'information: toutes les 15 minutes
 
-Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés (l'inscription est immédiate, sans e-mail de confirmation). **L'envoi n'est jamais déclenché par une publication : il se fait au passage de cette commande (cron ou à la main). S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
+Un seul circuit, une seule commande, pour les deux sortes d'envois :
+
+- **Nouveautés** : dès qu'une publication paraît sur le site (article ou opportunité publique, **datée du 15/12/2026 ou après**, réglage `NEWSLETTER_A_PARTIR_DU`), les abonnés en sont informés dans un seul e-mail. Chaque publication est marquée « annoncée » (champ `newsletter_le`) : elle ne repart jamais. On attend `NEWSLETTER_DELAI_REGROUPEMENT_MIN` (30 min) après la dernière publication pour grouper plusieurs publications dans un e-mail, et pour laisser le temps de se raviser (un contenu dépublié entre-temps n'est pas annoncé) ; une publication ne attend jamais plus de `NEWSLETTER_ATTENTE_MAX_H` (4 h).
+- **Mise en avant** : le Bureau choisit un contenu, même ancien (Backoffice > Newsletter > « Mettre un contenu en avant », ou le bouton sur la fiche d'un article). Un premier lot de 25 part au clic ; la commande envoie le reste.
 
 ```cron
-# Chaque lundi à 09h00
-0 9 * * 1 cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_newsletter >> /var/log/amee/newsletter.log 2>&1
+*/15 * * * * cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_newsletter >> /var/log/amee/newsletter.log 2>&1
 ```
 
-- **Limites de l'hébergeur :** les hébergements mutualisés plafonnent les emails par heure (souvent 100 à 500). `NEWSLETTER_LOT_MAX` (100 par défaut) borne chaque passage ; avec plus d'abonnés, planifier plusieurs passages dans la journée, le reste part tout seul.
-- Premier passage en `--dry-run` : montre l'édition et le nombre de destinataires sans envoyer.
-- Envoie de vrais emails : ne jamais la lancer sur une base de démonstration reliée à un vrai SMTP.
-- **Délivrabilité :** configurer SPF et DKIM pour le domaine de `DEFAULT_FROM_EMAIL`, sinon les envois finissent en courrier indésirable. Chaque email porte l'en-tête de désabonnement en un clic.
+- **Pourquoi 15 minutes** : c'est assez fréquent pour qu'une annonce parte dans l'heure et qu'un grand envoi se termine dans la journée, sans coût quand il n'y a rien à faire (le passage s'arrête tout de suite). Le plus court (5 min) n'apporte rien à cause du délai de regroupement ; le plus long (4 h) retarderait les annonces et étalerait les gros envois sur plusieurs jours.
+- **Limites de l'hébergeur** : `NEWSLETTER_LOT_MAX` (100 par défaut) est le nombre d'e-mails par passage ; **×4 par heure** avec ce rythme. Le régler **sous** le tiers de la limite horaire de l'hébergeur (ex. limite de 150/h : `NEWSLETTER_LOT_MAX=35`). Un envoi interrompu reprend au passage suivant sans doubler personne.
+- Premier passage en `--dry-run` : montre ce qui serait envoyé, sans rien envoyer ni marquer.
+- Envoie de vrais e-mails : ne jamais la lancer sur une base de démonstration reliée à un vrai SMTP.
+- **Délivrabilité** : configurer SPF et DKIM pour le domaine de `DEFAULT_FROM_EMAIL`, sinon les envois finissent en courrier indésirable. Chaque e-mail porte son lien (et l'en-tête) de désabonnement en un clic.
 - Les anciennes demandes jamais confirmées (avant la suppression de la double confirmation) sont supprimées au bout de 7 jours par `purger_inscriptions`.
-- Droit à l'effacement : le Bureau supprime une adresse depuis « Newsletter » dans le backoffice ; l'export CSV ne contient que les abonnés confirmés.
+- Droit à l'effacement : le Bureau supprime une adresse depuis « Newsletter » dans le backoffice ; l'export CSV ne contient que les abonnés.
 
 ## Sauvegarde (base + fichiers): quotidienne
 

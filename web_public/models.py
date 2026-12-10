@@ -1,3 +1,4 @@
+from django.conf import settings
 import secrets
 from datetime import date
 
@@ -160,8 +161,8 @@ class AbonneNewsletter(models.Model):
     """Abonné à la lettre d'information. L'inscription est immédiate ; « en attente » ne concerne que d'anciennes demandes jamais confirmées."""
 
     STATUT_CHOICES = (
-        ("EN_ATTENTE", "En attente de confirmation"),
-        ("CONFIRME", "Confirmé"),
+        ("EN_ATTENTE", "Ancienne demande non confirmée"),
+        ("CONFIRME", "Abonné"),
         ("DESABONNE", "Désabonné"),
     )
 
@@ -192,19 +193,47 @@ class AbonneNewsletter(models.Model):
 
 
 class EditionNewsletter(models.Model):
-    """Une édition envoyée (ou en cours d'envoi) à tous les abonnés confirmés."""
+    """Un envoi à tous les abonnés : « Nouveautés » (composé tout seul quand de nouvelles publications paraissent)
+    ou « Mise en avant » (un ou plusieurs contenus choisis par le Bureau, même anciens).
+
+    Une mise en avant reste en brouillon tant que le Bureau n'a pas demandé l'envoi. Ensuite, comme pour les
+    nouveautés, la commande `envoyer_newsletter` (cron) envoie l'édition par lots, sans doubler personne.
+    """
+
+    AUTO, MANUELLE = "AUTO", "MANUELLE"
+    ORIGINE_CHOICES = ((AUTO, "Nouveautés"), (MANUELLE, "Mise en avant"))
+    BROUILLON, EN_COURS, TERMINEE = "BROUILLON", "EN_COURS", "TERMINEE"
 
     sujet = models.CharField(max_length=200)
     corps = models.TextField()
     periode_debut = models.DateTimeField()
     cree_le = models.DateTimeField(auto_now_add=True)
     terminee_le = models.DateTimeField(null=True, blank=True)
+    origine = models.CharField(max_length=10, choices=ORIGINE_CHOICES, default=AUTO)
+    introduction = models.TextField("Message", blank=True)
+    elements = models.JSONField(default=list, blank=True)   # publications de l'envoi : titre, lien, résumé
+    articles_choisis = models.JSONField(default=list, blank=True)
+    offres_choisies = models.JSONField(default=list, blank=True)
+    envoi_demande_le = models.DateTimeField(null=True, blank=True)
+    cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         ordering = ["-cree_le"]
 
     def __str__(self):
         return f"{self.sujet} ({self.cree_le:%d/%m/%Y})"
+
+    @property
+    def etat(self):
+        if self.terminee_le:
+            return self.TERMINEE
+        if self.origine == self.MANUELLE and not self.envoi_demande_le:
+            return self.BROUILLON
+        return self.EN_COURS
+
+    @property
+    def etat_libelle(self):
+        return {"BROUILLON": "Brouillon", "EN_COURS": "En cours d'envoi", "TERMINEE": "Envoyée"}[self.etat]
 
 
 class EnvoiNewsletter(models.Model):
