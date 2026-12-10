@@ -26,9 +26,7 @@ class ArticleSitemap(Sitemap):
     priority = 0.6
 
     def items(self):
-        return Article.objects.filter(publie=True).filter(
-            date_publication__isnull=True
-        ) | Article.objects.filter(publie=True, date_publication__lte=timezone.now())
+        return Article.objects.visibles()
 
     def lastmod(self, item):
         return item.date_publication

@@ -11,10 +11,9 @@ from cms.models import Gallery, Video, Photo
 
 
 @area_required("bureau")
-@area_required("bureau")
 def gallery_list(request):
-    galleries = Gallery.objects.all().order_by("-created_at")
-    return render(request, "backoffice/cms/gallery/gallery_list.html", {"galleries": galleries})
+    from backoffice.cms_contenus import contenus
+    return contenus(request, "galeries")
 
 
 @area_required("bureau")

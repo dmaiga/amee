@@ -85,6 +85,8 @@ urlpatterns = [
     path("cms/articles/<int:article_id>/", cms_views.article_detail, name="bo_article_detail"),
     path("cms/articles/<int:article_id>/edit/", cms_views.article_form, name="bo_article_edit"),
     path("cms/articles/<int:article_id>/supprimer/", cms_views.article_delete, name="bo_article_delete"),
+    path("cms/articles/<int:article_id>/une/", cms_views.article_a_la_une, name="bo_article_une"),
+    path("cms/articles/<int:article_id>/apercu/", cms_views.article_apercu, name="bo_article_apercu"),
     path("cms/corbeille/", cms_views.corbeille, name="bo_corbeille"),
 
     # ---  ---
@@ -102,6 +104,7 @@ urlpatterns = [
     path("cms/opportunities/<int:opportunity_id>/", cms_views.opportunity_detail, name="bo_opportunity_detail"),
     path("cms/opportunities/<int:opportunity_id>/edit/", cms_views.opportunity_form, name="bo_opportunity_edit"),
     path("cms/opportunities/<int:opportunity_id>/supprimer/", cms_views.opportunity_delete, name="bo_opportunity_delete"),
+    path("cms/opportunities/<int:opportunity_id>/apercu/", cms_views.opportunity_apercu, name="bo_opportunity_apercu"),
 
     # ---  ---
 
@@ -118,6 +121,7 @@ urlpatterns = [
     path('cms/galleries/<int:pk>/modifier/', gallery_views.gallery_update, name='gallery_update'),
     path('<int:pk>/modifier/', RedirectView.as_view(pattern_name='gallery_update', permanent=False)),
     path('cms/galleries/<int:pk>/', gallery_views.gallery_detail, name='gallery_detail'),
+    path('cms/galleries/<int:pk>/une/', cms_views.gallery_a_la_une, name='bo_gallery_une'),
     path('cms/galleries/<int:pk>/delete/', gallery_views.gallery_delete, name='gallery_delete'),
     path('cms/galleries/photo/<int:pk>/supprimer/', gallery_views.gallery_photo_delete, name='photo_delete'),
     path('photo/<int:pk>/supprimer/', gallery_views.gallery_photo_delete),

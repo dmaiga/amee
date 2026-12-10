@@ -105,7 +105,7 @@ def dashboard(request):
         statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"]
     ).count()
 
-    communications = Article.objects.filter(publie=True).order_by("-date_publication")[:4]
+    communications = Article.objects.visibles().order_by("-date_publication")[:4]
     activite_recente = Notification.objects.filter(user=request.user).order_by("-created_at")[:5]
     peut_voir_finance = request.user.is_superuser or request.user.role in {"COMPTA", "SUPERADMIN"}
 

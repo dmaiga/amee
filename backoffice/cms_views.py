@@ -8,72 +8,27 @@ from django.contrib import messages
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.html import strip_tags
 
 from accounts.models import User
 from cms import video_traitement
 from cms.forms import VideoForm
 from backoffice.forms import ArticleDocumentFormSet, ArticleForm, OpportunityForm, ResourceForm
+from backoffice.cms_contenus import contenus
 from cms.models import Article, Gallery, Opportunity, Resource, Video
 from portals.models import Notification
 
 
 @area_required("bureau")
 def cms_dashboard(request):
+    return contenus(request, "tout")
 
-    context = {
-        "articles_total": Article.objects.count(),
-        "articles_brouillons": Article.objects.filter(publie=False).count(),
-        "resources_total": Resource.objects.count(),
-        "opportunities_actives":Opportunity.objects.filter(publie=True).count(),
-        'galleries_total': Gallery.objects.count(),
-        "videos_total": Video.objects.count(),
-        "videos": Video.objects.select_related("gallery").order_by("-ajoute_le")[:5],
-        
-        'galleries': Gallery.objects.all().order_by('-created_at')[:5],
-        "articles": Article.objects.order_by("-date_publication")[:5],
-        "resources": Resource.objects.order_by("-cree_le")[:5],
-        "opportunities": Opportunity.objects.order_by("-cree_le")[:5],
-    }
-
-    return render(
-        request,
-        "backoffice/cms/dashboard.html",
-        context
-    )
 
 @area_required("bureau")
 def articles_list(request):
+    return contenus(request, "articles")
 
-    statut = request.GET.get("statut") or ""
-    type_article = request.GET.get("type") or ""
-    search = request.GET.get("q") or ""
-
-    articles = Article.objects.all().order_by("-date_publication")
-
-    if statut == "publie":
-        articles = articles.filter(publie=True)
-
-    elif statut == "brouillon":
-        articles = articles.filter(publie=False)
-
-    if type_article:
-        articles = articles.filter(type=type_article)
-
-    if search.strip():
-        articles = articles.filter(titre__icontains=search.strip())
-
-    return render(
-        request,
-        "backoffice/cms/articles/articles_list.html",
-        {
-            "articles": articles,
-            "selected_statut": statut,
-            "selected_type": type_article,
-            "search": search,
-            "type_choices": Article.TYPE_CHOICES,  
-        }
-    )
 
 @area_required("bureau")
 def article_detail(request, article_id):
@@ -146,36 +101,8 @@ def article_form(request, article_id=None):
 
 @area_required("bureau")
 def ressources_list(request):
+    return contenus(request, "ressources")
 
-    categorie = request.GET.get("categorie") or ""
-    acces = request.GET.get("acces") or ""
-    search = request.GET.get("q") or ""
-
-    ressources = Resource.objects.all().order_by("-cree_le")
-
-    if categorie:
-        ressources = ressources.filter(categorie=categorie)
-
-    if acces == "membres":
-        ressources = ressources.filter(reserve_aux_membres=True)
-
-    elif acces == "public":
-        ressources = ressources.filter(reserve_aux_membres=False)
-
-    if search.strip():
-        ressources = ressources.filter(titre__icontains=search.strip())
-
-    return render(
-        request,
-        "backoffice/cms/ressources/ressources_list.html",
-        {
-            "ressources": ressources,
-            "categories": Resource.CATEGORIE_CHOICES,
-            "selected_categorie": categorie,
-            "selected_acces": acces,
-            "search": search,
-        }
-    )
 
 @area_required("bureau")
 def ressource_detail(request, ressource_id):
@@ -240,37 +167,8 @@ def ressource_form(request, ressource_id=None):
 
 @area_required("bureau")
 def opportunities_list(request):
+    return contenus(request, "opportunites")
 
-    statut = request.GET.get("statut")
-    visibilite = request.GET.get("visibilite")
-
-    opportunities = Opportunity.objects.all().order_by("-cree_le")
-
-    # filtre statut
-    if statut == "active":
-        opportunities = opportunities.filter(
-            Q(date_limite__gte=timezone.now().date()) | Q(date_limite__isnull=True)
-        )
-    elif statut == "expire":
-        opportunities = opportunities.filter(
-            date_limite__lt=timezone.now().date()
-        )
-
-    # filtre visibilité
-    if visibilite == "public":
-        opportunities = opportunities.filter(reserve_aux_membres=False)
-    elif visibilite == "membre":
-        opportunities = opportunities.filter(reserve_aux_membres=True)
-
-    return render(
-        request,
-        "backoffice/cms/opportunities/opportunities_list.html",
-        {
-            "opportunities": opportunities,
-            "selected_statut": statut,
-            "selected_visibilite": visibilite,
-        }
-    )
 
 @area_required("bureau")
 def opportunity_detail(request, opportunity_id):
@@ -411,18 +309,7 @@ def _supprimer(request, modele, pk, retour, libelle):
 
 @area_required("bureau")
 def videos_list(request):
-    recherche = (request.GET.get("q") or "").strip()
-    statut = request.GET.get("statut") or ""
-    videos = Video.objects.select_related("gallery").order_by("-ajoute_le", "-pk")
-    if recherche:
-        videos = videos.filter(titre__icontains=recherche)
-    if statut == "publie":
-        videos = videos.filter(publie=True)
-    elif statut == "brouillon":
-        videos = videos.filter(publie=False)
-    return render(request, "backoffice/cms/videos/videos_list.html", {
-        "videos": videos, "search": recherche, "selected_statut": statut,
-    })
+    return contenus(request, "videos")
 
 
 @area_required("bureau")
@@ -447,15 +334,36 @@ def video_form(request, video_id=None):
     })
 
 
+def _basculer_une(request, modele, pk, champ, defaut):
+    """Met un contenu à la une, ou le retire, depuis la liste."""
+    objet = get_object_or_404(modele, pk=pk)
+    setattr(objet, champ, not getattr(objet, champ))
+    objet.save(update_fields=[champ])
+    titre = getattr(objet, "libelle", None) or getattr(objet, "titre", None) or getattr(objet, "title", "")
+    if getattr(objet, champ):
+        messages.success(request, f"« {titre} » est à la une.")
+    else:
+        messages.success(request, f"« {titre} » n'est plus à la une.")
+    retour = request.POST.get("retour") or ""
+    return redirect(retour if retour.startswith("/backoffice/") else defaut)
+
+
 @area_required("bureau")
 @require_POST
 def video_a_la_une(request, video_id):
-    """Met la vidéo à la une, ou la retire, depuis la liste."""
-    video = get_object_or_404(Video, pk=video_id)
-    video.a_la_une = not video.a_la_une
-    video.save(update_fields=["a_la_une"])
-    messages.success(request, f"« {video.libelle} » est à la une." if video.a_la_une else f"« {video.libelle} » n'est plus à la une.")
-    return redirect(request.POST.get("retour") if (request.POST.get("retour") or "").startswith("/backoffice/") else "bo_videos_list")
+    return _basculer_une(request, Video, video_id, "a_la_une", "bo_videos_list")
+
+
+@area_required("bureau")
+@require_POST
+def article_a_la_une(request, article_id):
+    return _basculer_une(request, Article, article_id, "a_la_une", "bo_articles_list")
+
+
+@area_required("bureau")
+@require_POST
+def gallery_a_la_une(request, pk):
+    return _basculer_une(request, Gallery, pk, "is_featured", "gallery_list")
 
 
 @area_required("bureau")
@@ -496,6 +404,40 @@ def ressource_delete(request, ressource_id):
 @require_POST
 def opportunity_delete(request, opportunity_id):
     return _supprimer(request, Opportunity, opportunity_id, "bo_opportunities_list", "L’opportunité")
+
+
+def _apercu(request, rendu):
+    reponse = rendu()
+    reponse["X-Robots-Tag"] = "noindex, nofollow"     # jamais indexé
+    return reponse
+
+
+@area_required("bureau")
+def article_apercu(request, article_id):
+    """Rendu de l'article tel que le verra le public, publié ou non (sans compter de lecture)."""
+    article = get_object_or_404(Article, pk=article_id)
+    mots = len(strip_tags(article.contenu).split())
+
+    def rendu():
+        with translation.override("fr"):
+            return render(request, "web_public/publications/article_detail.html", {
+                "article": article, "reading_minutes": max(1, round(mots / 200)),
+                "related": Article.objects.visibles().exclude(pk=article.pk).order_by("-date_publication")[:8],
+                "page_url": request.build_absolute_uri(), "seo_language": "fr", "seo_og_locale": "fr_ML",
+                "apercu": True, "apercu_etat": article.etat_libelle,
+                "apercu_retour": reverse("bo_article_edit", args=[article.pk]),
+            })
+    return _apercu(request, rendu)
+
+
+@area_required("bureau")
+def opportunity_apercu(request, opportunity_id):
+    """Rendu de l'opportunité tel que le verra le public (audience « Public » ; les membres voient aussi les détails)."""
+    opportunity = get_object_or_404(Opportunity, pk=opportunity_id)
+    return _apercu(request, lambda: render(request, "web_public/publications/opportunity_detail.html", {
+        "opp": opportunity, "apercu": True, "apercu_etat": opportunity.etat_libelle,
+        "apercu_retour": reverse("bo_opportunity_edit", args=[opportunity.pk]),
+    }))
 
 
 @area_required("bureau")

@@ -4,33 +4,13 @@
 <div class="amee-page">
 
     <div class="amee-page-header">
-        <div>
-            <div class="flex items-center gap-3 mb-2">
-                <h1>{{ article.titre_fr }}</h1>
-                <span class="text-3xl text-base-content/20">|</span>
-                <h1 class="text-3xl font-medium text-base-content/50 italic">{{ article.titre_en|default:"(No English Title)" }}</h1>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 text-sm text-base-content/60">
-                <span class="badge badge-outline">{{ article.get_type_display }}</span>
-
-                {% if article.publie %}
-                    <span class="badge badge-success gap-1">● Publié</span>
-                {% else %}
-                    <span class="badge badge-warning gap-1">○ Brouillon</span>
-                {% endif %}
-
-                <span>
-                     {% if article.date_publication %}{{ article.date_publication|date:"d/m/Y H:i" }}{% else %}Non programmé{% endif %}
-                </span>
-            </div>
+        <div class="space-y-2">
+            <h1>{{ article.titre_fr }}</h1>
+            <p class="italic text-base-content/50">{{ article.titre_en|default:"(No English Title)" }}</p>
+            {% include "backoffice/cms/_etiquettes_fiche.html" with objet=article type_libelle=article.get_type_display date=article.date_publication %}
         </div>
-
-        <div class="flex gap-2">
-            <a href="{% url 'bo_article_edit' article.id %}" class="btn btn-primary">Modifier</a>
-            <form method="post" action="{% url 'bo_article_delete' article.id %}" onsubmit="return confirm('Placer cet élément dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost text-error">Supprimer</button></form>
-            <a href="{% url 'bo_articles_list' %}" class="btn btn-ghost">Retour</a>
-        </div>
+        {% url 'bo_article_edit' article.id as modifier %}{% url 'bo_article_delete' article.id as supprimer %}{% url 'bo_article_apercu' article.id as apercu %}{% url 'bo_articles_list' as retour %}
+        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux articles" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu %}
     </div>
 
     <div class="grid lg:grid-cols-3 gap-8">

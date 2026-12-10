@@ -113,9 +113,9 @@ def desabonner(jeton):
 def contenu_depuis(debut):
     """Publications publiques depuis `debut`: (articles, offres)."""
     maintenant = timezone.now()
-    articles = Article.objects.filter(publie=True, date_publication__gt=debut, date_publication__lte=maintenant).order_by("-date_publication")
-    offres = Opportunity.objects.filter(
-        publie=True, reserve_aux_membres=False, cree_le__gt=debut,
+    articles = Article.objects.visibles().filter(date_publication__gt=debut, date_publication__lte=maintenant).order_by("-date_publication")
+    offres = Opportunity.objects.visibles().filter(
+        reserve_aux_membres=False, cree_le__gt=debut,
     ).order_by("-cree_le")
     return list(articles), list(offres)
 

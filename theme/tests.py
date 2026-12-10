@@ -176,8 +176,7 @@ def test_les_barres_de_filtres_n_ont_pas_de_champ_sans_libelle_ni_de_hauteurs_pr
     gabarits = [
         "portals/templates/membres/article/list.html", "portals/templates/membres/opportunities/list.html",
         "portals/templates/pourvoyeurs/collaborations/collaborations.html",
-        "backoffice/templates/backoffice/cms/articles/articles_list.html",
-        "backoffice/templates/backoffice/cms/ressources/ressources_list.html",
+        "backoffice/templates/backoffice/cms/contenus.html",
         "backoffice/templates/backoffice/roster/roster_list.html",
         "backoffice/templates/backoffice/tresorerie/transactions_list.html",
     ]

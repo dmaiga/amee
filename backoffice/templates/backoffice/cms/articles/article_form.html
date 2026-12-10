@@ -99,15 +99,12 @@
                 </div>
 
                 <div>
-                    <label class="label">
+                    <label class="label" for="{{ form.date_publication.id_for_label }}">
                         <span class="label-text">Date de publication</span>
                     </label>
                     {{ form.date_publication }}
-                </div>
-
-                <div class="flex items-center justify-between">
-                    <span>Publication forcée</span>
-                    {{ form.publie_manuellement }}
+                    <p class="text-xs text-base-content/60 mt-1">{{ form.date_publication.help_text }}</p>
+                    {% for e in form.date_publication.errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
                 </div>
 
             </div>
@@ -130,6 +127,7 @@
 
         <div class="mt-8 flex gap-3">
             <button type="submit" class="btn btn-primary px-8">Enregistrer l'article</button>
+            {% if article %}<a href="{% url 'bo_article_apercu' article.pk %}" class="btn btn-outline" target="_blank" rel="noopener">Aperçu</a>{% endif %}
             <a href="{% url 'bo_articles_list' %}" class="btn btn-ghost">Annuler</a>
         </div>
     </form>

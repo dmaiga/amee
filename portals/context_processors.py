@@ -146,18 +146,16 @@ def cms_notifications(request):
     # fenêtre "nouveau contenu"
     since = timezone.now() - timedelta(hours=24)
 
-    new_resources = Resource.objects.filter(
+    new_resources = Resource.objects.visibles().filter(
         cree_le__gte=since
     ).count()
 
-    new_events = Article.objects.filter(
+    new_events = Article.objects.visibles().filter(
         type__in=["EVENEMENT", "FORMATION","COMMUNIQUE"],
-        publie=True,
         date_publication__gte=since,
     ).count()
 
-    new_opportunities = Opportunity.objects.filter(
-        publie=True,
+    new_opportunities = Opportunity.objects.visibles().filter(
         cree_le__gte=since,
     ).count()
 

@@ -3,39 +3,15 @@
 
 <div class="amee-page">
 
-    <div class="flex flex-col md:flex-row justify-between items-start mb-8 gap-4">
-        <div>
-            <div class="flex items-center gap-3 mb-2">
-                <span class="badge badge-primary font-bold">
-                    {{ opportunity.get_type_display }}
-                </span>
-                {% if opportunity.est_expire %}
-                    <span class="badge badge-error text-white">Expirée</span>
-                {% else %}
-                    <span class="badge badge-success text-white">Active</span>
-                {% endif %}
-                {% if not opportunity.publie %}
-                    <span class="badge badge-ghost">Brouillon</span>
-                {% endif %}
-            </div>
-            
-            <h1 class="text-3xl font-bold">
-                {{ opportunity.titre_fr }}
-            </h1>
-            <p class="text-base-content/50 italic text-sm mt-1">
-                Translation Check: {{ opportunity.titre_en|default:"(No English Title)" }}
-            </p>
+    <div class="amee-page-header">
+        <div class="space-y-2">
+            <h1>{{ opportunity.titre_fr }}</h1>
+            <p class="italic text-base-content/50">{{ opportunity.titre_en|default:"(No English Title)" }}</p>
+            {% include "backoffice/cms/_etiquettes_fiche.html" with objet=opportunity type_libelle=opportunity.get_type_display date=opportunity.date_publication|default:opportunity.cree_le %}
+            {% if opportunity.est_expire %}<span class="badge badge-error text-white">Date limite dépassée</span>{% endif %}
         </div>
-
-        <div class="flex gap-2 w-full md:w-auto">
-            <a href="{% url 'bo_opportunity_edit' opportunity.id %}" class="btn btn-primary flex-1 md:flex-none">
-                ✏️ Modifier
-            </a>
-            <form method="post" action="{% url 'bo_opportunity_delete' opportunity.id %}" onsubmit="return confirm('Placer cet élément dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost text-error">Supprimer</button></form>
-            <a href="{% url 'bo_opportunities_list' %}" class="btn btn-ghost">
-                ← Retour
-            </a>
-        </div>
+        {% url 'bo_opportunity_edit' opportunity.id as modifier %}{% url 'bo_opportunity_delete' opportunity.id as supprimer %}{% url 'bo_opportunity_apercu' opportunity.id as apercu %}{% url 'bo_opportunities_list' as retour %}
+        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux opportunités" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu %}
     </div>
 
     <div class="grid lg:grid-cols-3 gap-8">

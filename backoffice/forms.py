@@ -7,7 +7,31 @@ from django.utils import timezone
 from accounts.models import User
 from quality_control.models import IncidentReview
 
+FORMAT_DATE_HEURE = "%Y-%m-%dT%H:%M"
+# Types d'article qui ne se créent plus ici : ils ont leur propre famille (Opportunités) ou n'ont plus lieu d'être.
+TYPES_ARTICLE_RETIRES = ("OPPORTUNITE", "APPEL", "PARTENARIAT")
+
+
+def champ_date_heure(label="Date de publication", aide=""):
+    """Champ date et heure (navigateur) qui réaffiche la valeur enregistrée."""
+    return forms.DateTimeField(
+        required=False, label=label, help_text=aide, input_formats=[FORMAT_DATE_HEURE, "%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M"],
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local", "class": "input input-bordered w-full"}, format=FORMAT_DATE_HEURE),
+    )
+
+
 class ArticleForm(forms.ModelForm):
+    date_publication = champ_date_heure(aide="Vide : publié tout de suite. Date à venir : publication programmée.")
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Les types « Opportunité », « Appel » et « Partenariat » ne se choisissent plus à la création ;
+        # un article existant de l'un de ces types le garde.
+        actuel = self.instance.type if self.instance and self.instance.pk else None
+        self.fields["type"].choices = [
+            (cle, libelle) for cle, libelle in Article.TYPE_CHOICES
+            if cle not in TYPES_ARTICLE_RETIRES or cle == actuel
+        ]
 
     class Meta:
         model = Article
@@ -20,7 +44,6 @@ class ArticleForm(forms.ModelForm):
             "a_la_une",
             "date_publication",
             "lien_externe",
-            "publie_manuellement",
         ]
 
         widgets = {
@@ -40,21 +63,12 @@ class ArticleForm(forms.ModelForm):
                 "class": "file-input file-input-bordered w-full"
             }),
 
-            "date_publication": forms.DateTimeInput(attrs={
-                "type": "datetime-local",
-                "class": "input input-bordered w-full"
-            }),
-
             "lien_externe": forms.Textarea(attrs={
                 "class": "input input-bordered w-full"
             }),
 
             "publie": forms.CheckboxInput(attrs={
                 "class": "toggle toggle-success"
-            }),
-
-            "publie_manuellement": forms.CheckboxInput(attrs={
-                "class": "toggle toggle-warning"
             }),
 
             "a_la_une": forms.CheckboxInput(attrs={
@@ -87,7 +101,8 @@ class ResourceForm(forms.ModelForm):
             "fichier",
             "categorie",
             "reserve_aux_membres",
-            
+            "publie",
+            "date_publication",
         ]
 
         labels = {
@@ -126,9 +141,10 @@ class ResourceForm(forms.ModelForm):
                 "class": "toggle toggle-success",
                 
             }),
-
- 
+            "publie": forms.CheckboxInput(attrs={"class": "toggle toggle-success"}),
         }
+
+    date_publication = champ_date_heure(aide="Vide : publiée tout de suite. Date à venir : publication programmée.")
 
     # ✅ EN DEHORS DE META
     def clean_fichier(self):
@@ -142,6 +158,7 @@ class ResourceForm(forms.ModelForm):
         return fichier
 
 class OpportunityForm(forms.ModelForm):
+    date_publication = champ_date_heure(aide="Vide : publiée tout de suite. Date à venir : publication programmée.")
 
     class Meta:
         model = Opportunity
@@ -154,6 +171,7 @@ class OpportunityForm(forms.ModelForm):
             "reserve_aux_membres",
             "fichier_joint",
             "publie",
+            "date_publication",
         ]
 
         widgets = {

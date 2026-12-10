@@ -26,6 +26,13 @@ class SoftDeleteQuerySet(models.QuerySet):
     def supprimes(self):
         return self.filter(supprime_le__isnull=False)
 
+    def visibles(self):
+        """Contenus visibles sur le site : publiés, et dont la date de publication (si elle existe) est passée."""
+        visibles = self.filter(publie=True)
+        if any(champ.name == "date_publication" for champ in self.model._meta.get_fields()):
+            visibles = visibles.filter(models.Q(date_publication__isnull=True) | models.Q(date_publication__lte=timezone.now()))
+        return visibles
+
 
 class ActifManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
     """Manager par défaut: ne voit que ce qui n'est pas dans la corbeille."""
@@ -51,6 +58,33 @@ class SoftDeleteModel(models.Model):
     @property
     def est_supprime(self):
         return self.supprime_le is not None
+
+    # État et audience, les mêmes mots sur toutes les familles de contenu
+    BROUILLON, PROGRAMME, PUBLIE = "BROUILLON", "PROGRAMME", "PUBLIE"
+    LIBELLES_ETAT = {"BROUILLON": "Brouillon", "PROGRAMME": "Programmé", "PUBLIE": "Publié"}
+    LIBELLES_AUDIENCE = {"PUBLIC": "Public", "MEMBRES": "Membres"}
+
+    @property
+    def etat(self):
+        """BROUILLON (non visible), PROGRAMME (date de publication à venir) ou PUBLIE."""
+        if not getattr(self, "publie", True):
+            return self.BROUILLON
+        date = getattr(self, "date_publication", None)
+        if date and date > timezone.now():
+            return self.PROGRAMME
+        return self.PUBLIE
+
+    @property
+    def etat_libelle(self):
+        return self.LIBELLES_ETAT[self.etat]
+
+    @property
+    def audience(self):
+        return "MEMBRES" if getattr(self, "reserve_aux_membres", False) else "PUBLIC"
+
+    @property
+    def audience_libelle(self):
+        return self.LIBELLES_AUDIENCE[self.audience]
 
     def supprimer(self, par=None):
         self.supprime_le = timezone.now()
@@ -124,7 +158,7 @@ class Article(SoftDeleteModel):
     date_publication = models.DateTimeField(
         null=True,
         blank=True,
-        help_text="Laisser vide pour publier immédiatement"
+        help_text="Laisser vide pour publier tout de suite ; une date à venir programme la publication"
     )
     
     lien_externe = models.CharField(
@@ -156,16 +190,10 @@ class Article(SoftDeleteModel):
         generate_unique_slug(self, 'titre_en', 'slug_en')
 
         # ---------- LOGIQUE PUBLICATION ----------
-        now = timezone.now()
-
-        if self.publie:
-            if not self.date_publication:
-                self.date_publication = now
-        elif self.date_publication:
-            if self.date_publication <= now:
-                self.publie = True
-            else:
-                self.publie = False
+        # Publié sans date : visible tout de suite. Publié avec une date à venir : programmé.
+        # Brouillon : jamais visible, quelle que soit la date.
+        if self.publie and not self.date_publication:
+            self.date_publication = timezone.now()
 
         super().save(*args, **kwargs)
 
@@ -216,6 +244,10 @@ class Opportunity(SoftDeleteModel):
     reserve_aux_membres = models.BooleanField(default=True)
     fichier_joint = SecureFileField(upload_to="cms/opportunites/", profile=uploads.OFFICE, private=True, null=True, blank=True)
     publie = models.BooleanField(default=True)
+    date_publication = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Laisser vide pour publier tout de suite ; une date à venir programme la publication",
+    )
     lien_externe = models.CharField(
         blank=True,
         null=True,
@@ -259,6 +291,11 @@ class Resource(SoftDeleteModel):
     fichier = SecureFileField(upload_to="cms/resources/", profile=uploads.OFFICE, private=True)
     categorie = models.CharField(max_length=30, choices=CATEGORIE_CHOICES)
     reserve_aux_membres = models.BooleanField(default=True)
+    publie = models.BooleanField(default=True)
+    date_publication = models.DateTimeField(
+        null=True, blank=True,
+        help_text="Laisser vide pour publier tout de suite ; une date à venir programme la publication",
+    )
     telechargements = models.PositiveIntegerField(default=0)
     cree_le = models.DateTimeField(auto_now_add=True)
     publie_par = models.ForeignKey(
@@ -273,7 +310,7 @@ class Resource(SoftDeleteModel):
 
     @property
     def est_nouveau(self):
-        return _est_recent(self.cree_le)
+        return self.publie and _est_recent(self.date_publication or self.cree_le)
 
     @property
     def extension(self):
@@ -379,7 +416,7 @@ class Gallery(SoftDeleteModel):
     is_featured = models.BooleanField(
         default=False, 
         verbose_name="À la une",
-        help_text="Mettre en avant cette galerie sur la page d'accueil"
+        help_text="Affichée en premier sur l'accueil et dans la médiathèque (les autres albums y figurent aussi)"
     )
     cover_image = SecureImageField(
         upload_to='galleries/covers/', 

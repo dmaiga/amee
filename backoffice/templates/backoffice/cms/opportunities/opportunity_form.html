@@ -80,8 +80,15 @@
                         <div class="divider">Visibilité</div>
 
                         <div class="flex items-center justify-between">
-                            <span class="label-text">Publié sur le site</span>
+                            <span class="label-text">Publiée sur le site</span>
                             {{ form.publie }}
+                        </div>
+
+                        <div>
+                            <label class="label" for="{{ form.date_publication.id_for_label }}"><span class="label-text">Date de publication</span></label>
+                            {{ form.date_publication }}
+                            <p class="text-xs text-base-content/60 mt-1">{{ form.date_publication.help_text }}</p>
+                            {% for e in form.date_publication.errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
                         </div>
 
                         <div class="space-y-2">
@@ -112,6 +119,7 @@
             <button type="submit" class="btn btn-primary px-8">
                 Enregistrer l'opportunité
             </button>
+            {% if opportunity %}<a href="{% url 'bo_opportunity_apercu' opportunity.pk %}" class="btn btn-outline" target="_blank" rel="noopener">Aperçu</a>{% endif %}
             <a href="{% url 'bo_opportunities_list' %}" class="btn btn-ghost">Annuler</a>
         </div>
     </form>

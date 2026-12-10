@@ -632,3 +632,212 @@ def test_une_video_se_met_a_la_une_depuis_la_liste_et_passe_en_tete(client):
     assert not ancienne.a_la_une
     # une adresse de retour extérieure au back-office est ignorée
     assert client.post(reverse("bo_video_une", args=[ancienne.pk]), {"retour": "https://evil.example/"}).url == reverse("bo_videos_list")
+
+
+# --- Lot 20 : contenus et publication -----------------------------------------------------
+
+@pytest.fixture
+def gestion(client, django_user_model):
+    client.force_login(django_user_model.objects.create_superuser(email="lot20@example.org", password="x-Secret-12345"))
+    return client
+
+
+@pytest.mark.django_db
+def test_un_article_programme_n_est_visible_qu_a_sa_date():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Article
+
+    futur = Article.objects.create(titre="Futur", type="ACTUALITE", contenu="x", publie=True,
+                                   date_publication=timezone.now() + timedelta(days=3))
+    passe = Article.objects.create(titre="Passé", type="ACTUALITE", contenu="x", publie=True,
+                                   date_publication=timezone.now() - timedelta(days=3))
+    sans_date = Article.objects.create(titre="Maintenant", type="ACTUALITE", contenu="x", publie=True)
+    brouillon = Article.objects.create(titre="Brouillon", type="ACTUALITE", contenu="x", publie=False,
+                                       date_publication=timezone.now() - timedelta(days=3))
+    assert (futur.etat, passe.etat, sans_date.etat, brouillon.etat) == ("PROGRAMME", "PUBLIE", "PUBLIE", "BROUILLON")
+    assert set(Article.objects.visibles()) == {passe, sans_date}
+    assert not Article.objects.get(pk=brouillon.pk).publie            # un brouillon ne se publie plus tout seul
+    # à l'arrivée de la date, l'article programmé devient visible sans autre action
+    Article.objects.filter(pk=futur.pk).update(date_publication=timezone.now() - timedelta(minutes=1))
+    assert futur in Article.objects.visibles()
+
+
+@pytest.mark.django_db
+def test_opportunites_et_ressources_se_programment_comme_les_articles(client):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from cms.models import Opportunity, Resource
+
+    futur = timezone.now() + timedelta(days=2)
+    Opportunity.objects.create(titre="Offre bientôt", description="d", type="EMPLOI", reserve_aux_membres=False, date_publication=futur)
+    Opportunity.objects.create(titre="Offre ouverte", description="d", type="EMPLOI", reserve_aux_membres=False)
+    from django.core.files.base import ContentFile
+    libre = Resource(titre="Guide programmé", categorie="GUIDE", reserve_aux_membres=False, date_publication=futur)
+    libre.fichier.save("g.pdf", ContentFile(b"%PDF-1.4\n%%EOF\n"), save=False)
+    libre.save()
+    assert libre.etat == "PROGRAMME"
+    html = client.get("/web/publications/").content.decode()
+    assert "Offre ouverte" in html and "Offre bientôt" not in html and "Guide programmé" not in html
+    assert client.get(f"/web/publications/ressources/{libre.pk}/").status_code == 404
+
+
+@pytest.mark.django_db
+def test_la_page_des_contenus_a_des_onglets_une_recherche_transversale_et_des_filtres(gestion):
+    from django.urls import reverse
+
+    from cms.models import Article, Gallery, Opportunity, Video
+
+    Article.objects.create(titre="Colloque : programme", type="EVENEMENT", contenu="x", publie=True)
+    Article.objects.create(titre="Brouillon colloque", type="ACTUALITE", contenu="x", publie=False)
+    Opportunity.objects.create(titre="Expert colloque", description="d", type="EMPLOI")
+    Gallery.objects.create(title="Photos du colloque", publie=True)
+    Video.objects.create(titre="Spot colloque", lien="https://youtu.be/dQw4w9WgXcQ")
+    Article.objects.create(titre="Autre sujet", type="ACTUALITE", contenu="x", publie=True)
+
+    accueil = gestion.get(reverse("bo_cms_dashboard")).content.decode()
+    for onglet in ("Articles", "Opportunités", "Ressources", "Galeries", "Vidéos"):
+        assert f">{onglet} <span" in accueil
+    assert "+ Nouveau" in accueil and "Contenus et publications" in accueil and "← Retour" not in accueil
+
+    # recherche sur l'ensemble des familles
+    trouve = gestion.get(reverse("bo_cms_dashboard") + "?q=colloque").content.decode()
+    for titre in ("Colloque : programme", "Brouillon colloque", "Expert colloque", "Photos du colloque", "Spot colloque"):
+        assert titre in trouve
+    assert "Autre sujet" not in trouve
+    # filtre d'état + même vocabulaire d'état et d'audience
+    brouillons = gestion.get(reverse("bo_cms_dashboard") + "?etat=brouillon").content.decode()
+    assert "Brouillon colloque" in brouillons and "Colloque : programme" not in brouillons
+    membres = gestion.get(reverse("bo_cms_dashboard") + "?audience=membres").content.decode()
+    assert "Expert colloque" in membres and "Autre sujet" not in membres
+    assert "Public" in trouve and "Membres" in trouve and "Publié" in trouve and "Brouillon" in trouve
+
+
+@pytest.mark.django_db
+def test_chaque_liste_de_famille_a_son_retour_et_les_memes_actions(gestion):
+    from django.urls import reverse
+
+    from cms.models import Article
+
+    Article.objects.create(titre="Un article", type="ACTUALITE", contenu="x", publie=True)
+    for nom in ("bo_articles_list", "bo_opportunities_list", "bo_ressources_list", "gallery_list", "bo_videos_list"):
+        html = gestion.get(reverse(nom)).content.decode()
+        assert f'href="{reverse("bo_cms_dashboard")}" class="link text-sm">← Retour aux contenus et publications' in html, nom
+        assert "+ Nouveau" in html, nom
+    html = gestion.get(reverse("bo_articles_list")).content.decode()
+    # ligne entière cliquable vers la fiche, puis icônes Modifier et Supprimer (dans cet ordre)
+    article = Article.objects.get(titre="Un article")
+    assert f'data-href="{reverse("bo_article_detail", args=[article.pk])}"' in html
+    assert html.index('aria-label="Modifier :') < html.index('aria-label="Supprimer :')
+    assert ">Voir</a>" not in html
+
+
+@pytest.mark.django_db
+def test_chaque_ligne_dit_de_quel_type_est_le_contenu_et_son_etat_en_couleur(gestion):
+    from django.urls import reverse
+
+    from cms.models import Article, Gallery, Video
+
+    Article.objects.create(titre="Un article", type="EVENEMENT", contenu="x", publie=True)
+    Gallery.objects.create(title="Une galerie", publie=False)
+    Video.objects.create(titre="Une vidéo", lien="https://youtu.be/dQw4w9WgXcQ")
+    html = gestion.get(reverse("bo_cms_dashboard")).content.decode()
+    assert "<th>Type</th>" in html and "<th>Informations</th>" in html
+    for famille in ("Article", "Galerie", "Vidéo"):
+        assert f">{famille}</span>" in html
+    assert "text-success" in html and "text-warning" in html            # publié en vert, brouillon en orange
+    # une vidéo n'a pas de fiche : sa ligne ouvre la modification, et son lien s'ouvre à part
+    video = Video.objects.get(titre="Une vidéo")
+    assert f'data-href="{reverse("bo_video_edit", args=[video.pk])}"' in html
+
+
+@pytest.mark.django_db
+def test_l_interrupteur_a_la_une_des_articles_et_des_galeries(gestion):
+    from django.urls import reverse
+
+    from cms.models import Article, Gallery
+
+    article = Article.objects.create(titre="Un article", type="ACTUALITE", contenu="x", publie=True)
+    galerie = Gallery.objects.create(title="Une galerie", publie=True)
+    reponse = gestion.post(reverse("bo_article_une", args=[article.pk]), {"retour": "/backoffice/cms/articles/?q=Un"})
+    assert reponse.status_code == 302 and reponse.url == "/backoffice/cms/articles/?q=Un"
+    article.refresh_from_db()
+    assert article.a_la_une
+    gestion.post(reverse("bo_gallery_une", args=[galerie.pk]))
+    galerie.refresh_from_db()
+    assert galerie.is_featured
+    gestion.post(reverse("bo_article_une", args=[article.pk]))
+    article.refresh_from_db()
+    assert not article.a_la_une
+
+
+@pytest.mark.django_db
+def test_les_types_retires_ne_se_proposent_plus_mais_les_anciens_articles_les_gardent():
+    from backoffice.forms import ArticleForm
+    from cms.models import Article
+
+    nouveau = dict(ArticleForm().fields["type"].choices)
+    assert not {"OPPORTUNITE", "APPEL", "PARTENARIAT"} & set(nouveau) and "ACTUALITE" in nouveau
+    ancien = Article.objects.create(titre="Ancien", type="APPEL", contenu="x", publie=True)
+    assert "APPEL" in dict(ArticleForm(instance=ancien).fields["type"].choices)
+    assert ancien.get_type_display()                      # toujours affiché
+
+
+@pytest.mark.django_db
+def test_l_apercu_montre_un_brouillon_sans_le_publier_ni_compter_de_lecture(gestion):
+    from django.urls import reverse
+
+    from cms.models import Article, Opportunity
+
+    article = Article.objects.create(titre="Brouillon à relire", type="ACTUALITE", contenu="Texte du brouillon", publie=False)
+    reponse = gestion.get(reverse("bo_article_apercu", args=[article.pk]))
+    html = reponse.content.decode()
+    assert reponse.status_code == 200 and "Texte du brouillon" in html and "Aperçu" in html and "Brouillon" in html
+    assert reponse["X-Robots-Tag"].startswith("noindex")
+    article.refresh_from_db()
+    assert not article.publie and article.lectures == 0
+    opp = Opportunity.objects.create(titre="Offre à relire", description="d", type="EMPLOI", publie=False)
+    page = gestion.get(reverse("bo_opportunity_apercu", args=[opp.pk])).content.decode()
+    assert "Offre à relire" in page and "Aperçu" in page
+    gestion.logout()
+    assert gestion.get(reverse("bo_article_apercu", args=[article.pk])).status_code == 302   # réservé à la gestion
+
+
+@pytest.mark.django_db
+def test_la_gouvernance_a_ses_propres_gabarits_hors_du_module_de_contenu(gestion):
+    from pathlib import Path
+
+    from django.urls import reverse
+
+    assert gestion.get(reverse("mandat_list")).status_code == 200 and gestion.get(reverse("boardrole_list")).status_code == 200
+    racine = Path(__file__).resolve().parent.parent / "backoffice" / "templates" / "backoffice"
+    assert (racine / "gouvernance" / "mandat_list.html").exists() and not (racine / "cms" / "governance").exists()
+
+
+@pytest.mark.django_db
+def test_toutes_les_fiches_de_contenu_ont_la_meme_barre_retour_puis_modifier_puis_supprimer(gestion):
+    from django.core.files.base import ContentFile
+    from django.urls import reverse
+
+    from cms.models import Article, Gallery, Opportunity, Resource
+
+    article = Article.objects.create(titre="A", type="ACTUALITE", contenu="x", publie=True)
+    opportunite = Opportunity.objects.create(titre="O", description="d", type="EMPLOI")
+    ressource = Resource(titre="R", categorie="GUIDE")
+    ressource.fichier.save("r.pdf", ContentFile(b"%PDF-1.4\n%%EOF\n"), save=False)
+    ressource.save()
+    galerie = Gallery.objects.create(title="G", publie=True)
+    fiches = [
+        (reverse("bo_article_detail", args=[article.pk]), "Retour aux articles"),
+        (reverse("bo_opportunity_detail", args=[opportunite.pk]), "Retour aux opportunités"),
+        (reverse("bo_ressource_detail", args=[ressource.pk]), "Retour aux ressources"),
+        (reverse("gallery_detail", args=[galerie.pk]), "Retour aux galeries"),
+    ]
+    for url, retour in fiches:
+        html = gestion.get(url).content.decode()
+        assert html.index(retour) < html.index(">Modifier</a>") < html.index(">Supprimer</button>"), url
+        assert "text-primary hover:underline" in html and "Public" in html or "Membres" in html

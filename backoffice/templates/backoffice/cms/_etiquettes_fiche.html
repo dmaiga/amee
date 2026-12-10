@@ -1,0 +1,10 @@
+{% comment %}Famille ou type, état (couleur) et audience d'un contenu, identiques sur toutes les fiches.
+Paramètres : objet, type_libelle, date (facultatif).{% endcomment %}
+<div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+    <span class="badge badge-outline">{{ type_libelle }}</span>
+    <span class="inline-flex items-center gap-1.5 font-medium {% if objet.etat == 'PUBLIE' %}text-success{% elif objet.etat == 'PROGRAMME' %}text-info{% else %}text-warning{% endif %}">
+        <span class="h-2 w-2 rounded-full {% if objet.etat == 'PUBLIE' %}bg-success{% elif objet.etat == 'PROGRAMME' %}bg-info{% else %}bg-warning{% endif %}"></span>{{ objet.etat_libelle }}
+    </span>
+    <span class="{% if objet.audience == 'MEMBRES' %}font-semibold text-warning{% else %}opacity-60{% endif %}">{{ objet.audience_libelle }}</span>
+    {% if date %}<span class="opacity-60">{% if objet.etat == "PROGRAMME" %}Publication le {{ date|date:"d/m/Y à H:i" }}{% else %}{{ date|date:"d/m/Y" }}{% endif %}</span>{% endif %}
+</div>

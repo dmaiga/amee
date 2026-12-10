@@ -2,101 +2,76 @@
 
 {% block content %}
 <div class="amee-page">
-<div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 mb-8 border-b border-base-200 pb-6">
-    <div>
-        <div class="text-sm breadcrumbs mb-2 opacity-60">
-            <ul>
-                <li><a href="{% url 'gallery_list' %}" class="hover:text-primary transition-colors">📦 Liste des Galeries</a></li>
-                <li class="font-semibold text-base-content">{{ gallery.title }}</li>
-            </ul>
-        </div>
-        <div class="flex items-center gap-4">
-            <a href="{% url 'gallery_list' %}" class="btn btn-circle btn-ghost btn-sm shadow-sm border border-base-300" title="Retour à la liste">
-                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-5 h-5">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
-                </svg>
-            </a>
-            <h1 class="text-3xl font-black tracking-tight">{{ gallery.title }}</h1>
-            {% if gallery.publie %}<span class="badge badge-success">Publiée</span>{% else %}<span class="badge badge-ghost">Brouillon</span>{% endif %}
-            <span class="badge badge-lg badge-ghost font-mono whitespace-nowrap">{{ photos|length }} Photo{{ photos|length|pluralize }}</span>
-            {% if videos %}<span class="badge badge-lg badge-ghost font-mono whitespace-nowrap">{{ videos|length }} Vidéo{{ videos|length|pluralize }}</span>{% endif %}
-        </div>
+<div class="amee-page-header">
+    <div class="space-y-2">
+        <h1>{{ gallery.title }}</h1>
+        {% include "backoffice/cms/_etiquettes_fiche.html" with objet=gallery type_libelle="Album photo" date=gallery.created_at %}
+        <p class="text-sm opacity-70">{{ photos|length }} photo{{ photos|length|pluralize }}{% if videos %} · {{ videos|length }} vidéo{{ videos|length|pluralize }}{% endif %}{% if gallery.is_featured %} · À la une{% endif %}</p>
     </div>
-
-    <div class="flex gap-2 w-full md:w-auto">
-        <a href="{% url 'gallery_update' gallery.pk %}" class="btn btn-outline btn-sm flex-1 md:flex-none gap-2">
-            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931zm0 0L19.5 7.125M18 14v4.75A2.25 2.25 0 0115.75 21H5.25A2.25 2.25 0 013 18.75V8.25A2.25 2.25 0 015.25 6H10" />
-            </svg>
-            Modifier les infos
-        </a>
-    </div>
+    {% url 'gallery_update' gallery.pk as modifier %}{% url 'gallery_delete' gallery.pk as supprimer %}{% url 'gallery_list' as retour %}
+    {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux galeries" modifier_url=modifier supprimer_url=supprimer %}
 </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 lg:items-start gap-6 mb-10">
-
-    <div class="card bg-base-100 shadow-sm border border-base-300">
-        <div class="card-body p-5 gap-3">
-            <h2 class="font-bold text-sm uppercase tracking-widest flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-primary"></span>
-                Ajouter des photos
-            </h2>
-            <form method="post" enctype="multipart/form-data" class="space-y-3">
-                {% csrf_token %}
-                <input type="file" name="images" multiple class="file-input file-input-bordered file-input-primary w-full" accept="image/*" required />
-                <p class="text-xs opacity-60">Sélection multiple : maintenez <kbd class="kbd kbd-xs">Ctrl</kbd> ou <kbd class="kbd kbd-xs">Cmd</kbd> pour choisir plusieurs photos.</p>
-                <button type="submit" class="btn btn-primary w-full">Importer les photos</button>
-            </form>
-        </div>
-    </div>
-
-    <div class="card bg-base-100 shadow-sm border border-base-300">
-        <div class="card-body p-5 gap-3">
-            <h2 class="font-bold text-sm uppercase tracking-widest flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                Ajouter une vidéo
-            </h2>
-            <form method="post" enctype="multipart/form-data" class="space-y-3" id="video-form">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="video">
-                {% for e in video_form.non_field_errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
-                <div class="grid sm:grid-cols-2 gap-3">
+<div class="card bg-base-100 shadow-sm border border-base-300 mb-10">
+    <div class="card-body p-5 gap-3">
+        <h2 class="font-bold text-sm uppercase tracking-widest">Ajouter à la galerie</h2>
+        <div role="tablist" class="tabs tabs-bordered">
+            <input type="radio" name="ajout" role="tab" class="tab" aria-label="Photos"{% if not video_form.errors %} checked{% endif %} />
+            <div role="tabpanel" class="tab-content pt-4">
+                <form method="post" enctype="multipart/form-data" class="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-start">
+                    {% csrf_token %}
                     <div>
-                        <label class="label py-1" for="{{ video_form.titre.id_for_label }}"><span class="label-text font-medium">Titre (facultatif)</span></label>
-                        {{ video_form.titre }}
+                        <input type="file" name="images" multiple class="file-input file-input-bordered file-input-primary w-full" accept="image/*" required />
+                        <p class="text-xs opacity-60 mt-1">Sélection multiple : maintenez <kbd class="kbd kbd-xs">Ctrl</kbd> ou <kbd class="kbd kbd-xs">Cmd</kbd> pour choisir plusieurs photos.</p>
                     </div>
-                    <div>
-                        <label class="label py-1" for="{{ video_form.lien.id_for_label }}"><span class="label-text font-medium">Lien YouTube, Vimeo ou Drive</span></label>
-                        {{ video_form.lien }}
-                        {% for e in video_form.lien.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
+                    <button type="submit" class="btn btn-primary">Importer les photos</button>
+                </form>
+            </div>
+
+            <input type="radio" name="ajout" role="tab" class="tab" aria-label="Vidéo"{% if video_form.errors %} checked{% endif %} />
+            <div role="tabpanel" class="tab-content pt-4">
+                <form method="post" enctype="multipart/form-data" class="space-y-3" id="video-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="video">
+                    {% for e in video_form.non_field_errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
+                    <div class="grid gap-3 md:grid-cols-3">
+                        <div>
+                            <label class="label py-1" for="{{ video_form.titre.id_for_label }}"><span class="label-text font-medium">Titre (facultatif)</span></label>
+                            {{ video_form.titre }}
+                        </div>
+                        <div>
+                            <label class="label py-1" for="{{ video_form.lien.id_for_label }}"><span class="label-text font-medium">Lien YouTube, Vimeo ou Drive</span></label>
+                            {{ video_form.lien }}
+                            {% for e in video_form.lien.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
+                        </div>
+                        <div>
+                            <label class="label py-1" for="{{ video_form.fichier.id_for_label }}"><span class="label-text font-medium">ou un fichier (MP4, WebM)</span></label>
+                            {{ video_form.fichier }}
+                            {% for e in video_form.fichier.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
+                        </div>
                     </div>
-                </div>
-                <div>
-                    <label class="label py-1" for="{{ video_form.fichier.id_for_label }}"><span class="label-text font-medium">ou un fichier vidéo (MP4 ou WebM)</span></label>
-                    {{ video_form.fichier }}
-                    {% for e in video_form.fichier.errors %}<p class="text-error text-sm mt-1">{{ e }}</p>{% endfor %}
-                    <p class="text-xs opacity-60 mt-1">{{ video_max_mb }} Mo au maximum. {% if video_conversion %}Converti automatiquement en MP4 720p léger.{% else %}Compressez la vidéo avant l'envoi.{% endif %} Pour une vidéo longue, préférez un lien YouTube.</p>
-                </div>
-                <div class="flex flex-wrap gap-x-6 gap-y-1">
-                    <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.est_couverture }}<span class="label-text">Couverture de la galerie <span class="opacity-60">(clip &lt; 30 s)</span></span></label>
-                    <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.a_la_une }}<span class="label-text">À la une</span></label>
-                </div>
-                <button type="submit" class="btn btn-secondary w-full">Ajouter la vidéo</button>
-            </form>
-            {% if videos_libres %}
-            <form method="post" class="flex flex-wrap items-end gap-2 border-t border-base-200 pt-3">
-                {% csrf_token %}
-                <input type="hidden" name="action" value="rattacher">
-                <div class="min-w-0 flex-1">
-                    <label class="label py-1" for="video-existante"><span class="label-text font-medium">Ou ranger une vidéo existante</span></label>
-                    <select name="video" id="video-existante" class="select select-bordered w-full">
-                        {% for v in videos_libres %}<option value="{{ v.pk }}">{{ v.libelle }}</option>{% endfor %}
-                    </select>
-                </div>
-                <button type="submit" class="btn btn-outline">Ranger ici</button>
-            </form>
-            {% endif %}
-            <p class="text-xs opacity-60">Une vidéo peut aussi être publiée seule : <a class="link" href="{% url 'bo_video_create' %}">créer une vidéo indépendante</a>.</p>
+                    <p class="text-xs opacity-60">{{ video_max_mb }} Mo au maximum. {% if video_conversion %}Converti automatiquement en MP4 720p léger.{% else %}Compressez la vidéo avant l'envoi.{% endif %} Pour une vidéo longue, préférez un lien YouTube.</p>
+                    <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+                        <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.est_couverture }}<span class="label-text">Couverture de la galerie <span class="opacity-60">(clip &lt; 30 s)</span></span></label>
+                        <label class="label cursor-pointer justify-start gap-2 py-1">{{ video_form.a_la_une }}<span class="label-text">À la une</span></label>
+                        <button type="submit" class="btn btn-secondary ml-auto">Ajouter la vidéo</button>
+                    </div>
+                </form>
+                {% if videos_libres %}
+                <form method="post" class="mt-4 flex flex-wrap items-end gap-2 border-t border-base-200 pt-3">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="rattacher">
+                    <div class="min-w-0 flex-1 basis-56">
+                        <label class="label py-1" for="video-existante"><span class="label-text font-medium">Ou ranger une vidéo existante</span></label>
+                        <select name="video" id="video-existante" class="select select-bordered w-full">
+                            {% for v in videos_libres %}<option value="{{ v.pk }}">{{ v.libelle }}</option>{% endfor %}
+                        </select>
+                    </div>
+                    <button type="submit" class="btn btn-outline">Ranger ici</button>
+                </form>
+                {% endif %}
+                <p class="text-xs opacity-60 mt-3">Une vidéo peut aussi être publiée seule : <a class="link" href="{% url 'bo_video_create' %}">créer une vidéo indépendante</a>.</p>
+            </div>
         </div>
     </div>
 </div>
@@ -168,15 +143,6 @@
                 </div>
             </div>
     {% endfor %}
-</div>
-
-<div class="mt-12 flex justify-center border-t border-base-200 pt-8">
-    <a href="{% url 'gallery_list' %}" class="btn btn-ghost gap-2">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 15L3 9m0 0l6-6M3 9h12a6 6 0 010 12h-3" />
-        </svg>
-        Retour à la liste des galeries
-    </a>
 </div>
 </div>
 {% endblock %}

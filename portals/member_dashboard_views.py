@@ -77,18 +77,16 @@ def portal_dashboard(request):
     # CMS
     # -------------------------
 
-    ressources = Resource.objects.order_by("-cree_le")
+    ressources = Resource.objects.visibles().order_by("-cree_le")
     if not (adhesion and adhesion.est_membre_actif):
         ressources = ressources.filter(reserve_aux_membres=False)
     ressources = ressources[:3]
 
     aujourd_hui = timezone.localdate()
-    opportunites = Opportunity.objects.filter(publie=True).filter(
+    opportunites = Opportunity.objects.visibles().filter(
         Q(date_limite__isnull=True) | Q(date_limite__gte=aujourd_hui)
     ).order_by("date_limite", "-cree_le")[:3]
-    articles = Article.objects.filter(publie=True).filter(
-        Q(date_publication__lte=timezone.now()) | Q(date_publication__isnull=True)
-    ).order_by("-date_publication")[:3]
+    articles = Article.objects.visibles().order_by("-date_publication")[:3]
 
     context = {
 

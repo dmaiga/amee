@@ -1,0 +1,151 @@
+{% extends "backoffice/base.html" %}
+{% block content %}
+<div class="amee-page">
+
+    <div class="amee-page-header">
+        <div>
+            {% if famille != "tout" %}<a href="{% url 'bo_cms_dashboard' %}" class="link text-sm">← Retour aux contenus et publications</a>{% endif %}
+            <h2>{% if famille == "tout" %}Contenus et publications{% else %}{{ onglet_actif.libelle }}{% endif %}</h2>
+            <p class="text-base-content/60">
+                {% if famille == "tout" %}Tout ce que l'association publie sur le site : articles, opportunités, ressources, galeries et vidéos.{% else %}{{ total }} élément{{ total|pluralize }}{% if filtre_actif %} pour ces critères{% endif %}.{% endif %}
+            </p>
+        </div>
+        <div class="flex items-center gap-2">
+        <a href="{% url 'bo_corbeille' %}" class="btn btn-ghost">Corbeille</a>
+        <details class="dropdown dropdown-end">
+            <summary class="btn btn-primary">+ Nouveau</summary>
+            <ul class="menu dropdown-content z-20 mt-1 w-52 rounded-box border border-base-300 bg-base-100 p-2 shadow-lg">
+                {% for libelle, url in nouveau %}<li><a href="{{ url }}">{{ libelle }}</a></li>{% endfor %}
+            </ul>
+        </details>
+        </div>
+    </div>
+
+    {% if famille == "tout" %}
+    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+        {% for onglet in onglets %}{% if onglet.cle != "tout" %}
+        <a href="{{ onglet.url }}" class="amee-tuile amee-tuile--compacte block transition-colors hover:border-primary/40"><p class="amee-tuile-libelle">{{ onglet.libelle }}</p><p class="amee-tuile-valeur">{{ onglet.nombre }}</p></a>
+        {% endif %}{% endfor %}
+        <a href="?etat=brouillon" class="amee-tuile amee-tuile--compacte block transition-colors hover:border-primary/40"><p class="amee-tuile-libelle">Brouillons</p><p class="amee-tuile-valeur">{{ brouillons }}</p></a>
+        <a href="?etat=programme" class="amee-tuile amee-tuile--compacte block transition-colors hover:border-primary/40"><p class="amee-tuile-libelle">Programmés</p><p class="amee-tuile-valeur">{{ programmes }}</p></a>
+    </div>
+    {% endif %}
+
+    <nav class="tabs tabs-bordered overflow-x-auto" aria-label="Familles de contenu">
+        {% for onglet in onglets %}
+        <a href="{{ onglet.url }}" class="tab whitespace-nowrap{% if onglet.actif %} tab-active font-semibold{% endif %}"{% if onglet.actif %} aria-current="page"{% endif %}>{{ onglet.libelle }} <span class="ml-1 badge badge-ghost badge-sm">{{ onglet.nombre }}</span></a>
+        {% endfor %}
+    </nav>
+
+    <form method="get" class="amee-filtres">
+        <div class="amee-filtre amee-filtre-large">
+            <label for="f-q">Recherche par titre</label>
+            <input id="f-q" type="search" name="q" value="{{ q }}" placeholder="{% if famille == 'tout' %}Dans tous les contenus{% else %}Titre{% endif %}" class="input input-bordered">
+        </div>
+        <div class="amee-filtre">
+            <label for="f-etat">État</label>
+            <select id="f-etat" name="etat" class="select select-bordered">
+                <option value="">Tous les états</option>
+                {% for cle, libelle in etats %}<option value="{{ cle }}"{% if etat == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+            </select>
+        </div>
+        <div class="amee-filtre">
+            <label for="f-audience">Audience</label>
+            <select id="f-audience" name="audience" class="select select-bordered">
+                <option value="">Toutes</option>
+                {% for cle, libelle in audiences %}<option value="{{ cle }}"{% if audience == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+            </select>
+        </div>
+        {% if choix_type %}
+        <div class="amee-filtre">
+            <label for="f-type">Type</label>
+            <select id="f-type" name="type" class="select select-bordered">
+                <option value="">Tous les types</option>
+                {% for cle, libelle in choix_type %}<option value="{{ cle }}"{% if type_actif == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
+            </select>
+        </div>
+        {% endif %}
+        <div class="amee-filtre-action">
+            <button type="submit" class="btn btn-primary">Filtrer</button>
+            {% if filtre_actif %}<a href="{{ onglet_actif.url }}" class="btn btn-ghost">Réinitialiser</a>{% endif %}
+        </div>
+    </form>
+
+    <div class="amee-section">
+        <div class="overflow-x-auto">
+            <table class="table table-zebra table-compact">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>Titre</th>
+                        <th>Informations</th>
+                        <th>À la une</th>
+                        <th class="text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for l in lignes %}
+                <tr class="hover cursor-pointer" data-href="{{ l.ouvrir }}">
+                    <td class="w-40">
+                        <span class="inline-flex items-center gap-2">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg {{ l.couleur }}">{% include "backoffice/cms/_icone.html" with nom=l.cle %}</span>
+                            <span class="leading-tight"><span class="block text-sm font-semibold">{{ l.famille }}</span>{% if l.sous_type and l.sous_type != l.famille %}<span class="block text-xs opacity-60">{{ l.sous_type }}</span>{% endif %}</span>
+                        </span>
+                    </td>
+                    <td class="max-w-sm">
+                        <a href="{{ l.ouvrir }}" class="block truncate font-medium hover:underline" title="{{ l.titre }}">{{ l.titre }}{% if l.nouveau %} <span class="badge badge-sm badge-accent align-middle">Nouveau</span>{% endif %}</a>
+                        <span class="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium {% if l.etat == 'PUBLIE' %}text-success{% elif l.etat == 'PROGRAMME' %}text-info{% else %}text-warning{% endif %}">
+                            <span class="h-2 w-2 rounded-full {% if l.etat == 'PUBLIE' %}bg-success{% elif l.etat == 'PROGRAMME' %}bg-info{% else %}bg-warning{% endif %}"></span>{{ l.etat_libelle }}
+                        </span>
+                    </td>
+                    <td class="whitespace-nowrap text-sm leading-snug">
+                        <span class="block">{% if l.etat == "PROGRAMME" %}Le {{ l.date|date:"d/m/Y à H:i" }}{% else %}{{ l.date|date:"d/m/Y" }}{% endif %}</span>
+                        <span class="block opacity-70">{{ l.detail }}</span>
+                        <span class="block text-xs {% if l.audience == 'MEMBRES' %}font-semibold text-warning{% else %}opacity-60{% endif %}">{{ l.audience_libelle }}</span>
+                    </td>
+                    <td>
+                        {% if l.une_url %}
+                        <form method="post" action="{{ l.une_url }}">{% csrf_token %}
+                            <input type="hidden" name="retour" value="{{ request.get_full_path }}">
+                            <input type="checkbox" class="toggle toggle-primary toggle-sm" {% if l.une %}checked{% endif %} onchange="this.form.submit()" aria-label="À la une : {{ l.titre }}">
+                        </form>
+                        {% else %}<span class="opacity-40">—</span>{% endif %}
+                    </td>
+                    <td class="text-right whitespace-nowrap">
+                        {% if l.voir_externe and l.voir %}<a href="{{ l.voir }}" class="btn btn-ghost btn-sm btn-square" target="_blank" rel="noopener" title="Ouvrir la vidéo" aria-label="Ouvrir la vidéo : {{ l.titre }}">{% include "backoffice/cms/_icone.html" with nom="ouvrir" %}</a>{% endif %}
+                        <a href="{{ l.modifier }}" class="btn btn-ghost btn-sm btn-square" title="Modifier" aria-label="Modifier : {{ l.titre }}">{% include "backoffice/cms/_icone.html" with nom="modifier" %}</a>
+                        <form method="post" action="{{ l.supprimer }}" class="inline" onsubmit="return confirm('Placer « {{ l.titre|escapejs }} » dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm btn-square text-error" title="Supprimer" aria-label="Supprimer : {{ l.titre }}">{% include "backoffice/cms/_icone.html" with nom="supprimer" %}</button></form>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="p-4">
+                    {% if filtre_actif %}{% include "ui/etat_vide.html" with message="Aucun contenu ne correspond à ces critères." action_url=onglet_actif.url action_libelle="Réinitialiser les filtres" %}
+                    {% elif creer_url %}{% include "ui/etat_vide.html" with message="Rien à afficher dans cette famille pour le moment." action_url=creer_url action_libelle="Créer le premier élément" %}
+                    {% else %}{% include "ui/etat_vide.html" with message="Aucun contenu pour le moment. Utilisez « Nouveau » pour commencer." %}{% endif %}
+                </td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    {% if lignes.has_other_pages %}
+    <nav class="flex flex-wrap justify-center gap-2" aria-label="Pagination">
+        {% if lignes.has_previous %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ lignes.previous_page_number }}" class="btn btn-sm btn-outline">Précédent</a>{% endif %}
+        <span class="btn btn-sm btn-ghost no-animation">Page {{ lignes.number }} / {{ lignes.paginator.num_pages }}</span>
+        {% if lignes.has_next %}<a href="?{% if querystring %}{{ querystring }}&{% endif %}page={{ lignes.next_page_number }}" class="btn btn-sm btn-outline">Suivant</a>{% endif %}
+    </nav>
+    {% endif %}
+</div>
+<script>
+// Toute la ligne ouvre la fiche, sauf un clic sur un lien, un bouton ou l'interrupteur « À la une ».
+document.querySelectorAll('tr[data-href]').forEach(function (ligne) {
+    ligne.addEventListener('click', function (e) {
+        if (e.target.closest('a, button, input, label, select, form')) return;
+        var url = ligne.getAttribute('data-href');
+        if (!url) return;
+        if (e.ctrlKey || e.metaKey) { window.open(url, '_blank'); } else { window.location.href = url; }
+    });
+});
+</script>
+{% endblock %}

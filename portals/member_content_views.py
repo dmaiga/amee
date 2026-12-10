@@ -16,7 +16,7 @@ from cms.models import Article, Opportunity, Resource
 @portal_access_required("contenus")
 def resources_list(request):
 
-    ressources = Resource.objects.all().order_by("-cree_le")
+    ressources = Resource.objects.visibles().order_by("-cree_le")
 
     # si ressource réservée → membre actif seulement
     if not getattr(request.user, "membership", None) or not request.user.membership.est_membre_actif:
@@ -35,7 +35,7 @@ def resources_list(request):
 @portal_access_required("contenus")
 def resource_download(request, pk):
 
-    resource = get_object_or_404(Resource, pk=pk)
+    resource = get_object_or_404(Resource.objects.visibles(), pk=pk)
 
     # sécurité : ressource réservée
     if resource.reserve_aux_membres:
@@ -58,9 +58,7 @@ def resource_download(request, pk):
 @portal_access_required("contenus")
 def article_list(request):
 
-    articles = Article.objects.filter(
-        publie=True
-    ).order_by("-date_publication")
+    articles = Article.objects.visibles().order_by("-date_publication")
 
     selected_type = request.GET.get("type")
 
@@ -85,9 +83,8 @@ def article_list(request):
 def article_detail(request, slug):
 
     article = get_object_or_404(
-        Article,
+        Article.objects.visibles(),
         slug=slug,
-        publie=True
     )
 
     # incrémentation atomique
@@ -113,9 +110,7 @@ def opportunities_list(request):
 
     today = timezone.now().date()
 
-    opportunities = Opportunity.objects.filter(
-        publie=True,
-    )
+    opportunities = Opportunity.objects.visibles()
 
     # -----------------------
     # FILTRE STATUT
@@ -166,9 +161,8 @@ def opportunities_list(request):
 def opportunity_detail(request, pk):
 
     opportunity = get_object_or_404(
-        Opportunity,
+        Opportunity.objects.visibles(),
         pk=pk,
-        publie=True
     )
 
     return render(

@@ -55,7 +55,7 @@
                 <div class="card bg-base-100 shadow border border-base-200">
                     <div class="card-body space-y-4">
                         <h3 class="font-semibold flex items-center gap-2 border-b pb-2">
-                            📦 Fichier & Catégorie
+                            Fichier et catégorie
                         </h3>
 
                         <div class="form-control">
@@ -74,6 +74,19 @@
                         <div class="flex items-center justify-between">
                             <span class="label-text">Membres uniquement</span>
                             {{ form.reserve_aux_membres }}
+                        </div>
+
+                        <div class="divider">Publication</div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="label-text">Publiée sur le site</span>
+                            {{ form.publie }}
+                        </div>
+                        <div>
+                            <label class="label" for="{{ form.date_publication.id_for_label }}"><span class="label-text">Date de publication</span></label>
+                            {{ form.date_publication }}
+                            <p class="text-xs text-base-content/60 mt-1">{{ form.date_publication.help_text }}</p>
+                            {% for e in form.date_publication.errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
                         </div>
                     </div>
                 </div>

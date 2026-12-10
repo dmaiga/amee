@@ -213,14 +213,27 @@ Conception : [messagerie.md](docs/conception/messagerie.md). Dépend de 14 et 18
 
 Conception : [contenus-publication.md](docs/conception/contenus-publication.md). Dépend de 15.
 
-- [ ] Bouton « Nouveau » (Article, Opportunité, Ressource, Galerie) sur la page et sur chaque onglet.
-- [ ] Onglets par famille, recherche par titre sur l'ensemble, compteurs devenus filtres.
-- [ ] Badges d'état (Brouillon, Programmé, Publié) et d'audience (Public, Membres) sur les quatre familles.
-- [ ] Actions nommées Voir, Modifier, Supprimer partout.
-- [ ] Retirer « Opportunité », « Appel » et « Partenariat » des types d'article à la création ; les articles existants restent affichés.
-- [ ] Aperçu avant publication (articles, opportunités).
-- [ ] Publication programmée étendue aux opportunités et ressources (second temps).
-- [ ] « Gouvernance » (mandats, fonctions) hors du module de contenu.
+- [x] Bouton « Nouveau » (Article, Opportunité, Ressource, Galerie, Vidéo) sur la page et sur chaque onglet.
+- [x] Onglets par famille, recherche par titre sur l'ensemble, compteurs devenus filtres.
+- [x] Badges d'état (Brouillon, Programmé, Publié) et d'audience (Public, Membres) sur les quatre familles.
+- [x] Actions nommées Voir, Modifier, Supprimer partout.
+- [x] Retirer « Opportunité », « Appel » et « Partenariat » des types d'article à la création ; les articles existants restent affichés.
+- [x] Aperçu avant publication (articles, opportunités).
+- [x] Publication programmée étendue aux opportunités et ressources (second temps).
+- [x] « Gouvernance » (mandats, fonctions) hors du module de contenu.
+
+**Fait et décisions (lot 20, 2026-12-10)** :
+- **Une seule page « Contenus et publications »** (`backoffice/cms_contenus.py`, gabarit `cms/contenus.html`) : onglets Tout, Articles, Opportunités, Ressources, Galeries, Vidéos avec compteurs ; les listes de chaque famille sont cette même page ouverte sur son onglet (les adresses `bo_articles_list`, `gallery_list`, etc. sont conservées). Recherche par titre sur l'ensemble (onglet « Tout ») ou sur la famille, filtres d'état et d'audience, filtre de type pour articles, opportunités et ressources. Les compteurs du haut sont des raccourcis de filtre (Brouillons, Programmés). Chaque famille a un lien « Retour aux contenus et publications ».
+- **« Nouveau » est un menu déroulant** de cinq entrées : les quatre prévues plus **Vidéo** (famille ajoutée depuis la conception).
+- **Mêmes mots partout** : états Brouillon, Programmé, Publié ; audiences Public, Membres ; actions Voir, Modifier, Supprimer (suppression vers la corbeille, avec confirmation). Les articles, galeries et vidéos sont toujours « Public ».
+- **« À la une » dans la liste** pour les articles, les galeries (champ `is_featured`) et les vidéos : un interrupteur par ligne.
+- **Publication programmée pour les trois familles qui ont une date** : une règle commune (`SoftDeleteQuerySet.visibles()`) = publié et date passée ou vide. Les articles étaient en réalité jamais publiés à leur date (seul un nouvel enregistrement le faisait) : corrigé. Un brouillon ne se publie plus tout seul. Les opportunités reçoivent une date de publication, les ressources un état « publiée » et une date. La migration 0014 garde ce qui est visible aujourd'hui visible. Le champ « Publication forcée » du formulaire d'article disparaît (colonne conservée, sans effet).
+- **Types d'article** : « Opportunité », « Appel » et « Partenariat » ne sont plus proposés à la création ; un article existant de ces types les garde et reste affiché.
+- **Aperçu** (articles et opportunités) : rendu public, bandeau « Aperçu », jamais indexé, sans compter de lecture ; bouton sur la fiche et dans le formulaire.
+- **Gouvernance** : gabarits déplacés de `cms/governance/` vers `backoffice/gouvernance/` ; entrée de menu séparée déjà en place.
+- **Liste** (retour du Bureau) : colonne « Type » avec icône et famille ; état en pastille de couleur sous le titre ; date, détail et audience sur trois lignes ; actions Modifier et Supprimer en icônes ; la ligne entière ouvre la fiche (une vidéo, qui n'en a pas, ouvre sa modification).
+- **Fiches de contenu homogènes** (article, opportunité, ressource, galerie) : même en-tête (`_etiquettes_fiche.html`) et même barre d'actions (`_actions_fiche.html`) : « ← Retour » en texte, puis Modifier, Aperçu (articles et opportunités) et Supprimer.
+- **Non contrôlé** : l'ouverture du menu « Nouveau » dans un navigateur sur téléphone.
 
 ## Lot 21 — Groupe de gestion
 

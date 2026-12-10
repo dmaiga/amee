@@ -172,7 +172,7 @@ def organisation_form(request, organisation_id=None):
 @area_required("bureau")
 def mandat_list(request):
     mandats = Mandat.objects.all().order_by("-date_debut")
-    return render(request, "backoffice/cms/governance/mandat_list.html", {"mandats": mandats})
+    return render(request, "backoffice/gouvernance/mandat_list.html", {"mandats": mandats})
 
 @area_required("bureau")
 def mandat_form(request, pk=None):
@@ -185,7 +185,7 @@ def mandat_form(request, pk=None):
             form.save()
             return redirect("mandat_list")
 
-    return render(request, "backoffice/cms/governance/mandat_form.html", {
+    return render(request, "backoffice/gouvernance/mandat_form.html", {
         "form": form,
         "mandat": instance 
     })
@@ -198,7 +198,7 @@ def mandat_detail(request, pk):
         mandat=mandat
     ).select_related("membership__user", "role")
 
-    return render(request, "backoffice/cms/governance/mandat_detail.html", {
+    return render(request, "backoffice/gouvernance/mandat_detail.html", {
         "mandat": mandat,
         "membres": membres
     })
@@ -247,7 +247,7 @@ def boardmembership_add(request, mandat_id):
         instance.save()
         return redirect("mandat_detail", pk=mandat.id)
 
-    return render(request, "backoffice/cms/governance/boardmembership_form.html", {
+    return render(request, "backoffice/gouvernance/boardmembership_form.html", {
         "form": form,
         "mandat": mandat
     })
@@ -262,7 +262,7 @@ def boardmembership_update(request, pk):
         form.save()
         return redirect("mandat_detail", pk=membership.mandat.id)
 
-    return render(request, "backoffice/cms/governance/boardmembership_form.html",
+    return render(request, "backoffice/gouvernance/boardmembership_form.html",
      {
         "form": form,
         "mandat": membership.mandat
@@ -277,14 +277,14 @@ def boardmembership_delete(request, pk):
         membership.delete()
         return redirect("mandat_detail", pk=mandat_id)
 
-    return render(request, "backoffice/cms/governance/confirm_delete.html", {
+    return render(request, "backoffice/gouvernance/confirm_delete.html", {
         "membership": membership
     }) 
 
 @area_required("bureau")
 def boardrole_list(request):
     roles = BoardRole.objects.all()
-    return render(request, "backoffice/cms/governance/boardrole_list.html", {
+    return render(request, "backoffice/gouvernance/boardrole_list.html", {
         "roles": roles
     })
 
@@ -296,7 +296,7 @@ def boardrole_create(request):
         form.save()
         return redirect("boardrole_list")
 
-    return render(request, "backoffice/cms/governance/boardrole_form.html", {
+    return render(request, "backoffice/gouvernance/boardrole_form.html", {
         "form": form,
         "title": "Créer une fonction"
     })
@@ -310,7 +310,7 @@ def boardrole_update(request, pk):
         form.save()
         return redirect("boardrole_list")
 
-    return render(request, "backoffice/cms/governance/boardrole_form.html", {
+    return render(request, "backoffice/gouvernance/boardrole_form.html", {
         "form": form,
         "title": "Modifier la fonction"
     })
