@@ -43,4 +43,4 @@ Ne jamais mettre ces règles sur `private_media/` (non publié).
 ## Ce qui pèse vraiment
 
 - Les images : les miniatures sont créées à l'envoi (WebP 640 px, environ 50 Ko). Le bandeau d'accueil est en WebP/JPEG de 56 à 225 Ko.
-- Les vidéos téléversées : jamais lues d'avance (`preload="none"`) ; un clip de couverture d'album n'est jamais chargé dans une carte (image de couverture à la place ; le clip se lit au clic). Préférer un lien YouTube ou Vimeo.
+- Les vidéos téléversées : jamais lues d'avance (`preload="none"`) ; une carte n'affiche qu'une image fixe du clip (début du fichier seulement, sans lecture automatique) ; le clip se lit au clic. Un fichier non converti (sans « faststart ») peut obliger le navigateur à en lire davantage : convertir avant l'envoi. Préférer un lien YouTube ou Vimeo.

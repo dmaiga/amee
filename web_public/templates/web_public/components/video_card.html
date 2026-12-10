@@ -1,7 +1,7 @@
 {% comment %}Carte vidéo : s'ouvre dans la fenêtre de lecture de la page. Paramètres : v, carrousel (facultatif).{% endcomment %}{% with infos=v.infos %}
 <button type="button" class="video-card{% if carrousel %} bleed-carousel__slide{% endif %}" data-video-title="{{ v.libelle }}" {% if v.est_fichier %}data-video-file="{{ v.fichier.url }}"{% else %}data-video-embed="{{ infos.embed }}"{% endif %} aria-label="Lire la vidéo : {{ v.libelle }}">
     <span class="video-card__poster">
-        {% if infos.miniature %}<img src="{{ infos.miniature }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% elif v.est_fichier %}<video src="{{ v.fichier.url }}" preload="none" muted playsinline tabindex="-1" aria-hidden="true"></video>{% endif %}
+        {% if infos.miniature %}<img src="{{ infos.miniature }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% elif v.est_fichier %}<video src="{{ v.fichier.url }}#t=0.5" preload="metadata" muted playsinline tabindex="-1" aria-hidden="true"></video>{% endif %}
         <span class="video-card__play" aria-hidden="true">▶</span>
         {% if v.a_la_une or v.est_nouveau %}<span class="card__flags">{% if v.a_la_une %}<span class="badge badge--une">À la une</span>{% endif %}{% if v.est_nouveau %}<span class="badge badge--new">Nouveau</span>{% endif %}</span>{% endif %}
     </span>

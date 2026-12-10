@@ -956,7 +956,7 @@ def _png_fichier():
 
 @pytest.mark.django_db
 def test_un_clip_de_couverture_n_est_jamais_telecharge_d_avance(client, settings, tmp_path):
-    """Un clip téléversé peut peser 30 Mo : jamais chargé dans une carte, ni au survol ni d'avance."""
+    """Un clip téléversé peut peser 30 Mo : une carte n'en montre que l'image fixe (début du fichier), sans lecture automatique."""
     from django.core.files.uploadedfile import SimpleUploadedFile
 
     from cms.models import Gallery, Video
@@ -968,10 +968,8 @@ def test_un_clip_de_couverture_n_est_jamais_telecharge_d_avance(client, settings
                          fichier=SimpleUploadedFile("c.mp4", contenu, content_type="video/mp4"))
     for adresse in ("/", reverse("public_gallery_list")):
         html = client.get(adresse).content.decode()
-        import re
-
-        assert not re.search(r'class="cover">\s*<video', html)  # pas de clip dans la couverture d'un album
-        assert "autoplay" not in html and 'preload="metadata"' not in html
+        assert "<video" in html and "autoplay" not in html and " loop" not in html  # image fixe, jamais lue seule
+        assert 'preload="metadata"' in html and 'preload="auto"' not in html
 
 
 def test_le_bandeau_d_accueil_est_leger():
