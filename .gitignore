@@ -46,6 +46,7 @@ staticfiles/
 
 # Documents sources, audits et maquettes (dossier local non versionné)
 input/
+output/
 
 # Fichiers privés (données personnelles)
 private_media/

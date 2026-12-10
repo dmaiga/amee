@@ -170,6 +170,17 @@
     @apply rounded-xl border border-base-300 bg-base-100 p-4 amee-elev-1;
   }
 
+  /* Tuile compacte : plusieurs indicateurs sur une même ligne */
+  .amee-tuile--compacte {
+    @apply px-3 py-2;
+  }
+  .amee-tuile--compacte .amee-tuile-valeur {
+    @apply text-xl leading-tight;
+  }
+  .amee-tuile--compacte .amee-tuile-libelle {
+    @apply truncate text-[11px];
+  }
+
   .amee-tuile-valeur {
     @apply text-2xl font-semibold text-base-content;
   }
