@@ -13,7 +13,7 @@ class FrenchPublicLanguageMiddleware:
         self.get_response = get_response
 
     def __call__(self, request):
-        if request.path.startswith("/web/"):
+        if request.path == "/" or request.path.startswith("/web/"):
             translation.activate("fr")
             request.LANGUAGE_CODE = "fr"
         return self.get_response(request)

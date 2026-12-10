@@ -23,6 +23,9 @@
         function move(direction) {
             var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
             rail.scrollBy({ left: direction * step(), behavior: reduced ? 'auto' : 'smooth' });
+            // Filet de sécurité: l'évènement de défilement n'arrive pas toujours pendant un défilement lissé
+            setTimeout(update, 120);
+            setTimeout(update, 500);
         }
 
         prev.addEventListener('click', function () {
@@ -37,7 +40,34 @@
                 move(event.key === 'ArrowLeft' ? -1 : 1);
             }
         });
+        // Glisser à la souris (le tactile défile déjà nativement)
+        var drag = null;
+        rail.addEventListener('pointerdown', function (event) {
+            if (event.pointerType !== 'mouse' || event.button !== 0) return;
+            drag = { x: event.clientX, left: rail.scrollLeft, moved: false };
+        });
+        window.addEventListener('pointermove', function (event) {
+            if (!drag) return;
+            var dx = event.clientX - drag.x;
+            if (!drag.moved && Math.abs(dx) > 5) {
+                drag.moved = true;
+                rail.classList.add('is-dragging');
+            }
+            if (drag.moved) rail.scrollLeft = drag.left - dx;
+        });
+        function stopDrag() {
+            if (!drag) return;
+            var moved = drag.moved;
+            drag = null;
+            if (moved) {
+                // Retire le mode glisser au tour suivant, après le clic éventuel qui suit le relâchement
+                setTimeout(function () { rail.classList.remove('is-dragging'); }, 0);
+            }
+        }
+        window.addEventListener('pointerup', stopDrag);
+        window.addEventListener('pointercancel', stopDrag);
         rail.addEventListener('scroll', update, { passive: true });
+        rail.addEventListener('scrollend', update);
         window.addEventListener('resize', update);
         update();
     });

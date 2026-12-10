@@ -131,7 +131,8 @@ def test_extrait_a_la_une_reste_court_sur_accueil_et_publications(client):
 
     Article.objects.create(titre="Annonce longue", type="ACTUALITE", publie=True,
                            contenu=" ".join(f"mot{i}" for i in range(40)))
-    for page in ("acceuil", "publications"):
+    # L'extrait long n'est affiché que sur la page Publications (les cartes de l'accueil sont compactes)
+    for page in ("publications",):
         html = client.get(reverse(page)).content.decode()
         assert "mot23" in html
         assert "mot24" not in html
@@ -221,7 +222,7 @@ def test_actualites_secondaires_ont_une_image(client, settings, tmp_path):
     Article.objects.create(titre="Article à la une", type="ACTUALITE", contenu="texte", publie=True,
                            date_publication=jour)
     html = client.get(reverse("acceuil")).content.decode()
-    assert 'class="news__item-image"' in html
+    assert '<img src="' in html and 'class="card__media"' in html
     assert "Article ancien illustré" in html
 
 
@@ -692,3 +693,55 @@ def test_un_hote_non_autorise_donne_une_400_propre_et_non_une_500(client):
     reponse = client.get("/", HTTP_HOST="www.domaine-inconnu.example")
     assert reponse.status_code == 400
     assert "Requête invalide" in reponse.content.decode()
+
+
+@pytest.mark.django_db
+def test_les_ressources_non_reservees_se_melent_aux_actualites(client):
+    from django.core.files.base import ContentFile
+
+    from cms.models import Article, Resource
+
+    Article.objects.create(titre="Actualité du jour", type="ACTUALITE", contenu="x", publie=True)
+    Article.objects.create(titre="Autre actualité", type="EVENEMENT", contenu="y", publie=True)
+    libre = Resource(titre="Guide libre", categorie="GUIDE", reserve_aux_membres=False)
+    libre.fichier.save("g.pdf", ContentFile(b"%PDF-1.4\n%%EOF\n"), save=False)
+    libre.save()
+    reservee = Resource(titre="Guide réservé", categorie="GUIDE", reserve_aux_membres=True)
+    reservee.fichier.save("r.pdf", ContentFile(b"%PDF-1.4\n%%EOF\n"), save=False)
+    reservee.save()
+
+    html = client.get(reverse("publications")).content.decode()
+    assert "Guide libre" in html and "Guide réservé" not in html
+    assert reverse("pub_ressource_telecharger", args=[libre.pk]) in html
+
+    seul = client.get(reverse("publications") + "?type=RESSOURCE").content.decode()
+    assert "Guide libre" in seul and "Actualité du jour" not in seul
+
+    assert client.get(reverse("pub_ressource_telecharger", args=[libre.pk])).status_code == 200
+    libre.refresh_from_db()
+    assert libre.telechargements == 1
+    assert client.get(reverse("pub_ressource_telecharger", args=[reservee.pk])).status_code == 404
+
+
+@pytest.mark.django_db
+def test_la_racine_affiche_l_accueil_et_web_redirige_vers_la_racine(client):
+    reponse = client.get("/")
+    assert reponse.status_code == 200 and "Devenir membre" in reponse.content.decode()
+    ancienne = client.get("/web/")
+    assert ancienne.status_code == 301 and ancienne.url == "/"
+    assert reverse("acceuil") == "/"
+    assert client.get("/login/").status_code == 200
+
+
+@pytest.mark.django_db
+def test_le_fil_de_l_accueil_est_un_carrousel_qui_commence_par_la_une(client):
+    from cms.models import Article
+
+    Article.objects.create(titre="Récent", type="ACTUALITE", contenu="x", publie=True)
+    Article.objects.create(titre="Programme colloque", type="EVENEMENT", contenu="y", publie=True, a_la_une=True,
+                           date_publication=__import__("django.utils.timezone", fromlist=["x"]).now()
+                           - __import__("datetime").timedelta(days=20))
+    html = client.get("/").content.decode()
+    assert 'id="fil-expertise"' in html and "data-carousel" in html
+    assert html.index("Programme colloque") < html.index("Récent")
+    assert "bleed-carousel__slide--une" in html

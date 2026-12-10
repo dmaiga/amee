@@ -21,6 +21,7 @@ from django.contrib import admin
 from django.contrib.sitemaps.views import sitemap
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
+from web_public import views as web_views
 from django.views.generic import RedirectView
 
 from amee.private_files import private_file
@@ -49,7 +50,8 @@ urlpatterns = [
     path('favicon.ico', RedirectView.as_view(url=static_url('web_public/img/favicon.ico'), permanent=True)),
     path('admin/', admin.site.urls),
     path('fichiers/<path:name>', private_file, name='private_file'),
-    path('', RedirectView.as_view(url='/login/', permanent=False)),
+    path('', web_views.acceuil, name='acceuil'),  # l'accueil du site public est la page par défaut
+    path('web/', RedirectView.as_view(url='/', permanent=True, query_string=True)),  # ancienne adresse de l'accueil
     path('login/', plateforme_login, name='login'),
     path('inscription/', register_view, name='inscription'),
     path('inscription/confirmer/<str:token>/', confirmer_inscription, name='confirmer_inscription'),

@@ -6,7 +6,7 @@ from amee.courrier import envoyer
 from courrier.models import TypeCourrier
 from django.db.models import Count, F, Q
 from django.shortcuts import render, get_object_or_404, redirect
-from django.http import Http404, HttpResponse
+from django.http import FileResponse, Http404, HttpResponse
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.csrf import csrf_exempt
@@ -17,7 +17,7 @@ from django.core.paginator import Paginator
 from django.utils.html import strip_tags
 
 
-from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership
+from cms.models import Gallery, Article, Opportunity, Mandat, BoardMembership, Resource
 from memberships.models import Membership
 from organizations.models import Organization
 from portals.models import PourvoyeurProfile
@@ -87,15 +87,19 @@ def fcfa(montant):
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
 def acceuil(request):
     featured_galleries = Gallery.objects.filter(is_featured=True, publie=True)[:3]
-    latest_articles = list(
-        Article.objects.filter(publie=True).order_by('-date_publication')[:5]
-    )
+    publies = Article.objects.filter(publie=True).order_by('-date_publication')
+    # L'article à la une (le plus récent de ceux marqués) passe en tête, sinon le plus récent
+    a_la_une = publies.filter(a_la_une=True).first()
+    latest_articles = list(publies.exclude(pk=a_la_une.pk)[:9]) if a_la_une else list(publies[:10])
+    if a_la_une:
+        latest_articles.insert(0, a_la_une)
     active_opps = offres_ouvertes()[:3]
     partenaires = Organization.objects.filter(est_affilie=True, est_actif=True)
 
     return render(request, 'web_public/home.html', {
         'featured_article': latest_articles[0] if latest_articles else None,
         'other_articles': latest_articles[1:],
+        'fil_articles': latest_articles,
         'featured_galleries': featured_galleries,
         'active_opps': active_opps,
         'partenaires': partenaires,
@@ -218,6 +222,27 @@ def board_list(request):
         'autres_membres': autres_membres
     })
 
+TYPE_RESSOURCE = 'RESSOURCE'
+
+
+def _carte_article(a):
+    return {'titre': a.titre, 'date': a.date_publication, 'url': reverse('pub_article_detail', args=[a.slug]),
+            'badge': a.get_type_display(), 'image': a.image, 'telechargement': False}
+
+
+def _carte_ressource(r):
+    return {'titre': r.titre, 'date': r.cree_le, 'url': reverse('pub_ressource_telecharger', args=[r.pk]),
+            'badge': r.get_categorie_display(), 'image': None, 'telechargement': True}
+
+
+def ressource_telecharger(request, pk):
+    """Téléchargement public d'une ressource non réservée aux membres."""
+    ressource = get_object_or_404(Resource, pk=pk, reserve_aux_membres=False)
+    Resource.objects.filter(pk=ressource.pk).update(telechargements=F('telechargements') + 1)
+    return FileResponse(ressource.fichier.open('rb'), as_attachment=True,
+                        filename=ressource.fichier.name.split('/')[-1])
+
+
 def publications(request):
     """Publications: opportunités ouvertes puis fil d'actualités filtrable."""
     tous = Article.objects.filter(publie=True).order_by('-date_publication')
@@ -237,12 +262,29 @@ def publications(request):
     if type_actif not in {t['value'] for t in types}:
         type_actif = ''
 
-    articles = tous.filter(type=type_actif) if type_actif else tous
+    # Ressources non réservées: elles se mêlent au fil des actualités (filtre « Ressources »)
+    ressources = Resource.objects.filter(reserve_aux_membres=False)
+    nb_ressources = ressources.count()
+    if nb_ressources:
+        types.append({'value': TYPE_RESSOURCE, 'label': 'Ressources', 'count': nb_ressources})
+    if type_actif == '' and request.GET.get('type') == TYPE_RESSOURCE and nb_ressources:
+        type_actif = TYPE_RESSOURCE
 
-    # Article à la une: le plus récent, affiché en page 1 uniquement
-    a_la_une = articles.first()
-    reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
-    page_obj = Paginator(reste, 9).get_page(request.GET.get('page'))
+    if type_actif == TYPE_RESSOURCE:
+        articles = tous.none()
+        a_la_une = None
+        flux = [_carte_ressource(r) for r in ressources]
+    else:
+        articles = tous.filter(type=type_actif) if type_actif else tous
+        # Article à la une: le plus récent des articles marqués « à la une », sinon le plus récent;
+        # affiché en page 1 uniquement
+        a_la_une = articles.filter(a_la_une=True).first() or articles.first()
+        reste = articles.exclude(pk=a_la_une.pk) if a_la_une else articles
+        flux = [_carte_article(a) for a in reste]
+        if not type_actif:
+            flux += [_carte_ressource(r) for r in ressources]
+    flux.sort(key=lambda c: c['date'], reverse=True)
+    page_obj = Paginator(flux, 9).get_page(request.GET.get('page'))
 
     opportunities = offres_ouvertes()
 
@@ -251,7 +293,7 @@ def publications(request):
         'articles': page_obj,
         'types': types,
         'type_actif': type_actif,
-        'total_articles': tous.count(),
+        'total_articles': tous.count() + nb_ressources,
         'opportunities': opportunities,
     })
 

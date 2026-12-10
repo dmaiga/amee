@@ -21,6 +21,31 @@
     </div>
 </section>
 
+{% if a_la_une %}
+<section class="section" id="a-la-une" aria-label="À la une">
+    <div class="container">
+        <p class="eyebrow" style="margin-bottom: var(--space-4);">À la une</p>
+        <a href="{% url 'pub_article_detail' a_la_une.slug %}" class="lead-post">
+            {% if a_la_une.image %}
+            <img src="{{ a_la_une.image|thumb:640 }}" alt="" class="lead-post__image">
+            {% else %}
+            <div class="lead-post__image" aria-hidden="true"></div>
+            {% endif %}
+            <div class="lead-post__body">
+                <div class="row">
+                    {% if a_la_une.a_la_une %}<span class="badge badge--brand">À la une</span>{% endif %}
+                    <span class="badge badge--neutral">{{ a_la_une.get_type_display }}</span>
+                    <span class="body-sm muted">{{ a_la_une.date_publication|date:"j F Y" }}</span>
+                </div>
+                <h3 class="lead-post__title">{{ a_la_une.titre }}</h3>
+                <p class="body-lg muted">{{ a_la_une.contenu|striptags|truncatewords:24 }}</p>
+                <span class="text-link">Lire l'article <span aria-hidden="true">→</span></span>
+            </div>
+        </a>
+    </div>
+</section>
+{% endif %}
+
 {% if opportunities %}
 <section class="section section--sunken" id="opportunites" aria-labelledby="opportunites-titre">
     <div class="container">
@@ -71,11 +96,11 @@
     <div class="container stack stack--lg">
         <div class="section__head" style="margin-bottom: 0;">
             <p class="eyebrow">Le fil de l'expertise</p>
-            <h2 class="display-lg" id="actualites-titre">Actualités</h2>
+            <h2 class="display-lg" id="actualites-titre">Actualités et ressources</h2>
         </div>
 
         {% if types|length > 1 %}
-        <nav class="chips" aria-label="Filtrer les actualités par type">
+        <nav class="chips" aria-label="Filtrer par type">
             <a href="?type=#actualites" class="chip{% if not type_actif %} chip--on{% endif %}"{% if not type_actif %} aria-current="true"{% endif %}>Tout <span>{{ total_articles }}</span></a>
             {% for t in types %}
             <a href="?type={{ t.value }}#actualites" class="chip{% if type_actif == t.value %} chip--on{% endif %}"{% if type_actif == t.value %} aria-current="true"{% endif %}>{{ t.label }} <span>{{ t.count }}</span></a>
@@ -83,29 +108,10 @@
         </nav>
         {% endif %}
 
-        {% if a_la_une %}
-        <a href="{% url 'pub_article_detail' a_la_une.slug %}" class="lead-post">
-            {% if a_la_une.image %}
-            <img src="{{ a_la_une.image|thumb:640 }}" alt="" class="lead-post__image">
-            {% else %}
-            <div class="lead-post__image" aria-hidden="true"></div>
-            {% endif %}
-            <div class="lead-post__body">
-                <div class="row">
-                    <span class="badge badge--brand">{{ a_la_une.get_type_display }}</span>
-                    <span class="body-sm muted">{{ a_la_une.date_publication|date:"j F Y" }}</span>
-                </div>
-                <h3 class="lead-post__title">{{ a_la_une.titre }}</h3>
-                <p class="body-lg muted">{{ a_la_une.contenu|striptags|truncatewords:24 }}</p>
-                <span class="text-link">Lire l'article <span aria-hidden="true">→</span></span>
-            </div>
-        </a>
-        {% endif %}
-
         {% if articles %}
         <div class="grid grid--3">
             {% for article in articles %}
-            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media publication-card">
+            <a href="{{ article.url }}" class="card card--media publication-card"{% if article.telechargement %} download{% endif %}>
                 {% if article.image %}
                 <img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="lazy">
                 {% else %}
@@ -113,10 +119,11 @@
                 {% endif %}
                 <div class="card__content">
                     <div class="row">
-                        <span class="badge badge--neutral">{{ article.get_type_display }}</span>
-                        <span class="body-sm muted">{{ article.date_publication|date:"j F Y" }}</span>
+                        <span class="badge badge--neutral">{{ article.badge }}</span>
+                        <span class="body-sm muted">{{ article.date|date:"j F Y" }}</span>
                     </div>
                     <h3 class="h3">{{ article.titre|truncatechars:90 }}</h3>
+                    {% if article.telechargement %}<span class="text-link">Télécharger <span aria-hidden="true">↓</span></span>{% endif %}
                 </div>
             </a>
             {% endfor %}

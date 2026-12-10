@@ -24,11 +24,11 @@
 <section class="section" aria-labelledby="partenaires-titre" style="padding-bottom: var(--space-7);">
     <div class="container">
         <div class="section__head section__head--center">
-            <p class="eyebrow">Ils nous font confiance</p>
-            <h2 class="display-lg" id="partenaires-titre">Bureaux d'études partenaires</h2>
+            <p class="eyebrow">Un réseau qui fédère</p>
+            <h2 class="display-lg" id="partenaires-titre">Bureaux d'études affiliés</h2>
         </div>
     </div>
-    <div class="mq" role="region" aria-label="Bureaux d'études partenaires de l'AMEE">
+    <div class="mq" role="region" aria-label="Bureaux d'études affiliés à l'AMEE">
         <div class="mq-track">
             {% for _ in "xx" %}
             <div class="mq-set"{% if forloop.counter > 1 %} aria-hidden="true"{% endif %}>
@@ -46,71 +46,51 @@
             {% endfor %}
         </div>
     </div>
-    <div class="container" style="margin-top: var(--space-5); text-align: center;">
-        <a href="{% url 'about_association' %}#partenaires" class="label">Tous les partenaires</a>
-    </div>
 </section>
 {% endif %}
 
-<section class="section section--sunken">
+<section class="section section--sunken" aria-labelledby="fil-titre" data-carousel>
     <div class="container">
-        <div class="section__head section__head--center">
-            <p class="eyebrow">Le fil de l'expertise</p>
-            <h2 class="display-lg">Actualités</h2>
-        </div>
-
-        {% if featured_article %}
-        <div class="news">
-            <a href="{% url 'pub_article_detail' featured_article.slug %}" class="news__featured">
-                {% if featured_article.image %}
-                <img src="{{ featured_article.image|thumb:640 }}" alt="" class="news__image">
-                {% else %}
-                <div class="news__image" aria-hidden="true"></div>
-                {% endif %}
-                <div class="row">
-                    <span class="badge badge--brand">{{ featured_article.get_type_display }}</span>
-                    <span class="body-sm muted">{{ featured_article.date_publication|date:"j F Y" }}</span>
-                </div>
-                <h3 class="news__title">{{ featured_article.titre }}</h3>
-                <p class="body-lg muted">{{ featured_article.contenu|striptags|truncatewords:24 }}</p>
-                <span class="label">Lire l'article</span>
-            </a>
-
-            <div>
-                <p class="eyebrow" style="margin-bottom: var(--space-4);">Les dernières publications</p>
-                {% if other_articles %}
-                <ul class="news__list">
-                    {% for article in other_articles %}
-                    <li>
-                        <a href="{% url 'pub_article_detail' article.slug %}" class="news__item">
-                            {% if article.image %}
-                            <img src="{{ article.image|thumb:640 }}" alt="" class="news__item-image" loading="lazy">
-                            {% else %}
-                            <span class="news__item-image news__item-image--empty" aria-hidden="true"></span>
-                            {% endif %}
-                            <span class="news__item-body">
-                                <span class="news__item-meta">{{ article.get_type_display }} · {{ article.date_publication|date:"j F Y" }}</span>
-                                <span class="h3">{{ article.titre }}</span>
-                            </span>
-                        </a>
-                    </li>
-                    {% endfor %}
-                </ul>
-                {% else %}
-                <p class="muted">Pas d'autre publication pour le moment.</p>
-                {% endif %}
+        <div class="section__head section__head--row">
+            <div class="stack" style="gap: var(--space-1);">
+                <p class="eyebrow">Le fil de l'expertise</p>
+                <h2 class="display-lg" id="fil-titre">Actualités</h2>
             </div>
+            {% if fil_articles %}
+            <div class="carousel-actions">
+                <a href="{% url 'publications' %}" class="text-link">Toutes les publications</a>
+                <button type="button" class="carousel-arrow" data-carousel-prev aria-controls="fil-expertise" aria-label="Publications précédentes">←</button>
+                <button type="button" class="carousel-arrow" data-carousel-next aria-controls="fil-expertise" aria-label="Publications suivantes">→</button>
+            </div>
+            {% endif %}
         </div>
-        <div class="news__more">
-            <a href="{% url 'publications' %}" class="btn btn--primary btn--cta">Toutes les publications</a>
+    </div>
+    {% if fil_articles %}
+    <div class="bleed-carousel bleed-carousel--fil">
+        <div class="bleed-carousel__track" id="fil-expertise" tabindex="0" role="region" aria-label="Actualités, défilement horizontal : faites glisser ou utilisez les flèches">
+            {% for article in fil_articles %}
+            <a href="{% url 'pub_article_detail' article.slug %}" class="card card--media publication-card bleed-carousel__slide{% if forloop.first %} bleed-carousel__slide--une{% endif %}" draggable="false">
+                {% if article.image %}<img src="{{ article.image|thumb:640 }}" alt="" class="card__media" loading="{% if forloop.first %}eager{% else %}lazy{% endif %}" draggable="false">{% else %}<span class="card__media" aria-hidden="true"></span>{% endif %}
+                <span class="card__content">
+                    <span class="row">
+                        {% if forloop.first and article.a_la_une %}<span class="badge badge--brand">À la une</span>{% endif %}
+                        <span class="badge badge--neutral">{{ article.get_type_display }}</span>
+                        <span class="news__item-meta">{{ article.date_publication|date:"j F Y" }}</span>
+                    </span>
+                    <span class="h3">{{ article.titre }}</span>
+                </span>
+            </a>
+            {% endfor %}
         </div>
-        {% else %}
+    </div>
+    {% else %}
+    <div class="container">
         <div class="empty">
             <p class="empty__title">Aucune actualité pour le moment</p>
             <p class="empty__text">Les prochains communiqués de l'association apparaîtront ici.</p>
         </div>
-        {% endif %}
     </div>
+    {% endif %}
 </section>
 
 {% if active_opps %}

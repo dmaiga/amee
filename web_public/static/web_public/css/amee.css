@@ -593,8 +593,9 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
   display: flex; gap: var(--space-5); overflow-x: auto; overscroll-behavior-inline: contain;
   padding: 0 max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter))) var(--space-4);
   scroll-padding-inline: max(var(--gutter), calc((100vw - var(--container)) / 2 + var(--gutter)));
-  scroll-snap-type: x mandatory; scrollbar-width: thin;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
 }
+.bleed-carousel__track::-webkit-scrollbar { display: none; }
 .bleed-carousel__slide { flex: 0 0 clamp(280px, 34vw, 420px); scroll-snap-align: start; min-width: 0; }
 .bleed-carousel__slide.gallery-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; }
 .bleed-carousel__slide.gallery-tile:hover { border-color: var(--border-strong); }
@@ -602,6 +603,15 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 .bleed-carousel__slide .gallery-tile__content { align-items: flex-start; padding: var(--space-4); }
 .bleed-carousel__slide .gallery-tile__content .body-sm { white-space: nowrap; }
 .bleed-carousel__slide.publication-card { align-self: stretch; }
+/* Fil de l'accueil: cartes compactes, toutes de la même taille (l'article à la une compris) */
+.bleed-carousel--fil .bleed-carousel__slide { flex-basis: clamp(240px, 24vw, 300px); }
+.bleed-carousel--fil .card--media .card__media { aspect-ratio: auto; height: 190px; object-fit: contain; }
+.bleed-carousel--fil .card--media .card__content { padding: var(--space-4); gap: var(--space-2); }
+.bleed-carousel--fil .card--media .h3 { font-size: 16px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.bleed-carousel__slide--une { border-color: var(--brand); }
+[data-carousel] .bleed-carousel__track { cursor: grab; }
+[data-carousel] .bleed-carousel__track.is-dragging { cursor: grabbing; scroll-snap-type: none; scroll-behavior: auto; user-select: none; }
+[data-carousel] .bleed-carousel__track.is-dragging a { pointer-events: none; }
 @media (max-width: 640px) {
   .bleed-carousel__slide { flex-basis: min(84vw, 360px); }
   .carousel-actions { width: 100%; justify-content: space-between; }
