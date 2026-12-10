@@ -344,3 +344,15 @@ Pas dans ce lot (écarté pour l'instant) : répondre depuis l'application, lect
 
 **Mise en avant dans la newsletter — tous les contenus publics** (2026-12-10) : actualités, opportunités publiques, ressources publiques, albums, vidéos (les contenus réservés aux membres, non publiés ou supprimés ne sont jamais proposés). Le bouton « Mettre en avant dans la newsletter » est sur la fiche de chaque contenu **une fois publié et public** (et dans le formulaire d'une vidéo, qui n'a pas de fiche). Seuls les articles et les opportunités ont un suivi « annoncé » : les nouveautés automatiques ne portent que sur eux.
 
+## Mise en conformité de la documentation (adoption du squelette, 2026-12-10)
+
+Adoption en niveau léger, par ajouts seulement : [CLAUDE.md](CLAUDE.md), [rules/CONVENTIONS.md](rules/CONVENTIONS.md), [docs/JOURNAL_DECISIONS.md](docs/JOURNAL_DECISIONS.md), [docs/JOURNAL_INCIDENTS.md](docs/JOURNAL_INCIDENTS.md) (4 fichiers ajoutés, aucun déplacé ni modifié). Ce qui suit est à faire plus tard, sans urgence ; le skill de rédaction (regles-docs) donne la marche.
+
+- [ ] **Relire et confirmer** les paramètres déduits dans rules/CONVENTIONS.md (type de projet, criticité, langue du code, palier de supervision).
+- [ ] **Marquer le régime** (profil et régime en en-tête) des documents existants de docs/ : le contrôle du skill les signale tous. Choisir pour chacun : vivant (mis à jour avec le code), opérationnel ou figé daté.
+- [ ] Le contrôle du skill signale « <projet> » dans docs/deploy.md et docs/deploy/checklist.md : c'est un emplacement voulu (le dossier du projet sur le serveur), pas une erreur ; rien à corriger, seulement à savoir.
+- [ ] Trois liens morts dans backoffice/management/README.md (`../../../docs/...` : un « ../ » de trop, il faut `../../docs/...`).
+- [ ] Les fichiers ROADMAP, ARCHITECTURE et SECURITY du squelette ne sont pas créés : leur rôle est tenu par TODO.md, docs/conception/ et docs/deploy/ (correspondance dans CLAUDE.md). Le contrôle les signale absents, c'est voulu.
+- [ ] **Écarts connus entre les conventions du modèle et le projet** (à trancher : appliquer ou écarter la règle) : identifiants entiers exposés dans les adresses (la convention dit UUID) ; pas de journaux en JSON ni de point /health ; travail direct sur la branche principale (la convention dit une branche par lot) ; une partie de la logique métier est encore dans les vues (cms_views, organization_views) ; le jargon technique reste à retirer des textes lus par le Bureau (section ci-dessus).
+- [ ] Contrôle mécanique : `python scripts/verifier.py <racine> --creation` (dossier scripts/ du skill projet-squelette).
+

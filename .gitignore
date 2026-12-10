@@ -56,3 +56,7 @@ backups/
 
 # Journaux d'application
 logs/
+
+# Clés et certificats
+*.key
+*.pem
