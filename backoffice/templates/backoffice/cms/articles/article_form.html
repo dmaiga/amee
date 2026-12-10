@@ -53,6 +53,21 @@
                         {{ form.image }}
                     </div>
                 </div>
+
+                <div class="card bg-base-100 shadow">
+                    <div class="card-body space-y-3">
+                        <h3 class="font-semibold">Documents joints</h3>
+                        <p class="text-sm text-base-content/60">PDF, Word, Excel ou PowerPoint, 10 Mo au maximum par fichier. Les documents sont publics, comme l’article.</p>
+                        {{ documents.management_form }}
+                        <div id="documents-liste" class="space-y-3">
+                        {% for d in documents %}
+                            {% include "backoffice/cms/articles/_document_ligne.html" with d=d %}
+                        {% endfor %}
+                        </div>
+                        <button type="button" id="documents-ajouter" class="btn btn-outline btn-sm self-start">+ Ajouter un document</button>
+                        <template id="documents-modele">{% include "backoffice/cms/articles/_document_ligne.html" with d=documents.empty_form %}</template>
+                    </div>
+                </div>
             </div>
 
     <div class="space-y-6">
@@ -73,6 +88,14 @@
                 <div class="flex items-center justify-between">
                     <span>Publié</span>
                     {{ form.publie }}
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between">
+                        <span>À la une</span>
+                        {{ form.a_la_une }}
+                    </div>
+                    <p class="text-xs text-base-content/60 mt-1">{{ form.a_la_une.help_text }}</p>
                 </div>
 
                 <div>
@@ -112,4 +135,23 @@
     </form>
 </div>
 
+<script>
+(function () {
+    var liste = document.getElementById("documents-liste");
+    var modele = document.getElementById("documents-modele");
+    var total = document.getElementById("id_documents-TOTAL_FORMS");
+    var bouton = document.getElementById("documents-ajouter");
+    if (!liste || !modele || !total || !bouton) { return; }
+    bouton.addEventListener("click", function () {
+        var n = parseInt(total.value, 10);
+        liste.insertAdjacentHTML("beforeend", modele.innerHTML.replace(/__prefix__/g, n));
+        total.value = n + 1;
+        var champ = liste.lastElementChild.querySelector("input[type=file]");
+        if (champ) { champ.focus(); }
+    });
+    liste.addEventListener("click", function (e) {
+        if (e.target.matches("[data-document-retirer]")) { e.target.closest("[data-document]").remove(); }
+    });
+})();
+</script>
 {% endblock %}

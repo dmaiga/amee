@@ -1,0 +1,15 @@
+<div class="rounded-lg border border-base-300 p-3 space-y-2" data-document>
+    {% for h in d.hidden_fields %}{{ h }}{% endfor %}
+    {% if d.instance.pk %}
+    <p class="text-sm font-medium">{{ d.instance.libelle }} <span class="badge badge-ghost badge-sm">{{ d.instance.extension }}</span> — <a class="link" href="{{ d.instance.fichier.url }}" target="_blank" rel="noopener">ouvrir</a></p>
+    {% endif %}
+    {{ d.titre }}
+    {% if not d.instance.pk %}{{ d.fichier }}{% endif %}
+    {% for e in d.non_field_errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
+    {% for e in d.fichier.errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
+    {% if d.instance.pk %}
+    <label class="label cursor-pointer justify-start gap-2"><span class="label-text">Retirer ce document</span>{{ d.DELETE }}</label>
+    {% else %}
+    <button type="button" class="btn btn-ghost btn-xs text-error" data-document-retirer>Retirer cette ligne</button>
+    {% endif %}
+</div>

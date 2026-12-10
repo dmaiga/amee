@@ -6,7 +6,7 @@
     <div class="text-6xl mb-4 text-error">⚠️</div>
     <h1 class="amee-page-title">{% trans "Supprimer la galerie ?" %}</h1>
     <p class="mb-6 opacity-70">
-        {% blocktrans with titre=gallery.titre %}Voulez-vous vraiment supprimer la galerie "{{ titre }}" et toutes ses photos ? Cette action est irréversible.{% endblocktrans %}
+        {% blocktrans with titre=gallery.titre %}Voulez-vous vraiment supprimer la galerie "{{ titre }}" et ses photos ? Elle sera placée dans la corbeille et pourra être restaurée.{% endblocktrans %}
     </p>
     
     <div class="amee-section"><form method="post" class="flex gap-4 justify-center">

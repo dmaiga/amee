@@ -28,6 +28,7 @@
 
         <div class="flex gap-2">
             <a href="{% url 'bo_article_edit' article.id %}" class="btn btn-primary">Modifier</a>
+            <form method="post" action="{% url 'bo_article_delete' article.id %}" onsubmit="return confirm('Placer cet élément dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost text-error">Supprimer</button></form>
             <a href="{% url 'bo_articles_list' %}" class="btn btn-ghost">Retour</a>
         </div>
     </div>
@@ -70,6 +71,19 @@
         </div>
 
         <div class="space-y-6">
+
+            {% if article.documents.all %}
+            <div class="card bg-base-100 shadow-sm border border-base-200">
+                <div class="card-body">
+                    <h3 class="font-bold text-lg mb-2">Documents joints</h3>
+                    <ul class="space-y-2">
+                        {% for doc in article.documents.all %}
+                        <li><a class="link" href="{{ doc.fichier.url }}" target="_blank" rel="noopener">{{ doc.libelle }}</a> <span class="badge badge-ghost badge-sm">{{ doc.extension }}</span></li>
+                        {% endfor %}
+                    </ul>
+                </div>
+            </div>
+            {% endif %}
 
             <div class="card bg-base-100 shadow-sm border border-base-200">
                 <div class="card-body">

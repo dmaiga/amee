@@ -91,7 +91,7 @@ def gallery_photo_delete(request, pk):
     gallery_id = photo.gallery.pk if photo.gallery else None
     
     if request.method == 'POST':
-        photo.delete()
+        photo.supprimer(par=request.user)
         messages.success(request, "La photo a été supprimée.")
         
     if gallery_id:
@@ -104,7 +104,7 @@ def gallery_photo_delete(request, pk):
 def gallery_delete(request, pk):
     gallery = get_object_or_404(Gallery, pk=pk)
     if request.method == 'POST':
-        gallery.delete()
+        gallery.supprimer(par=request.user)
         messages.success(request, "La galerie a été supprimée.")
         return redirect('gallery_list')
     return render(request, 'backoffice/cms/gallery/gallery_confirm_delete.html', {'gallery': gallery})
@@ -116,7 +116,7 @@ def gallery_image_delete(request, pk):
     photo = get_object_or_404(Photo, pk=pk)
     gallery_pk = photo.gallery.pk if photo.gallery else None
     if request.method == 'POST':
-        photo.delete()
+        photo.supprimer(par=request.user)
         messages.success(request, "Photo supprimée.")
     
     if gallery_pk:

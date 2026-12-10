@@ -6,10 +6,18 @@ from .models import Article, Resource, Opportunity
 # ARTICLE ADMIN (Actualités / Événements)
 # =====================================================
 from modeltranslation.admin import TranslationAdmin
+
+
+class CorbeilleVisibleMixin:
+    """L'administration voit aussi la corbeille (lignes à supprimer ou restaurer)."""
+
+    def get_queryset(self, request):
+        return self.model.tous.all()
+
 from django.utils.html import format_html
 
 @admin.register(Article)
-class ArticleAdmin(TranslationAdmin):
+class ArticleAdmin(CorbeilleVisibleMixin, TranslationAdmin):
 
     fields = (
         "titre",
@@ -49,7 +57,7 @@ class ArticleAdmin(TranslationAdmin):
 # =====================================================
 
 @admin.register(Resource)
-class ResourceAdmin(admin.ModelAdmin):
+class ResourceAdmin(CorbeilleVisibleMixin, admin.ModelAdmin):
 
     list_display = (
         "titre",
@@ -73,7 +81,7 @@ class ResourceAdmin(admin.ModelAdmin):
 # =====================================================
 
 @admin.register(Opportunity)
-class OpportunityAdmin(admin.ModelAdmin):
+class OpportunityAdmin(CorbeilleVisibleMixin, admin.ModelAdmin):
 
     list_display = (
         "titre",

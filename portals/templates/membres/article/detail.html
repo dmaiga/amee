@@ -52,6 +52,17 @@
                 {{ article.contenu|linebreaks }}
             </div>
 
+            {% if article.documents.all %}
+            <div class="mt-10 p-6 bg-slate-50 rounded-2xl border border-slate-100">
+                <h2 class="font-bold text-sm text-slate-700 mb-3">Documents à télécharger</h2>
+                <ul class="space-y-2">
+                    {% for doc in article.documents.all %}
+                    <li><a href="{{ doc.fichier.url }}" download class="text-primary font-medium text-sm"><i class="fa-solid fa-file-arrow-down mr-2"></i>{{ doc.libelle }}</a> <span class="text-xs text-slate-400">{{ doc.extension }}</span></li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {% endif %}
+
             {% if article.lien_externe %}
             <div class="mt-10 p-6 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div class="flex items-center gap-3 text-slate-700">

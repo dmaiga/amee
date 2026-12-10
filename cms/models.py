@@ -9,6 +9,59 @@ from django.utils.text import slugify
 
 User = get_user_model()
 
+
+class SoftDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        """Suppression douce: les lignes restent en base et peuvent être restaurées."""
+        return self.update(supprime_le=timezone.now())
+
+    def supprimes(self):
+        return self.filter(supprime_le__isnull=False)
+
+
+class ActifManager(models.Manager.from_queryset(SoftDeleteQuerySet)):
+    """Manager par défaut: ne voit que ce qui n'est pas dans la corbeille."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(supprime_le__isnull=True)
+
+
+class SoftDeleteModel(models.Model):
+    """Suppression douce: `objects` ignore la corbeille, `tous` la voit."""
+    supprime_le = models.DateTimeField(null=True, blank=True, editable=False, db_index=True)
+    supprime_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
+        on_delete=models.SET_NULL, related_name="+",
+    )
+
+    objects = ActifManager()
+    tous = models.Manager.from_queryset(SoftDeleteQuerySet)()
+
+    class Meta:
+        abstract = True
+
+    @property
+    def est_supprime(self):
+        return self.supprime_le is not None
+
+    def supprimer(self, par=None):
+        self.supprime_le = timezone.now()
+        self.supprime_par = par if getattr(par, "pk", None) else None
+        type(self)._base_manager.filter(pk=self.pk).update(
+            supprime_le=self.supprime_le, supprime_par=self.supprime_par
+        )
+
+    def restaurer(self):
+        self.supprime_le = None
+        self.supprime_par = None
+        type(self)._base_manager.filter(pk=self.pk).update(supprime_le=None, supprime_par=None)
+
+    def delete(self, using=None, keep_parents=False, definitif=False):
+        if definitif:
+            return super().delete(using=using, keep_parents=keep_parents)
+        self.supprimer()
+
+
 def generate_unique_slug(instance, title_field, slug_field):
     max_slug_length = instance._meta.get_field(slug_field).max_length or 255
 
@@ -23,7 +76,7 @@ def generate_unique_slug(instance, title_field, slug_field):
 
         filter_kwargs = {slug_field: slug}
 
-        while ModelClass.objects.filter(**filter_kwargs).exclude(pk=instance.pk).exists():
+        while ModelClass._base_manager.filter(**filter_kwargs).exclude(pk=instance.pk).exists():
             suffix = f"-{counter}"
             slug = f"{base_slug[:max_slug_length - len(suffix)]}{suffix}"
             filter_kwargs[slug_field] = slug
@@ -31,7 +84,7 @@ def generate_unique_slug(instance, title_field, slug_field):
 
         setattr(instance, slug_field, slug)
 
-class Article(models.Model):
+class Article(SoftDeleteModel):
     TYPE_CHOICES = (
         ("ACTUALITE", _("Actualité")),
         ("EVENEMENT", _("Événement")),
@@ -54,6 +107,11 @@ class Article(models.Model):
     image = SecureImageField(upload_to="cms/articles/", null=True, blank=True)
     lectures = models.PositiveIntegerField(default=0)    
     publie = models.BooleanField(default=False)
+    a_la_une = models.BooleanField(
+        default=False,
+        verbose_name="À la une",
+        help_text="Mis en avant en tête de la page d'accueil et des publications (le plus récent des articles à la une)",
+    )
     
     date_publication = models.DateTimeField(
         null=True,
@@ -108,7 +166,29 @@ class Article(models.Model):
     def __str__(self):
         return self.titre
 
-class Opportunity(models.Model):
+class ArticleDocument(models.Model):
+    """Document joint à une actualité (PDF, Word, Excel, PowerPoint). Public comme l'article."""
+    article = models.ForeignKey(Article, on_delete=models.CASCADE, related_name="documents")
+    titre = models.CharField(max_length=255, blank=True, help_text="Laisser vide pour afficher le nom du fichier")
+    fichier = SecureFileField(upload_to="cms/articles/documents/", profile=uploads.OFFICE)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["cree_le", "pk"]
+
+    def __str__(self):
+        return self.libelle
+
+    @property
+    def libelle(self):
+        return self.titre or "Document"
+
+    @property
+    def extension(self):
+        return self.fichier.name.rsplit(".", 1)[-1].upper() if "." in self.fichier.name else ""
+
+
+class Opportunity(SoftDeleteModel):
     TYPE_CHOICES = (
         ("EMPLOI", "Offre d'emploi"),
         ("STAGE", "Stage"),
@@ -154,7 +234,7 @@ class Opportunity(models.Model):
         generate_unique_slug(self, 'titre_en', 'slug_en')
         super().save(*args, **kwargs)
 
-class Resource(models.Model):
+class Resource(SoftDeleteModel):
     CATEGORIE_CHOICES = (
         ("GUIDE", "Guide technique"),
         ("RAPPORT", "Rapport d'évaluation"),
@@ -260,7 +340,7 @@ class BoardMembership(models.Model):
     class Meta:
         unique_together = ("mandat", "role")
 
-class Gallery(models.Model):
+class Gallery(SoftDeleteModel):
     title = models.CharField(max_length=200, verbose_name="Titre")
     slug = models.SlugField(max_length=200, unique=True, blank=True)
     description = models.TextField(blank=True, verbose_name="Description")
@@ -319,7 +399,7 @@ class Gallery(models.Model):
         from django.urls import reverse
         return reverse('public_gallery_detail', kwargs={'slug': self.slug})
 
-class Photo(models.Model):
+class Photo(SoftDeleteModel):
     gallery = models.ForeignKey(
         Gallery, 
         on_delete=models.CASCADE, 

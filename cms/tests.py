@@ -147,3 +147,109 @@ def test_un_membre_du_bureau_en_mandat_accede_au_backoffice_et_aux_parametres(cl
     assert client.get(reverse("bo_dashboard")).status_code == 200
     assert client.get(reverse("bo_parametres")).status_code == 200
     assert client.get(reverse("bo_courrier")).status_code == 200
+
+
+# --- Documents joints aux actualités -------------------------------------------------
+
+_PDF = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n"
+
+
+def _donnees_article(prefixe_total=0, **extra):
+    donnees = {
+        "titre_fr": "Atelier de juin", "titre_en": "", "type": "ACTUALITE",
+        "contenu_fr": "Programme de l'atelier.", "contenu_en": "", "publie": "on",
+        "documents-TOTAL_FORMS": "2", "documents-INITIAL_FORMS": "0",
+        "documents-MIN_NUM_FORMS": "0", "documents-MAX_NUM_FORMS": "1000",
+    }
+    donnees.update(extra)
+    return donnees
+
+
+@pytest.mark.django_db
+def test_un_document_envoye_avec_l_actualite_est_affiche_au_public(client):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.urls import reverse
+
+    from accounts.models import User
+    from cms.models import Article
+
+    admin = User.objects.create_superuser(email="gestion-docs@example.org", password="x-Secret-12345")
+    client.force_login(admin)
+    reponse = client.post(reverse("bo_article_create"), _donnees_article(**{
+        "documents-0-titre": "Programme",
+        "documents-0-fichier": SimpleUploadedFile("programme.pdf", _PDF, content_type="application/pdf"),
+    }))
+    assert reponse.status_code == 302
+    article = Article.objects.get(titre_fr="Atelier de juin")
+    assert article.documents.count() == 1
+    doc = article.documents.get()
+    assert doc.libelle == "Programme" and doc.extension == "PDF"
+
+    client.logout()
+    html = client.get(reverse("pub_article_detail", args=[article.slug])).content.decode()
+    assert "Documents à télécharger" in html and "Programme" in html and doc.fichier.url in html
+
+
+@pytest.mark.django_db
+def test_un_fichier_non_autorise_est_refuse_et_l_article_n_est_pas_cree(client):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from django.urls import reverse
+
+    from accounts.models import User
+    from cms.models import Article
+
+    admin = User.objects.create_superuser(email="gestion-docs2@example.org", password="x-Secret-12345")
+    client.force_login(admin)
+    reponse = client.post(reverse("bo_article_create"), _donnees_article(**{
+        "documents-0-fichier": SimpleUploadedFile("script.exe", b"MZ\x90\x00", content_type="application/octet-stream"),
+    }))
+    assert reponse.status_code == 200
+    assert not Article.objects.filter(titre_fr="Atelier de juin").exists()
+
+
+# --- Corbeille (suppression douce) et « à la une » -----------------------------------
+
+@pytest.mark.django_db
+def test_supprimer_un_article_le_met_en_corbeille_et_le_retire_du_public(client):
+    from django.urls import reverse
+
+    from accounts.models import User
+    from cms.models import Article
+
+    admin = User.objects.create_superuser(email="corbeille@example.org", password="x-Secret-12345")
+    a = Article.objects.create(titre="À retirer", type="ACTUALITE", contenu="x", publie=True)
+    client.force_login(admin)
+    assert client.post(reverse("bo_article_delete", args=[a.pk])).status_code == 302
+    assert not Article.objects.filter(pk=a.pk).exists()
+    assert Article.tous.filter(pk=a.pk, supprime_le__isnull=False, supprime_par=admin).exists()
+    assert client.get(reverse("pub_article_detail", args=[a.slug])).status_code == 404
+    assert "À retirer" in client.get(reverse("bo_corbeille")).content.decode()
+
+    client.post(reverse("bo_corbeille"), {"famille": "article", "pk": a.pk})
+    assert Article.objects.filter(pk=a.pk).exists()
+
+
+@pytest.mark.django_db
+def test_la_suppression_en_masse_et_le_slug_ne_cassent_pas_avec_la_corbeille():
+    from cms.models import Article
+
+    a = Article.objects.create(titre="Même titre", type="ACTUALITE", contenu="x")
+    Article.objects.filter(pk=a.pk).delete()
+    assert Article.tous.filter(pk=a.pk).exists() and not Article.objects.filter(pk=a.pk).exists()
+    b = Article.objects.create(titre="Même titre", type="ACTUALITE", contenu="y")
+    assert b.slug != a.slug
+
+
+@pytest.mark.django_db
+def test_l_article_a_la_une_passe_en_tete_de_l_accueil_et_des_publications(client):
+    from django.urls import reverse
+
+    from cms.models import Article
+
+    Article.objects.create(titre="Plus récent", type="ACTUALITE", contenu="x", publie=True)
+    Article.objects.create(titre="Programme du colloque", type="EVENEMENT", contenu="y", publie=True,
+                           a_la_une=True, date_publication=__import__("django.utils.timezone", fromlist=["x"]).now() - __import__("datetime").timedelta(days=30))
+    for nom in ("acceuil", "publications"):
+        reponse = client.get(reverse(nom))
+        titre = reponse.context["featured_article"].titre if nom == "acceuil" else reponse.context["a_la_une"].titre
+        assert titre == "Programme du colloque"

@@ -1,0 +1,38 @@
+{% extends "backoffice/base.html" %}
+{% block content %}
+<div class="amee-page">
+    <div class="amee-page-header">
+        <h1>Corbeille</h1>
+        <p class="text-base-content/60">Articles, ressources, opportunités et galeries supprimés. Ils ne sont plus visibles sur le site ; vous pouvez les restaurer.</p>
+    </div>
+
+    <div class="amee-section">
+        {% if elements %}
+        <div class="overflow-x-auto">
+            <table class="table table-zebra table-compact">
+                <thead><tr><th>Type</th><th>Titre</th><th>Supprimé le</th><th>Par</th><th></th></tr></thead>
+                <tbody>
+                {% for e in elements %}
+                <tr>
+                    <td><span class="badge badge-ghost">{{ e.type }}</span></td>
+                    <td>{{ e.titre }}</td>
+                    <td>{{ e.objet.supprime_le|date:"d/m/Y H:i" }}</td>
+                    <td>{{ e.objet.supprime_par|default_if_none:"—" }}</td>
+                    <td class="text-right">
+                        <form method="post">{% csrf_token %}
+                            <input type="hidden" name="famille" value="{{ e.cle }}">
+                            <input type="hidden" name="pk" value="{{ e.objet.pk }}">
+                            <button type="submit" class="btn btn-sm btn-outline">Restaurer</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        {% include "ui/etat_vide.html" with message="La corbeille est vide." %}
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

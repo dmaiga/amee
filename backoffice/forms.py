@@ -1,6 +1,6 @@
 from amee.uploads import DOCUMENT, UploadValidator
 from django import forms
-from cms.models import Article,Resource,Opportunity
+from cms.models import Article,ArticleDocument,Resource,Opportunity
 from organizations.models import Organization
 from tresorerie.forms import PaymentMetadataMixin
 from django.utils import timezone
@@ -17,6 +17,7 @@ class ArticleForm(forms.ModelForm):
             "contenu_fr", "contenu_en",
             "image",
             "publie",
+            "a_la_une",
             "date_publication",
             "lien_externe",
             "publie_manuellement",
@@ -55,7 +56,26 @@ class ArticleForm(forms.ModelForm):
             "publie_manuellement": forms.CheckboxInput(attrs={
                 "class": "toggle toggle-warning"
             }),
+
+            "a_la_une": forms.CheckboxInput(attrs={
+                "class": "toggle toggle-primary"
+            }),
         }
+
+class ArticleDocumentForm(forms.ModelForm):
+    class Meta:
+        model = ArticleDocument
+        fields = ["titre", "fichier"]
+        widgets = {
+            "titre": forms.TextInput(attrs={"class": "input input-bordered w-full", "placeholder": "Titre du document (facultatif)"}),
+            "fichier": forms.ClearableFileInput(attrs={"class": "file-input file-input-bordered w-full"}),
+        }
+
+
+ArticleDocumentFormSet = forms.inlineformset_factory(
+    Article, ArticleDocument, form=ArticleDocumentForm, extra=0, can_delete=True,
+)
+
 
 class ResourceForm(forms.ModelForm):
 

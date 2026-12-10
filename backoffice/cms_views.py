@@ -10,7 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
-from backoffice.forms import ArticleForm, OpportunityForm, ResourceForm
+from backoffice.forms import ArticleDocumentFormSet, ArticleForm, OpportunityForm, ResourceForm
 from cms.models import Article, Gallery, Opportunity, Resource
 from portals.models import Notification
 
@@ -96,7 +96,11 @@ def article_form(request, article_id=None):
             instance=article
         )
 
-        if form.is_valid():
+        documents = ArticleDocumentFormSet(
+            request.POST, request.FILES, instance=article, prefix="documents"
+        )
+
+        if form.is_valid() and documents.is_valid():
             article = form.save(commit=False)
     
             # audit : auteur publication
@@ -104,6 +108,8 @@ def article_form(request, article_id=None):
                 article.publie_par = request.user
     
             article.save()
+            documents.instance = article
+            documents.save()
             users = User.objects.filter(
                 role__in=["MEMBER", "CONSULTANT"]
             )
@@ -121,12 +127,14 @@ def article_form(request, article_id=None):
 
     else:
         form = ArticleForm(instance=article)
+        documents = ArticleDocumentFormSet(instance=article, prefix="documents")
 
     return render(
         request,
         "backoffice/cms/articles/article_form.html",
         {
             "form": form,
+            "documents": documents,
             "article": article,
         }
     )
@@ -377,3 +385,56 @@ def newsletter_export(request):
         ecrivain.writerow([a.email, a.langue, a.cree_le.date().isoformat(), a.confirme_le.date().isoformat() if a.confirme_le else ""])
     return reponse
 
+
+# --- Suppression douce et corbeille ------------------------------------------------
+
+FAMILLES_CORBEILLE = {
+    "article": (Article, "Article", "titre", "bo_articles_list"),
+    "ressource": (Resource, "Ressource", "titre", "bo_ressources_list"),
+    "opportunite": (Opportunity, "Opportunité", "titre", "bo_opportunities_list"),
+    "galerie": (Gallery, "Galerie", "title", "gallery_list"),
+}
+
+
+def _supprimer(request, modele, pk, retour, libelle):
+    objet = get_object_or_404(modele, pk=pk)
+    objet.supprimer(par=request.user)
+    messages.success(request, f"{libelle} placé dans la corbeille. Vous pouvez le restaurer depuis la corbeille.")
+    return redirect(retour)
+
+
+@area_required("bureau")
+@require_POST
+def article_delete(request, article_id):
+    return _supprimer(request, Article, article_id, "bo_articles_list", "L’article")
+
+
+@area_required("bureau")
+@require_POST
+def ressource_delete(request, ressource_id):
+    return _supprimer(request, Resource, ressource_id, "bo_ressources_list", "La ressource")
+
+
+@area_required("bureau")
+@require_POST
+def opportunity_delete(request, opportunity_id):
+    return _supprimer(request, Opportunity, opportunity_id, "bo_opportunities_list", "L’opportunité")
+
+
+@area_required("bureau")
+def corbeille(request):
+    """Éléments supprimés des quatre familles de contenu, avec restauration."""
+    if request.method == "POST":
+        famille = FAMILLES_CORBEILLE.get(request.POST.get("famille"))
+        if famille:
+            objet = get_object_or_404(famille[0].tous.supprimes(), pk=request.POST.get("pk"))
+            objet.restaurer()
+            messages.success(request, f"« {getattr(objet, famille[2])} » a été restauré.")
+        return redirect("bo_corbeille")
+
+    elements = []
+    for cle, (modele, libelle, champ, liste) in FAMILLES_CORBEILLE.items():
+        for objet in modele.tous.supprimes().select_related("supprime_par"):
+            elements.append({"cle": cle, "type": libelle, "titre": getattr(objet, champ), "objet": objet})
+    elements.sort(key=lambda e: e["objet"].supprime_le, reverse=True)
+    return render(request, "backoffice/cms/corbeille.html", {"elements": elements})

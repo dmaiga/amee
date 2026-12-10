@@ -31,6 +31,7 @@
             <a href="{% url 'bo_opportunity_edit' opportunity.id %}" class="btn btn-primary flex-1 md:flex-none">
                 ✏️ Modifier
             </a>
+            <form method="post" action="{% url 'bo_opportunity_delete' opportunity.id %}" onsubmit="return confirm('Placer cet élément dans la corbeille ?');">{% csrf_token %}<button type="submit" class="btn btn-ghost text-error">Supprimer</button></form>
             <a href="{% url 'bo_opportunities_list' %}" class="btn btn-ghost">
                 ← Retour
             </a>

@@ -46,6 +46,17 @@
 
                 <div class="prose prose--article">{{ article.contenu|linebreaks }}</div>
 
+                {% if article.documents.all %}
+                <section class="card" aria-labelledby="documents-article">
+                    <h2 class="h3" id="documents-article">Documents à télécharger</h2>
+                    <ul class="stack">
+                        {% for doc in article.documents.all %}
+                        <li><a href="{{ doc.fichier.url }}" download>{{ doc.libelle }}</a> <small>({{ doc.extension }})</small></li>
+                        {% endfor %}
+                    </ul>
+                </section>
+                {% endif %}
+
                 <div class="article-newsletter">
                     {% include "web_public/components/newsletter.html" with compact=True %}
                 </div>

@@ -84,6 +84,8 @@ urlpatterns = [
     path("cms/articles/create/", cms_views.article_form, name="bo_article_create"),
     path("cms/articles/<int:article_id>/", cms_views.article_detail, name="bo_article_detail"),
     path("cms/articles/<int:article_id>/edit/", cms_views.article_form, name="bo_article_edit"),
+    path("cms/articles/<int:article_id>/supprimer/", cms_views.article_delete, name="bo_article_delete"),
+    path("cms/corbeille/", cms_views.corbeille, name="bo_corbeille"),
 
     # ---  ---
 
@@ -91,6 +93,7 @@ urlpatterns = [
     path("cms/ressources/create/", cms_views.ressource_form, name="bo_ressource_create"),
     path("cms/ressources/<int:ressource_id>/", cms_views.ressource_detail, name="bo_ressource_detail"),
     path("cms/ressources/<int:ressource_id>/edit/", cms_views.ressource_form, name="bo_ressource_edit"),
+    path("cms/ressources/<int:ressource_id>/supprimer/", cms_views.ressource_delete, name="bo_ressource_delete"),
 
     # ---  ---
 
@@ -98,6 +101,7 @@ urlpatterns = [
     path("cms/opportunities/create/", cms_views.opportunity_form, name="bo_opportunity_create"),
     path("cms/opportunities/<int:opportunity_id>/", cms_views.opportunity_detail, name="bo_opportunity_detail"),
     path("cms/opportunities/<int:opportunity_id>/edit/", cms_views.opportunity_form, name="bo_opportunity_edit"),
+    path("cms/opportunities/<int:opportunity_id>/supprimer/", cms_views.opportunity_delete, name="bo_opportunity_delete"),
 
     # ---  ---
     path('cms/galleries/', gallery_views.gallery_list, name='gallery_list'),
