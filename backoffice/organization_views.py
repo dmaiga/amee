@@ -328,13 +328,31 @@ class ParametresForm(forms.ModelForm):
         exclude = ["modifie_le"]
         widgets = {
             "adresse": forms.Textarea(attrs={"rows": 3}),
+            "contact_copie_emails": forms.Textarea(attrs={"rows": 3, "placeholder": "prenom.nom@exemple.org"}),
             "date_creation": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
+
+    def clean_contact_copie_emails(self):
+        from django.core.exceptions import ValidationError
+        from django.core.validators import validate_email
+
+        brut = self.cleaned_data.get("contact_copie_emails", "")
+        for morceau in brut.replace(";", ",").replace("\n", ",").split(","):
+            adresse = morceau.strip()
+            if adresse:
+                try:
+                    validate_email(adresse)
+                except ValidationError:
+                    raise ValidationError(f"« {adresse} » n'est pas une adresse e-mail valide.")
+        return brut
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for champ in self.fields.values():
-            classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
+            if isinstance(champ.widget, forms.CheckboxInput):
+                classe = "checkbox checkbox-primary"
+            else:
+                classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
             champ.widget.attrs["class"] = classe
 
 @area_required("parametres")

@@ -247,6 +247,7 @@ class Opportunity(SoftDeleteModel):
         ("STAGE", "Stage"),
         ("APPEL_OFFRE", "Appel d'offre"),
         ("PARTENARIAT", "Collaboration"),
+        ("AUTRE", "Autre"),
     )
 
     titre = models.CharField(max_length=255)
@@ -297,6 +298,7 @@ class Resource(SoftDeleteModel):
         ("RAPPORT", "Rapport d'évaluation"),
         ("REGLEMENT", "Texte réglementaire"),
         ("ETUDE_CAS", "Étude de cas"),
+        ("AUTRE", "Autre"),
     )
     titre = models.CharField(max_length=255)
     description = models.TextField(blank=True)

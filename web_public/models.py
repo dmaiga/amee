@@ -44,6 +44,17 @@ class ParametresAssociation(models.Model):
                   "les pages légales indiquent que la démarche est en cours.",
     )
 
+    # --- Copie des messages du formulaire de contact ---
+    contact_copie_active = models.BooleanField(
+        "Envoyer une copie des messages de contact", default=False,
+        help_text="Décochez pour arrêter les copies sans effacer la liste.",
+    )
+    contact_copie_emails = models.TextField(
+        "Adresses en copie", blank=True,
+        help_text="Une adresse par ligne (ou séparées par des virgules). Ces personnes reçoivent chaque message "
+                  "du formulaire de contact en copie cachée : le visiteur et les autres destinataires ne les voient pas.",
+    )
+
     # --- Durées de conservation (mois) ---
     conservation_messages_mois = models.PositiveIntegerField(
         "Messages et pièces jointes (mois après le dernier message)", default=24, validators=[MinValueValidator(1)],
@@ -95,6 +106,20 @@ class ParametresAssociation(models.Model):
     @classmethod
     def charger(cls):
         return cls.objects.get_or_create(pk=1)[0]
+
+    @property
+    def contact_copies(self):
+        """Adresses à mettre en copie cachée des messages de contact (vide si les copies sont désactivées)."""
+        if not self.contact_copie_active:
+            return []
+        brut = (self.contact_copie_emails or "").replace(";", ",").replace("\n", ",")
+        vues, adresses = set(), []
+        for morceau in brut.split(","):
+            adresse = morceau.strip()
+            if adresse and adresse.lower() not in vues:
+                vues.add(adresse.lower())
+                adresses.append(adresse)
+        return adresses
 
     @property
     def lignes_adresse(self):

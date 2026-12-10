@@ -41,6 +41,24 @@
 </div></div>
 
 <div class="card bg-base-100 border"><div class="card-body space-y-3">
+<h3 class="font-bold">Copie des messages de contact</h3>
+<p class="text-xs opacity-70">Chaque message écrit depuis le formulaire de contact du site part à l'adresse de contact. Ici, vous pouvez ajouter des personnes qui en reçoivent aussi une copie (cachée), par exemple pour suivre les messages à plusieurs.</p>
+{% for champ in form %}
+{% if champ.name == "contact_copie_active" %}
+<label class="label cursor-pointer justify-start gap-3"><span class="label-text font-semibold">{{ champ.label }}</span> {{ champ }}</label>
+{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
+{% elif champ.name == "contact_copie_emails" %}
+<label class="form-control">
+<span class="label-text font-semibold">{{ champ.label }}</span>
+{{ champ }}
+{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
+{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
+</label>
+{% endif %}
+{% endfor %}
+</div></div>
+
+<div class="card bg-base-100 border"><div class="card-body space-y-3">
 <h3 class="font-bold">Protection des données</h3>
 {% for champ in form %}
 {% if champ.name == "apdp_recepisse" %}

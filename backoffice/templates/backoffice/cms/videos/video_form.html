@@ -3,7 +3,7 @@
 <div class="amee-page">
     <div class="amee-page-header">
         <h1>{% if video %}Modifier{% else %}Nouvelle{% endif %} vidéo</h1>
-        <p class="text-base-content/60">Un lien YouTube, Vimeo ou Google Drive, ou un fichier MP4/WebM ({{ video_max_mb }} Mo au maximum{% if video_conversion %} ; le fichier est converti automatiquement en MP4 720p léger, la vidéo est publiée quand la conversion est terminée{% else %} ; compressez la vidéo avant l'envoi pour un chargement rapide{% endif %}).</p>
+        <p class="text-base-content/60">Un lien (YouTube, Vimeo, Google Drive) ou, pour un cas exceptionnel, un fichier MP4/WebM ({{ video_max_mb }} Mo au maximum{% if video_conversion %} ; la vidéo est publiée quand la conversion est terminée{% else %} ; compressez la vidéo avant l'envoi pour un chargement rapide{% endif %}).</p>
     </div>
 
     <form method="post" enctype="multipart/form-data">
@@ -16,15 +16,24 @@
             {% if video.erreur_traitement %}<pre class="mt-2 whitespace-pre-wrap text-xs opacity-70">{{ video.erreur_traitement }}</pre>{% endif %}
         </div>
         {% endif %}
-        <div class="amee-section space-y-4">
-            {{ form.titre.as_field_group }}
-            {{ form.description.as_field_group }}
-        </div>
-        <div class="amee-section space-y-4">
-            <h2 class="font-semibold">Source de la vidéo</h2>
-            {{ form.lien.as_field_group }}
-            <p class="text-center text-sm opacity-60">ou</p>
-            {{ form.fichier.as_field_group }}
+        <div class="amee-section">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    {{ form.titre.as_field_group }}
+                    {{ form.description.as_field_group }}
+                </div>
+                <div class="space-y-4" data-source-video>
+                    <label class="form-control w-full">
+                        <span class="label-text font-semibold">Source de la vidéo</span>
+                        <select class="select select-bordered w-full" data-source-choix>
+                            <option value="lien"{% if not video or not video.est_fichier %} selected{% endif %}>Lien (YouTube, Vimeo, Google Drive)</option>
+                            <option value="fichier"{% if video and video.est_fichier %} selected{% endif %}>Fichier vidéo (MP4, WebM)</option>
+                        </select>
+                    </label>
+                    <div data-source="lien">{{ form.lien.as_field_group }}</div>
+                    <div data-source="fichier" class="hidden">{{ form.fichier.as_field_group }}</div>
+                </div>
+            </div>
         </div>
         <div class="amee-section space-y-4">
             <h2 class="font-semibold">Publication</h2>
@@ -40,4 +49,24 @@
         </div>
     </form>
 </div>
+<script>
+/* Une seule source à la fois : le choix affiche le lien ou le fichier et vide l'autre. */
+(function () {
+  var zone = document.querySelector('[data-source-video]');
+  if (!zone) return;
+  var choix = zone.querySelector('[data-source-choix]');
+  function afficher(vider) {
+    zone.querySelectorAll('[data-source]').forEach(function (bloc) {
+      var actif = bloc.getAttribute('data-source') === choix.value;
+      bloc.classList.toggle('hidden', !actif);
+      if (vider) bloc.querySelectorAll('input').forEach(function (champ) {
+        if (champ.type === 'checkbox') champ.checked = !actif;   // « Effacer » du fichier actuel
+        else if (!actif) champ.value = '';
+      });
+    });
+  }
+  choix.addEventListener('change', function () { afficher(true); });
+  afficher(false);
+})();
+</script>
 {% endblock %}

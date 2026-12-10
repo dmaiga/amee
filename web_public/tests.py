@@ -978,3 +978,43 @@ def test_le_bandeau_d_accueil_est_leger():
     dossier = Path(__file__).parent / "static" / "images"
     for fichier in dossier.iterdir():
         assert fichier.stat().st_size < 300 * 1024, f"{fichier.name} est trop lourd pour une page d'accueil"
+
+
+# ---------- Copie cachée des messages de contact ----------
+
+@pytest.mark.django_db
+def test_contact_sans_copie_par_defaut(client, mailoutbox, antiabus):
+    client.post(reverse("contact"), {**CONTACT, **antiabus})
+    assert len(mailoutbox) == 1 and mailoutbox[0].bcc == []
+
+
+@pytest.mark.django_db
+def test_contact_copie_cachee_selon_les_parametres(client, mailoutbox, antiabus):
+    from web_public.models import ParametresAssociation
+
+    params = ParametresAssociation.charger()
+    params.contact_copie_emails = "suivi1@exemple.org\nsuivi2@exemple.org, SUIVI1@exemple.org ; contact@amee-ml.com"
+    params.contact_copie_active = True
+    params.save()
+    client.post(reverse("contact"), {**CONTACT, **antiabus})
+    assert len(mailoutbox) == 1
+    mail = mailoutbox[0]
+    assert mail.to == ["contact@amee-ml.com"]
+    assert mail.bcc == ["suivi1@exemple.org", "suivi2@exemple.org"]  # sans doublon, sans le destinataire principal
+    assert "suivi1@exemple.org" not in mail.message().as_string().split("\n\n")[0]  # absent des en-têtes visibles
+
+    params.contact_copie_active = False  # on peut désactiver sans effacer la liste
+    params.save()
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "autre@exemple.ml"})
+    assert mailoutbox[1].bcc == []
+
+
+@pytest.mark.django_db
+def test_parametres_refusent_une_adresse_de_copie_invalide(client):
+    from accounts.models import User
+    from backoffice.organization_views import ParametresForm
+    from web_public.models import ParametresAssociation
+
+    form = ParametresForm({"contact_copie_active": "on", "contact_copie_emails": "bon@exemple.org\npas-une-adresse"},
+                          instance=ParametresAssociation.charger())
+    assert not form.is_valid() and "contact_copie_emails" in form.errors

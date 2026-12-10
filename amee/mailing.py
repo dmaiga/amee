@@ -39,13 +39,15 @@ def salutation(prenom=""):
     return f"Bonjour {prenom}," if prenom else "Bonjour,"
 
 
-def send_mail_logged(subject, message, recipient, reply_to=None):
+def send_mail_logged(subject, message, recipient, reply_to=None, bcc=None):
     """Envoi direct, réservé à `amee.courrier` (canal immédiat): tout le reste passe par `courrier.envoyer`.
 
     Renvoie True si l'envoi a réussi, False sinon (erreur journalisée)."""
     try:
-        if reply_to:
-            EmailMessage(subject, message, None, [recipient], reply_to=[reply_to]).send(fail_silently=False)
+        if reply_to or bcc:
+            EmailMessage(
+                subject, message, None, [recipient], bcc=list(bcc or []), reply_to=[reply_to] if reply_to else None,
+            ).send(fail_silently=False)
         else:
             send_mail(subject, message, None, [recipient], fail_silently=False)
     except Exception:

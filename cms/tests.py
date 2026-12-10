@@ -931,3 +931,23 @@ def test_un_titre_en_majuscules_est_enregistre_en_minuscules():
     article.refresh_from_db()
     assert article.titre_fr == "Appel à communication : dates repoussées"
     assert article.contenu_fr == "TEXTE EN MAJUSCULES"  # seuls les titres sont adoucis
+
+
+def test_les_types_du_cms_finissent_par_autre():
+    from cms.models import Article, Opportunity, Resource
+
+    for choix in (Article.TYPE_CHOICES, Opportunity.TYPE_CHOICES, Resource.CATEGORIE_CHOICES):
+        assert choix[-1][0] == "AUTRE" and str(choix[-1][1]) == "Autre"
+
+
+@pytest.mark.django_db
+def test_formulaire_video_une_seule_source_a_la_fois(client):
+    gestion = User.objects.create_user(email="gestion-video@example.test", password="x", role="BUREAU", is_staff=True)
+    client.force_login(gestion)
+    from django.urls import reverse as r
+
+    html = client.get(r("bo_video_create")).content.decode()
+    # un seul choix de source (lien par défaut) ; lien et fichier dans deux blocs dont un seul est visible
+    assert html.count("data-source-choix") >= 1
+    assert '<option value="lien" selected>' in html
+    assert 'data-source="lien"' in html and 'data-source="fichier" class="hidden"' in html

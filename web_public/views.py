@@ -442,12 +442,17 @@ def contact_view(request):
 
             antiabus.enregistrer_soumission(request, "contact", data["email"])
 
+            params = parametres()
+            destinataire = settings.CONTACT_EMAIL or params.email
+            # Copies cachées réglées dans le backoffice (jamais le destinataire principal en double)
+            copies = [a for a in params.contact_copies if a.lower() != destinataire.lower()]
             if not envoyer(
                 TypeCourrier.CONTACT_SITE,
-                settings.CONTACT_EMAIL or parametres().email,
+                destinataire,
                 f"[Contact Site AMEE] {data['subject']}",
                 f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
                 reply_to=data["email"],
+                bcc=copies,
             ):
                 messages.error(request, "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.")
                 return render_contact(request, form)
