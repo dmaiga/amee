@@ -178,6 +178,26 @@
     @apply text-xs font-semibold uppercase tracking-wide text-base-content/60;
   }
 
+  /* Fichier déjà enregistré dans un champ de téléversement */
+  .amee-fichier-actuel {
+    @apply mb-2 flex flex-wrap items-center gap-3 rounded-lg border border-base-300 bg-base-200/40 p-2;
+  }
+  .amee-fichier-actuel-vignette {
+    @apply h-14 w-20 rounded-md border border-base-300 object-cover;
+  }
+  .amee-fichier-actuel-icone {
+    @apply flex h-14 w-14 items-center justify-center rounded-md border border-base-300 bg-base-100 text-2xl;
+  }
+  .amee-fichier-actuel-texte {
+    @apply flex min-w-0 flex-1 flex-col;
+  }
+  .amee-fichier-actuel-etiquette {
+    @apply text-sm font-semibold text-base-content;
+  }
+  .amee-fichier-actuel-retrait {
+    @apply ml-auto flex cursor-pointer items-center gap-2 text-sm text-error;
+  }
+
   /* État vide : une phrase d'explication et l'action utile */
   .amee-etat-vide {
     @apply flex flex-col items-center gap-3 rounded-xl border border-dashed border-base-300 bg-base-100 px-6 py-10 text-center text-sm text-base-content/70;

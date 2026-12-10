@@ -1,0 +1,18 @@
+{% if widget.is_initial %}{% with nom=widget.value.name|lower %}
+<div class="amee-fichier-actuel">
+  {% if nom|slice:"-4:" == ".jpg" or nom|slice:"-4:" == ".png" or nom|slice:"-4:" == "jpeg" or nom|slice:"-4:" == "webp" %}
+  <a href="{{ widget.value.url }}" target="_blank" rel="noopener"><img src="{{ widget.value.url }}" alt="" class="amee-fichier-actuel-vignette"></a>
+  <div class="amee-fichier-actuel-texte"><span class="amee-fichier-actuel-etiquette">Image actuelle</span><a href="{{ widget.value.url }}" target="_blank" rel="noopener" class="link text-sm">Voir en grand</a></div>
+  {% else %}
+  <span class="amee-fichier-actuel-icone" aria-hidden="true">📄</span>
+  <div class="amee-fichier-actuel-texte"><span class="amee-fichier-actuel-etiquette">Document actuel</span><a href="{{ widget.value.url }}" target="_blank" rel="noopener" class="link text-sm">Ouvrir</a></div>
+  {% endif %}
+  {% if not widget.required %}
+  <label for="{{ widget.checkbox_id }}" class="amee-fichier-actuel-retrait">
+    <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}" class="checkbox checkbox-sm"{% if widget.attrs.disabled %} disabled{% endif %}>
+    Retirer
+  </label>
+  {% endif %}
+</div>
+{% endwith %}{% endif %}
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>
