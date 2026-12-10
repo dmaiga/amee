@@ -918,3 +918,65 @@ def test_le_partage_utilise_l_image_du_contenu_et_le_logo_en_repli(client, setti
     image, _ = og(reverse("public_gallery_detail", args=[galerie.slug]))
     assert "logo-amee" not in image and "/media/" in image
     assert "logo-amee" in og("/")[0]                                         # pages sans image : logo
+
+
+# ---------- Performance du site public ----------
+
+@pytest.mark.django_db
+def test_le_nombre_de_requetes_ne_depend_pas_du_nombre_d_albums(client):
+    from cms.models import Gallery, Photo
+
+    def albums(n):
+        for i in range(n):
+            g = Gallery.objects.create(title=f"Album {i}", publie=True)
+            Photo.objects.create(gallery=g, title="p", image=_png_fichier())
+
+    albums(2)
+    from django.db import connection
+    from django.test.utils import CaptureQueriesContext
+
+    client.get(reverse("public_gallery_list"))  # premier appel : réglages du site mis en mémoire
+    client.get("/")
+    with CaptureQueriesContext(connection) as peu:
+        client.get(reverse("public_gallery_list"))
+        client.get("/")
+    albums(4)
+    with CaptureQueriesContext(connection) as beaucoup:
+        reponse = client.get(reverse("public_gallery_list"))
+        client.get("/")
+    assert len(beaucoup) == len(peu)
+    assert reponse.content.decode().count("1 photo") >= 6
+
+
+def _png_fichier():
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    return SimpleUploadedFile("p.png", _png(), content_type="image/png")
+
+
+@pytest.mark.django_db
+def test_un_clip_de_couverture_n_est_jamais_telecharge_d_avance(client, settings, tmp_path):
+    """Un clip téléversé peut peser 30 Mo : jamais chargé dans une carte, ni au survol ni d'avance."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from cms.models import Gallery, Video
+
+    settings.MEDIA_ROOT = tmp_path
+    g = Gallery.objects.create(title="Campagne", publie=True)
+    contenu = b"\x00\x00\x00\x18ftypmp42" + b"\x00" * 200
+    Video.objects.create(gallery=g, titre="Clip", est_couverture=True,
+                         fichier=SimpleUploadedFile("c.mp4", contenu, content_type="video/mp4"))
+    for adresse in ("/", reverse("public_gallery_list")):
+        html = client.get(adresse).content.decode()
+        import re
+
+        assert not re.search(r'class="cover">\s*<video', html)  # pas de clip dans la couverture d'un album
+        assert "autoplay" not in html and 'preload="metadata"' not in html
+
+
+def test_le_bandeau_d_accueil_est_leger():
+    from pathlib import Path
+
+    dossier = Path(__file__).parent / "static" / "images"
+    for fichier in dossier.iterdir():
+        assert fichier.stat().st_size < 300 * 1024, f"{fichier.name} est trop lourd pour une page d'accueil"

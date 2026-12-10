@@ -31,7 +31,7 @@
                 {% include "web_public/components/gallery_cover.html" with g=gallery classe="gallery-tile__image" %}
                 <div class="gallery-tile__content">
                     <h3 class="h3">{{ gallery.title }}</h3>
-                    <span class="body-sm muted">{{ gallery.photos.count }} photo{{ gallery.photos.count|pluralize }}</span>
+                    <span class="body-sm muted">{{ gallery.photo_count }} photo{{ gallery.photo_count|pluralize }}</span>
                 </div>
             </a>
             {% endfor %}

@@ -85,9 +85,14 @@ def offres_ouvertes():
 def fcfa(montant):
     """5000 -> « 5 000 FCFA » (espace insécable fine)."""
     return f"{montant:,}".replace(",", "\u202f") + " FCFA"
+def _avec_photos(galeries):
+    """Ajoute le nombre de photos de chaque album en une seule requête (et non une par album)."""
+    return galeries.annotate(nb_photos=Count('photos', filter=Q(photos__supprime_le__isnull=True)))
+
+
 def acceuil(request):
     # « À la une » place un album en premier ; les autres figurent aussi (6 albums au plus)
-    galeries_accueil = Gallery.objects.filter(publie=True).order_by('-is_featured', '-created_at').prefetch_related('videos')[:6]
+    galeries_accueil = _avec_photos(Gallery.objects.filter(publie=True)).order_by('-is_featured', '-created_at').prefetch_related('videos')[:6]
     # À la une d'abord (entre deux « à la une », le plus récent), puis les plus récents
     latest_articles = list(Article.objects.visibles().order_by('-a_la_une', '-date_publication')[:10])
     active_opps = offres_ouvertes()[:3]
@@ -105,7 +110,7 @@ def acceuil(request):
 
 
 def gallery_list(request):
-    galleries = Gallery.objects.filter(publie=True).order_by('-is_featured', '-created_at').prefetch_related('videos')
+    galleries = _avec_photos(Gallery.objects.filter(publie=True)).order_by('-is_featured', '-created_at').prefetch_related('videos')
     return render(request, 'web_public/gallery/list.html', {
         'galleries': galleries,
         'videos': list(Video.publiees()),

@@ -1,6 +1,6 @@
-{% load thumbnails %}{% comment %}Couverture d'une galerie : vidéo choisie (clip lu en boucle, ou vignette YouTube), sinon image de couverture. Paramètres : g, classe.{% endcomment %}
+{% load thumbnails %}{% comment %}Couverture d'une galerie : vidéo choisie (un clip téléversé n'est jamais chargé ici (il peut peser des dizaines de Mo) : image de couverture, le clip se lit au clic, ou vignette YouTube), sinon image de couverture. Paramètres : g, classe.{% endcomment %}
 {% with v=g.video_couverture %}<span class="cover">
-{% if v and v.est_fichier %}<video class="{{ classe }}" src="{{ v.fichier.url }}" autoplay muted loop playsinline preload="metadata" aria-hidden="true" tabindex="-1"></video>
+{% if v and v.est_fichier %}{% if g.cover_image %}<img src="{{ g.cover_image|thumb:640 }}" alt="" class="{{ classe }}" loading="lazy">{% else %}<span class="{{ classe }}" aria-hidden="true"></span>{% endif %}
 {% elif v and v.infos.miniature %}<img src="{{ v.infos.miniature }}" alt="" class="{{ classe }}" loading="lazy" referrerpolicy="no-referrer">
 {% elif g.cover_image %}<img src="{{ g.cover_image|thumb:640 }}" alt="" class="{{ classe }}" loading="lazy">
 {% else %}<span class="{{ classe }}" aria-hidden="true"></span>{% endif %}

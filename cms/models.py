@@ -473,8 +473,9 @@ class Gallery(SoftDeleteModel):
 
     @property
     def photo_count(self):
-        """Retourne le nombre de photos dans la galerie"""
-        return self.photos.count()
+        """Nombre de photos : valeur déjà calculée par la liste (`nb_photos`), sinon une requête."""
+        nb = getattr(self, "nb_photos", None)
+        return nb if nb is not None else self.photos.count()
 
     def get_absolute_url(self):
         from django.urls import reverse
