@@ -1,6 +1,6 @@
 from amee import uploads
 from amee.fields import SecureFileField, SecureImageField
-from amee.texte import normaliser_texte
+from amee.texte import adoucir_majuscules, normaliser_texte
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import models
@@ -62,7 +62,10 @@ class SoftDeleteModel(models.Model):
             if isinstance(champ, (models.CharField, models.TextField)):
                 valeur = getattr(self, champ.attname, None)
                 if isinstance(valeur, str):
-                    setattr(self, champ.attname, normaliser_texte(valeur))
+                    valeur = normaliser_texte(valeur)
+                    if champ.attname in ("title", "titre") or champ.attname.startswith("titre_"):
+                        valeur = adoucir_majuscules(valeur)  # titre tout en MAJUSCULES -> « Première lettre seulement »
+                    setattr(self, champ.attname, valeur)
         super().save(*args, **kwargs)
 
     @property

@@ -31,7 +31,7 @@
                 {% if videos %}<span class="badge badge--brand">{{ videos|length }} vidéo{{ videos|length|pluralize }}</span>{% endif %}
                 <span class="body-sm muted">{{ gallery.created_at|date:"j F Y" }}</span>
             </div>
-            <h1 class="display-lg">{{ gallery.title }}</h1>
+            <h1 class="display-lg detail-title">{{ gallery.title }}</h1>
             {% if gallery.description %}<p class="body-lg muted" style="max-width: 70ch;">{{ gallery.description|linebreaksbr }}</p>{% endif %}
         </header>
 

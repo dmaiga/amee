@@ -632,20 +632,20 @@ def test_offre_sans_date_limite_s_affiche_apres_les_offres_datees(client):
 
     aujourdhui = timezone.now().date()
     base = dict(type="EMPLOI", description="d", publie=True, reserve_aux_membres=False)
-    Opportunity.objects.create(titre="OFFRE-SANS-DATE", **base)
-    Opportunity.objects.create(titre="OFFRE-LOINTAINE", date_limite=aujourdhui + timedelta(days=30), **base)
-    Opportunity.objects.create(titre="OFFRE-PROCHE", date_limite=aujourdhui + timedelta(days=3), **base)
-    Opportunity.objects.create(titre="OFFRE-EXPIREE", date_limite=aujourdhui - timedelta(days=1), **base)
+    Opportunity.objects.create(titre="OffreSansDate", **base)
+    Opportunity.objects.create(titre="OffreLointaine", date_limite=aujourdhui + timedelta(days=30), **base)
+    Opportunity.objects.create(titre="OffreProche", date_limite=aujourdhui + timedelta(days=3), **base)
+    Opportunity.objects.create(titre="OffreExpiree", date_limite=aujourdhui - timedelta(days=1), **base)
 
     html = client.get(reverse("publications")).content.decode()
-    assert "OFFRE-EXPIREE" not in html
-    assert html.index("OFFRE-PROCHE") < html.index("OFFRE-LOINTAINE") < html.index("OFFRE-SANS-DATE")
+    assert "OffreExpiree" not in html
+    assert html.index("OffreProche") < html.index("OffreLointaine") < html.index("OffreSansDate")
     assert "Sans date limite" in html
 
     accueil = client.get(reverse("acceuil")).content.decode()
-    assert "OFFRE-SANS-DATE" in accueil and "OFFRE-EXPIREE" not in accueil
+    assert "OffreSansDate" in accueil and "OffreExpiree" not in accueil
 
-    detail = Opportunity.objects.get(titre="OFFRE-SANS-DATE")
+    detail = Opportunity.objects.get(titre="OffreSansDate")
     page = client.get(reverse("pub_opportunity_detail", args=[detail.pk])).content.decode()
     assert "Sans date limite" in page and "Expirée" not in page
 

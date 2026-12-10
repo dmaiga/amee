@@ -22,7 +22,7 @@
                     <span class="badge badge--accent">{{ opp.get_type_display }}</span>
                     <span class="body-sm muted">Publié le {{ opp.cree_le|date:"j F Y" }}</span>
                 </div>
-                <h1 class="display-lg">{{ opp.titre }}</h1>
+                <h1 class="display-lg detail-title">{{ opp.titre }}</h1>
                 <div class="prose">{{ opp.description|linebreaks }}</div>
             </article>
 

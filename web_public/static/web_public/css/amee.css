@@ -555,7 +555,9 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
 
 /* ---------- Detail d'un article ---------- */
 .article-head { display: flex; flex-direction: column; gap: var(--space-4); max-width: 880px; }
-.article-title { max-width: 24ch; }
+.article-title { max-width: none; }
+/* Titre d'une page de détail : sur une ligne tant que c'est possible, sinon retour à la ligne équilibré */
+.detail-title, .article-title { font-size: clamp(1.4rem, 1rem + 1.6vw, 2.1rem); line-height: 1.25; text-wrap: balance; }
 .article-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-7); align-items: start; }
 .article-aside { display: flex; flex-direction: column; gap: var(--space-4); position: sticky; top: 104px; }
 .article-aside__group { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-4) 0; border-top: 1px solid var(--border); }
@@ -641,6 +643,19 @@ a.card:hover { border-color: var(--border-strong); text-decoration: none; }
   .bleed-carousel__slide { flex-basis: min(84vw, 360px); }
   .carousel-actions { width: 100%; justify-content: space-between; }
   .carousel-actions .text-link { margin-right: auto; }
+}
+/* Téléphone : les titres se réduisent avec la largeur de l'écran au lieu de passer à la ligne à chaque mot */
+@media (max-width: 640px) {
+  .bleed-carousel--fil .card--media .h3,
+  .bleed-carousel--media .h3,
+  .bleed-carousel--video .video-card__body .h3,
+  .publication-card .h3,
+  .opp .h3 { font-size: clamp(15px, 4.2vw, 17px); line-height: 1.35; text-wrap: balance; }
+  .lead-post__title { font-size: clamp(19px, 5.6vw, 23px); line-height: 1.28; text-wrap: balance; }
+  .bleed-carousel--fil .card--media .card__content,
+  .bleed-carousel--media .card--media .card__content,
+  .card--media .card__content { padding: var(--space-4); }
+  .bleed-carousel--fil .card--media .card__media { height: 200px; }
 }
 .apercu-bandeau { position: sticky; top: 0; z-index: 50; padding: var(--space-3) var(--space-5); background: var(--warning-tint); color: var(--warning-text); border-bottom: 1px solid var(--warning-text); font-size: 15px; text-align: center; }
 .apercu-bandeau a { margin-left: var(--space-3); font-weight: 600; }

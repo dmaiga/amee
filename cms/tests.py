@@ -908,3 +908,26 @@ def test_preparer_miniatures_cree_les_deux_tailles(tmp_path):
     preparer_miniatures(champ)  # sans arrière-plan en test
     assert storage.exists("public/grande.thumb-640.webp") and storage.exists("public/grande.thumb-96.webp")
     preparer_miniatures(champ)  # déjà prêtes : rien ne se refait
+
+
+def test_adoucir_majuscules_garde_sigles_noms_propres_et_titres_normaux():
+    from amee.texte import adoucir_majuscules as a
+
+    assert a("1er COLLOQUE SCIENTIFIQUE INTERNATIONAL") == "1er colloque scientifique international"
+    assert a("📢 WEBINAIRE | CE QU'IL FAUT SAVOIR !") == "📢 Webinaire | ce qu'il faut savoir !"
+    assert a("RÉUNION DES EES AU MALI ET EN AFRIQUE") == "Réunion des EES au Mali et en Afrique"
+    assert a("INVITATION À L'ASSEMBLÉE DE L'AMEE") == "Invitation à l'assemblée de l'AMEE"
+    # titres déjà normaux ou courts : jamais modifiés
+    assert a("L'AMEE participe activement à la 27ᵉ édition") == "L'AMEE participe activement à la 27ᵉ édition"
+    assert a("Webinaire sur l'Evaluation Environnementale") == "Webinaire sur l'Evaluation Environnementale"
+    assert a("AG") == "AG" and a("") == "" and a(None) is None
+
+
+@pytest.mark.django_db
+def test_un_titre_en_majuscules_est_enregistre_en_minuscules():
+    from cms.models import Article
+
+    article = Article.objects.create(titre_fr="APPEL À COMMUNICATION : DATES REPOUSSÉES", contenu_fr="TEXTE EN MAJUSCULES")
+    article.refresh_from_db()
+    assert article.titre_fr == "Appel à communication : dates repoussées"
+    assert article.contenu_fr == "TEXTE EN MAJUSCULES"  # seuls les titres sont adoucis

@@ -150,9 +150,9 @@ def test_aucun_envoi_s_il_n_y_a_rien_de_nouveau(mailoutbox):
 
 
 def test_l_edition_resume_les_publications_et_ne_vise_que_les_abonnes_confirmes(mailoutbox):
-    _publier("ARTICLE-DU-MOIS")
-    Opportunity.objects.create(titre="OFFRE-OUVERTE", type="EMPLOI", description="d", publie=True, reserve_aux_membres=False)
-    Opportunity.objects.create(titre="OFFRE-RESERVEE", type="EMPLOI", description="d", publie=True, reserve_aux_membres=True)
+    _publier("ArticleDuMois")
+    Opportunity.objects.create(titre="OffreOuverte", type="EMPLOI", description="d", publie=True, reserve_aux_membres=False)
+    Opportunity.objects.create(titre="OffreReservee", type="EMPLOI", description="d", publie=True, reserve_aux_membres=True)
     _abonne_confirme("a@exemple.ml")
     _abonne_confirme("b@exemple.ml")
     AbonneNewsletter.objects.create(email="attente@exemple.ml")
@@ -162,7 +162,7 @@ def test_l_edition_resume_les_publications_et_ne_vise_que_les_abonnes_confirmes(
 
     assert sorted(m.to[0] for m in mailoutbox) == ["a@exemple.ml", "b@exemple.ml"]
     corps = mailoutbox[0].body
-    assert "ARTICLE-DU-MOIS" in corps and "OFFRE-OUVERTE" in corps and "OFFRE-RESERVEE" not in corps
+    assert "ArticleDuMois" in corps and "OffreOuverte" in corps and "OffreReservee" not in corps
     assert "Se désabonner" in corps
     assert mailoutbox[0].extra_headers["List-Unsubscribe-Post"] == "List-Unsubscribe=One-Click"
     assert "/web/newsletter/desinscription/" in mailoutbox[0].extra_headers["List-Unsubscribe"]
@@ -219,21 +219,21 @@ def test_une_panne_n_interrompt_pas_l_envoi_et_reprend_ensuite(mailoutbox, monke
 
 
 def test_dry_run_n_envoie_rien(mailoutbox, capsys):
-    _publier("ARTICLE-DU-MOIS")
+    _publier("ArticleDuMois")
     _abonne_confirme()
     call_command("envoyer_newsletter", "--dry-run")
     assert mailoutbox == [] and not EditionNewsletter.objects.exists()
-    assert "ARTICLE-DU-MOIS" in capsys.readouterr().out
+    assert "ArticleDuMois" in capsys.readouterr().out
 
 
 def test_la_deuxieme_edition_ne_reprend_pas_les_publications_deja_envoyees(mailoutbox):
-    _publier("ANCIEN", jours=3)
+    _publier("Ancien", jours=3)
     _abonne_confirme()
     call_command("envoyer_newsletter")
     mailoutbox.clear()
-    _publier("RECENT", jours=0)
+    _publier("Recent", jours=0)
     call_command("envoyer_newsletter")
-    assert len(mailoutbox) == 1 and "RECENT" in mailoutbox[0].body and "ANCIEN" not in mailoutbox[0].body
+    assert len(mailoutbox) == 1 and "Recent" in mailoutbox[0].body and "Ancien" not in mailoutbox[0].body
 
 
 # ---------- Purge et suivi du Bureau ----------
