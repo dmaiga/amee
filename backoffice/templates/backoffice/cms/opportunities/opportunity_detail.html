@@ -11,7 +11,7 @@
             {% if opportunity.est_expire %}<span class="badge badge-error text-white">Date limite dépassée</span>{% endif %}
         </div>
         {% url 'bo_opportunity_edit' opportunity.id as modifier %}{% url 'bo_opportunity_delete' opportunity.id as supprimer %}{% url 'bo_opportunity_apercu' opportunity.id as apercu %}{% url 'bo_opportunities_list' as retour %}
-        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux opportunités" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu newsletter_param="offre" newsletter_id=opportunity.id %}
+        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux opportunités" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu newsletter_param="offre" newsletter_id=opportunity.id newsletter_objet=opportunity %}
     </div>
 
     <div class="grid lg:grid-cols-3 gap-8">

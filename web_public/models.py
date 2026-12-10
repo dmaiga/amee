@@ -82,6 +82,10 @@ class ParametresAssociation(models.Model):
     conservation_notifications_mois = models.PositiveIntegerField(
         "Notifications lues (mois)", default=12, validators=[MinValueValidator(1)])
 
+    conservation_contacts_mois = models.PositiveIntegerField(
+        "Messages du formulaire de contact (mois)", default=24, validators=[MinValueValidator(1)],
+        help_text="Un message reçu est supprimé de la liste après cette durée (un message encore « Nouveau » n'est jamais supprimé).")
+
     conservation_courrier_jours = models.PositiveIntegerField(
         "Journal des e-mails envoyés (jours)", default=30, validators=[MinValueValidator(1)],
         help_text="Destinataire, objet et date; le contenu est supprimé dès l'envoi.")
@@ -176,6 +180,10 @@ class AbonneNewsletter(models.Model):
     confirme_le = models.DateTimeField(null=True, blank=True)
     desabonne_le = models.DateTimeField(null=True, blank=True)
     confirmation_envoyee_le = models.DateTimeField(null=True, blank=True)
+    desabonne_par = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        help_text="Renseigné quand c'est le Bureau qui a désabonné l'adresse (annulable) ; vide si la personne s'est désabonnée elle-même.",
+    )
 
     class Meta:
         verbose_name = "Abonné à la newsletter"
@@ -212,8 +220,7 @@ class EditionNewsletter(models.Model):
     origine = models.CharField(max_length=10, choices=ORIGINE_CHOICES, default=AUTO)
     introduction = models.TextField("Message", blank=True)
     elements = models.JSONField(default=list, blank=True)   # publications de l'envoi : titre, lien, résumé
-    articles_choisis = models.JSONField(default=list, blank=True)
-    offres_choisies = models.JSONField(default=list, blank=True)
+    contenus_choisis = models.JSONField(default=list, blank=True)   # ["article:12", "galerie:3", ...] pour une mise en avant
     envoi_demande_le = models.DateTimeField(null=True, blank=True)
     cree_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
@@ -284,3 +291,63 @@ class QuestionFrequente(models.Model):
             return self.reponse.format_map(valeurs)
         except (ValueError, IndexError):
             return self.reponse
+
+
+class MessageContact(models.Model):
+    """Message écrit depuis le formulaire de contact du site. Le Bureau le consulte et suit son traitement ;
+    l'application n'envoie aucune réponse (on répond par e-mail, depuis la boîte habituelle)."""
+
+    NOUVEAU, LU, REPONDU, SPAM = "NOUVEAU", "LU", "REPONDU", "SPAM"
+    STATUT_CHOICES = ((NOUVEAU, "Nouveau"), (LU, "Lu"), (REPONDU, "Répondu"), (SPAM, "Spam"))
+
+    prenom = models.CharField("Prénom", max_length=80)
+    nom = models.CharField("Nom", max_length=80)
+    email = models.EmailField("Adresse e-mail")
+    telephone = models.CharField("Téléphone", max_length=25, blank=True)
+    objet = models.CharField("Objet", max_length=150)
+    message = models.TextField("Message")
+    cree_le = models.DateTimeField("Reçu le", auto_now_add=True)
+    statut = models.CharField(max_length=10, choices=STATUT_CHOICES, default=NOUVEAU, db_index=True)
+    lu_le = models.DateTimeField(null=True, blank=True)
+    repondu_le = models.DateTimeField(null=True, blank=True)
+    repondu_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-cree_le", "-pk"]
+        verbose_name = "Message reçu"
+        verbose_name_plural = "Messages reçus"
+
+    def __str__(self):
+        return f"{self.nom_complet} — {self.objet}"
+
+    @property
+    def nom_complet(self):
+        return f"{self.prenom} {self.nom}".strip()
+
+
+class ExpediteurBloque(models.Model):
+    """Adresse dont les messages sont ignorés par le formulaire de contact (spam signalé par le Bureau).
+
+    Le visiteur ne voit aucune différence (même réponse qu'un envoi normal), rien n'est enregistré ni envoyé.
+    Le Bureau peut lever le blocage à tout moment depuis l'onglet « Spams » des messages reçus.
+    """
+
+    email = models.EmailField(unique=True)
+    bloque_le = models.DateTimeField(auto_now_add=True)
+    bloque_par = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+
+    class Meta:
+        ordering = ["-bloque_le"]
+        verbose_name = "Expéditeur bloqué"
+        verbose_name_plural = "Expéditeurs bloqués"
+
+    def __str__(self):
+        return self.email
+
+    def save(self, *args, **kwargs):
+        self.email = self.email.strip().lower()
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def est_bloque(cls, email):
+        return cls.objects.filter(email=(email or "").strip().lower()).exists()

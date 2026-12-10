@@ -9,6 +9,13 @@ User = get_user_model()
 
 
 @pytest.fixture(autouse=True)
+def hachage_rapide_pour_les_tests(settings):
+    """Tests seulement : un hachage de mot de passe instantané (le vrai coûte environ 0,4 s par compte créé, ce qui
+    représente plusieurs minutes sur toute la suite). La production garde le hachage de sécurité de Django."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+@pytest.fixture(autouse=True)
 def sans_delai_antiabus(settings):
     """Les tests envoient leurs formulaires immédiatement; un test dédié vérifie le délai minimal."""
     settings.ANTIABUS_DELAI_MINIMAL = 0

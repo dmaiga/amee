@@ -1,0 +1,44 @@
+{% extends "backoffice/base.html" %}
+{% block title %}{{ message_recu.objet }}{% endblock %}
+{% block content %}
+<div class="amee-page amee-page-etroite">
+<div class="amee-page-header">
+<div>
+<p class="text-sm"><a class="link" href="{% url 'bo_messages_recus' %}">← Retour aux messages reçus</a></p>
+<h1>{{ message_recu.objet }}</h1>
+<p class="text-sm opacity-70">
+{% if message_recu.statut == "REPONDU" %}<span class="badge badge-success">Répondu</span>{% elif message_recu.statut == "SPAM" %}<span class="badge badge-error">Spam</span>{% else %}<span class="badge badge-ghost">Lu</span>{% endif %}
+reçu le {{ message_recu.cree_le|date:"d/m/Y à H:i" }}
+{% if message_recu.statut == "REPONDU" %} · marqué répondu le {{ message_recu.repondu_le|date:"d/m/Y à H:i" }}{% if message_recu.repondu_par %} par {{ message_recu.repondu_par.get_full_name|default:message_recu.repondu_par.email }}{% endif %}{% endif %}
+</p>
+</div>
+</div>
+
+<div class="card bg-base-100 shadow-md border{% if message_recu.statut == 'SPAM' %} border-error border-2{% endif %}"><div class="card-body p-5 gap-2">
+<dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+<div><dt class="opacity-60">Prénom</dt><dd class="font-semibold">{{ message_recu.prenom }}</dd></div>
+<div><dt class="opacity-60">Nom</dt><dd class="font-semibold">{{ message_recu.nom }}</dd></div>
+<div><dt class="opacity-60">Adresse e-mail</dt><dd><a class="link" href="mailto:{{ message_recu.email }}?subject={{ message_recu.objet|urlencode }}">{{ message_recu.email }}</a></dd></div>
+<div><dt class="opacity-60">Téléphone</dt><dd>{% if message_recu.telephone %}<a class="link" href="tel:{{ message_recu.telephone }}">{{ message_recu.telephone }}</a>{% else %}—{% endif %}</dd></div>
+</dl>
+<div class="border-t pt-3">
+<p class="opacity-60 text-sm">Message</p>
+<p class="whitespace-pre-wrap">{{ message_recu.message }}</p>
+</div>
+</div></div>
+
+<div class="flex flex-wrap items-center gap-3">
+{% if message_recu.statut == "SPAM" %}
+<form method="post" action="{% url 'bo_message_recu_action' message_recu.pk %}">{% csrf_token %}<button name="action" value="pas_spam" class="btn btn-primary">Ce n'est pas un spam : débloquer</button></form>
+{% elif message_recu.statut == "REPONDU" %}
+<form method="post" action="{% url 'bo_message_recu_action' message_recu.pk %}">{% csrf_token %}<button name="action" value="a_traiter" class="btn btn-outline">Remettre à traiter</button></form>
+{% else %}
+<form method="post" action="{% url 'bo_message_recu_action' message_recu.pk %}">{% csrf_token %}<button name="action" value="repondu" class="btn btn-primary">Marquer comme répondu</button></form>
+{% endif %}
+{% if message_recu.statut != "SPAM" %}
+<form method="post" action="{% url 'bo_message_recu_action' message_recu.pk %}" onsubmit="return confirm('Signaler cet expéditeur comme spammeur ? Son adresse sera bloquée : ses prochains messages seront ignorés. Vous pourrez annuler depuis l\'onglet Spams.')">{% csrf_token %}<button name="action" value="spam" class="btn btn-outline btn-warning">Signaler comme spam</button></form>
+{% endif %}
+<form method="post" action="{% url 'bo_message_recu_action' message_recu.pk %}" onsubmit="return confirm('Supprimer définitivement ce message ? (demande d\'effacement) Cette action est irréversible.')" class="ml-auto">{% csrf_token %}<button name="action" value="supprimer" class="btn btn-ghost btn-sm text-error">Supprimer définitivement</button></form>
+</div>
+</div>
+{% endblock %}

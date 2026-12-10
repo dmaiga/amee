@@ -537,16 +537,18 @@ def test_contact_limite_par_adresse_ip(client, mailoutbox, settings):
 
 
 @pytest.mark.django_db
-def test_contact_signale_une_panne_d_envoi(client, antiabus, monkeypatch):
+def test_contact_panne_d_envoi_le_message_reste_enregistre_pour_le_bureau(client, antiabus, monkeypatch):
     from django.core.mail import EmailMessage
+
+    from web_public.models import MessageContact
 
     def panne(self, fail_silently=False):
         raise OSError("SMTP indisponible")
 
     monkeypatch.setattr(EmailMessage, "send", panne)
-    html = client.post(reverse("contact"), {**CONTACT, **antiabus}).content.decode()
-    assert "n&#x27;a pas pu être envoyé" in html or "n'a pas pu être envoyé" in html
-    assert 'value="Awa"' in html and 'value="Traoré"' in html  # la saisie n'est pas perdue
+    reponse = client.post(reverse("contact"), {**CONTACT, **antiabus}, follow=True)
+    assert "transmis avec succès" in reponse.content.decode()      # le visiteur n'a rien à refaire
+    assert MessageContact.objects.get().email == "awa@exemple.ml"   # et le Bureau le retrouve
 
 
 # ---------- Paramètres de l'association ----------
@@ -584,7 +586,7 @@ def test_modifier_les_parametres_change_le_site(client):
         "max_demandes_contact_en_attente": "25",
         "conservation_messages_mois": "24", "conservation_tickets_mois": "24",
         "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
-        "conservation_notifications_mois": "12",
+        "conservation_notifications_mois": "12", "conservation_contacts_mois": "24",
         "conservation_courrier_jours": "30", "conservation_courrier_echec_jours": "90",
         "courrier_taille_lot": "30", "courrier_plafond_heure": "100",
     }
@@ -1129,7 +1131,7 @@ def test_parametres_normalisent_le_numero_whatsapp(client):
                "date_creation", "frais_adhesion", "cotisation_annuelle", "cotisation_bureau_etude",
                "max_demandes_contact_en_attente", "conservation_messages_mois", "conservation_tickets_mois",
                "conservation_incidents_sans_suite_mois", "conservation_incidents_sanction_mois",
-               "conservation_notifications_mois", "conservation_courrier_jours", "conservation_courrier_echec_jours",
+               "conservation_notifications_mois", "conservation_contacts_mois", "conservation_courrier_jours", "conservation_courrier_echec_jours",
                "courrier_taille_lot", "courrier_plafond_heure")}
     form = ParametresForm({**donnees, "whatsapp": "+223 76 56 03 06"}, instance=params)
     assert form.is_valid(), form.errors
@@ -1166,3 +1168,194 @@ def test_les_parametres_disent_si_les_copies_sont_actives_ou_en_pause(client):
     params.contact_copie_active = True
     params.save()
     assert "Copies actives : 1 adresse" in client.get(reverse("bo_parametres")).content.decode()
+
+
+# ---------- Messages reçus (suivi du formulaire de contact par le Bureau) ----------
+
+@pytest.mark.django_db
+def test_un_message_du_formulaire_est_enregistre_pour_le_bureau(client, mailoutbox, antiabus):
+    from web_public.models import MessageContact
+
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "telephone": "+223 76 00 00 00"})
+    m = MessageContact.objects.get()
+    assert (m.prenom, m.nom, m.email, m.telephone, m.objet) == ("Awa", "Traoré", "awa@exemple.ml", "+223 76 00 00 00", "Adhésion et cotisation")
+    assert "comment devenir membre" in m.message and m.statut == "NOUVEAU"
+    assert len(mailoutbox) == 1     # l'e-mail part toujours, en plus
+
+
+@pytest.mark.django_db
+def test_un_message_ecarte_ou_invalide_n_est_jamais_enregistre(client, antiabus):
+    from web_public.models import MessageContact
+
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "site_web_url": "http://spam.example"})   # robot
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "pas-un-email"})                 # invalide
+    assert not MessageContact.objects.exists()
+
+
+def _bureau_messages(client):
+    from accounts.models import User
+
+    bureau = User.objects.create_user(email="bureau-messages@test.ml", password="x", role="BUREAU")
+    client.force_login(bureau)
+    return bureau
+
+
+def _message(**extra):
+    from web_public.models import MessageContact
+
+    donnees = dict(prenom="Awa", nom="Traoré", email="awa@exemple.ml", telephone="76 00 00 00",
+                   objet="Roster des consultants", message="Bonjour, comment m'inscrire au roster ?")
+    return MessageContact.objects.create(**{**donnees, **extra})
+
+
+@pytest.mark.django_db
+def test_la_liste_montre_les_nouveaux_avec_pastille_et_le_menu_compte_les_non_ouverts(client):
+    _bureau_messages(client)
+    _message()
+    _message(nom="Diallo", prenom="Moussa", email="m@exemple.ml", statut="LU")
+    page = client.get(reverse("bo_messages_recus")).content.decode()
+    assert "Awa Traoré" in page and "Moussa Diallo" in page and "76 00 00 00" not in page    # tél. dans la fiche
+    assert "shadow-md" in page and "bg-warning/10" in page      # carte ombrée ; ligne « Nouveau » teintée
+    assert page.count('badge badge-warning">Nouveau') == 1
+    menu = client.get(reverse("bo_dashboard")).content.decode()
+    assert "Messages reçus" in menu and 'badge-warning badge-sm ml-auto nav-badge">1<' in menu
+
+
+@pytest.mark.django_db
+def test_ouvrir_un_message_le_fait_passer_de_nouveau_a_lu_puis_repondu(client):
+    bureau = _bureau_messages(client)
+    m = _message()
+    fiche = client.get(reverse("bo_message_recu_detail", args=[m.pk])).content.decode()
+    for attendu in ("Awa", "Traoré", "awa@exemple.ml", "76 00 00 00", "Roster des consultants", "comment m&#x27;inscrire"):
+        assert attendu in fiche
+    m.refresh_from_db()
+    assert m.statut == "LU" and m.lu_le
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "repondu"})
+    m.refresh_from_db()
+    assert m.statut == "REPONDU" and m.repondu_le and m.repondu_par == bureau
+    assert "Répondu" in client.get(reverse("bo_messages_recus")).content.decode()
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "a_traiter"})
+    m.refresh_from_db()
+    assert m.statut == "LU" and m.repondu_le is None and m.repondu_par is None
+
+
+@pytest.mark.django_db
+def test_filtres_recherche_et_suppression(client):
+    from web_public.models import MessageContact
+
+    _bureau_messages(client)
+    a = _message()
+    _message(nom="Diallo", prenom="Moussa", email="m@exemple.ml", objet="Partenariat ou collaboration", statut="REPONDU")
+    url = reverse("bo_messages_recus")
+    assert "Diallo" not in client.get(url, {"statut": "NOUVEAU"}).content.decode()
+    assert "Awa Traoré" not in client.get(url, {"objet": "Partenariat ou collaboration"}).content.decode()
+    assert "Moussa Diallo" in client.get(url, {"q": "m@exemple"}).content.decode()
+    client.post(reverse("bo_message_recu_action", args=[a.pk]), {"action": "supprimer"})
+    assert MessageContact.objects.count() == 1
+
+
+@pytest.mark.django_db
+def test_les_messages_recus_sont_reserves_a_la_gestion(client):
+    from accounts.models import User
+
+    m = _message()
+    client.force_login(User.objects.create_user(email="pourv-msg@test.ml", password="x", role="POURVOYEUR"))
+    assert client.get(reverse("bo_messages_recus")).status_code == 403
+    assert client.get(reverse("bo_message_recu_detail", args=[m.pk])).status_code == 403
+    assert client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "supprimer"}).status_code == 403
+    m.refresh_from_db()   # toujours là
+
+
+@pytest.mark.django_db
+def test_la_purge_supprime_les_messages_traites_echus_mais_jamais_un_nouveau():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from amee import retention
+    from web_public.models import MessageContact
+
+    vieux_traite = _message(statut="REPONDU")
+    vieux_nouveau = _message(nom="Nouveau", email="n@exemple.ml")
+    recent = _message(nom="Recent", email="r@exemple.ml", statut="LU")
+    ancien = timezone.now() - timedelta(days=900)
+    MessageContact.objects.filter(pk__in=[vieux_traite.pk, vieux_nouveau.pk]).update(cree_le=ancien)
+    assert retention.purger(dry_run=True)["contacts"] == 1
+    retention.purger()
+    assert set(MessageContact.objects.values_list("pk", flat=True)) == {vieux_nouveau.pk, recent.pk}
+
+
+@pytest.mark.django_db
+def test_la_mention_de_vie_privee_est_sous_le_formulaire_et_dans_la_politique(client):
+    assert "servent uniquement à vous répondre" in client.get(reverse("contact")).content.decode()
+    politique = client.get(reverse("politique_confidentialite")).content.decode()
+    assert "Formulaire de contact" in politique and "24 mois après leur réception" in politique
+
+
+@pytest.mark.django_db
+def test_signaler_un_spam_bloque_l_expediteur_et_range_ses_messages_dans_l_onglet_spams(client, mailoutbox, antiabus):
+    from web_public.models import ExpediteurBloque, MessageContact
+
+    _bureau_messages(client)
+    spam = _message(email="Pub@Spam.example", nom="Pub", prenom="Pub")
+    autre = _message(email="pub@spam.example", nom="Pub2", prenom="Pub")     # même adresse, autre message
+    vrai = _message(email="vrai@exemple.ml", nom="Vrai", prenom="Ami")
+    client.post(reverse("bo_message_recu_action", args=[spam.pk]), {"action": "spam"})
+    assert ExpediteurBloque.objects.get().email == "pub@spam.example"
+    assert set(MessageContact.objects.filter(statut="SPAM").values_list("pk", flat=True)) == {spam.pk, autre.pk}
+    # les spams ne se mêlent plus aux vrais messages, ni au compteur du menu ; ils ont leur onglet
+    page = client.get(reverse("bo_messages_recus")).content.decode()
+    assert "Vrai" in page and "Pub2" not in page
+    page_spams = client.get(reverse("bo_messages_recus"), {"statut": "SPAM"}).content.decode()
+    assert "Pub2" in page_spams and "bg-error/10" in page_spams    # les spams ont leur couleur
+    assert 'badge-warning badge-sm ml-auto nav-badge">1<' in client.get(reverse("bo_dashboard")).content.decode()
+    # son prochain message est ignoré en silence : même réponse, rien d'enregistré ni d'envoyé
+    client.logout()
+    avant = MessageContact.objects.count()
+    reponse = client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "PUB@spam.example"}, follow=True)
+    assert "transmis avec succès" in reponse.content.decode()
+    assert MessageContact.objects.count() == avant and mailoutbox == []
+
+
+@pytest.mark.django_db
+def test_annuler_un_spam_debloque_l_adresse_et_rend_les_messages(client, mailoutbox, antiabus):
+    from web_public.models import ExpediteurBloque, MessageContact
+
+    _bureau_messages(client)
+    m = _message(email="erreur@exemple.ml")
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "spam"})
+    assert "Ce n&#x27;est pas un spam" in client.get(reverse("bo_message_recu_detail", args=[m.pk])).content.decode() \
+        or "Ce n'est pas un spam" in client.get(reverse("bo_message_recu_detail", args=[m.pk])).content.decode()
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "pas_spam"})
+    m.refresh_from_db()
+    assert m.statut == "LU" and not ExpediteurBloque.objects.exists()
+    client.logout()
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "erreur@exemple.ml"})
+    assert MessageContact.objects.filter(email="erreur@exemple.ml").count() == 2 and len(mailoutbox) == 1
+
+
+@pytest.mark.django_db
+def test_supprimer_un_spam_definitivement_ne_leve_pas_le_blocage(client):
+    from web_public.models import ExpediteurBloque, MessageContact
+
+    _bureau_messages(client)
+    m = _message(email="spam2@exemple.ml")
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "spam"})
+    client.post(reverse("bo_message_recu_action", args=[m.pk]), {"action": "supprimer"})
+    assert not MessageContact.objects.exists() and ExpediteurBloque.est_bloque("spam2@exemple.ml")
+
+
+@pytest.mark.django_db
+def test_un_nouveau_message_n_est_pas_un_spam_par_defaut_et_la_purge_garde_le_blocage():
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from amee import retention
+    from web_public.models import ExpediteurBloque, MessageContact
+
+    m = _message(statut="SPAM")
+    ExpediteurBloque.objects.create(email=m.email)
+    MessageContact.objects.filter(pk=m.pk).update(cree_le=timezone.now() - timedelta(days=900))
+    retention.purger()
+    assert not MessageContact.objects.exists() and ExpediteurBloque.est_bloque(m.email)   # le blocage survit à la purge

@@ -23,7 +23,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from amee.mailing import absolute_url
-from cms.models import Article, Opportunity
+from cms.models import Article, Gallery, Opportunity, Resource, Video
 from web_public.models import AbonneNewsletter, EditionNewsletter, EnvoiNewsletter
 
 logger = logging.getLogger(__name__)
@@ -56,6 +56,7 @@ def abonner(email, langue="fr"):
     abonne.consentement_le = maintenant
     abonne.confirme_le = maintenant
     abonne.desabonne_le = None
+    abonne.desabonne_par = None
     abonne.save()
     return abonne
 
@@ -76,16 +77,32 @@ def confirmer(jeton):
 
 
 @transaction.atomic
-def desabonner(jeton):
+def desabonner(jeton, par=None):
+    """Désabonne. `par` : le membre du Bureau qui le fait à la main (le désabonnement reste alors annulable)."""
     abonne = AbonneNewsletter.objects.filter(jeton=jeton).first()
     if abonne is None:
         return None
     if abonne.statut != "DESABONNE":
         from workflow.transitions import transition_status
-        transition_status(abonne, "DESABONNE", reason="Désabonnement par lien")
+        transition_status(abonne, "DESABONNE", reason="Désabonnement par lien" if par is None else "Désabonnement par le Bureau")
         abonne.desabonne_le = timezone.now()
+        abonne.desabonne_par = par
         abonne.save()
     return abonne
+
+
+@transaction.atomic
+def annuler_desabonnement(abonne):
+    """Annule un désabonnement fait par erreur **par le Bureau**. Une personne qui s'est désabonnée elle-même
+    n'est jamais réabonnée sans son accord : elle doit s'inscrire à nouveau. Renvoie True si c'est fait."""
+    if abonne.statut != "DESABONNE" or abonne.desabonne_par_id is None:
+        return False
+    from workflow.transitions import transition_status
+    transition_status(abonne, "CONFIRME", reason="Désabonnement du Bureau annulé")
+    abonne.desabonne_le = None
+    abonne.desabonne_par = None
+    abonne.save()
+    return True
 
 
 # ---------------------------------------------------------------------------
@@ -201,28 +218,103 @@ def preparer_edition(sujet=None, maintenant=None):
 
 
 # ---------------------------------------------------------------------------
-# Mise en avant d'un contenu choisi par le Bureau (même ancien)
+# Mise en avant d'un contenu choisi par le Bureau (même ancien) : tout ce qui peut être public sur le site
 # ---------------------------------------------------------------------------
 
-def choix_publications(limite=60, inclure_articles=(), inclure_offres=()):
-    """Contenus proposés à la mise en avant : ([(id, titre, date)] actualités, [(id, titre, date)] offres publiques).
-    Les contenus demandés explicitement sont toujours dans la liste, même anciens."""
-    articles = list(Article.objects.visibles().order_by("-date_publication")[:limite])
-    offres = list(Opportunity.objects.visibles().filter(reserve_aux_membres=False).order_by("-cree_le")[:limite])
-    for base, deja, ajouts in (
-        (Article.objects.visibles(), articles, inclure_articles),
-        (Opportunity.objects.visibles().filter(reserve_aux_membres=False), offres, inclure_offres),   # jamais un contenu réservé aux membres
-    ):
-        presents = {o.pk for o in deja}
-        deja.extend(base.filter(pk__in=[i for i in ajouts if i not in presents]))
-    return ([(a.pk, a.titre, _date_de(a)) for a in articles], [(o.pk, o.titre, _date_de(o)) for o in offres])
+class Famille:
+    """Une sorte de contenu pouvant être mis en avant : comment le retrouver, le nommer, y mener et le résumer."""
+
+    def __init__(self, cle, libelle_pluriel, libelle_type, requete, titre, date, url, resume, annonce=False):
+        self.cle, self.libelle_pluriel, self.libelle_type = cle, libelle_pluriel, libelle_type
+        self.requete, self.titre, self.date, self.url, self.resume = requete, titre, date, url, resume
+        self.annonce = annonce   # a un suivi « annoncé aux abonnés » (articles et opportunités)
+
+
+def _mediatheque(ancre=""):
+    return absolute_url(reverse("public_gallery_list") + ancre)
+
+
+FAMILLES = [
+    Famille(
+        "article", "Actualités", "Actualité",
+        lambda: Article.objects.visibles().order_by("-date_publication"),
+        lambda o: o.titre, _date_de,
+        lambda o: absolute_url(reverse("pub_article_detail", args=[o.slug])),
+        lambda o: _resume(o.contenu), annonce=True,
+    ),
+    Famille(
+        "galerie", "Albums photo", "Album",
+        lambda: Gallery.objects.visibles().order_by("-created_at"),
+        lambda o: o.title, lambda o: o.created_at,
+        lambda o: absolute_url(reverse("public_gallery_detail", args=[o.slug])),
+        lambda o: _resume(o.description),
+    ),
+    Famille(
+        "video", "Vidéos", "Vidéo",
+        lambda: Video.publiees(),
+        lambda o: o.libelle, lambda o: o.ajoute_le,
+        lambda o: o.lien or _mediatheque("#videos"),
+        lambda o: _resume(o.description),
+    ),
+    Famille(
+        "ressource", "Ressources", "Ressource",
+        lambda: Resource.objects.visibles().filter(reserve_aux_membres=False).order_by("-cree_le"),
+        lambda o: o.titre, _date_de,
+        lambda o: absolute_url(reverse("pub_ressource_detail", args=[o.pk])),
+        lambda o: _resume(o.description),
+    ),
+    Famille(
+        "offre", "Opportunités", "Opportunité",
+        lambda: Opportunity.objects.visibles().filter(reserve_aux_membres=False).order_by("-cree_le"),
+        lambda o: o.titre, _date_de,
+        lambda o: absolute_url(reverse("pub_opportunity_detail", args=[o.pk])),
+        lambda o: f"À candidater avant le {o.date_limite:%d/%m/%Y}" if o.date_limite else _resume(o.description), annonce=True,
+    ),
+]
+FAMILLES_PAR_CLE = {f.cle: f for f in FAMILLES}
+
+
+def choix_contenus(limite=40, demandes=()):
+    """Contenus proposés à la mise en avant, par famille : [(famille, [(« type:id », titre, date)])].
+
+    `demandes` : valeurs « type:id » à inclure même si elles sont anciennes (ex. bouton sur la fiche d'un contenu)."""
+    voulus = {}
+    for valeur in demandes:
+        cle, _, ident = str(valeur).partition(":")
+        if cle in FAMILLES_PAR_CLE and ident.isdigit():
+            voulus.setdefault(cle, set()).add(int(ident))
+    groupes = []
+    for famille in FAMILLES:
+        objets = list(famille.requete()[:limite])
+        presents = {o.pk for o in objets}
+        manquants = voulus.get(famille.cle, set()) - presents
+        if manquants:
+            objets.extend(famille.requete().filter(pk__in=manquants))
+        groupes.append((famille, [(f"{famille.cle}:{o.pk}", famille.titre(o), famille.date(o)) for o in objets]))
+    return groupes
+
+
+def _objets_choisis(valeurs):
+    """[(famille, objet)] dans l'ordre des familles, pour les valeurs « type:id » encore publiques."""
+    par_famille = {}
+    for valeur in valeurs:
+        cle, _, ident = str(valeur).partition(":")
+        if cle in FAMILLES_PAR_CLE and ident.isdigit():
+            par_famille.setdefault(cle, []).append(int(ident))
+    resultat = []
+    for famille in FAMILLES:
+        ids = par_famille.get(famille.cle)
+        if ids:
+            resultat.extend((famille, o) for o in famille.requete().filter(pk__in=ids))
+    return resultat
 
 
 def composer_mise_en_avant(edition):
-    """Recompose le message : texte du Bureau, puis les contenus choisis avec leur lien."""
-    articles = list(Article.objects.visibles().filter(pk__in=edition.articles_choisis).order_by("-date_publication"))
-    offres = list(Opportunity.objects.visibles().filter(pk__in=edition.offres_choisies, reserve_aux_membres=False))
-    edition.elements = elements_de(articles, offres)
+    """Recompose le message : mot du Bureau, puis les contenus choisis avec leur lien."""
+    edition.elements = [
+        {"type": f.libelle_type, "titre": f.titre(o), "resume": f.resume(o), "url": f.url(o)}
+        for f, o in _objets_choisis(edition.contenus_choisis)
+    ]
     edition.corps = corps_texte(edition.elements, edition.introduction)
     return edition
 
@@ -230,15 +322,14 @@ def composer_mise_en_avant(edition):
 @transaction.atomic
 def demander_envoi(edition, lot_immediat=25):
     """Lance la mise en avant : un premier lot part tout de suite, le reste au passage de `envoyer_newsletter`.
-    Les contenus qui n'avaient jamais été annoncés le sont désormais (ils ne repartiront pas en « nouveautés»).
-    Renvoie (envoyes, echecs, restants)."""
+    Les articles et opportunités qui n'avaient jamais été annoncés le sont désormais (ils ne repartiront pas en
+    « nouveautés »). Renvoie (envoyes, echecs, restants)."""
     if edition.etat != EditionNewsletter.BROUILLON:
         raise ValueError("Cet envoi est déjà lancé.")
     edition.envoi_demande_le = timezone.now()
     edition.save(update_fields=["envoi_demande_le"])
-    _marquer_annoncees(
-        Article.objects.filter(pk__in=edition.articles_choisis), Opportunity.objects.filter(pk__in=edition.offres_choisies),
-    )
+    choisis = _objets_choisis(edition.contenus_choisis)
+    _marquer_annoncees([o for f, o in choisis if f.cle == "article"], [o for f, o in choisis if f.cle == "offre"])
     return envoyer_edition(edition, lot_max=lot_immediat)
 
 

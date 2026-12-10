@@ -12,13 +12,14 @@ from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications", "courrier_envoye", "courrier_echec")
+CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications", "contacts", "courrier_envoye", "courrier_echec")
 LIBELLES = {
     "messages": "conversation(s) échue(s)",
     "tickets": "ticket(s) résolu(s) échu(s)",
     "incidents_sans_suite": "signalement(s) classé(s) sans suite échu(s)",
     "incidents_sanction": "signalement(s) avec sanction échu(s)",
     "notifications": "notification(s) lue(s) échue(s)",
+    "contacts": "message(s) de contact échu(s)",
     "courrier_envoye": "ligne(s) du journal d'e-mails envoyés échue(s)",
     "courrier_echec": "ligne(s) du journal d'e-mails en échec échue(s)",
 }
@@ -109,6 +110,13 @@ def notifications_echues(maintenant, mois):
     return Notification.objects.filter(is_read=True, created_at__lt=_reculer(maintenant, mois))
 
 
+def contacts_echus(maintenant, mois):
+    """Messages du formulaire de contact échus. Un message encore « Nouveau » (jamais ouvert) n'est jamais supprimé."""
+    from web_public.models import MessageContact
+
+    return MessageContact.objects.exclude(statut="NOUVEAU").filter(cree_le__lt=_reculer(maintenant, mois))
+
+
 def courrier_echu(maintenant, jours, statut):
     """Journal d'e-mails échu. Un e-mail encore EN_ATTENTE n'est jamais supprimé."""
     from datetime import timedelta
@@ -130,6 +138,7 @@ def purger(maintenant=None, dry_run=False):
         "incidents_sans_suite": incidents_sans_suite_echus(maintenant, params.conservation_incidents_sans_suite_mois),
         "incidents_sanction": incidents_avec_sanction_echus(maintenant, params.conservation_incidents_sanction_mois),
         "notifications": notifications_echues(maintenant, params.conservation_notifications_mois),
+        "contacts": contacts_echus(maintenant, params.conservation_contacts_mois),
         "courrier_envoye": courrier_echu(maintenant, params.conservation_courrier_jours, "ENVOYE"),
         "courrier_echec": courrier_echu(maintenant, params.conservation_courrier_echec_jours, "ECHEC"),
     }
@@ -148,6 +157,7 @@ def purger(maintenant=None, dry_run=False):
             if signalement is not None:
                 signalement.delete()
         lots["notifications"].delete()
+        lots["contacts"].delete()
         lots["courrier_envoye"].delete()
         lots["courrier_echec"].delete()
 

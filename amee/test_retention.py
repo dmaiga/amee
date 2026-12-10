@@ -264,7 +264,7 @@ def test_les_durees_se_reglent_au_back_office(client):
         "cotisation_annuelle": "10000", "cotisation_bureau_etude": "100000", "max_demandes_contact_en_attente": "20",
         "apdp_recepisse": "", "conservation_messages_mois": "24", "conservation_tickets_mois": "30",
         "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
-        "conservation_notifications_mois": "12",
+        "conservation_notifications_mois": "12", "conservation_contacts_mois": "24",
         "conservation_courrier_jours": "30", "conservation_courrier_echec_jours": "90",
         "courrier_taille_lot": "30", "courrier_plafond_heure": "100",
     }

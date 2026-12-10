@@ -1,0 +1,67 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Messages reçus{% endblock %}
+{% block content %}
+<div class="amee-page">
+<div class="amee-page-header">
+<h1>Messages reçus</h1>
+<p class="text-sm opacity-70">Les messages écrits depuis le formulaire de contact du site. Répondez par e-mail comme d'habitude, puis marquez le message comme répondu pour que le Bureau sache où on en est.</p>
+</div>
+
+<div class="flex flex-wrap gap-2">
+<a href="?" class="btn btn-sm {% if not statut %}btn-primary{% else %}btn-outline{% endif %}">Tous <span class="badge badge-sm ml-1">{{ total }}</span></a>
+{% for valeur, libelle in statuts %}<a href="?statut={{ valeur }}" class="btn btn-sm {% if statut == valeur %}btn-primary{% else %}btn-outline{% endif %}">{% if valeur == "SPAM" %}Spams{% else %}{{ libelle }}s{% endif %} <span class="badge badge-sm ml-1">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</span></a>{% endfor %}
+</div>
+
+{% if statut == "SPAM" %}<p class="text-sm opacity-70">Messages signalés comme spam. Les adresses concernées sont bloquées : leurs nouveaux messages sont ignorés en silence. Ouvrez un message et choisissez « Ce n'est pas un spam » pour débloquer l'adresse.</p>{% endif %}
+
+<form method="get" class="amee-filtres">
+  <div class="amee-filtre amee-filtre-large">
+    <label for="f-q">Recherche</label>
+    <input id="f-q" type="search" name="q" value="{{ recherche }}" placeholder="Nom, adresse ou mot du message" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-objet">Objet</label>
+    <select id="f-objet" name="objet" class="select select-bordered">
+      <option value="">Tous les objets</option>
+      {% for o in objets %}<option value="{{ o }}"{% if o == objet %} selected{% endif %}>{{ o }}</option>{% endfor %}
+    </select>
+  </div>
+  {% if statut %}<input type="hidden" name="statut" value="{{ statut }}">{% endif %}
+  <div class="amee-filtre-action"><button type="submit" class="btn btn-primary">Filtrer</button></div>
+</form>
+
+<div class="card bg-base-100 shadow-md border">
+<div class="overflow-x-auto">
+<table class="table table-compact">
+<thead class="bg-base-200"><tr><th>État</th><th>De</th><th>Objet</th><th>Message</th><th>Reçu le</th></tr></thead>
+<tbody class="divide-y divide-base-200">
+{% for m in page %}
+<tr class="hover cursor-pointer {% if m.statut == 'SPAM' %}bg-error/10 border-l-4 border-error{% elif m.statut == 'NOUVEAU' %}bg-warning/10 border-l-4 border-warning{% endif %}" data-href="{% url 'bo_message_recu_detail' m.pk %}">
+<td>{% if m.statut == "NOUVEAU" %}<span class="badge badge-warning">Nouveau</span>{% elif m.statut == "REPONDU" %}<span class="badge badge-success">Répondu</span>{% elif m.statut == "SPAM" %}<span class="badge badge-error">Spam</span>{% else %}<span class="badge badge-ghost">Lu</span>{% endif %}</td>
+<td><a class="link font-semibold{% if m.statut == 'NOUVEAU' %} text-base-content{% endif %}" href="{% url 'bo_message_recu_detail' m.pk %}">{{ m.nom_complet }}</a><br><span class="text-xs opacity-60">{{ m.email }}</span></td>
+<td class="text-sm">{{ m.objet }}</td>
+<td class="text-sm opacity-80 max-w-xs">{{ m.message|truncatechars:90 }}</td>
+<td class="text-sm whitespace-nowrap">{{ m.cree_le|date:"d/m/Y H:i" }}</td>
+</tr>
+{% empty %}
+<tr><td colspan="5" class="p-4">{% include "ui/etat_vide.html" with message="Aucun message pour le moment." %}</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+</div>
+
+{% if page.has_other_pages %}
+<div class="join">
+{% if page.has_previous %}<a class="join-item btn btn-sm" href="?{{ requete }}&page={{ page.previous_page_number }}">«</a>{% endif %}
+<span class="join-item btn btn-sm btn-disabled">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
+{% if page.has_next %}<a class="join-item btn btn-sm" href="?{{ requete }}&page={{ page.next_page_number }}">»</a>{% endif %}
+</div>
+{% endif %}
+</div>
+<script>
+document.querySelectorAll('tr[data-href]').forEach(function (ligne) {
+  ligne.addEventListener('click', function (e) { if (!e.target.closest('a,button')) window.location = ligne.dataset.href; });
+});
+</script>
+{% endblock %}

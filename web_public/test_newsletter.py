@@ -327,7 +327,7 @@ def _bureau(client, email="bureau-avant@test.ml"):
 def _creer_mise_en_avant(client, article=None, **extra):
     donnees = {"sujet": "Le colloque du 15 décembre", "introduction": "Un rappel à ne pas manquer.", **extra}
     if article:
-        donnees["articles"] = [str(article.pk)]
+        donnees["contenus"] = [f"article:{article.pk}"]
     reponse = client.post(reverse("bo_mise_en_avant_create"), donnees)
     assert reponse.status_code == 302, reponse.content.decode()[:600]
     return EditionNewsletter.objects.get(origine="MANUELLE")
@@ -351,7 +351,7 @@ def test_la_fiche_d_un_contenu_propose_la_mise_en_avant_avec_le_contenu_deja_coc
     _bureau(client)
     ancien = _publier("Vieux contenu", date=timezone.make_aware(timezone.datetime(2024, 1, 5)), minutes=0)
     page = client.get(reverse("bo_mise_en_avant_create") + f"?article={ancien.pk}").content.decode()
-    assert "Vieux contenu" in page and f'value="{ancien.pk}"' in page and "checked" in page
+    assert "Vieux contenu" in page and f'value="article:{ancien.pk}"' in page and "checked" in page
     detail = client.get(reverse("bo_article_detail", args=[ancien.pk])).content.decode()
     assert "Mettre en avant dans la newsletter" in detail
 
@@ -427,7 +427,7 @@ def test_un_brouillon_se_modifie_et_se_supprime(client):
     article = _publier("Contenu")
     edition = _creer_mise_en_avant(client, article)
     client.post(reverse("bo_mise_en_avant_edit", args=[edition.pk]),
-                {"sujet": "Nouvel objet", "introduction": "Autre texte", "articles": [str(article.pk)]})
+                {"sujet": "Nouvel objet", "introduction": "Autre texte", "contenus": [f"article:{article.pk}"]})
     edition.refresh_from_db()
     assert edition.sujet == "Nouvel objet" and "Autre texte" in edition.corps
     client.post(reverse("bo_mise_en_avant_action", args=[edition.pk]), {"action": "supprimer"})
@@ -437,11 +437,39 @@ def test_un_brouillon_se_modifie_et_se_supprime(client):
 def test_les_statuts_de_la_liste_ne_parlent_plus_de_double_confirmation(client):
     _bureau(client)
     _abonne_confirme()
-    AbonneNewsletter.objects.create(email="ancienne@exemple.ml")
+    AbonneNewsletter.objects.create(email="ancienne@exemple.ml")   # ancienne demande jamais confirmée
     page = client.get(reverse("bo_newsletter")).content.decode()
     assert "double confirmation" not in page and "Confirmé le" not in page and "En attente de confirmation" not in page
-    assert "Abonné" in page and "Ancienne demande non confirmée" in page and "Mettre un contenu en avant" in page
+    assert "Ancienne demande" not in page and "ancienne@exemple.ml" not in page   # plus affichée du tout
+    assert "Abonné" in page and "Désabonné" in page and "Mettre un contenu en avant" in page
     assert "envoyer_newsletter" not in page and "campagne" not in page.lower()   # pas de jargon dans les textes du Bureau
+
+
+def test_un_desabonnement_du_bureau_s_annule_mais_pas_celui_de_la_personne(client):
+    bureau = _bureau(client)
+    par_erreur = _abonne_confirme("erreur@exemple.ml")
+    lui_meme = _abonne_confirme("parti@exemple.ml")
+    client.post(reverse("bo_newsletter_action", args=[par_erreur.pk]), {"action": "desabonner"})
+    par_erreur.refresh_from_db()
+    assert par_erreur.statut == "DESABONNE" and par_erreur.desabonne_par == bureau
+    assert "Annuler le désabonnement" in client.get(reverse("bo_newsletter")).content.decode()
+    client.post(reverse("bo_newsletter_action", args=[par_erreur.pk]), {"action": "reabonner"})
+    par_erreur.refresh_from_db()
+    assert par_erreur.statut == "CONFIRME" and par_erreur.desabonne_par is None and par_erreur.desabonne_le is None
+    # la personne qui s'est désabonnée elle-même ne peut pas être réabonnée par le Bureau
+    newsletter.desabonner(lui_meme.jeton)
+    client.post(reverse("bo_newsletter_action", args=[lui_meme.pk]), {"action": "reabonner"})
+    lui_meme.refresh_from_db()
+    assert lui_meme.statut == "DESABONNE"
+    assert "Annuler le désabonnement" not in client.get(reverse("bo_newsletter")).content.decode()
+
+
+def test_la_mise_en_avant_range_les_contenus_en_accordeons_dans_l_ordre_demande(client):
+    _bureau(client)
+    page = client.get(reverse("bo_mise_en_avant_create")).content.decode()
+    ordre = [page.index(f"{nom} <span class=\"badge") for nom in ("Actualités", "Albums photo", "Vidéos", "Ressources", "Opportunités")]
+    assert ordre == sorted(ordre) and page.count('collapse collapse-arrow') == 5
+
 
 
 # ---------- Purge et suivi du Bureau ----------
@@ -488,3 +516,62 @@ def test_l_export_ne_contient_que_les_abonnes_confirmes(client):
     client.force_login(bureau)
     contenu = client.get(reverse("bo_newsletter_export")).content.decode("utf-8-sig")
     assert "ok@exemple.ml" in contenu and "attente@exemple.ml" not in contenu
+
+
+def test_on_met_en_avant_tous_les_types_de_contenus_publics(client, mailoutbox):
+    from cms.models import Gallery, Resource, Video
+
+    _bureau(client)
+    _abonne_confirme()
+    article = _publier("UnArticle")
+    offre = Opportunity.objects.create(titre="UneOffre", type="EMPLOI", description="d", publie=True, reserve_aux_membres=False)
+    ressource = Resource.objects.create(titre="UnGuide", description="Un guide pratique", categorie="GUIDE", fichier="x.pdf",
+                                        publie=True, reserve_aux_membres=False)
+    galerie = Gallery.objects.create(title="UnAlbum", publie=True, description="Photos du colloque")
+    video = Video.objects.create(titre="UneVideo", lien="https://youtu.be/dQw4w9WgXcQ", publie=True)
+    page = client.get(reverse("bo_mise_en_avant_create")).content.decode()
+    for famille in ("Actualités", "Opportunités", "Ressources", "Albums photo", "Vidéos"):
+        assert famille in page
+    valeurs = [f"article:{article.pk}", f"offre:{offre.pk}", f"ressource:{ressource.pk}", f"galerie:{galerie.pk}", f"video:{video.pk}"]
+    reponse = client.post(reverse("bo_mise_en_avant_create"), {"sujet": "Tout", "introduction": "", "contenus": valeurs})
+    assert reponse.status_code == 302
+    edition = EditionNewsletter.objects.get()
+    client.post(reverse("bo_mise_en_avant_action", args=[edition.pk]), {"action": "envoyer"})
+    html = mailoutbox[0].alternatives[0][0]
+    for titre in ("UnArticle", "UneOffre", "UnGuide", "UnAlbum", "UneVideo"):
+        assert f"{titre}</a>" in html
+    for type_ in ("Actualité", "Opportunité", "Ressource", "Album", "Vidéo"):
+        assert type_ in html
+    assert "/web/galeries/" in html and "youtu.be" in html and "/web/publications/ressources/" in html
+
+
+def test_un_contenu_reserve_aux_membres_ou_non_publie_n_est_jamais_propose(client):
+    from cms.models import Gallery, Resource
+
+    _bureau(client)
+    Resource.objects.create(titre="RessourceMembres", categorie="GUIDE", fichier="x.pdf", publie=True, reserve_aux_membres=True)
+    Resource.objects.create(titre="RessourceBrouillon", categorie="GUIDE", fichier="y.pdf", publie=False, reserve_aux_membres=False)
+    Gallery.objects.create(title="AlbumBrouillon", publie=False)
+    page = client.get(reverse("bo_mise_en_avant_create")).content.decode()
+    assert "RessourceMembres" not in page and "RessourceBrouillon" not in page and "AlbumBrouillon" not in page
+
+
+def test_le_bouton_de_mise_en_avant_n_apparait_que_sur_un_contenu_publie_et_public(client):
+    from cms.models import Gallery, Resource, Video
+
+    _bureau(client)
+    publie = _publier("Publié")
+    brouillon = Article.objects.create(titre="Brouillon", type="ACTUALITE", contenu="x", publie=False)
+    texte = "Mettre en avant dans la newsletter"
+    assert texte in client.get(reverse("bo_article_detail", args=[publie.pk])).content.decode()
+    assert texte not in client.get(reverse("bo_article_detail", args=[brouillon.pk])).content.decode()
+    ressource = Resource.objects.create(titre="Guide", categorie="GUIDE", fichier="x.pdf", publie=True, reserve_aux_membres=False)
+    reservee = Resource.objects.create(titre="Interne", categorie="GUIDE", fichier="y.pdf", publie=True, reserve_aux_membres=True)
+    assert texte in client.get(reverse("bo_ressource_detail", args=[ressource.pk])).content.decode()
+    assert texte not in client.get(reverse("bo_ressource_detail", args=[reservee.pk])).content.decode()
+    galerie = Gallery.objects.create(title="Album", publie=True)
+    assert texte in client.get(reverse("gallery_detail", args=[galerie.pk])).content.decode()
+    video = Video.objects.create(titre="V", lien="https://youtu.be/dQw4w9WgXcQ", publie=True)
+    assert f"?video={video.pk}" in client.get(reverse("bo_video_edit", args=[video.pk])).content.decode()
+    page = client.get(reverse("bo_mise_en_avant_create") + f"?galerie={galerie.pk}").content.decode()
+    assert f'value="galerie:{galerie.pk}"' in page and "checked" in page

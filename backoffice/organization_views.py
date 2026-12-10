@@ -387,7 +387,7 @@ FAMILLES_PARAMETRES = [
         ("Durées de conservation (mois / jours)",
          "Au-delà, la commande planifiée purger_donnees_anciennes supprime les données. Affichées dans la politique de confidentialité.",
          ["conservation_messages_mois", "conservation_tickets_mois", "conservation_incidents_sans_suite_mois",
-          "conservation_incidents_sanction_mois", "conservation_notifications_mois",
+          "conservation_incidents_sanction_mois", "conservation_notifications_mois", "conservation_contacts_mois",
           "conservation_courrier_jours", "conservation_courrier_echec_jours"]),
         ("Réseau de contacts", "", ["max_demandes_contact_en_attente"]),
     ]),

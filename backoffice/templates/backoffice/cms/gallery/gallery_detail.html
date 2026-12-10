@@ -9,7 +9,7 @@
         <p class="text-sm opacity-70">{{ photos|length }} photo{{ photos|length|pluralize }}{% if videos %} · {{ videos|length }} vidéo{{ videos|length|pluralize }}{% endif %}{% if gallery.is_featured %} · À la une{% endif %}</p>
     </div>
     {% url 'gallery_update' gallery.pk as modifier %}{% url 'gallery_delete' gallery.pk as supprimer %}{% url 'gallery_list' as retour %}
-    {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux galeries" modifier_url=modifier supprimer_url=supprimer %}
+    {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux galeries" modifier_url=modifier supprimer_url=supprimer newsletter_param="galerie" newsletter_id=gallery.id newsletter_objet=gallery %}
 </div>
 
 <div class="card bg-base-100 shadow-sm border border-base-300 mb-10">

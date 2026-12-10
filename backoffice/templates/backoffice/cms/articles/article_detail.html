@@ -10,7 +10,7 @@
             {% include "backoffice/cms/_etiquettes_fiche.html" with objet=article type_libelle=article.get_type_display date=article.date_publication %}
         </div>
         {% url 'bo_article_edit' article.id as modifier %}{% url 'bo_article_delete' article.id as supprimer %}{% url 'bo_article_apercu' article.id as apercu %}{% url 'bo_articles_list' as retour %}
-        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux articles" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu newsletter_param="article" newsletter_id=article.id %}
+        {% include "backoffice/cms/_actions_fiche.html" with retour_url=retour retour_libelle="Retour aux articles" modifier_url=modifier supprimer_url=supprimer apercu_url=apercu newsletter_param="article" newsletter_id=article.id newsletter_objet=article %}
     </div>
 
     <div class="grid lg:grid-cols-3 gap-8">

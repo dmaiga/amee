@@ -14,9 +14,9 @@
 </div>
 </div>
 
-<div class="stats shadow border">
+<div class="stats shadow-md border bg-base-100">
 {% for valeur, libelle in statuts %}
-<div class="stat"><div class="stat-title">{{ libelle }}</div><div class="stat-value text-2xl">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</div></div>
+<div class="stat"><div class="stat-title">{{ libelle }}{% if valeur == "CONFIRME" %}s{% endif %}</div><div class="stat-value text-2xl">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</div></div>
 {% endfor %}
 </div>
 
@@ -37,18 +37,21 @@
   </div>
 </form>
 
+<div class="card bg-base-100 shadow-md border">
 <div class="overflow-x-auto">
-<table class="table table-zebra table-compact">
-<thead><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th></th></tr></thead>
-<tbody>
+<table class="table table-compact">
+<thead class="bg-base-200"><tr><th>Adresse</th><th>Statut</th><th>Inscrit le</th><th></th></tr></thead>
+<tbody class="divide-y divide-base-200">
 {% for a in abonnes %}
-<tr>
-<td>{{ a.email }}</td>
-<td>{{ a.get_statut_display }}</td>
-<td>{{ a.cree_le|date:"d/m/Y" }}</td>
-<td class="flex gap-2">
+<tr class="{% if a.statut == 'DESABONNE' %}bg-base-200/60 opacity-80{% endif %}">
+<td class="font-medium">{{ a.email }}</td>
+<td>{% if a.statut == "CONFIRME" %}<span class="badge badge-success badge-outline">Abonné</span>{% else %}<span class="badge badge-ghost">Désabonné</span>{% if a.desabonne_par %}<span class="block text-xs opacity-60">par le Bureau</span>{% endif %}{% endif %}</td>
+<td class="text-sm">{{ a.cree_le|date:"d/m/Y" }}</td>
+<td class="flex flex-wrap justify-end gap-2">
 {% if a.statut == "CONFIRME" %}
 <form method="post" action="{% url 'bo_newsletter_action' a.pk %}">{% csrf_token %}<button name="action" value="desabonner" class="btn btn-xs btn-outline">Désabonner</button></form>
+{% elif a.desabonne_par %}
+<form method="post" action="{% url 'bo_newsletter_action' a.pk %}">{% csrf_token %}<button name="action" value="reabonner" class="btn btn-xs btn-primary">Annuler le désabonnement</button></form>
 {% endif %}
 <form method="post" action="{% url 'bo_newsletter_action' a.pk %}" onsubmit="return confirm('Supprimer définitivement cette adresse ? (droit à l\'effacement)')">{% csrf_token %}<button name="action" value="supprimer" class="btn btn-xs btn-outline btn-error">Supprimer</button></form>
 </td>
@@ -59,24 +62,27 @@
 </tbody>
 </table>
 </div>
+</div>
 
 <div>
 <h2 class="font-bold mb-2">Envois aux abonnés</h2>
 {% if editions %}
+<div class="card bg-base-100 shadow-md border">
 <div class="overflow-x-auto"><table class="table table-compact">
-<thead><tr><th>Date</th><th>Objet</th><th>Type</th><th>État</th><th>Envoyés</th><th></th></tr></thead>
-<tbody>
+<thead class="bg-base-200"><tr><th>Date</th><th>Objet</th><th>Type</th><th>État</th><th>Envoyés</th><th></th></tr></thead>
+<tbody class="divide-y divide-base-200">
 {% for e in editions %}
 <tr>
-<td>{{ e.cree_le|date:"d/m/Y" }}</td>
-<td>{{ e.sujet }}</td>
-<td>{{ e.get_origine_display }}</td>
-<td>{{ e.etat_libelle }}</td>
-<td>{{ e.envois.count }}</td>
-<td><a href="{% url 'bo_mise_en_avant_detail' e.pk %}" class="btn btn-xs btn-outline">Ouvrir</a></td>
+<td class="text-sm whitespace-nowrap">{{ e.cree_le|date:"d/m/Y" }}</td>
+<td class="font-medium">{{ e.sujet }}</td>
+<td class="text-sm">{{ e.get_origine_display }}</td>
+<td>{% if e.etat == "TERMINEE" %}<span class="badge badge-success badge-outline">{{ e.etat_libelle }}</span>{% elif e.etat == "EN_COURS" %}<span class="badge badge-info badge-outline">{{ e.etat_libelle }}</span>{% else %}<span class="badge badge-warning badge-outline">{{ e.etat_libelle }}</span>{% endif %}</td>
+<td class="text-sm">{{ e.envois.count }}</td>
+<td class="text-right"><a href="{% url 'bo_mise_en_avant_detail' e.pk %}" class="btn btn-xs btn-outline">Ouvrir</a></td>
 </tr>
 {% endfor %}
 </tbody></table></div>
+</div>
 {% else %}
 <p class="text-sm opacity-70">Aucun envoi pour le moment.</p>
 {% endif %}

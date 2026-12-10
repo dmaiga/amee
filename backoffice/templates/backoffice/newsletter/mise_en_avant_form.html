@@ -17,15 +17,18 @@
 <span class="text-xs opacity-60">{{ form.introduction.help_text }}</span>{% for e in form.introduction.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}</label>
 </div></div>
 
-<div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-<div class="card bg-base-100 border"><div class="card-body p-4 gap-2 max-h-96 overflow-y-auto">
-<h3 class="font-bold">{{ form.articles.label }}</h3>
-{% for choix in form.articles %}<label class="flex items-start gap-2 text-sm">{{ choix.tag }}<span>{{ choix.choice_label }}</span></label>{% empty %}<p class="text-sm opacity-60">Aucune actualité publiée.</p>{% endfor %}
-</div></div>
-<div class="card bg-base-100 border"><div class="card-body p-4 gap-2 max-h-96 overflow-y-auto">
-<h3 class="font-bold">{{ form.offres.label }}</h3>
-{% for choix in form.offres %}<label class="flex items-start gap-2 text-sm">{{ choix.tag }}<span>{{ choix.choice_label }}</span></label>{% empty %}<p class="text-sm opacity-60">Aucune opportunité publique.</p>{% endfor %}
-</div></div>
+{% for e in form.contenus.errors %}<div class="text-sm text-error">{{ e }}</div>{% endfor %}
+<div class="space-y-2">
+{% for famille, lignes in form.groupes_a_afficher %}
+<details class="collapse collapse-arrow bg-base-100 border shadow-sm"{% if famille.ouverte %} open{% endif %}>
+<summary class="collapse-title font-bold">{{ famille.libelle_pluriel }} <span class="badge badge-sm ml-2">{{ lignes|length }}</span>{% if famille.nb_coches %}<span class="badge badge-sm badge-primary ml-1">{{ famille.nb_coches }} choisi{{ famille.nb_coches|pluralize }}</span>{% endif %}</summary>
+<div class="collapse-content space-y-2 max-h-96 overflow-y-auto">
+{% for valeur, titre, date, coche in lignes %}
+<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="contenus" value="{{ valeur }}" class="checkbox checkbox-sm"{% if coche %} checked{% endif %}><span>{{ titre }} <span class="opacity-60">({{ date|date:"d/m/Y" }})</span></span></label>
+{% empty %}<p class="text-sm opacity-60">Rien de publié pour le moment.</p>{% endfor %}
+</div>
+</details>
+{% endfor %}
 </div>
 
 <div class="flex gap-3">

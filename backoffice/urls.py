@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from tickets import views as ticket_views
-from . import newsletter_views, cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
+from . import messages_recus_views, newsletter_views, cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
@@ -133,6 +133,9 @@ urlpatterns = [
     path("parametres/faq/", organization_views.questions_frequentes, name="bo_faq"),
     path("courrier/", courrier_views.courrier_file, name="bo_courrier"),
     path("courrier/<int:pk>/action/", courrier_views.courrier_action, name="bo_courrier_action"),
+    path("messages-recus/", messages_recus_views.messages_recus, name="bo_messages_recus"),
+    path("messages-recus/<int:pk>/", messages_recus_views.message_recu_detail, name="bo_message_recu_detail"),
+    path("messages-recus/<int:pk>/action/", messages_recus_views.message_recu_action, name="bo_message_recu_action"),
     path("newsletter/", cms_views.newsletter_abonnes, name="bo_newsletter"),
     path("newsletter/export/", cms_views.newsletter_export, name="bo_newsletter_export"),
     path("newsletter/<int:pk>/", cms_views.newsletter_abonne_action, name="bo_newsletter_action"),

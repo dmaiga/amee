@@ -233,9 +233,12 @@ def opportunity_form(request, opportunity_id=None):
 def newsletter_abonnes(request):
     from web_public.models import AbonneNewsletter, EditionNewsletter
 
+    # « Ancienne demande non confirmée » (avant la suppression de la double confirmation) n'est plus affichée :
+    # ces adresses n'ont jamais dit oui, elles ne sont ni des abonnés ni des désabonnés ; la purge les retire.
+    statuts = [(v, l) for v, l in AbonneNewsletter.STATUT_CHOICES if v != "EN_ATTENTE"]
     statut = request.GET.get("statut", "")
-    abonnes = AbonneNewsletter.objects.all()
-    if statut in dict(AbonneNewsletter.STATUT_CHOICES):
+    abonnes = AbonneNewsletter.objects.exclude(statut="EN_ATTENTE").select_related("desabonne_par")
+    if statut in dict(statuts):
         abonnes = abonnes.filter(statut=statut)
     recherche = request.GET.get("q", "").strip()
     if recherche:
@@ -246,7 +249,7 @@ def newsletter_abonnes(request):
         "abonnes": abonnes[:500],
         "statut": statut,
         "recherche": recherche,
-        "statuts": AbonneNewsletter.STATUT_CHOICES,
+        "statuts": statuts,
         "comptes": comptes,
         "editions": EditionNewsletter.objects.all()[:15],
     })
@@ -261,8 +264,13 @@ def newsletter_abonne_action(request, pk):
     abonne = get_object_or_404(AbonneNewsletter, pk=pk)
     action = request.POST.get("action")
     if action == "desabonner":
-        newsletter.desabonner(abonne.jeton)
-        messages.success(request, f"{abonne.email} est désabonné.")
+        newsletter.desabonner(abonne.jeton, par=request.user)
+        messages.success(request, f"{abonne.email} est désabonné. Vous pouvez annuler depuis la liste.")
+    elif action == "reabonner":
+        if newsletter.annuler_desabonnement(abonne):
+            messages.success(request, f"Désabonnement annulé : {abonne.email} est de nouveau abonné.")
+        else:
+            messages.error(request, "Cette personne s'est désabonnée elle-même : elle doit s'inscrire à nouveau.")
     elif action == "supprimer":
         email = abonne.email
         abonne.delete()

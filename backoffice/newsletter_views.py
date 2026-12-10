@@ -16,13 +16,6 @@ from web_public import newsletter
 from web_public.models import AbonneNewsletter, EditionNewsletter
 
 
-def _entier(valeur):
-    try:
-        return int(valeur)
-    except (TypeError, ValueError):
-        return None
-
-
 class MiseEnAvantForm(forms.Form):
     sujet = forms.CharField(
         label="Objet de l'e-mail", max_length=200,
@@ -33,20 +26,38 @@ class MiseEnAvantForm(forms.Form):
         widget=forms.Textarea(attrs={"rows": 5, "class": "textarea textarea-bordered w-full"}),
         help_text="Quelques lignes placées avant les contenus (facultatif).",
     )
-    articles = forms.MultipleChoiceField(label="Actualités", required=False, widget=forms.CheckboxSelectMultiple)
-    offres = forms.MultipleChoiceField(label="Opportunités", required=False, widget=forms.CheckboxSelectMultiple)
+    contenus = forms.MultipleChoiceField(label="Contenus à mettre en avant", required=False)
 
-    def __init__(self, *args, articles_demandes=(), offres_demandees=(), **kwargs):
+    def __init__(self, *args, demandes=(), **kwargs):
         super().__init__(*args, **kwargs)
-        articles, offres = newsletter.choix_publications(inclure_articles=articles_demandes, inclure_offres=offres_demandees)
-        self.fields["articles"].choices = [(str(pk), f"{titre} ({date:%d/%m/%Y})") for pk, titre, date in articles]
-        self.fields["offres"].choices = [(str(pk), f"{titre} ({date:%d/%m/%Y})") for pk, titre, date in offres]
+        self.groupes = newsletter.choix_contenus(demandes=demandes)
+        self.fields["contenus"].choices = [(valeur, titre) for _, lignes in self.groupes for valeur, titre, _ in lignes]
+
+    def groupes_a_afficher(self):
+        """Familles avec, pour chaque contenu, s'il est coché (saisie en cours, ou valeur de départ)."""
+        if self.is_bound:
+            coches = set(self.data.getlist("contenus"))
+        else:
+            coches = set(self.initial.get("contenus", []))
+        resultat = []
+        for famille, lignes in self.groupes:
+            lignes_cochees = [(valeur, titre, date, valeur in coches) for valeur, titre, date in lignes]
+            famille_vue = type("FamilleVue", (), {
+                "libelle_pluriel": famille.libelle_pluriel,
+                "nb_coches": sum(1 for *_, coche in lignes_cochees if coche),
+            })()
+            resultat.append((famille_vue, lignes_cochees))
+        # Un accordéon ouvert : le premier qui contient un contenu choisi, sinon le premier
+        ouvert = next((f for f, _ in resultat if f.nb_coches), resultat[0][0] if resultat else None)
+        for famille_vue, _ in resultat:
+            famille_vue.ouverte = famille_vue is ouvert
+        return resultat
 
     def clean(self):
         donnees = super().clean()
         if self.errors:
             return donnees
-        if not donnees.get("articles") and not donnees.get("offres"):
+        if not donnees.get("contenus"):
             raise forms.ValidationError("Cochez au moins un contenu à mettre en avant.")
         return donnees
 
@@ -57,11 +68,13 @@ def _enregistrer(form, edition, utilisateur):
         edition = EditionNewsletter(origine=EditionNewsletter.MANUELLE, periode_debut=timezone.now(), cree_par=utilisateur)
     edition.sujet = donnees["sujet"]
     edition.introduction = donnees["introduction"].strip()
-    edition.articles_choisis = [int(i) for i in donnees["articles"]]
-    edition.offres_choisies = [int(i) for i in donnees["offres"]]
+    edition.contenus_choisis = list(donnees["contenus"])
     newsletter.composer_mise_en_avant(edition)
     edition.save()
     return edition
+
+
+PARAMETRES_RACCOURCI = ("article", "offre", "ressource", "galerie", "video")
 
 
 @area_required("bureau")
@@ -70,17 +83,15 @@ def mise_en_avant_form(request, pk=None):
     if edition and edition.etat != EditionNewsletter.BROUILLON:
         return redirect("bo_mise_en_avant_detail", pk=edition.pk)
 
-    initial, demandes_a, demandes_o = None, [], []
+    initial, demandes = None, []
     if edition:
-        initial = {"sujet": edition.sujet, "introduction": edition.introduction,
-                   "articles": [str(i) for i in edition.articles_choisis], "offres": [str(i) for i in edition.offres_choisies]}
-        demandes_a, demandes_o = edition.articles_choisis, edition.offres_choisies
-    else:   # depuis la fiche d'un contenu : ?article=12 ou ?offre=3
-        article, offre = _entier(request.GET.get("article")), _entier(request.GET.get("offre"))
-        demandes_a, demandes_o = [article] if article else [], [offre] if offre else []
-        if demandes_a or demandes_o:
-            initial = {"articles": [str(i) for i in demandes_a], "offres": [str(i) for i in demandes_o]}
-    form = MiseEnAvantForm(request.POST or None, initial=initial, articles_demandes=demandes_a, offres_demandees=demandes_o)
+        demandes = list(edition.contenus_choisis)
+        initial = {"sujet": edition.sujet, "introduction": edition.introduction, "contenus": demandes}
+    else:   # depuis la fiche d'un contenu : ?article=12, ?ressource=3, ?galerie=5…
+        demandes = [f"{cle}:{request.GET[cle]}" for cle in PARAMETRES_RACCOURCI if request.GET.get(cle, "").isdigit()]
+        if demandes:
+            initial = {"contenus": demandes}
+    form = MiseEnAvantForm(request.POST or None, initial=initial, demandes=demandes)
     if request.method == "POST" and form.is_valid():
         edition = _enregistrer(form, edition, request.user)
         messages.success(request, "Brouillon enregistré. Envoyez-vous un test avant de lancer l'envoi.")

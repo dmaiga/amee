@@ -202,6 +202,8 @@ from tickets.models import Ticket
 from tickets.services import a_traiter_par_la_gestion
 
 def backoffice_counts(request):
+    from web_public.models import MessageContact
+
 
     if not request.user.is_authenticated:
         return {}
@@ -227,6 +229,9 @@ def backoffice_counts(request):
         "bo_open_incidents": IncidentReview.objects.filter(
             statut="OUVERT"
         ).count(),
+
+        # Messages du formulaire de contact pas encore ouverts
+        "bo_messages_recus": MessageContact.objects.filter(statut="NOUVEAU").count(),
 
         # Tickets d'assistance à traiter
         # (nouveaux tickets, ou dernier message venant de l'utilisateur)

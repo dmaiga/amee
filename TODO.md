@@ -312,21 +312,27 @@ Numéro hors de l'ordre des dépendances : sans lien avec les lots 18 à 24. Com
 
 ## Lot 26 — Messages reçus par le formulaire de contact
 
-À ouvrir à ta demande (hors de l'ordre des dépendances). **Périmètre volontairement réduit** (précisé le 2026-12-10) : le Bureau doit seulement **voir** les messages écrits depuis le formulaire de contact du site et **suivre** lesquels ont été traités. On ne répond pas aux messages depuis l'application, on ne lit pas la boîte `contact@`, il n'y a pas de messagerie : les réponses se font comme aujourd'hui, par e-mail, depuis la boîte habituelle. Aujourd'hui un message n'existe que dans cette boîte : rien n'est gardé dans l'application, personne ne voit combien de messages sont arrivés ni lesquels attendent.
+Livré le 2026-12-10 (hors de l'ordre des dépendances). **Périmètre volontairement réduit** (précisé le 2026-12-10) : le Bureau doit seulement **voir** les messages écrits depuis le formulaire de contact du site et **suivre** lesquels ont été traités. On ne répond pas aux messages depuis l'application, on ne lit pas la boîte `contact@`, il n'y a pas de messagerie : les réponses se font comme aujourd'hui, par e-mail, depuis la boîte habituelle. Aujourd'hui un message n'existe que dans cette boîte : rien n'est gardé dans l'application, personne ne voit combien de messages sont arrivés ni lesquels attendent.
 
 Le formulaire (prénom, nom, e-mail, téléphone facultatif, objet en liste, message de 15 à 5 000 caractères) est déjà prêt à alimenter cette page.
 
-- [ ] Enregistrer chaque message du formulaire en base, **en plus** de l'e-mail actuel (qui reste le filet de sécurité) : prénom, nom, e-mail, téléphone, objet, message, date et état. Un message écarté par le contrôle anti-abus n'est jamais enregistré.
-- [ ] Nouvelle entrée du menu **CONTENUS ET COMMUNICATION**, avant « Newsletter », nommée **« Messages reçus »**, avec une pastille indiquant le nombre de nouveaux messages.
-- [ ] Liste des messages, le plus récent d'abord : nom, objet, date, extrait ; pastille **« Nouveau »** sur ceux qui n'ont jamais été ouverts ; filtre par état et par objet ; recherche par nom ou adresse.
-- [ ] Fiche d'un message : prénom, nom, e-mail (lien pour écrire), téléphone, objet, message en entier, date. L'ouvrir le fait passer de « Nouveau » à « Lu ».
-- [ ] Bouton **« Marquer comme répondu »** (et pour revenir en arrière) : l'état « Répondu » s'affiche sur la liste, avec qui l'a marqué et quand. C'est un simple repère de suivi pour le Bureau ; l'application n'envoie rien.
-- [ ] Accès réservé à la gestion, comme les autres pages du Bureau ; aucun message n'est visible d'un compte non autorisé.
-- [ ] Vie privée : phrase sous le formulaire (« vos informations servent uniquement à vous répondre »), durée de conservation réglable dans les paramètres (ex. 24 mois, purge avec les autres données anciennes), politique de confidentialité mise à jour ; suppression possible d'un message à la demande de la personne.
-- [ ] Tests : message enregistré, anti-abus (rien d'enregistré), pastilles (menu et liste), passage Nouveau → Lu → Répondu, droits d'accès, purge.
-- [ ] Textes de la page en français courant, sans vocabulaire technique (voir la section « avant de remettre l'outil à l'équipe »).
+- [x] Enregistrer chaque message du formulaire en base, **en plus** de l'e-mail actuel (qui reste le filet de sécurité) : prénom, nom, e-mail, téléphone, objet, message, date et état. Un message écarté par le contrôle anti-abus n'est jamais enregistré.
+- [x] Nouvelle entrée du menu **CONTENUS ET COMMUNICATION**, avant « Newsletter », nommée **« Messages reçus »**, avec une pastille indiquant le nombre de nouveaux messages.
+- [x] Liste des messages, le plus récent d'abord : nom, objet, date, extrait ; pastille **« Nouveau »** sur ceux qui n'ont jamais été ouverts ; filtre par état et par objet ; recherche par nom ou adresse.
+- [x] Fiche d'un message : prénom, nom, e-mail (lien pour écrire), téléphone, objet, message en entier, date. L'ouvrir le fait passer de « Nouveau » à « Lu ».
+- [x] Bouton **« Marquer comme répondu »** (et pour revenir en arrière) : l'état « Répondu » s'affiche sur la liste, avec qui l'a marqué et quand. C'est un simple repère de suivi pour le Bureau ; l'application n'envoie rien.
+- [x] Accès réservé à la gestion, comme les autres pages du Bureau ; aucun message n'est visible d'un compte non autorisé.
+- [x] Vie privée : phrase sous le formulaire (« vos informations servent uniquement à vous répondre »), durée de conservation réglable dans les paramètres (ex. 24 mois, purge avec les autres données anciennes), politique de confidentialité mise à jour ; suppression possible d'un message à la demande de la personne.
+- [x] Tests : message enregistré, anti-abus (rien d'enregistré), pastilles (menu et liste), passage Nouveau → Lu → Répondu, droits d'accès, purge.
+- [x] Textes de la page en français courant, sans vocabulaire technique (voir la section « avant de remettre l'outil à l'équipe »).
 
 Pas dans ce lot (écarté pour l'instant) : répondre depuis l'application, lecture de la boîte `contact@` par IMAP, inscription à la newsletter proposée au contact, pièces jointes.
+
+**Fait et décisions (lot 26, 2026-12-10)** :
+- **Enregistrement avant l'e-mail** : le message est gardé dès que le contrôle anti-abus est passé, puis l'e-mail part comme avant. Si l'envoi de l'e-mail échoue, le visiteur voit tout de même la confirmation (son message est reçu et visible du Bureau ; lui demander de réessayer créerait des doublons) et l'erreur est journalisée.
+- **Page « Messages reçus »** (menu CONTENUS ET COMMUNICATION, avant « Newsletter », pastille du nombre de nouveaux) : onglets Tous / Nouveaux / Lus / Répondus avec compteurs, recherche, filtre par objet, pagination, ligne cliquable. Ouvrir la fiche passe « Nouveau » à « Lu » ; « Marquer comme répondu » enregistre qui et quand ; « Remettre à traiter » revient en arrière ; suppression avec confirmation. Accès : la gestion (`bureau`), comme les autres pages de contenu ; aucun nouveau système de droits (le lot 21 reste à traiter à part).
+- **Spam à la place de « supprimer »** : le bouton principal d'un message est « Signaler comme spam ». L'adresse de l'expéditeur est bloquée (table `ExpediteurBloque`) : ses prochains messages reçoivent la même réponse qu'un envoi normal mais sont ignorés (rien d'enregistré, aucun e-mail). Tous ses messages passent dans l'onglet **« Spams »** (avec compteur), absent de « Tous » et du compteur du menu. Depuis cet onglet, « Ce n'est pas un spam : débloquer » rend l'adresse et ses messages. La suppression définitive reste disponible en petit lien (demande d'effacement d'une personne) et ne lève pas le blocage ; la purge supprime les anciens messages mais jamais le blocage.
+- **Conservation** : réglage « Messages du formulaire de contact » (24 mois par défaut, rubrique Durées) ; la purge ne supprime que les messages déjà ouverts, jamais un « Nouveau » ; politique de confidentialité et mention sous le formulaire mises à jour.
 
 ## À faire avant de remettre l'outil à l'équipe de prise en charge
 
@@ -335,3 +341,6 @@ Pas dans ce lot (écarté pour l'instant) : répondre depuis l'application, lect
   - page « File d'envoi des e-mails » (`backoffice/templates/backoffice/courrier/file.html`) : nom de commande `envoyer_courrier_en_file` ;
   - tout nouveau texte écrit pour le Bureau : dire ce que la personne voit et fait, pas comment la machine s'y prend.
 - [ ] Relire les libellés « Campagne », « édition », « lot », « passage » dans les pages et e-mails visibles du Bureau : préférer « envoi », « mise en avant », « nouveautés ».
+
+**Mise en avant dans la newsletter — tous les contenus publics** (2026-12-10) : actualités, opportunités publiques, ressources publiques, albums, vidéos (les contenus réservés aux membres, non publiés ou supprimés ne sont jamais proposés). Le bouton « Mettre en avant dans la newsletter » est sur la fiche de chaque contenu **une fois publié et public** (et dans le formulaire d'une vidéo, qui n'a pas de fiche). Seuls les articles et les opportunités ont un suivi « annoncé » : les nouveautés automatiques ne portent que sur eux.
+

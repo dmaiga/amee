@@ -33,6 +33,7 @@
                     </div>
                     {% include "web_public/components/form_field.html" with field=form.subject %}
                     {% include "web_public/components/form_field.html" with field=form.message %}
+                    <p class="body-sm muted">Vos informations servent uniquement à vous répondre. <a href="{% url 'politique_confidentialite' %}">En savoir plus</a></p>
                     <div>
                         <button type="submit" class="btn btn--primary btn--lg">Envoyer le message</button>
                     </div>

@@ -25,6 +25,7 @@ from roster.models import ConsultantProfile
 from roster import reglement
 from amee import antiabus
 from web_public.context_processors import parametres
+from web_public.models import ExpediteurBloque, MessageContact
 from web_public import newsletter
 from web_public.forms import ContactForm, NewsletterForm
 
@@ -442,6 +443,19 @@ def contact_view(request):
 
             antiabus.enregistrer_soumission(request, "contact", data["email"])
 
+            if ExpediteurBloque.est_bloque(data["email"]):
+                # Expéditeur signalé comme spammeur par le Bureau : réponse identique, rien d'enregistré ni d'envoyé.
+                logger.info("Message de contact ignoré (expéditeur bloqué).")
+                messages.success(request, "Votre message a été transmis avec succès.", extra_tags="contact")
+                return redirect("contact")
+
+            # Le message est gardé pour le Bureau (page « Messages reçus ») avant tout envoi d'e-mail :
+            # une panne de messagerie ne le fait jamais perdre.
+            message_recu = MessageContact.objects.create(
+                prenom=data["prenom"], nom=data["nom"], email=data["email"], telephone=data["telephone"],
+                objet=data["subject"], message=data["message"],
+            )
+
             params = parametres()
             destinataire = settings.CONTACT_EMAIL or params.email
             # Copies cachées réglées dans le backoffice (jamais le destinataire principal en double)
@@ -456,8 +470,9 @@ def contact_view(request):
                 reply_to=data["email"],
                 bcc=copies,
             ):
-                messages.error(request, "Votre message n'a pas pu être envoyé. Réessayez dans un instant ou écrivez-nous directement par email.")
-                return render_contact(request, form)
+                # Le message est enregistré : le Bureau le voit dans « Messages reçus ». Inutile d'inquiéter le visiteur
+                # (et de le pousser à renvoyer son message en double).
+                logger.error("E-mail du formulaire de contact non envoyé ; message enregistré (id %s).", message_recu.pk)
 
             messages.success(
                 request,

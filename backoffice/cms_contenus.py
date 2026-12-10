@@ -11,6 +11,8 @@ from django.db.models import Count, Q
 from django.shortcuts import render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import strip_tags
+from django.utils.text import Truncator
 
 from amee.access import area_required
 from cms.models import Article, Gallery, Opportunity, Resource, Video
@@ -69,10 +71,13 @@ def _filtre_audience(qs, audience):
     return qs if audience == "public" else qs.none()
 
 
-COULEURS = {
-    "article": "bg-primary/10 text-primary", "opportunite": "bg-secondary/10 text-secondary",
-    "ressource": "bg-info/10 text-info", "galerie": "bg-accent/10 text-accent", "video": "bg-warning/20 text-warning",
-}
+# Icône de famille : une seule teinte neutre (la couleur n'apporte rien ici ; l'état est dit en toutes lettres).
+COULEURS = {cle: "bg-base-200 text-base-content/70" for cle in ("article", "opportunite", "ressource", "galerie", "video")}
+
+
+def _resume(texte, mots=12):
+    """Début de la description, sans balises, pour l'afficher sous le titre."""
+    return Truncator(strip_tags(texte or "")).words(mots)
 
 
 def _ligne(famille, cle, objet, **extra):
@@ -80,7 +85,7 @@ def _ligne(famille, cle, objet, **extra):
         "famille": famille, "cle": cle, "objet": objet, "pk": objet.pk,
         "etat": objet.etat, "etat_libelle": objet.etat_libelle,
         "audience": objet.audience, "audience_libelle": objet.audience_libelle,
-        "nouveau": False, "une": None, "une_url": None, "voir": None, "voir_externe": False,
+        "nouveau": False, "resume": "", "une": None, "une_url": None, "voir": None, "voir_externe": False,
         "modifier": None, "supprimer": None,
     }
     ligne.update(extra)
@@ -98,7 +103,7 @@ def _articles(filtres):
         qs = qs.filter(type=filtres["type"])
     qs = _filtre_audience(_filtre_etat(qs, filtres["etat"]), filtres["audience"])
     return [
-        _ligne("Article", "article", a, titre=a.titre, sous_type=a.get_type_display(),
+        _ligne("Article", "article", a, titre=a.titre, resume=_resume(a.contenu), sous_type=a.get_type_display(),
                date=a.date_publication, ordre=_aware(a.date_publication),
                detail=f"{a.lectures} lecture{'s' if a.lectures > 1 else ''}", nouveau=a.est_nouveau,
                une=a.a_la_une, une_url=reverse("bo_article_une", args=[a.pk]),
@@ -123,7 +128,7 @@ def _opportunites(filtres):
         else:
             detail = "Sans date limite"
         lignes.append(_ligne(
-            "Opportunité", "opportunite", o, titre=o.titre, sous_type=o.get_type_display(),
+            "Opportunité", "opportunite", o, titre=o.titre, resume=_resume(o.description), sous_type=o.get_type_display(),
             date=o.date_publication or o.cree_le, ordre=_aware(o.date_publication or o.cree_le), detail=detail,
             voir=reverse("bo_opportunity_detail", args=[o.pk]), modifier=reverse("bo_opportunity_edit", args=[o.pk]),
             supprimer=reverse("bo_opportunity_delete", args=[o.pk]),
@@ -139,7 +144,7 @@ def _ressources(filtres):
         qs = qs.filter(categorie=filtres["type"])
     qs = _filtre_audience(_filtre_etat(qs, filtres["etat"]), filtres["audience"])
     return [
-        _ligne("Ressource", "ressource", r, titre=r.titre, sous_type=r.get_categorie_display(),
+        _ligne("Ressource", "ressource", r, titre=r.titre, resume=_resume(r.description), sous_type=r.get_categorie_display(),
                date=r.date_publication or r.cree_le, ordre=_aware(r.date_publication or r.cree_le),
                detail=f"{r.telechargements} téléchargement{'s' if r.telechargements > 1 else ''}", nouveau=r.est_nouveau,
                voir=reverse("bo_ressource_detail", args=[r.pk]), modifier=reverse("bo_ressource_edit", args=[r.pk]),
@@ -162,7 +167,7 @@ def _galeries(filtres):
         if g.nb_videos:
             elements.append(f"{g.nb_videos} vidéo{'s' if g.nb_videos > 1 else ''}")
         lignes.append(_ligne(
-            "Galerie", "galerie", g, titre=g.title, sous_type="Album photo", date=g.created_at,
+            "Galerie", "galerie", g, titre=g.title, resume=_resume(g.description), sous_type="Album photo", date=g.created_at,
             ordre=_aware(g.created_at), detail=", ".join(elements), une=g.is_featured,
             une_url=reverse("bo_gallery_une", args=[g.pk]),
             voir=reverse("gallery_detail", args=[g.pk]), modifier=reverse("gallery_update", args=[g.pk]),
@@ -190,7 +195,7 @@ def _videos(filtres):
             detail += f" · {v.gallery}"
         voir = v.fichier.url if v.est_fichier else (v.lien or None)
         lignes.append(_ligne(
-            "Vidéo", "video", v, titre=v.libelle, sous_type="Vidéo", date=v.ajoute_le, ordre=_aware(v.ajoute_le),
+            "Vidéo", "video", v, titre=v.libelle, resume=_resume(v.description), sous_type="Vidéo", date=v.ajoute_le, ordre=_aware(v.ajoute_le),
             detail=detail, nouveau=v.est_nouveau, une=v.a_la_une, une_url=reverse("bo_video_une", args=[v.pk]),
             voir=voir, voir_externe=True, modifier=reverse("bo_video_edit", args=[v.pk]),
             supprimer=reverse("bo_video_delete", args=[v.pk]),

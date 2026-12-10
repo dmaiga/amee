@@ -78,6 +78,7 @@
 
                 <li class="menu-title"><span>CONTENUS ET COMMUNICATION</span></li>
                 <li><a href="{% url 'bo_cms_dashboard' %}" title="Articles, ressources et opportunités"><i data-lucide="newspaper"></i><span class="nav-label">Contenus et publications</span></a></li>
+                <li><a href="{% url 'bo_messages_recus' %}" title="Messages reçus par le formulaire de contact"><i data-lucide="inbox"></i><span class="nav-label">Messages reçus</span>{% if bo_messages_recus > 0 %}<span class="badge badge-warning badge-sm ml-auto nav-badge">{{ bo_messages_recus }}</span>{% endif %}</a></li>
                 <li><a href="{% url 'bo_newsletter' %}" title="Newsletter"><i data-lucide="mail"></i><span class="nav-label">Newsletter</span></a></li>
 
                 <li class="menu-title"><span>ADHÉSIONS ET MEMBRES</span></li>

@@ -97,7 +97,7 @@ Supprime, selon les durées réglées dans le back-office (Paramètres du site, 
 Un seul circuit, une seule commande, pour les deux sortes d'envois :
 
 - **Nouveautés** : dès qu'une publication paraît sur le site (article ou opportunité publique, **datée du 15/12/2026 ou après**, réglage `NEWSLETTER_A_PARTIR_DU`), les abonnés en sont informés dans un seul e-mail. Chaque publication est marquée « annoncée » (champ `newsletter_le`) : elle ne repart jamais. On attend `NEWSLETTER_DELAI_REGROUPEMENT_MIN` (30 min) après la dernière publication pour grouper plusieurs publications dans un e-mail, et pour laisser le temps de se raviser (un contenu dépublié entre-temps n'est pas annoncé) ; une publication ne attend jamais plus de `NEWSLETTER_ATTENTE_MAX_H` (4 h).
-- **Mise en avant** : le Bureau choisit un contenu, même ancien (Backoffice > Newsletter > « Mettre un contenu en avant », ou le bouton sur la fiche d'un article). Un premier lot de 25 part au clic ; la commande envoie le reste.
+- **Mise en avant** : le Bureau choisit un ou plusieurs contenus publics (actualité, opportunité, ressource, album, vidéo), même anciens (Backoffice > Newsletter > « Mettre un contenu en avant », ou le bouton sur la fiche d'un article, d'une opportunité, d'une ressource, d'un album, ou dans le formulaire d'une vidéo). Un premier lot de 25 part au clic ; la commande envoie le reste.
 
 ```cron
 */15 * * * * cd /chemin/vers/amee && .venv/bin/python manage.py envoyer_newsletter >> /var/log/amee/newsletter.log 2>&1

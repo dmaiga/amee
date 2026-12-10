@@ -94,14 +94,12 @@
                     </td>
                     <td class="max-w-sm">
                         <a href="{{ l.ouvrir }}" class="block truncate font-medium hover:underline" title="{{ l.titre }}">{{ l.titre }}{% if l.nouveau %} <span class="badge badge-sm badge-accent align-middle">Nouveau</span>{% endif %}</a>
-                        <span class="mt-0.5 inline-flex items-center gap-1.5 text-xs font-medium {% if l.etat == 'PUBLIE' %}text-success{% elif l.etat == 'PROGRAMME' %}text-info{% else %}text-warning{% endif %}">
-                            <span class="h-2 w-2 rounded-full {% if l.etat == 'PUBLIE' %}bg-success{% elif l.etat == 'PROGRAMME' %}bg-info{% else %}bg-warning{% endif %}"></span>{{ l.etat_libelle }}
-                        </span>
+                        {% if l.resume %}<span class="mt-0.5 block truncate text-xs opacity-60" title="{{ l.resume }}">{{ l.resume }}</span>{% endif %}
                     </td>
                     <td class="whitespace-nowrap text-sm leading-snug">
                         <span class="block">{% if l.etat == "PROGRAMME" %}Le {{ l.date|date:"d/m/Y à H:i" }}{% else %}{{ l.date|date:"d/m/Y" }}{% endif %}</span>
                         <span class="block opacity-70">{{ l.detail }}</span>
-                        <span class="block text-xs {% if l.audience == 'MEMBRES' %}font-semibold text-warning{% else %}opacity-60{% endif %}">{{ l.audience_libelle }}</span>
+                        <span class="block text-xs opacity-60">{{ l.etat_libelle }} · {{ l.audience_libelle }}</span>
                     </td>
                     <td>
                         {% if l.une_url %}

@@ -737,19 +737,22 @@ def test_chaque_liste_de_famille_a_son_retour_et_les_memes_actions(gestion):
 
 
 @pytest.mark.django_db
-def test_chaque_ligne_dit_de_quel_type_est_le_contenu_et_son_etat_en_couleur(gestion):
+def test_chaque_ligne_dit_de_quel_type_est_le_contenu_et_son_etat_dans_les_informations(gestion):
     from django.urls import reverse
 
     from cms.models import Article, Gallery, Video
 
-    Article.objects.create(titre="Un article", type="EVENEMENT", contenu="x", publie=True)
+    Article.objects.create(titre="Un article", type="EVENEMENT", contenu="Une description assez longue pour être raccourcie sous le titre de la ligne dans la liste", publie=True)
     Gallery.objects.create(title="Une galerie", publie=False)
     Video.objects.create(titre="Une vidéo", lien="https://youtu.be/dQw4w9WgXcQ")
     html = gestion.get(reverse("bo_cms_dashboard")).content.decode()
     assert "<th>Type</th>" in html and "<th>Informations</th>" in html
     for famille in ("Article", "Galerie", "Vidéo"):
         assert f">{famille}</span>" in html
-    assert "text-success" in html and "text-warning" in html            # publié en vert, brouillon en orange
+    # l'état est dit en toutes lettres dans « Informations », sans pastille ni couleur ; icône de famille neutre
+    assert "Publié · Public" in html and "Brouillon · Public" in html
+    assert "h-2 w-2 rounded-full" not in html and "bg-primary/10" not in html and "text-success" not in html
+    assert "Une description assez longue pour être raccourcie sous" in html and "dans la liste" not in html   # résumé coupé
     # une vidéo n'a pas de fiche : sa ligne ouvre la modification, et son lien s'ouvre à part
     video = Video.objects.get(titre="Une vidéo")
     assert f'data-href="{reverse("bo_video_edit", args=[video.pk])}"' in html

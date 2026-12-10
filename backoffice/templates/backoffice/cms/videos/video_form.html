@@ -44,6 +44,7 @@
             {% for e in form.est_couverture.errors %}<p class="text-error text-sm">{{ e }}</p>{% endfor %}
         </div>
         <div class="amee-actions">
+            {% if video and video.etat == "PUBLIE" and video.audience == "PUBLIC" %}<a href="{% url 'bo_mise_en_avant_create' %}?video={{ video.pk }}" class="btn btn-outline mr-auto">Mettre en avant dans la newsletter</a>{% endif %}
             <a href="{% url 'bo_videos_list' %}" class="btn btn-ghost">Annuler</a>
             <button type="submit" class="btn btn-primary">Enregistrer la vidéo</button>
         </div>
