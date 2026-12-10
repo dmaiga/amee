@@ -82,12 +82,7 @@
                     </tr>
                     {% empty %}
                     <tr>
-                        <td colspan="6" class="text-center py-5">
-                            <div class="opacity-50 mb-3">
-                                <svg class="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0a2 2 0 01-2 2H6a2 2 0 01-2-2m16 0l-8 8-8-8"/></svg>
-                            </div>
-                            <p class="text-muted">Aucune opportunité ne correspond à vos critères.</p>
-                        </td>
+                        <td colspan="6" class="p-4">{% url 'bo_opportunity_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucune opportunité ne correspond à ces critères." action_url=vide_url action_libelle="Publier une opportunité" %}</td>
                     </tr>
                     {% endfor %}
                 </tbody>

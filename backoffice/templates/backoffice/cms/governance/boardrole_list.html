@@ -62,9 +62,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="4" class="text-center text-gray-400">
-                                Aucune fonction créée
-                            </td>
+                            <td colspan="4" class="p-4">{% url 'boardrole_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucune fonction du Bureau n’est encore créée." action_url=vide_url action_libelle="Créer une fonction" %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>

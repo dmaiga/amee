@@ -53,7 +53,7 @@
         <td>{% if demande.mission_id %}<a class="link link-hover" href="{% url 'bo_mission_detail' demande.mission_id %}">{{ demande.mission.titre }}</a>{% else %}Prise de contact{% endif %}</td>
         <td>{{ demande.message|default:"—"|truncatechars:100 }}</td>
         <td>{% if demande.statut == "EN_ATTENTE" %}Attente du consultant{% elif demande.statut == "ACCEPTEE" %}Accès accordé{% else %}Demande close{% endif %}</td>
-      </tr>{% empty %}<tr><td colspan="7" class="text-center opacity-60">Aucune demande pour ces critères.</td></tr>{% endfor %}</tbody>
+      </tr>{% empty %}<tr><td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune demande ne correspond à ces critères." %}</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
 </section>
@@ -76,7 +76,7 @@
         <td>{{ incident.cible }}</td><td>{% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}</td>
         <td><span class="badge {{ incident.badge_class }}">{{ incident.get_statut_display }}</span></td>
         <td><a class="btn btn-xs btn-outline" href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">Examiner le dossier</a></td>
-      </tr>{% empty %}<tr><td colspan="6" class="text-center opacity-60">Aucun signalement pour ces critères.</td></tr>{% endfor %}</tbody>
+      </tr>{% empty %}<tr><td colspan="6" class="p-4">{% include "ui/etat_vide.html" with message="Aucun signalement ne correspond à ces critères." %}</td></tr>{% endfor %}</tbody>
     </table></div>
   </div>
 </section>

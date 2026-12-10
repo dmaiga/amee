@@ -96,9 +96,7 @@
 </tr>
 {% empty %}
 <tr>
-<td colspan="5" class="text-center py-10 text-base-content/60">
-Aucun article trouvé
-</td>
+<td colspan="5" class="p-4">{% url 'bo_article_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucun article ne correspond à ces critères." action_url=vide_url action_libelle="Rédiger un article" %}</td>
 </tr>
 {% endfor %}
 </tbody>

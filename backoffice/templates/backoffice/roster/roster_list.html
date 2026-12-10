@@ -162,9 +162,7 @@
 </tr>
 {% empty %}
 <tr>
-<td colspan="6" class="text-center opacity-60 py-6">
-Aucun dossier consultant.
-</td>
+<td colspan="6" class="p-4">{% include "ui/etat_vide.html" with message="Aucun dossier consultant pour le moment." %}</td>
 </tr>
 {% endfor %}
 

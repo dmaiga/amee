@@ -133,9 +133,7 @@
 {% empty %}
 
 <tr>
-    <td colspan="6" class="text-center opacity-60 py-6">
-        Aucune organisation trouvée
-    </td>
+    <td colspan="6" class="p-4">{% url 'bo_organisation_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucune organisation ne correspond à ces critères." action_url=vide_url action_libelle="Ajouter une organisation" %}</td>
 </tr>
 
 {% endfor %}

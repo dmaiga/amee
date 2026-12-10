@@ -34,7 +34,7 @@
         <td><details><summary class="link cursor-pointer">Voir snapshot</summary><pre class="mt-2 max-w-xl whitespace-pre-wrap text-xs">{{ event.instantane }}</pre></details></td>
       </tr>
       {% empty %}
-      <tr><td colspan="6" class="py-10 text-center opacity-60">Aucun événement d’audit trouvé.</td></tr>
+      <tr><td colspan="6" class="p-4">{% include "ui/etat_vide.html" with message="Aucun événement d’audit ne correspond à ces critères." %}</td></tr>
       {% endfor %}
       </tbody>
     </table>

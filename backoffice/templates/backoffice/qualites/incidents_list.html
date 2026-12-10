@@ -69,9 +69,7 @@ Signalements et incidents
 </tr>
 {% empty %}
 <tr>
-<td colspan="7" class="text-center opacity-60">
-Aucun signalement pour ces critères.
-</td>
+<td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucun signalement ne correspond à ces critères." %}</td>
 </tr>
 {% endfor %}
 

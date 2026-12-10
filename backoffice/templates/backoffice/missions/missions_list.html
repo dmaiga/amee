@@ -69,9 +69,7 @@
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="7" class="text-center opacity-50">
-                        Aucune invitation ni mission.
-                    </td>
+                    <td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune invitation ni mission pour le moment." %}</td>
                 </tr>
             {% endfor %}
             </tbody>
@@ -146,9 +144,7 @@
                 </tr>
             {% empty %}
                 <tr>
-                    <td colspan="7" class="text-center opacity-50">
-                        Aucune candidature retenue.
-                    </td>
+                    <td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune candidature retenue pour le moment." %}</td>
                 </tr>
             {% endfor %}
             </tbody>

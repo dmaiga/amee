@@ -20,7 +20,7 @@
 {% for l in lignes_types %}
 <tr><td>{{ l.libelle }}</td><td>{{ l.EN_ATTENTE }}</td><td>{{ l.ENVOYE }}</td><td>{{ l.ECHEC }}</td></tr>
 {% empty %}
-<tr><td colspan="4" class="text-center opacity-60">Aucun e-mail dans le journal.</td></tr>
+<tr><td colspan="4" class="p-4">{% include "ui/etat_vide.html" with message="Aucun e-mail dans le journal." %}</td></tr>
 {% endfor %}
 </tbody>
 </table>
@@ -45,7 +45,7 @@
 </td>
 </tr>
 {% empty %}
-<tr><td colspan="7" class="text-center opacity-60">Aucun échec.</td></tr>
+<tr><td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucun échec d’envoi." %}</td></tr>
 {% endfor %}
 </tbody>
 </table>

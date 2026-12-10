@@ -86,12 +86,7 @@
                         </tr>
                         {% empty %}
                         <tr>
-                            <td colspan="4" class="text-center py-12">
-                                <div class="flex flex-col items-center gap-2 opacity-30">
-                                    <span class="text-5xl">📁</span>
-                                    <p class="font-bold uppercase tracking-widest text-xs">Aucun mandat créé</p>
-                                </div>
-                            </td>
+                            <td colspan="4" class="p-4">{% url 'mandat_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucun mandat n’est encore créé." action_url=vide_url action_libelle="Créer un mandat" %}</td>
                         </tr>
                         {% endfor %}
                     </tbody>
