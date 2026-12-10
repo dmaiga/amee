@@ -100,3 +100,11 @@ def test_la_reprise_cree_un_profil_minimal_aux_pourvoyeurs_importes_sans_profil(
     assert profil.statut_onboarding == "EN_ATTENTE" and profil.nom_entreprise == "Awa Diallo"
     _sortie("reprise_donnees_importees", "--appliquer")  # idempotente
     assert PourvoyeurProfile.objects.filter(user=user).count() == 1
+
+
+def test_le_rapport_signale_les_comptes_aux_adresses_de_depart_sans_les_nommer():
+    User.objects.create_user(email="sa2@test.ml", password="x", role="SUPERADMIN")
+    User.objects.create_user(email="sm.diakite@amee.com", password="x", role="MEMBER")
+    sortie = _sortie("rapport_base")
+    assert "1 compte(s) en @amee.com" in sortie
+    assert "diakite" not in sortie  # aucune donnée personnelle dans le rapport

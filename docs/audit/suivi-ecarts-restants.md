@@ -22,7 +22,7 @@ Le détail des lots est dans [TODO.md](../../TODO.md) ; les décisions sont dans
 | Consentement | Rédiger la phrase de consentement au partage des informations de base, affichée à l'inscription. Elle doit être cohérente avec la politique de confidentialité et le récépissé APDP. | Texte validé avant le lot 22; la politique de confidentialité est mise à jour en même temps. |
 | Modèles d'identité | Valider la répartition proposée par l'étude du lot 23. | Décision écrite sous le lot 23 avant toute migration. |
 | Groupe de gestion | Confirmer les quatre personnes et leurs rôles avant d'exécuter le seed en production. | Liste confirmée; premier SUPERADMIN créé par `createsuperuser`. |
-| Adresses réelles | Fournir et vérifier la liste des vraies adresses des membres du Bureau (déposée dans `input/`), puis valider le remplacement des adresses actuelles des seeds (`…@amee.com`, qui ne sont pas les leurs). | Liste confirmée avant le lot 24 ; le remplacement met à jour les comptes existants sans doublon ni envoi d'e-mail. Non urgent. |
+| Comptes en `@amee.com` | Lancer `python manage.py rapport_base` sur le serveur : s'il signale des comptes aux adresses de départ des seeds (`…@amee.com`), corriger leur adresse dans le backoffice ou les désactiver. | Le rapport ne signale plus de compte en `@amee.com`. |
 
 ## P3 — Vidéos : à simplifier plus tard
 

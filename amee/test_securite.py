@@ -640,7 +640,7 @@ def test_seed_membres_cree_avec_mot_de_passe_sans_email(db, mailoutbox):
     from backoffice.management.commands.seed_members_be import MEMBRES
 
     User.objects.create_superuser(email="root-seed@test.ml", password="mdp-de-test-123")
-    call_command("seed_members_be", "--password", "Defaut-123")
+    call_command("seed_members_be", "--password", "Defaut-123", "--confirmer-production")
 
     assert mailoutbox == []
     assert User.objects.filter(role="CONSULTANT").count() == len(MEMBRES)
@@ -703,7 +703,7 @@ def test_seed_membres_mixte_exige_le_mot_de_passe_pour_les_manquants(db):
     assert User.objects.get(email=MEMBRES[0][1]).id_membre_association is None  # rien écrit
 
     User.objects.create_superuser(email="root-seed@test.ml", password="mdp-de-test-123")
-    call_command("seed_members_be", "--password", "Defaut-123")
+    call_command("seed_members_be", "--password", "Defaut-123", "--confirmer-production")
     existant = User.objects.get(email=MEMBRES[0][1])
     assert existant.id_membre_association and existant.check_password("Mdp-existant-1")
     assert User.objects.get(email=MEMBRES[1][1]).check_password("Defaut-123")
@@ -715,3 +715,14 @@ def test_createsuperuser_cree_un_superadmin(client, db):
     client.force_login(root)
     assert client.get(reverse("bo_dashboard")).status_code == 200
     assert client.get("/login/").status_code == 302 and "dashboard" in client.get("/login/").url
+
+
+def test_seed_membres_hors_developpement_demande_une_confirmation(db, mailoutbox):
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    User.objects.create_superuser(email="root-seed2@test.ml", password="mdp-de-test-123")
+    with pytest.raises(CommandError, match="--confirmer-production"):
+        call_command("seed_members_be", "--password", "Defaut-123")
+    assert not User.objects.filter(email__endswith="@amee.com").exists()
+    assert mailoutbox == []

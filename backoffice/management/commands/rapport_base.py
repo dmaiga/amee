@@ -27,6 +27,14 @@ class Command(BaseCommand):
         self.stdout.write(f"Transactions : {Transaction.objects.count()} ; galeries publiées : {Gallery.objects.filter(publie=True).count()}/{Gallery.objects.count()}")
         self.stdout.write(f"File d'e-mails : {EmailEnFile.objects.filter(statut='EN_ATTENTE').count()} en attente, {EmailEnFile.objects.filter(statut='ECHEC').count()} en échec")
 
+        fictifs = User.objects.filter(email__iendswith="@amee.com").count()
+        if fictifs:
+            avertissements.append(
+                f"{fictifs} compte(s) en @amee.com (adresses de départ des seeds, pas celles des personnes ; ce domaine "
+                "ne nous appartient pas) : demander la vraie adresse à chaque personne et la corriger dans le "
+                "backoffice, ou désactiver le compte ; aucun e-mail ne doit lui être envoyé d'ici là"
+            )
+
         if not User.objects.filter(role="SUPERADMIN", is_active=True).exists() and not User.objects.filter(is_superuser=True, is_active=True).exists():
             problemes.append("aucun compte SUPERADMIN actif (python manage.py createsuperuser)")
         if User.objects.filter(role="CLIENT").exists():

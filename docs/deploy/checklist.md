@@ -120,9 +120,11 @@ Les identifiants des membres ne bougent pas à l'import ; `corriger_ids_membres`
 python manage.py seed_mandat                 # puis relire et approuver le mot du président dans le back-office
 python manage.py seed_board_roles
 HISTCONTROL=ignorespace                      # puis une ESPACE devant la ligne suivante (mot de passe hors historique)
- python manage.py seed_members_be --password "<mot de passe provisoire>"
+ python manage.py seed_members_be --password "<mot de passe provisoire>" --confirmer-production
 python manage.py seed_board_membership
 ```
+
+**Attention aux adresses** : les comptes du seed portent des adresses de départ en `@amee.com`, qui ne sont pas celles des personnes (et ce domaine ne nous appartient pas). Ne lancer `seed_members_be` que si ces comptes **n'existent pas déjà** sous leur vraie adresse (sinon : doublons), puis corriger chaque adresse dans le backoffice. `rapport_base` signale les comptes restés en `@amee.com`.
 
 Ordre obligatoire. Les comptes créés partagent le mot de passe provisoire : chacun le remplace par « Mot de passe oublié ». Aucun e-mail n'est envoyé par ces commandes.
 

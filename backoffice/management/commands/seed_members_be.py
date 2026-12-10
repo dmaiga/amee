@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, transaction
 from django.contrib.auth import get_user_model
@@ -43,11 +44,17 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument(
+            "--confirmer-production",
+            action="store_true",
+            help="Obligatoire hors développement (DEBUG=False) pour créer des comptes : les adresses du seed "
+                 "(@amee.com) sont des adresses de départ, pas celles des personnes.",
+        )
+        parser.add_argument(
             "--password",
             help="Mot de passe donné aux comptes créés par ce seed (obligatoire s'il y en a à créer).",
         )
 
-    def handle(self, *args, password=None, **kwargs):
+    def handle(self, *args, password=None, confirmer_production=False, **kwargs):
 
         comptes_existants = {
             user.email: user
@@ -60,6 +67,15 @@ class Command(BaseCommand):
             raise CommandError(
                 f"{len(a_creer)} compte(s) à créer ({', '.join(a_creer[:3])}{'...' if len(a_creer) > 3 else ''}): "
                 "le paramètre --password est obligatoire. Aucune modification n'a été faite."
+            )
+
+        if a_creer and not settings.DEBUG and not confirmer_production:
+            raise CommandError(
+                f"{len(a_creer)} compte(s) seraient créés avec des adresses de départ en @amee.com, qui ne sont pas "
+                "celles des personnes (et dont le domaine ne nous appartient pas : un e-mail de réinitialisation ou "
+                "de notification partirait chez un inconnu). Si les vrais comptes existent déjà sous leur vraie adresse, "
+                "ce seed créerait des doublons. Ajoutez --confirmer-production seulement si c'est voulu. "
+                "Aucune modification n'a été faite."
             )
 
         admin = User.objects.filter(is_superuser=True).first()
