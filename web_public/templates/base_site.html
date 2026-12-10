@@ -45,6 +45,7 @@
     <script src="{% static_v 'web_public/js/amee-carousel.js' %}" defer></script>
     <script src="{% static_v 'web_public/js/amee-video.js' %}" defer></script>
     <script src="{% static_v 'web_public/js/amee-lightbox.js' %}" defer></script>
+    <script src="{% static_v 'web_public/js/amee-aide.js' %}" defer></script>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
@@ -85,12 +86,13 @@
 
     <main id="contenu">
         {% if messages %}
-        <div class="container" style="padding-top: var(--space-5);">
-            <div class="stack" role="status">
-                {% for message in messages %}
-                <div class="alert alert--{{ message.level_tag|default:'info' }}"{% if message.extra_tags %} data-clear-draft="{{ message.extra_tags }}"{% endif %}>{{ message }}</div>
-                {% endfor %}
+        <div class="toasts" role="status" aria-live="polite">
+            {% for message in messages %}
+            <div class="alert alert--{{ message.level_tag|default:'info' }} toast" data-toast{% if message.level_tag == 'error' or message.level_tag == 'warning' %} data-toast-reste{% endif %}{% if message.extra_tags %} data-clear-draft="{{ message.extra_tags }}"{% endif %}>
+                <span class="toast__texte">{{ message }}</span>
+                <button type="button" class="toast__fermer" data-toast-fermer aria-label="Fermer ce message">×</button>
             </div>
+            {% endfor %}
         </div>
         {% endif %}
 
@@ -105,16 +107,19 @@
                     <p class="site-footer__muted">{{ site.tagline }}</p>
                 </div>
 
-                <nav class="site-footer__col" aria-label="Navigation du pied de page">
-                    <p class="eyebrow">Navigation</p>
+                <nav class="site-footer__col" aria-label="Découvrir l'AMEE">
+                    <p class="eyebrow">Découvrir</p>
                     <a href="{% url 'about_association' %}" class="body-sm">L'association</a>
                     <a href="{% url 'board_list' %}" class="body-sm">Bureau exécutif</a>
                     <a href="{% url 'publications' %}" class="body-sm">Publications</a>
                     <a href="{% url 'public_gallery_list' %}" class="body-sm">Médiathèque</a>
+                </nav>
+
+                <nav class="site-footer__col" aria-label="Participer">
+                    <p class="eyebrow">Participer</p>
                     <a href="{% url 'adhesion_info' %}" class="body-sm">Devenir membre</a>
                     <a href="{% url 'login' %}" class="body-sm">Espace membre</a>
-                    <a href="{% url 'politique_confidentialite' %}" class="body-sm">Politique de confidentialité</a>
-                    <a href="{% url 'conditions_utilisation' %}" class="body-sm">Conditions d'utilisation</a>
+                    <a href="{% url 'contact' %}" class="body-sm">Nous contacter</a>
                 </nav>
 
                 <div class="site-footer__col site-footer__col--contact">
@@ -122,16 +127,26 @@
                     <p class="body-sm">{% for line in site.address_lines %}{{ line }}{% if not forloop.last %}<br>{% endif %}{% endfor %}</p>
                     <p class="body-sm"><a href="tel:{{ site.phone_href }}">{{ site.phone }}</a></p>
                     <p class="body-sm"><a href="mailto:{{ site.email }}">{{ site.email }}</a></p>
-                    <a href="{{ site.linkedin }}" class="body-sm" target="_blank" rel="noopener">LinkedIn</a>
+                    {% if site.reseaux %}
+                    <div class="reseaux" aria-label="Réseaux sociaux">
+                        {% for cle, libelle, url in site.reseaux %}<a href="{{ url }}" target="_blank" rel="noopener" aria-label="{{ libelle }}" title="{{ libelle }}">{% include "web_public/components/icone_reseau.html" with cle=cle %}</a>{% endfor %}
+                    </div>
+                    {% endif %}
                 </div>
             </div>
 
             <div class="site-footer__bottom">
                 <span>© {% now "Y" %} {{ site.name }} Mali</span>
-                <span class="mono-sm">{{ site.recepisse }}</span>
+                <nav class="site-footer__legal" aria-label="Informations légales">
+                    <a href="{% url 'politique_confidentialite' %}">Politique de confidentialité</a>
+                    <a href="{% url 'conditions_utilisation' %}">Conditions d'utilisation</a>
+                    <a href="{% url 'politique_confidentialite' %}#cookies">Cookies</a>
+                </nav>
             </div>
         </div>
     </footer>
+
+    {% load aide %}{% aide_rapide %}
 
     <script>
         (function () {

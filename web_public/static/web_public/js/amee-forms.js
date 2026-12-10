@@ -256,3 +256,17 @@
 
   window.AmeeForms = { clearDraft: clearDraft, checkFile: checkFile };
 })();
+
+/* Messages flottants : se referment seuls après quelques secondes (les erreurs restent jusqu'à fermeture). */
+(function () {
+  function fermer(el) {
+    el.classList.add('is-closing');
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 300);
+  }
+  document.querySelectorAll('[data-toast]').forEach(function (el) {
+    var bouton = el.querySelector('[data-toast-fermer]');
+    if (bouton) bouton.addEventListener('click', function () { fermer(el); });
+    if (!el.hasAttribute('data-toast-reste')) setTimeout(function () { fermer(el); }, 8000);
+  });
+})();
+

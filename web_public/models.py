@@ -18,15 +18,27 @@ class ParametresAssociation(models.Model):
         default="Hamdallaye ACI 2000, Bamako, Mali",
         help_text="Une ligne par ligne d'adresse.",
     )
-    telephone = models.CharField(max_length=40, default="76 56 03 06")
+    telephone = models.CharField(
+        "Téléphone affiché", max_length=40, default="76 56 03 06",
+        help_text="Tel qu'il s'écrit sur le site, avec des espaces (ex. 76 56 03 06).",
+    )
     telephone_href = models.CharField(
-        "Téléphone (format international)", max_length=20, default="+22376560306",
-        help_text="Sans espaces, pour le lien d'appel: +22376560306.",
+        "Téléphone pour le lien d'appel", max_length=20, default="+22376560306",
+        help_text="Le même numéro, sans espaces et avec l'indicatif du pays (+223…). Il sert seulement au lien « appeler » "
+                  "quand on touche le numéro sur téléphone ; il n'est pas affiché.",
     )
     email = models.EmailField("Email de contact", default="contact@amee-ml.com")
     linkedin = models.URLField(
         default="https://www.linkedin.com/company/association-malienne-de-l-evaluation-environnementale/",
         blank=True,
+    )
+    facebook = models.URLField("Facebook", blank=True)
+    youtube = models.URLField("YouTube", blank=True)
+    instagram = models.URLField("Instagram", blank=True)
+    x_twitter = models.URLField("X (Twitter)", blank=True)
+    whatsapp = models.CharField(
+        "Numéro WhatsApp", max_length=20, blank=True,
+        help_text="Format international, chiffres seulement (ex. 22376560306). Vide = pas de bouton WhatsApp sur le site.",
     )
     recepisse = models.CharField("Récépissé", max_length=60, default="Récépissé N° 0134/G-DB", blank=True)
     date_creation = models.DateField("Date de création de l'association", default=date(2016, 10, 12))
@@ -46,8 +58,8 @@ class ParametresAssociation(models.Model):
 
     # --- Copie des messages du formulaire de contact ---
     contact_copie_active = models.BooleanField(
-        "Envoyer une copie des messages de contact", default=False,
-        help_text="Décochez pour arrêter les copies sans effacer la liste.",
+        "Envoyer une copie des messages de contact", default=True,
+        help_text="Cochée : les adresses ci-dessous reçoivent chaque message. Décochez pour mettre les copies en pause sans effacer la liste.",
     )
     contact_copie_emails = models.TextField(
         "Adresses en copie", blank=True,
@@ -122,6 +134,20 @@ class ParametresAssociation(models.Model):
         return adresses
 
     @property
+    def whatsapp_chiffres(self):
+        return "".join(c for c in (self.whatsapp or "") if c.isdigit())
+
+    @property
+    def reseaux(self):
+        """Réseaux sociaux renseignés, dans l'ordre d'affichage : [(clé, libellé, adresse)]. Un champ vide n'apparaît pas."""
+        liste = (
+            ("linkedin", "LinkedIn", self.linkedin), ("facebook", "Facebook", self.facebook),
+            ("youtube", "YouTube", self.youtube), ("instagram", "Instagram", self.instagram),
+            ("x", "X", self.x_twitter),
+        )
+        return [(cle, libelle, url) for cle, libelle, url in liste if url]
+
+    @property
     def lignes_adresse(self):
         return [ligne.strip() for ligne in self.adresse.splitlines() if ligne.strip()]
 
@@ -131,7 +157,7 @@ class ParametresAssociation(models.Model):
 
 
 class AbonneNewsletter(models.Model):
-    """Abonné à la lettre d'information, avec double confirmation par email."""
+    """Abonné à la lettre d'information. L'inscription est immédiate ; « en attente » ne concerne que d'anciennes demandes jamais confirmées."""
 
     STATUT_CHOICES = (
         ("EN_ATTENTE", "En attente de confirmation"),
@@ -190,3 +216,42 @@ class EnvoiNewsletter(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["edition", "abonne"], name="un_envoi_par_abonne_et_edition")]
+
+
+class QuestionFrequente(models.Model):
+    """Une question de la FAQ (aide rapide du site). Gérée dans le backoffice.
+
+    La réponse peut contenir {frais_adhesion}, {cotisation_annuelle} et {cotisation_bureau_etude} :
+    les montants des paramètres de l'association y sont insérés, pour qu'ils ne soient jamais périmés.
+    """
+
+    question = models.CharField("Question", max_length=250)
+    reponse = models.TextField("Réponse")
+    ordre = models.PositiveSmallIntegerField("Ordre", default=100, help_text="Les plus petits d'abord.")
+    actif = models.BooleanField("Affichée", default=True)
+
+    class Meta:
+        ordering = ["ordre", "pk"]
+        verbose_name = "Question fréquente"
+        verbose_name_plural = "Questions fréquentes"
+
+    def __str__(self):
+        return self.question
+
+    def reponse_affichee(self, params):
+        """Réponse avec les montants à jour (une accolade inconnue reste telle quelle, jamais d'erreur)."""
+        from collections import defaultdict
+
+        class Reste(defaultdict):
+            def __missing__(self, cle):
+                return "{" + cle + "}"
+
+        def fcfa(montant):
+            return f"{montant:,}".replace(",", "\u202f") + " FCFA"
+
+        valeurs = Reste(str, frais_adhesion=fcfa(params.frais_adhesion), cotisation_annuelle=fcfa(params.cotisation_annuelle),
+                        cotisation_bureau_etude=fcfa(params.cotisation_bureau_etude))
+        try:
+            return self.reponse.format_map(valeurs)
+        except (ValueError, IndexError):
+            return self.reponse

@@ -450,7 +450,9 @@ def contact_view(request):
                 TypeCourrier.CONTACT_SITE,
                 destinataire,
                 f"[Contact Site AMEE] {data['subject']}",
-                f"De: {data['name']} <{data['email']}>\nObjet: {data['subject']}\n\nMessage:\n{data['message']}",
+                f"De: {form.nom_complet} <{data['email']}>\n"
+                + (f"Téléphone: {data['telephone']}\n" if data["telephone"] else "")
+                + f"Objet: {data['subject']}\n\nMessage:\n{data['message']}",
                 reply_to=data["email"],
                 bcc=copies,
             ):
@@ -470,45 +472,11 @@ def contact_view(request):
 def render_contact(request, form):
     partenaires = Organization.objects.filter(est_actif=True)
     
-    # FAQ: les tarifs viennent des paramètres de l'association
-    params = parametres()
-    faq_items = [
-        {
-            "q": "Quelles sont les conditions d'adhésion pour un consultant ?",
-            "a": "Le réseau est réservé aux professionnels justifiant soit de 2 ans d'expérience spécifique en Évaluation Environnementale et Sociale (EES), soit de 5 ans d'expérience dans un domaine connexe."
-        },
-        {
-            "q": "Quels sont les tarifs pour les membres individuels ?",
-            "a": f"Les frais d'inscription s'élèvent à {fcfa(params.frais_adhesion)}, suivis d'une cotisation annuelle obligatoire de {fcfa(params.cotisation_annuelle)}."
-        },
-        {
-            "q": "Un Bureau d'Étude peut-il intégrer le réseau ?",
-            "a": f"Oui, les personnes morales peuvent devenir membres de l'AMEE moyennant une cotisation annuelle de {fcfa(params.cotisation_bureau_etude)}."
-        },
-        {
-            "q": "Être membre donne-t-il accès au Roster des consultants ?",
-            "a": "L'adhésion donne accès aux ressources internes et opportunités réservées. Cependant, l'inscription au Roster des consultants est un processus distinct soumis à la validation du Bureau, une fois l'adhésion et la cotisation enregistrées par la trésorerie."
-        },
-        {
-            "q": "Comment les consultants sont-ils recommandés ?",
-            "a": "Le Bureau peut marquer un profil déjà validé « Recommandé par l'AMEE » et retirer cette mention. Elle ne garantit ni mission ni contrat."
-        },
-        {
-            "q": "Comment sont traités les incidents concernant un consultant ?",
-            "a": "Un incident est examiné avant toute sanction. Selon les faits confirmés et l'historique, le Bureau peut décider d'une surveillance ou d'une suspension. Le consultant est informé et peut demander un réexamen."
-        },
-        {
-            "q": "Où consulter les règles du roster ?",
-            "a": "Le règlement du roster est disponible sur le site. Son acceptation est nécessaire pour déposer un dossier ; la date et la version acceptées sont enregistrées."
-        }
-    ]
-
     return render(request, 'web_public/contact.html', {
         'form': form,
         'antiabus_jeton': antiabus.jeton_formulaire(),
         'antiabus_piege': antiabus.PIEGE,
         'partenaires': partenaires,
-        'faq_items': faq_items
     })
 
 # ---------------------------------------------------------------------------
@@ -562,15 +530,9 @@ def newsletter_abonner(request):
         antiabus.journaliser_blocage(request, "newsletter", raison)
     else:
         antiabus.enregistrer_soumission(request, "newsletter", email)
-        abonne = newsletter.demander_abonnement(email, langue=getattr(request, "LANGUAGE_CODE", "fr")[:5])
-        if abonne:
-            newsletter.envoyer_confirmation(abonne)
+        newsletter.abonner(email, langue=getattr(request, "LANGUAGE_CODE", "fr")[:5])
 
-    messages.success(
-        request,
-        "Si cette adresse est valide, un email de confirmation vient d'être envoyé. "
-        "Cliquez sur le lien qu'il contient pour finaliser votre abonnement.",
-    )
+    messages.success(request, "Merci, votre adresse est enregistrée : vous recevrez la lettre d'information de l'AMEE.")
     return redirect(retour)
 
 

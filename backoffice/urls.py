@@ -130,6 +130,7 @@ urlpatterns = [
     path('cms/galleries/video/<int:pk>/supprimer/', gallery_views.gallery_video_delete, name='video_delete'),
     path('cms/galleries/image/<int:pk>/delete/', gallery_views.gallery_image_delete, name='gallery_image_delete'),
     path("parametres/", organization_views.parametres_association, name="bo_parametres"),
+    path("parametres/faq/", organization_views.questions_frequentes, name="bo_faq"),
     path("courrier/", courrier_views.courrier_file, name="bo_courrier"),
     path("courrier/<int:pk>/action/", courrier_views.courrier_action, name="bo_courrier_action"),
     path("newsletter/", cms_views.newsletter_abonnes, name="bo_newsletter"),

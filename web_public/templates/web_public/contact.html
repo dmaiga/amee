@@ -24,8 +24,12 @@
                     {% include "auth/_antiabus.html" %}
                     {% if form.errors %}<div class="alert alert--danger" role="alert">Certains champs sont à corriger.</div>{% endif %}
                     <div class="grid grid--2">
-                        {% include "web_public/components/form_field.html" with field=form.name %}
+                        {% include "web_public/components/form_field.html" with field=form.prenom %}
+                        {% include "web_public/components/form_field.html" with field=form.nom %}
+                    </div>
+                    <div class="grid grid--2">
                         {% include "web_public/components/form_field.html" with field=form.email %}
+                        {% include "web_public/components/form_field.html" with field=form.telephone %}
                     </div>
                     {% include "web_public/components/form_field.html" with field=form.subject %}
                     {% include "web_public/components/form_field.html" with field=form.message %}
@@ -61,23 +65,6 @@
     </div>
 </section>
 
-<section class="section section--sunken">
-    <div class="container container--narrow">
-        <div class="section__head">
-            <p class="eyebrow">Adhésion et Roster</p>
-            <h2 class="display-lg">Questions fréquentes</h2>
-        </div>
-        <div class="stack">
-            {% for item in faq_items %}
-            <details class="card"{% if forloop.first %} open{% endif %}>
-                <summary class="h3" style="cursor: pointer;">{{ item.q }}</summary>
-                <p style="margin-top: var(--space-3);">{{ item.a }}</p>
-            </details>
-            {% endfor %}
-        </div>
-    </div>
-</section>
-
 {% if partenaires %}
 <section class="section" aria-labelledby="partenaires-titre">
     <div class="container">
@@ -104,4 +91,5 @@
     </div>
 </section>
 {% endif %}
+
 {% endblock %}

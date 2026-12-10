@@ -31,6 +31,7 @@ def site_info(request):
         "phone_href": params.telephone_href,
         "email": params.email,
         "linkedin": params.linkedin,
+        "reseaux": params.reseaux,
         "recepisse": params.recepisse,
         "apdp_recepisse": params.apdp_recepisse,
     }

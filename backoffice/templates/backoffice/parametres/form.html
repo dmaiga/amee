@@ -6,115 +6,60 @@
 
 <div class="amee-page-header">
 <h2>Paramètres de l'association</h2>
-<p class="text-sm opacity-70">Coordonnées et tarifs affichés sur le site public (pied de page, contact, page « Devenir membre », FAQ). Les montants réellement encaissés restent saisis par la trésorerie à chaque paiement.</p>
+<p class="text-sm opacity-70">Coordonnées, tarifs, réseaux et réglages techniques. Le site public les affiche aussitôt.</p>
 </div>
 
-<form method="post" class="space-y-6">
+<a href="{% url 'bo_faq' %}" class="card bg-base-100 border hover:border-primary transition-colors mb-3">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div>
+<h3 class="font-bold">Questions fréquentes</h3>
+<p class="text-xs opacity-70">Affichées dans l'aide rapide du site (bouton « ? » sur toutes les pages). {{ nb_questions_actives }} affichée{{ nb_questions_actives|pluralize }} sur {{ nb_questions }}.</p>
+</div>
+<span class="btn btn-outline btn-sm">Gérer</span>
+</div>
+</a>
+
+<form method="post" class="space-y-3">
 {% csrf_token %}
 {% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}
 
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Coordonnées</h3>
-{% for champ in form %}
-{% if champ.name in "adresse telephone telephone_href email linkedin recepisse date_creation" %}
-<label class="form-control">
+{% for famille in familles %}
+<details class="collapse collapse-arrow bg-base-100 border"{% if famille.ouverte %} open{% endif %}>
+<summary class="collapse-title">
+<span class="font-bold">{{ famille.titre }}</span>
+<span class="block text-xs opacity-70 font-normal">{{ famille.aide }}</span>
+</summary>
+<div class="collapse-content space-y-5">
+{% for rubrique in famille.rubriques %}
+<section class="space-y-2{% if not forloop.first %} border-t pt-4{% endif %}">
+<div>
+<h4 class="font-semibold">{{ rubrique.titre }}</h4>
+{% if rubrique.aide %}<p class="text-xs opacity-70">{{ rubrique.aide }}</p>{% endif %}
+</div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-3">
+{% for champ in rubrique.champs %}
+<label class="form-control{% if champ.name == 'adresse' or champ.name == 'contact_copie_emails' %} sm:col-span-2{% endif %}">
+{% if champ.field.widget.input_type == 'checkbox' %}
+<span class="flex items-center gap-3">{{ champ }} <span class="label-text font-semibold">{{ champ.label }}</span></span>
+{% else %}
 <span class="label-text font-semibold">{{ champ.label }}</span>
 {{ champ }}
+{% endif %}
 {% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
 {% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
 </label>
-{% endif %}
 {% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Tarifs (FCFA)</h3>
-{% for champ in form %}
-{% if champ.name in "frais_adhesion cotisation_annuelle cotisation_bureau_etude" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
+</div>
+{% if rubrique.titre == "Copie des messages de contact" %}
+{% if copies_actives %}<p class="text-xs text-success">Copies actives : {{ nb_copies }} adresse{{ nb_copies|pluralize }} en copie cachée.</p>
+{% elif nb_copies_saisies %}<p class="text-xs text-warning">Copies en pause : {{ nb_copies_saisies }} adresse{{ nb_copies_saisies|pluralize }} enregistrée{{ nb_copies_saisies|pluralize }} mais la case est décochée, rien n'est envoyé.</p>
+{% else %}<p class="text-xs opacity-60">Aucune adresse en copie.</p>{% endif %}
 {% endif %}
+</section>
 {% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Copie des messages de contact</h3>
-<p class="text-xs opacity-70">Chaque message écrit depuis le formulaire de contact du site part à l'adresse de contact. Ici, vous pouvez ajouter des personnes qui en reçoivent aussi une copie (cachée), par exemple pour suivre les messages à plusieurs.</p>
-{% for champ in form %}
-{% if champ.name == "contact_copie_active" %}
-<label class="label cursor-pointer justify-start gap-3"><span class="label-text font-semibold">{{ champ.label }}</span> {{ champ }}</label>
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% elif champ.name == "contact_copie_emails" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
-{% endif %}
+</div>
+</details>
 {% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Protection des données</h3>
-{% for champ in form %}
-{% if champ.name == "apdp_recepisse" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
-{% endif %}
-{% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Durées de conservation</h3>
-<p class="text-xs opacity-70">Au-delà de ces durées, la commande planifiée <code>purger_donnees_anciennes</code> supprime les données concernées. Elles sont affichées dans la politique de confidentialité.</p>
-{% for champ in form %}
-{% if champ.name in "conservation_messages_mois conservation_tickets_mois conservation_incidents_sans_suite_mois conservation_incidents_sanction_mois conservation_notifications_mois conservation_courrier_jours conservation_courrier_echec_jours" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
-{% endif %}
-{% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Envoi des e-mails</h3>
-<p class="text-xs opacity-70">La commande planifiée <code>envoyer_courrier_en_file</code> envoie les e-mails en attente par lots, sans dépasser le plafond horaire.</p>
-{% for champ in form %}
-{% if champ.name in "courrier_taille_lot courrier_plafond_heure" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
-{% endif %}
-{% endfor %}
-</div></div>
-
-<div class="card bg-base-100 border"><div class="card-body space-y-3">
-<h3 class="font-bold">Réseau de contacts</h3>
-{% for champ in form %}
-{% if champ.name == "max_demandes_contact_en_attente" %}
-<label class="form-control">
-<span class="label-text font-semibold">{{ champ.label }}</span>
-{{ champ }}
-{% if champ.help_text %}<span class="text-xs opacity-60">{{ champ.help_text }}</span>{% endif %}
-{% for e in champ.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-</label>
-{% endif %}
-{% endfor %}
-</div></div>
 
 <button class="btn btn-primary">Enregistrer</button>
 </form>

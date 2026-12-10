@@ -60,7 +60,7 @@ TRANSITIONS = {
     ("web_public", "abonnenewsletter", "statut"): {
         "EN_ATTENTE": {"CONFIRME", "DESABONNE"},
         "CONFIRME": {"DESABONNE"},
-        "DESABONNE": {"EN_ATTENTE"},
+        "DESABONNE": {"EN_ATTENTE", "CONFIRME"},
     },
     ("accounts", "user", "statut_qualite"): {
         "NORMAL": {"SURVEILLANCE", "SUSPENDU"},

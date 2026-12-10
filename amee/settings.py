@@ -34,7 +34,7 @@ CSRF_TRUSTED_ORIGINS = [o.strip() for o in env.list("CSRF_TRUSTED_ORIGINS", defa
 # En développement (DEBUG=True), les e-mails s'affichent dans la console; en production (DEBUG=False), ils
 # partent par le SMTP du fournisseur (EMAIL_HOST...). EMAIL_BACKEND dans .env impose un autre choix.
 EMAIL_BACKEND = env("EMAIL_BACKEND", default="") or (
-    "django.core.mail.backends.console.EmailBackend"
+    "amee.console_mail.EmailBackend"
     if DEBUG
     else "django.core.mail.backends.smtp.EmailBackend"
 )  # `EMAIL_BACKEND=` vide dans .env vaut « non renseigné »

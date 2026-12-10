@@ -1,4 +1,4 @@
-"""Lettre d'information: double confirmation, désabonnement, envoi par édition, suivi du Bureau."""
+"""Lettre d'information: abonnement immédiat, désabonnement, envoi par édition, suivi du Bureau."""
 import re
 from datetime import timedelta
 
@@ -37,42 +37,35 @@ def test_le_bloc_est_un_vrai_formulaire_sur_publications_et_article(client):
         assert "Restez informé" in html and "data-newsletter-pending" not in html
 
 
-def test_abonnement_envoie_une_confirmation_et_n_active_rien(client, antiabus, mailoutbox):
+def test_abonnement_immediat_sans_email_de_confirmation(client, antiabus, mailoutbox):
     reponse = _s_abonner(client, antiabus)
-    assert "email de confirmation" in reponse.content.decode()
+    assert "votre adresse est enregistrée" in reponse.content.decode()
     abonne = AbonneNewsletter.objects.get()
-    assert abonne.statut == "EN_ATTENTE" and abonne.consentement_le
-    assert len(mailoutbox) == 1 and mailoutbox[0].to == ["lecteur@exemple.ml"]
-    assert abonne.jeton in mailoutbox[0].body
+    assert abonne.statut == "CONFIRME" and abonne.consentement_le and abonne.confirme_le
+    assert mailoutbox == []   # aucun e-mail de confirmation
 
 
-def test_la_confirmation_active_l_abonnement(client, antiabus, mailoutbox):
-    _s_abonner(client, antiabus)
-    lien = _lien(mailoutbox[0], "confirmer")
-    page = client.get(lien)
-    assert page.status_code == 200 and "Merci, c" in page.content.decode()
-    abonne = AbonneNewsletter.objects.get()
-    assert abonne.statut == "CONFIRME" and abonne.confirme_le
-    assert client.get(lien).status_code == 200  # idempotent
+def test_le_formulaire_n_annonce_plus_de_confirmation(client):
+    html = client.get(reverse("publications")).content.decode()
+    assert "email de confirmation" not in html and "newsletter__form" in html
+
+
+def test_un_ancien_lien_de_confirmation_fonctionne_encore(client):
+    ancien = AbonneNewsletter.objects.create(email="ancien@exemple.ml")   # demande jamais confirmée
+    assert client.get(reverse("newsletter_confirmer", args=[ancien.jeton])).status_code == 200
+    ancien.refresh_from_db()
+    assert ancien.statut == "CONFIRME"
 
 
 def test_lien_de_confirmation_inconnu(client):
     assert client.get(reverse("newsletter_confirmer", args=["inconnu"])).status_code == 404
 
 
-def test_meme_reponse_pour_un_abonne_existant_sans_nouvel_email(client, antiabus, mailoutbox):
+def test_meme_reponse_pour_un_abonne_existant_sans_doublon(client, antiabus, mailoutbox):
     _abonne_confirme()
     reponse = _s_abonner(client, antiabus)
-    assert "email de confirmation" in reponse.content.decode()
+    assert "votre adresse est enregistrée" in reponse.content.decode()
     assert mailoutbox == [] and AbonneNewsletter.objects.count() == 1
-
-
-def test_pas_de_renvoi_de_confirmation_en_rafale(client, mailoutbox):
-    from amee import antiabus as module
-
-    for _ in range(3):
-        client.post(reverse("newsletter_abonner"), {"email": "lecteur@exemple.ml", "antiabus_jeton": module.jeton_formulaire()})
-    assert len(mailoutbox) == 1
 
 
 def test_adresse_invalide_refusee(client, antiabus, mailoutbox):
@@ -84,7 +77,7 @@ def test_adresse_invalide_refusee(client, antiabus, mailoutbox):
 def test_les_robots_sont_ecartes_sans_email_ni_trace(client, antiabus, mailoutbox):
     for extra in ({"site_web_url": "http://spam.example"}, {"antiabus_jeton": "faux"}):
         reponse = _s_abonner(client, antiabus, **extra)
-        assert "email de confirmation" in reponse.content.decode()  # même réponse
+        assert "votre adresse est enregistrée" in reponse.content.decode()  # même réponse
     assert not AbonneNewsletter.objects.exists() and mailoutbox == []
 
 
@@ -128,12 +121,12 @@ def test_desabonnement_en_un_clic_des_messageries(client):
     assert abonne.statut == "DESABONNE"
 
 
-def test_se_reabonner_apres_un_desabonnement_exige_une_nouvelle_confirmation(client, antiabus, mailoutbox):
+def test_se_reabonner_apres_un_desabonnement_remet_l_abonnement_tout_de_suite(client, antiabus, mailoutbox):
     abonne = _abonne_confirme()
     newsletter.desabonner(abonne.jeton)
     _s_abonner(client, antiabus)
     abonne.refresh_from_db()
-    assert abonne.statut == "EN_ATTENTE" and len(mailoutbox) == 1
+    assert abonne.statut == "CONFIRME" and abonne.desabonne_le is None and mailoutbox == []
 
 
 # ---------- Envoi ----------

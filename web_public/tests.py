@@ -461,7 +461,7 @@ def test_fiche_bureau_n_affiche_pas_une_date_d_import_comme_anciennete(client):
 
 # ---------- Formulaire de contact ----------
 
-CONTACT = {"name": "Awa Traoré", "email": "awa@exemple.ml", "subject": "Question sur l'adhésion",
+CONTACT = {"prenom": "Awa", "nom": "Traoré", "email": "awa@exemple.ml", "subject": "Adhésion et cotisation",
            "message": "Bonjour, comment devenir membre de l'association ?"}
 
 
@@ -487,7 +487,7 @@ def test_contact_destinataire_configurable(client, mailoutbox, antiabus, setting
 
 @pytest.mark.django_db
 @pytest.mark.parametrize("champ,valeur", [
-    ("name", ""), ("email", "pas-un-email"), ("subject", ""), ("message", "court"), ("message", "x" * 5001),
+    ("prenom", ""), ("nom", ""), ("telephone", "abc"), ("email", "pas-un-email"), ("subject", ""), ("message", "trop court"), ("message", "x" * 5001),
 ])
 def test_contact_valide_cote_serveur(client, mailoutbox, antiabus, champ, valeur):
     reponse = client.post(reverse("contact"), {**CONTACT, **antiabus, champ: valeur})
@@ -498,14 +498,24 @@ def test_contact_valide_cote_serveur(client, mailoutbox, antiabus, champ, valeur
 @pytest.mark.django_db
 def test_contact_conserve_la_saisie_en_cas_d_erreur(client, antiabus):
     html = client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "faux"}).content.decode()
-    assert 'value="Awa Traoré"' in html
+    assert 'value="Awa"' in html and 'value="Traoré"' in html
 
 
 @pytest.mark.django_db
-def test_contact_neutralise_les_sauts_de_ligne_de_l_objet(client, mailoutbox, antiabus):
+def test_contact_objet_en_liste_et_telephone_facultatif(client, mailoutbox, antiabus):
+    html = client.get(reverse("contact")).content.decode()
+    for objet in ("Adhésion et cotisation", "Roster des consultants", "Partenariat ou collaboration", "Autre"):
+        assert f'<option value="{objet}"' in html
+    assert "Précisez" not in html
+    # un objet hors liste est refusé (et ne peut donc injecter des en-têtes)
     client.post(reverse("contact"), {**CONTACT, **antiabus, "subject": "Bonjour\r\nBcc: victime@exemple.ml"})
-    assert len(mailoutbox) == 1
-    assert "\n" not in mailoutbox[0].subject and mailoutbox[0].bcc == []
+    assert mailoutbox == []
+    # sans téléphone : accepté ; avec téléphone : repris dans le message
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "subject": "Autre"})
+    assert mailoutbox[0].subject == "[Contact Site AMEE] Autre" and "Téléphone" not in mailoutbox[0].body
+    assert "De: Awa Traoré <awa@exemple.ml>" in mailoutbox[0].body
+    client.post(reverse("contact"), {**CONTACT, **antiabus, "email": "autre@exemple.ml", "telephone": "+223 76 00 00 00"})
+    assert "Téléphone: +223 76 00 00 00" in mailoutbox[1].body
 
 
 @pytest.mark.django_db
@@ -536,7 +546,7 @@ def test_contact_signale_une_panne_d_envoi(client, antiabus, monkeypatch):
     monkeypatch.setattr(EmailMessage, "send", panne)
     html = client.post(reverse("contact"), {**CONTACT, **antiabus}).content.decode()
     assert "n&#x27;a pas pu être envoyé" in html or "n'a pas pu être envoyé" in html
-    assert 'value="Awa Traoré"' in html  # la saisie n'est pas perdue
+    assert 'value="Awa"' in html and 'value="Traoré"' in html  # la saisie n'est pas perdue
 
 
 # ---------- Paramètres de l'association ----------
@@ -1018,3 +1028,141 @@ def test_parametres_refusent_une_adresse_de_copie_invalide(client):
     form = ParametresForm({"contact_copie_active": "on", "contact_copie_emails": "bon@exemple.org\npas-une-adresse"},
                           instance=ParametresAssociation.charger())
     assert not form.is_valid() and "contact_copie_emails" in form.errors
+
+
+# ---------- Pied de page, réseaux sociaux, WhatsApp et aide rapide ----------
+
+@pytest.mark.django_db
+def test_pied_de_page_mentions_legales_en_bas_sans_recepisse(client):
+    from web_public.models import ParametresAssociation
+
+    html = client.get("/").content.decode()
+    pied = html[html.index('<footer class="site-footer">'):html.index("</footer>")]
+    bas = pied[pied.index("site-footer__bottom"):]
+    for lien in ("Politique de confidentialité", "Conditions d'utilisation", "Cookies"):
+        assert lien in bas and lien not in pied[:pied.index("site-footer__bottom")]
+    assert ParametresAssociation.charger().recepisse not in pied   # le numéro de récépissé n'est plus dans le pied
+    assert "Navigation" not in pied and "Découvrir" in pied and "Participer" in pied
+    assert 'id="cookies"' in client.get(reverse("politique_confidentialite")).content.decode()
+
+
+@pytest.mark.django_db
+def test_seuls_les_reseaux_renseignes_s_affichent_en_icones(client):
+    from web_public.models import ParametresAssociation
+
+    params = ParametresAssociation.charger()
+    params.linkedin = ""
+    params.facebook = "https://facebook.com/amee"
+    params.x_twitter = "https://x.com/amee"
+    params.save()
+    pied = client.get("/").content.decode()
+    pied = pied[pied.index('<footer class="site-footer">'):]
+    assert 'aria-label="Facebook"' in pied and 'aria-label="X"' in pied
+    assert 'aria-label="LinkedIn"' not in pied and 'aria-label="YouTube"' not in pied and 'aria-label="Instagram"' not in pied
+    assert "<svg" in pied
+
+
+@pytest.mark.django_db
+def test_boutons_flottants_whatsapp_et_aide_rapide(client):
+    from web_public.models import ParametresAssociation, QuestionFrequente
+
+    html = client.get("/").content.decode()
+    assert "wa.me" not in html          # pas de numéro : pas de bouton WhatsApp
+    assert "data-aide-ouvrir" in html   # les questions initiales de la migration alimentent l'aide
+    params = ParametresAssociation.charger()
+    params.whatsapp = "223 76 56 03 06"
+    params.save()
+    assert 'https://wa.me/22376560306' in client.get("/").content.decode()
+    QuestionFrequente.objects.all().delete()
+    html = client.get("/").content.decode()
+    assert "data-aide-ouvrir" not in html and "wa.me/22376560306" in html
+
+
+@pytest.mark.django_db
+def test_la_faq_vient_de_la_base_avec_les_tarifs_a_jour_dans_l_aide_rapide(client):
+    from web_public.models import ParametresAssociation, QuestionFrequente
+
+    QuestionFrequente.objects.all().delete()
+    QuestionFrequente.objects.create(question="Combien ?", reponse="Cotisation : {cotisation_annuelle}.", ordre=1)
+    QuestionFrequente.objects.create(question="Masquée ?", reponse="Non", ordre=2, actif=False)
+    params = ParametresAssociation.charger()
+    params.cotisation_annuelle = 12000
+    params.save()
+    html = client.get(reverse("contact")).content.decode()
+    assert "Combien ?" in html and "12\u202f000 FCFA" in html and "Masquée" not in html   # dans l'aide rapide
+    assert "Questions fréquentes" not in html   # plus de section dédiée sur la page Contact
+
+
+@pytest.mark.django_db
+def test_gestion_des_questions_frequentes_au_back_office(client):
+    from accounts.models import User
+    from web_public.models import QuestionFrequente
+
+    admin = User.objects.create_user(email="admin-faq@test.ml", password="x", role="SUPERADMIN")
+    client.force_login(admin)
+    page = client.get(reverse("bo_faq"))
+    assert page.status_code == 200 and "Questions fréquentes" in page.content.decode()
+    existantes = list(QuestionFrequente.objects.all())
+    donnees = {"form-TOTAL_FORMS": str(len(existantes) + 1), "form-INITIAL_FORMS": str(len(existantes)),
+               "form-MIN_NUM_FORMS": "0", "form-MAX_NUM_FORMS": "1000"}
+    for i, q in enumerate(existantes):
+        donnees.update({f"form-{i}-id": str(q.pk), f"form-{i}-question": q.question, f"form-{i}-reponse": q.reponse,
+                        f"form-{i}-ordre": str(q.ordre), f"form-{i}-actif": "on"})
+    n = len(existantes)
+    donnees.update({f"form-{n}-id": "", f"form-{n}-question": "Nouvelle ?", f"form-{n}-reponse": "Oui.", f"form-{n}-ordre": "5", f"form-{n}-actif": "on"})
+    donnees["form-0-DELETE"] = "on"
+    assert client.post(reverse("bo_faq"), donnees).status_code == 302
+    assert QuestionFrequente.objects.filter(question="Nouvelle ?").exists()
+    assert QuestionFrequente.objects.count() == len(existantes)  # une supprimée, une ajoutée
+    client.logout()
+    assert client.get(reverse("bo_faq")).status_code in (302, 403)
+
+
+@pytest.mark.django_db
+def test_parametres_normalisent_le_numero_whatsapp(client):
+    from accounts.models import User
+    from backoffice.organization_views import ParametresForm
+    from web_public.models import ParametresAssociation
+
+    params = ParametresAssociation.charger()
+    donnees = {c: getattr(params, c) for c in ("adresse", "telephone", "telephone_href", "email", "linkedin", "recepisse",
+               "date_creation", "frais_adhesion", "cotisation_annuelle", "cotisation_bureau_etude",
+               "max_demandes_contact_en_attente", "conservation_messages_mois", "conservation_tickets_mois",
+               "conservation_incidents_sans_suite_mois", "conservation_incidents_sanction_mois",
+               "conservation_notifications_mois", "conservation_courrier_jours", "conservation_courrier_echec_jours",
+               "courrier_taille_lot", "courrier_plafond_heure")}
+    form = ParametresForm({**donnees, "whatsapp": "+223 76 56 03 06"}, instance=params)
+    assert form.is_valid(), form.errors
+    assert form.cleaned_data["whatsapp"] == "22376560306"
+    assert not ParametresForm({**donnees, "whatsapp": "12"}, instance=params).is_valid()
+
+
+def test_la_console_de_developpement_montre_les_copies_cachees():
+    import io
+
+    from django.core.mail import EmailMessage
+
+    from amee.console_mail import EmailBackend
+
+    flux = io.StringIO()
+    EmailBackend(stream=flux).send_messages([EmailMessage("Sujet", "Corps", "a@x.ml", ["b@x.ml"], bcc=["suivi@x.ml"])])
+    sortie = flux.getvalue()
+    assert "Copie cachée (Bcc)" in sortie and "suivi@x.ml" in sortie
+    assert "Bcc: " not in sortie.split("Copie cachée")[0]  # l'en-tête réel reste invisible dans le message
+
+
+@pytest.mark.django_db
+def test_les_parametres_disent_si_les_copies_sont_actives_ou_en_pause(client):
+    from accounts.models import User
+    from web_public.models import ParametresAssociation
+
+    admin = User.objects.create_user(email="admin-copie@test.ml", password="x", role="SUPERADMIN")
+    client.force_login(admin)
+    params = ParametresAssociation.charger()
+    params.contact_copie_emails = "suivi@exemple.org"
+    params.contact_copie_active = False
+    params.save()
+    assert "Copies en pause" in client.get(reverse("bo_parametres")).content.decode()
+    params.contact_copie_active = True
+    params.save()
+    assert "Copies actives : 1 adresse" in client.get(reverse("bo_parametres")).content.decode()

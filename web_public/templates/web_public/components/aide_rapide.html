@@ -1,0 +1,29 @@
+{% if whatsapp or questions %}
+<div class="aide-flottante" data-aide>
+    {% if questions %}
+    <section class="aide-panneau" id="aide-panneau" role="dialog" aria-label="Aide rapide" hidden>
+        <header class="aide-panneau__tete">
+            <strong>Aide rapide</strong>
+            <button type="button" class="aide-panneau__fermer" data-aide-fermer aria-label="Fermer l'aide">×</button>
+        </header>
+        <div class="aide-panneau__corps">
+            {% for q in questions %}
+            <details class="aide-question">
+                <summary>{{ q.question }}</summary>
+                <p>{{ q.reponse }}</p>
+            </details>
+            {% endfor %}
+            <p class="aide-panneau__pied"><a href="{% url 'contact' %}">Une autre question ? Écrivez-nous</a></p>
+        </div>
+    </section>
+    {% endif %}
+    <div class="aide-boutons">
+        {% if whatsapp %}
+        <a class="aide-bouton aide-bouton--whatsapp" href="https://wa.me/{{ whatsapp }}" target="_blank" rel="noopener" aria-label="Nous écrire sur WhatsApp" title="WhatsApp">{% include "web_public/components/icone_reseau.html" with cle="whatsapp" %}</a>
+        {% endif %}
+        {% if questions %}
+        <button type="button" class="aide-bouton aide-bouton--aide" data-aide-ouvrir aria-expanded="false" aria-controls="aide-panneau" aria-label="Aide rapide : questions fréquentes" title="Aide rapide">?</button>
+        {% endif %}
+    </div>
+</div>
+{% endif %}

@@ -1,0 +1,31 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Questions fréquentes{% endblock %}
+{% block content %}
+<div class="amee-page">
+<div class="amee-page-header">
+<h2>Questions fréquentes</h2>
+<p class="text-sm opacity-70">Affichées dans l'aide rapide du site (bouton « ? » sur toutes les pages, les 8 premières affichées). Dans une réponse, <code>{frais_adhesion}</code>, <code>{cotisation_annuelle}</code> et <code>{cotisation_bureau_etude}</code> sont remplacés par les tarifs des paramètres. <a class="link" href="{% url 'bo_parametres' %}">← Retour aux paramètres</a></p>
+</div>
+
+<form method="post">
+{% csrf_token %}
+{{ ensemble.management_form }}
+{% if ensemble.errors %}<div class="alert alert-error text-sm mb-4">Certains champs sont à corriger.</div>{% endif %}
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-start">
+{% for f in ensemble %}
+<div class="card bg-base-100 border"><div class="card-body p-4 gap-2">
+{{ f.id }}
+<label class="form-control"><span class="label-text font-semibold">Question</span>{{ f.question }}{% for e in f.question.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}</label>
+<label class="form-control"><span class="label-text font-semibold">Réponse</span>{{ f.reponse }}{% for e in f.reponse.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}</label>
+<div class="flex flex-wrap items-center justify-between gap-3">
+<label class="flex items-center gap-2"><span class="label-text">Ordre</span>{{ f.ordre }}</label>
+<label class="flex items-center gap-2">{{ f.actif }}<span class="label-text">Affichée</span></label>
+{% if f.instance.pk %}<label class="flex items-center gap-2 text-error">{{ f.DELETE }}<span class="label-text text-error">Supprimer</span></label>{% else %}<span class="text-xs opacity-60">Nouvelle question (laisser vide pour ne rien ajouter)</span>{% endif %}
+</div>
+</div></div>
+{% endfor %}
+</div>
+<div class="mt-4 flex gap-3"><button class="btn btn-primary">Enregistrer</button><a href="{% url 'bo_parametres' %}" class="btn btn-ghost">Annuler</a></div>
+</form>
+</div>
+{% endblock %}

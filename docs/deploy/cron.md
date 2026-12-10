@@ -94,7 +94,7 @@ Supprime, selon les durées réglées dans le back-office (Paramètres du site, 
 
 ## Envoi de la lettre d'information: hebdomadaire ou mensuelle
 
-Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés confirmés. **S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
+Compose une édition avec les articles et offres publics publiés depuis la dernière édition et l'envoie aux abonnés (l'inscription est immédiate, sans e-mail de confirmation). **L'envoi n'est jamais déclenché par une publication : il se fait au passage de cette commande (cron ou à la main). S'il n'y a rien de nouveau, rien n'est envoyé.** Un envoi interrompu ou limité par `--lot` reprend au passage suivant sans doubler personne.
 
 ```cron
 # Chaque lundi à 09h00
@@ -105,7 +105,7 @@ Compose une édition avec les articles et offres publics publiés depuis la dern
 - Premier passage en `--dry-run` : montre l'édition et le nombre de destinataires sans envoyer.
 - Envoie de vrais emails : ne jamais la lancer sur une base de démonstration reliée à un vrai SMTP.
 - **Délivrabilité :** configurer SPF et DKIM pour le domaine de `DEFAULT_FROM_EMAIL`, sinon les envois finissent en courrier indésirable. Chaque email porte l'en-tête de désabonnement en un clic.
-- Les abonnements non confirmés au bout de 7 jours sont supprimés par `purger_inscriptions`.
+- Les anciennes demandes jamais confirmées (avant la suppression de la double confirmation) sont supprimées au bout de 7 jours par `purger_inscriptions`.
 - Droit à l'effacement : le Bureau supprime une adresse depuis « Newsletter » dans le backoffice ; l'export CSV ne contient que les abonnés confirmés.
 
 ## Sauvegarde (base + fichiers): quotidienne

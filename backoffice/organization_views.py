@@ -332,6 +332,14 @@ class ParametresForm(forms.ModelForm):
             "date_creation": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
         }
 
+    def clean_whatsapp(self):
+        from django.core.exceptions import ValidationError
+
+        chiffres = "".join(c for c in self.cleaned_data.get("whatsapp", "") if c.isdigit())
+        if chiffres and not 8 <= len(chiffres) <= 15:
+            raise ValidationError("Numéro invalide : indiquez l'indicatif du pays puis le numéro (ex. 22376560306).")
+        return chiffres
+
     def clean_contact_copie_emails(self):
         from django.core.exceptions import ValidationError
         from django.core.validators import validate_email
@@ -355,8 +363,41 @@ class ParametresForm(forms.ModelForm):
                 classe = "textarea textarea-bordered w-full" if isinstance(champ.widget, forms.Textarea) else "input input-bordered w-full"
             champ.widget.attrs["class"] = classe
 
+# Trois familles (accordéons), chacune avec ses rubriques : (titre, aide, [champs])
+FAMILLES_PARAMETRES = [
+    ("Association et site", "Coordonnées, réseaux sociaux, WhatsApp et protection des données.", [
+        ("Coordonnées", "Pied de page, page Contact, e-mails.",
+         ["adresse", "telephone", "telephone_href", "email", "recepisse", "date_creation"]),
+        ("Réseaux sociaux et WhatsApp",
+         "Seuls les réseaux renseignés s'affichent (en icônes, dans le pied de page). Le numéro WhatsApp active le bouton flottant.",
+         ["linkedin", "facebook", "youtube", "instagram", "x_twitter", "whatsapp"]),
+        ("Protection des données", "", ["apdp_recepisse"]),
+    ]),
+    ("E-mails", "Copie des messages de contact, envoi par lots et plafond horaire.", [
+        ("Copie des messages de contact",
+         "Chaque message du formulaire de contact part à l'adresse de contact ; ces personnes en reçoivent une copie cachée.",
+         ["contact_copie_active", "contact_copie_emails"]),
+        ("Envoi des e-mails",
+         "La commande planifiée envoie les e-mails en attente par lots, sans dépasser le plafond horaire.",
+         ["courrier_taille_lot", "courrier_plafond_heure"]),
+    ]),
+    ("Tarifs et durées", "Tarifs affichés, durées de conservation et limites.", [
+        ("Tarifs (FCFA)", "Affichés sur le site (page Devenir membre, FAQ). La trésorerie saisit les montants réellement encaissés.",
+         ["frais_adhesion", "cotisation_annuelle", "cotisation_bureau_etude"]),
+        ("Durées de conservation (mois / jours)",
+         "Au-delà, la commande planifiée purger_donnees_anciennes supprime les données. Affichées dans la politique de confidentialité.",
+         ["conservation_messages_mois", "conservation_tickets_mois", "conservation_incidents_sans_suite_mois",
+          "conservation_incidents_sanction_mois", "conservation_notifications_mois",
+          "conservation_courrier_jours", "conservation_courrier_echec_jours"]),
+        ("Réseau de contacts", "", ["max_demandes_contact_en_attente"]),
+    ]),
+]
+
+
 @area_required("parametres")
 def parametres_association(request):
+    from web_public.models import QuestionFrequente
+
     parametres = ParametresAssociation.charger()
     form = ParametresForm(request.POST or None, instance=parametres)
 
@@ -365,5 +406,41 @@ def parametres_association(request):
         messages.success(request, "Paramètres enregistrés: le site public les affiche aussitôt.")
         return redirect("bo_parametres")
 
-    return render(request, "backoffice/parametres/form.html", {"form": form})
+    familles = []
+    for titre, aide, rubriques in FAMILLES_PARAMETRES:
+        rubriques_liees = [{"titre": t, "aide": a, "champs": [form[nom] for nom in noms]} for t, a, noms in rubriques]
+        a_une_erreur = any(champ.errors for r in rubriques_liees for champ in r["champs"])
+        familles.append({"titre": titre, "aide": aide, "rubriques": rubriques_liees, "ouverte": a_une_erreur})
+    if familles and not any(f["ouverte"] for f in familles):
+        familles[0]["ouverte"] = True
+    return render(request, "backoffice/parametres/form.html", {
+        "form": form, "familles": familles,
+        "copies_actives": bool(parametres.contact_copies), "nb_copies": len(parametres.contact_copies),
+        "nb_copies_saisies": len(ParametresAssociation(contact_copie_active=True, contact_copie_emails=parametres.contact_copie_emails).contact_copies),
+        "nb_questions": QuestionFrequente.objects.count(),
+        "nb_questions_actives": QuestionFrequente.objects.filter(actif=True).count(),
+    })
 
+
+@area_required("parametres")
+def questions_frequentes(request):
+    """Une seule page pour toute la FAQ : modifier, réordonner, masquer, supprimer, ajouter."""
+    from django.forms import modelformset_factory
+
+    from web_public.models import QuestionFrequente
+
+    Ensemble = modelformset_factory(
+        QuestionFrequente, fields=["question", "reponse", "ordre", "actif"], extra=1, can_delete=True,
+        widgets={
+            "question": forms.TextInput(attrs={"class": "input input-bordered w-full"}),
+            "reponse": forms.Textarea(attrs={"rows": 3, "class": "textarea textarea-bordered w-full"}),
+            "ordre": forms.NumberInput(attrs={"class": "input input-bordered w-24"}),
+            "actif": forms.CheckboxInput(attrs={"class": "toggle toggle-success"}),
+        },
+    )
+    ensemble = Ensemble(request.POST or None, queryset=QuestionFrequente.objects.all())
+    if request.method == "POST" and ensemble.is_valid():
+        ensemble.save()
+        messages.success(request, "Questions fréquentes enregistrées: le site public les affiche aussitôt.")
+        return redirect("bo_faq")
+    return render(request, "backoffice/parametres/faq.html", {"ensemble": ensemble})

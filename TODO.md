@@ -309,3 +309,18 @@ Numéro hors de l'ordre des dépendances : sans lien avec les lots 18 à 24. Com
 - **Temps de calcul** : 10 à 40 ms par page une fois chauffée (premier appel 180 ms). À ce niveau un cache de pages gagnerait peu et ajouterait un risque (page vue par un visiteur servie à un autre : jeton CSRF des formulaires, contenu dépublié encore visible). **Décision : pas de `FileBasedCache` pour le trafic attendu.** À rouvrir si les mesures en production dépassent 300 ms par page ; conception (durée courte, invalidation sur publication/modification/suppression, jamais pour une page connectée ou un aperçu, commande `vider_cache`) :
 - **Fichiers statiques** : le site public ne charge que `amee.css`, quatre polices, quatre petits scripts et le logo (moins de 0,3 Mo en tout). FontAwesome, Lucide et l'application Tailwind (`theme/`) ne servent qu'aux espaces connectés et au backoffice : rien à retirer pour le public. Supprimés : `home_logo_2.jpg` (23 Mo, inutilisé) et l'ancien bandeau de 5,6 Mo. **Compression et durées de cache Apache** : **non appliqués** (décision du 2026-12-10, pas de modification du serveur pour ce trafic) ; procédure gardée dans [docs/deploy/performance.md](docs/deploy/performance.md).
 - **Reste, second temps** : requêtes du backoffice et des espaces connectés ; `width`/`height` sur toutes les cartes ; mesure en production (PageSpeed mobile) ; en-têtes Apache si la mesure le justifie.
+
+## Lot 26 — Messages de contact : boîte de réception du Bureau
+
+À ouvrir à ta demande (hors de l'ordre des dépendances). Aujourd'hui, un message du formulaire de contact n'existe que dans la boîte `contact@` : rien n'est gardé dans l'application, personne ne voit qui a écrit ni si on a répondu. Le formulaire (prénom, nom, e-mail, téléphone facultatif, objet en liste, message de 15 à 5 000 caractères) est déjà prêt à alimenter cette boîte.
+
+- [ ] Modèle `MessageContact` : prénom, nom, e-mail, téléphone, objet, message, date, statut (Nouveau, Répondu, Classé), traité par, note interne. Enregistré **en plus** de l'e-mail actuel (l'e-mail reste le filet de sécurité).
+- [ ] Page « Messages de contact » dans le menu CONTENUS ET COMMUNICATION, avant Newsletter : liste filtrable (statut, objet), pastille « Nouveau » dans le menu, fiche du message.
+- [ ] **Répondre depuis la fiche** : le texte part de l'adresse de l'association (en `reply_to` : `contact@`), est consigné (qui, quand, texte) et passe le message à « Répondu ». Même règle que partout : tout envoi passe par `amee/courrier.py`.
+- [ ] Vie privée : mention sous le formulaire (« vos informations servent uniquement à vous répondre »), durée de conservation réglable dans les paramètres (ex. 24 mois, purge par `purger_donnees_anciennes`), politique de confidentialité et registre mis à jour ; un contact peut demander la suppression.
+- [ ] Anti-abus inchangé (champ piège, délai, limites) : un message écarté n'est jamais enregistré.
+- [ ] Option, plus tard : proposer à la personne de s'abonner à la lettre d'information (case à cocher, jamais cochée d'office ; double confirmation déjà en place).
+- [ ] Tests : message enregistré, réponse envoyée et consignée, purge, accès réservé à la gestion.
+
+**Décision à prendre avant de coder** : lire directement la boîte `contact@` dans l'application (protocole IMAP) est **écarté** : mots de passe de la boîte à stocker, pièces jointes et spams à gérer, pannes de l'hébergeur de messagerie ; une boîte qui n'est pas celle de l'application ne s'y reflète jamais fidèlement. Les messages du **formulaire** sont enregistrés et on y répond depuis l'application ; les e-mails écrits directement à `contact@` restent dans la messagerie habituelle.
+

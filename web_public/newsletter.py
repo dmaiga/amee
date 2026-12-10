@@ -1,8 +1,9 @@
 """Lettre d'information de l'AMEE.
 
-Abonnement avec double confirmation (lien envoyé par email), désabonnement par lien dans chaque
-envoi, envoi par édition (résumé des publications depuis la dernière édition) avec reprise
-possible si l'envoi est interrompu.
+Abonnement immédiat (pas d'e-mail de confirmation), désabonnement par lien dans chaque envoi,
+envoi par édition (résumé des publications depuis la dernière édition) avec reprise possible si
+l'envoi est interrompu. L'envoi n'est jamais automatique à la publication : il est lancé par la
+commande `envoyer_newsletter` (cron ou à la main).
 """
 import logging
 from datetime import timedelta
@@ -10,8 +11,6 @@ from datetime import timedelta
 from django.db import transaction
 from django.core.mail import EmailMessage, get_connection
 
-from amee.courrier import envoyer
-from courrier.models import TypeCourrier
 from django.urls import reverse
 from django.utils import timezone
 
@@ -21,7 +20,6 @@ from web_public.models import AbonneNewsletter, EditionNewsletter, EnvoiNewslett
 
 logger = logging.getLogger(__name__)
 
-DELAI_RENVOI_CONFIRMATION = timedelta(minutes=10)
 FENETRE_PREMIERE_EDITION = timedelta(days=30)
 
 
@@ -29,58 +27,35 @@ FENETRE_PREMIERE_EDITION = timedelta(days=30)
 # Abonnement
 # ---------------------------------------------------------------------------
 
-def lien_confirmation(abonne):
-    return absolute_url(reverse("newsletter_confirmer", args=[abonne.jeton]))
-
-
 def lien_desabonnement(abonne):
     return absolute_url(reverse("newsletter_desabonner", args=[abonne.jeton]))
 
 
 @transaction.atomic
-def demander_abonnement(email, langue="fr"):
-    """Enregistre la demande. Renvoie l'abonné à qui envoyer l'email de confirmation, ou None
-    (déjà confirmé, ou confirmation envoyée à l'instant): le visiteur ne voit jamais la différence."""
+def abonner(email, langue="fr"):
+    """Inscrit l'adresse tout de suite : la personne qui remplit le formulaire est abonnée, sans e-mail de
+    confirmation. Idempotent (une adresse déjà abonnée reste telle quelle). Une adresse désabonnée, ou restée
+    « en attente » d'une ancienne confirmation, redevient abonnée : c'est une nouvelle demande volontaire."""
     email = email.strip().lower()
     maintenant = timezone.now()
-    abonne, cree = AbonneNewsletter.objects.get_or_create(email=email, defaults={"langue": langue})
-
-    if abonne.statut == "CONFIRME":
-        return None
-
-    if abonne.statut == "DESABONNE":  # nouveau consentement, donc nouvelle confirmation
-        from workflow.transitions import transition_status
-        transition_status(abonne, "EN_ATTENTE", reason="Nouveau consentement")
-        abonne.desabonne_le = None
-
-    if (not cree and abonne.confirmation_envoyee_le
-            and maintenant - abonne.confirmation_envoyee_le < DELAI_RENVOI_CONFIRMATION):
-        abonne.save()
-        return None
-
+    abonne, cree = AbonneNewsletter.objects.get_or_create(
+        email=email,
+        defaults={"langue": langue, "statut": "CONFIRME", "consentement_le": maintenant, "confirme_le": maintenant},
+    )
+    if cree or abonne.statut == "CONFIRME":
+        return abonne
+    from workflow.transitions import transition_status
+    transition_status(abonne, "CONFIRME", reason="Nouvelle inscription")
     abonne.consentement_le = maintenant
-    abonne.confirmation_envoyee_le = maintenant
+    abonne.confirme_le = maintenant
+    abonne.desabonne_le = None
     abonne.save()
     return abonne
 
 
-def envoyer_confirmation(abonne):
-    return envoyer(
-        TypeCourrier.NEWSLETTER_CONFIRMATION,
-        abonne.email,
-        "Confirmez votre abonnement à la lettre d'information de l'AMEE",
-        (
-            "Bonjour,\n\n"
-            "Vous avez demandé à recevoir la lettre d'information de l'AMEE (actualités, appels d'offres, événements).\n\n"
-            f"Pour confirmer votre abonnement, cliquez sur ce lien :\n{lien_confirmation(abonne)}\n\n"
-            "Si vous n'êtes pas à l'origine de cette demande, ignorez simplement cet email: "
-            "vous ne recevrez rien.\n\nL'équipe AMEE"
-        ),
-    )
-
-
 @transaction.atomic
 def confirmer(jeton):
+    """Anciens liens de confirmation déjà envoyés : ils continuent de fonctionner."""
     abonne = AbonneNewsletter.objects.filter(jeton=jeton).first()
     if abonne is None:
         return None
