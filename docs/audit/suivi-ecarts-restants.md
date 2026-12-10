@@ -6,24 +6,13 @@ Liste de travail courante, **hors code** : ce qui reste à faire sur le serveur,
 
 ## 1. Serveur distant : tâches planifiées (cron)
 
-Le fichier de référence est [crontab.serveur.txt](../deploy/crontab.serveur.txt), le détail de chaque tâche est dans [cron.md](../deploy/cron.md). État relevé avec `crontab -l` le 2026-12-10. **Mise à jour en une commande** : `scripts/installer_cron.sh` (garde une copie de l'ancien crontab, puis le remplace par le contenu du fichier de référence).
+Installées le 2026-12-10 avec `scripts/installer_cron.sh` depuis [crontab.serveur.txt](../deploy/crontab.serveur.txt) (file d'e-mails, purges, sauvegarde, lettre d'information toutes les 15 minutes avec `flock`) ; `NEWSLETTER_LOT_MAX` ajouté au `.env`. Le détail de chaque tâche est dans [cron.md](../deploy/cron.md).
 
-| Tâche | Quand | État relevé | À faire |
-|---|---|---|---|
-| File d'e-mails (`envoyer_courrier_en_file`) | chaque minute | active, avec `flock` | Rien. Vérifier de temps en temps `logs/cron-courrier.log`. |
-| Purge des inscriptions | 03h15 | active | Rien. |
-| Levée des suspensions | 03h30 | active | Rien. |
-| Purge des données échues | 03h45 | active | Rien (couvre aussi les messages de contact traités, sans changer la ligne). |
-| Sauvegarde | 04h00 | active | Vérifier qu'une sauvegarde récente existe dans `~/amee_backups`. |
-| Lettre d'information (`envoyer_newsletter`) | toutes les 15 minutes | **active, mais sans `flock`** ; l'ancienne ligne du lundi est en commentaire | **1.** Vérifier tout de suite que le code déployé est à jour (voir ci-dessous). **2.** Remplacer la ligne par celle de crontab.serveur.txt (avec `flock`). **3.** Régler `NEWSLETTER_LOT_MAX` dans `.env`. **4.** Retirer les deux lignes en commentaire du lundi. |
-| Conversion des vidéos (`traiter_videos`) | toutes les 5 minutes | absente (voulu) | Rien tant que les vidéos passent par des liens. |
-
-**Contrôle urgent avant tout le reste** : la ligne `*/15` est déjà active. Avec une **ancienne** version du code, `envoyer_newsletter` toutes les 15 minutes enverrait aux abonnés les publications des 30 derniers jours. Vérifier :
-```
-git log --oneline -1        # doit montrer b1eb882 ou un commit plus récent
-python manage.py envoyer_newsletter --dry-run
-```
-La réponse attendue est « Rien à annoncer (publications datées du 15/12/2026 ou après) ». Si le code n'est pas à jour ou si le `--dry-run` montre une édition, **commenter la ligne `*/15` aussitôt**, puis déployer (`git pull`, `migrate`, redémarrage).
+| Réf. | À faire | Critère de sortie |
+|---|---|---|
+| Surveillance | Quinze minutes après l'installation, puis de temps en temps : `ls -l logs/` et lire `logs/cron-courrier.log` et `logs/cron-newsletter.log`. | Les fichiers existent et restent vides (une erreur n'est visible que là). |
+| Sauvegarde | Vérifier qu'une sauvegarde récente existe dans `~/amee_backups` après le passage de 04h00. | Un fichier daté du jour. |
+| Conversion des vidéos | Rien : volontairement absente tant que les vidéos passent par des liens. | — |
 
 ## 2. Serveur distant : à exécuter une fois
 

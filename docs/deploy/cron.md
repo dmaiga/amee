@@ -17,6 +17,7 @@ Liste complète des tâches à installer en production, à cocher au fur et à m
 ## Précautions communes à toutes les tâches
 
 - Utiliser des **chemins absolus** et l'interpréteur de l'environnement virtuel (`.venv/bin/python`) : cron n'a pas le même environnement qu'un terminal.
+- **cPanel reformate le crontab** après l'installation (il ajoute `SHELL` avant chaque tâche et remplace `MAILTO` par l'adresse du compte) : sans conséquence, car chaque tâche redirige ses sorties vers un fichier de logs, aucun e-mail n'est envoyé par cron.
 - Les commandes Django lisent le `.env` du projet : toujours `cd` vers la racine du projet avant de les lancer.
 - Créer le dossier de logs (`/var/log/amee/`) et vérifier ses droits ; surveiller les fichiers de log, une erreur n'est visible que là.
 - Si l'hébergeur (cPanel) propose « Tâches Cron » plutôt qu'un vrai crontab : coller la commande telle quelle, avec le chemin absolu de l'environnement virtuel.
