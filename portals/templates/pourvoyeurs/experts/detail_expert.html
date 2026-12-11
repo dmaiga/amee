@@ -123,10 +123,10 @@
                             <input type="hidden" name="consultant_id" value="{{ expert.id }}">
 
                             <div class="form-control">
-                                <label class="label py-1">
+                                <label for="invitation-mission" class="label py-1">
                                 <span class="label-text text-primary-content/80 text-xs">Appel à mission concerné</span>
                                 </label>
-                                <select name="mission_id" class="select select-bordered w-full text-gray-800">
+                                <select id="invitation-mission" name="mission_id" class="select select-bordered js-searchable w-full text-gray-800">
                                     {% for mission in missions_pourvoyeur %}
                                         <option value="{{ mission.id }}"{% if request.GET.mission == mission.id|stringformat:"s" %} selected{% endif %}>{{ mission.titre }}</option>
                                     {% endfor %}

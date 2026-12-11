@@ -22,6 +22,7 @@ Elles existent déjà et restent leur propre source : [Règles pour les lots dan
 - Réponses et textes visibles en français.
 - Un seul pytest à la fois (une seule base de test) ; ne pas modifier le code pendant une série de tests.
 - CSS des espaces connectés : `npm --prefix theme run build`, jamais `manage.py tailwind`. Voir README.md.
+- **Filtres et recherches** : dans une barre de filtres ou un formulaire, toute sélection d'une entité déjà disponible en liste (consultant, appel à mission, secteur, zone, organisation, membre) utilise `<select class="js-searchable">` et le composant local `theme/static_src/js/searchable_select.js` (recherche en haut de la liste déroulante, avec `<select>` natif utilisable sans JavaScript). Un champ texte `q` sert uniquement à chercher librement dans du texte, pas à retrouver par nom une entité que l'on peut proposer en liste. Chaque filtre a un libellé visible au-dessus. Une barre de filtres propose « Afficher les résultats » et « Réinitialiser ». Les choix courts d'état ou de catégorie peuvent rester des `<select>` natifs.
 
 ## Socle technique
 - Configuration 12-factor : secrets et paramètres hors du code, démarrage refusé si une valeur obligatoire manque.

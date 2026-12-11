@@ -2,10 +2,13 @@
 
 import pytest
 from django.urls import reverse
+from django.utils import timezone
+from datetime import timedelta
 
 from accounts.models import User
 from interactions.models import ContactRequest, DemandeContact
 from missions.models import Mission, MissionApplication
+from memberships.models import Membership
 from portals.models import PourvoyeurProfile
 from roster.models import ConsultantProfile
 
@@ -27,6 +30,8 @@ def test_le_suivi_separe_invitation_mission_candidature_et_mise_en_relation(clie
 
     tableau = client.get(reverse("pourvoyeur-dashboard")).content.decode()
     assert "candidature" in tableau and "Missions" in tableau and "Retours d’expérience" in tableau
+    assert "À traiter maintenant" in tableau and "Appels à mission récents" in tableau
+    assert "Étude eau" in tableau and reverse("pourvoyeur_mission_detail", args=[appel.pk]) in tableau
     menu = tableau[tableau.index('class="menu pourvoyeur-sidebar'):]
     assert menu.index("Besoin") < menu.index("Suivi") < menu.index("Échanges") < menu.index("Aide")
     assert "Missions et invitations" not in menu
@@ -70,3 +75,31 @@ def test_compte_restreint_garde_les_entrees_et_ne_peut_pas_inviter(client):
     reponse = client.post(reverse("request_contact_pourvoyeur"), {"mission_id": appel.pk, "consultant_id": profil.pk})
     assert reponse.status_code == 302
     assert not ContactRequest.objects.filter(mission=appel, consultant=consultant).exists()
+
+
+def test_annuaire_selectionne_un_consultant_visible_sans_exposer_les_profils_anonymes(client):
+    pourvoyeur = User.objects.create_user(email="rh-filtres@test.ml", password="x", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(user=pourvoyeur, email_pro=pourvoyeur.email,
+                                     nom_entreprise="Entreprise", est_verifie=True)
+    profils = []
+    for prenom, visible in (("Awa", True), ("Binta", False)):
+        consultant = User.objects.create_user(email=f"{prenom.lower()}-filtres@test.ml", password="x",
+                                              role="CONSULTANT", first_name=prenom, last_name="Traore")
+        Membership.objects.create(user=consultant, statut="VALIDE",
+                                  date_expiration=timezone.now().date() + timedelta(days=100))
+        profils.append(ConsultantProfile.objects.create(
+            user=consultant, statut="VALIDE", titre_professionnel="Hydrologie",
+            publication_publique=visible, date_validation=timezone.now()))
+    client.force_login(pourvoyeur)
+
+    html = client.get(reverse("pourvoyeur_experts")).content.decode()
+    assert 'name="consultant" class="select select-bordered js-searchable"' in html
+    assert f'<option value="{profils[0].pk}"' in html
+    assert f'<option value="{profils[1].pk}"' not in html
+    assert "Afficher les résultats" in html and "Réinitialiser" in html
+    assert "theme/js/searchable_select.js" in html
+
+    selection = client.get(reverse("pourvoyeur_experts"), {"consultant": profils[0].pk}).context
+    assert list(selection["experts"]) == [profils[0]]
+    libre = client.get(reverse("pourvoyeur_experts"), {"q": "Awa"}).context
+    assert not list(libre["experts"])

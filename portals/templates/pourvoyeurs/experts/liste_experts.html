@@ -27,8 +27,15 @@
             <form method="get" class="amee-filtres">
   {% if request.GET.mission %}<input type="hidden" name="mission" value="{{ request.GET.mission }}">{% endif %}
   <div class="amee-filtre amee-filtre-large">
-    <label for="f-q">Recherche</label>
-    <input id="f-q" type="search" name="q" value="{{ request.GET.q }}" placeholder="Nom, compétence ou mot-clé" class="input input-bordered">
+    <label for="f-q">Compétence ou mot-clé</label>
+    <input id="f-q" type="search" name="q" value="{{ request.GET.q }}" placeholder="Ex. étude d’impact" class="input input-bordered">
+  </div>
+  <div class="amee-filtre">
+    <label for="f-consultant">Consultant</label>
+    <select id="f-consultant" name="consultant" class="select select-bordered js-searchable">
+      <option value="">Tous les consultants</option>
+      {% for profil in consultants_choix %}<option value="{{ profil.pk }}"{% if request.GET.consultant == profil.pk|stringformat:"s" %} selected{% endif %}>{{ profil.user.get_full_name }}</option>{% endfor %}
+    </select>
   </div>
   <div class="amee-filtre">
     <label for="f-loc">Localisation</label>
@@ -36,7 +43,7 @@
   </div>
   <div class="amee-filtre">
     <label for="f-sec">Secteur d'activité</label>
-    <select id="f-sec" name="secteur" class="select select-bordered">
+    <select id="f-sec" name="secteur" class="select select-bordered js-searchable">
       <option value="">Tous les secteurs</option>
       {% for terme in secteurs_catalogue %}<option value="{{ terme.code }}"{% if request.GET.secteur == terme.code %} selected{% endif %}>{{ terme.libelle }}</option>{% endfor %}
     </select>
@@ -51,7 +58,10 @@
     </select>
   </div>
   <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Appliquer</button>
+    <button type="submit" class="btn btn-primary">Afficher les résultats</button>
+  </div>
+  <div class="amee-filtre-action">
+    <a href="{% url 'pourvoyeur_experts' %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}" class="btn btn-ghost">Réinitialiser</a>
   </div>
 </form>
         </div>
@@ -60,6 +70,7 @@
     {% if filtres_actifs %}
     <p class="text-sm opacity-70">{{ nombre_experts }} résultat{{ nombre_experts|pluralize }} selon :
         {% if request.GET.q %}<span class="badge badge-ghost">Texte : {{ request.GET.q }}</span>{% endif %}
+        {% if request.GET.consultant %}<span class="badge badge-ghost">Consultant sélectionné</span>{% endif %}
         {% if secteur_selectionne %}<span class="badge badge-ghost">Secteur : {{ secteur_selectionne.libelle }}</span>{% endif %}
         {% if request.GET.localisation %}<span class="badge badge-ghost">Localisation : {{ request.GET.localisation }}</span>{% endif %}
         Les termes libres « Autre » sont aussi recherchés.

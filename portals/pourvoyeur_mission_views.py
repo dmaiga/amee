@@ -29,20 +29,19 @@ from portals.models import Notification
 @portal_access_required("pourvoyeur")
 def pourvoyeur_dashboard(request):
 
-    missions = (
-        Mission.objects
-        .filter(pourvoyeur=request.user)
-        .annotate(nb_contacts=Count("contacts", distinct=True))
-        .order_by("-cree_le")
-    )
+    missions = (Mission.objects.filter(pourvoyeur=request.user)
+                .annotate(nb_candidatures=Count("applications", distinct=True),
+                          nb_candidatures_a_examiner=Count(
+                              "applications", filter=Q(applications__statut="EN_ATTENTE"), distinct=True))
+                .order_by("-cree_le"))
 
     appels_ouverts = missions.filter(statut="ACTIVE").count()
     missions_en_cours = ContactRequest.objects.filter(
         mission__pourvoyeur=request.user, statut="MISSION_CONFIRME"
     ).count()
-    reponses_recues = Notification.objects.filter(
-        user=request.user, type="CONTACT_RESPONSE", is_read=False
-    ).count()
+    reponses = Notification.objects.filter(user=request.user, type="CONTACT_RESPONSE", is_read=False)
+    reponses_invitations = reponses.filter(url__startswith="/portals/pourvoyeur/missions/detail/").count()
+    reponses_mises_en_relation = reponses.filter(url__startswith="/portals/pourvoyeur/experts/").count()
 
     feedbacks_en_attente = ContactRequest.objects.filter(
         mission__pourvoyeur=request.user,
@@ -58,6 +57,9 @@ def pourvoyeur_dashboard(request):
         demandeur=request.user,
         statut="EN_ATTENTE",
     ).count()
+    missions_recentes = (ContactRequest.objects.filter(
+        mission__pourvoyeur=request.user, statut="MISSION_CONFIRME"
+    ).select_related("mission", "consultant").order_by("-cree_le")[:3])
 
     return render(
         request,
@@ -65,10 +67,13 @@ def pourvoyeur_dashboard(request):
         {
             "appels_ouverts": appels_ouverts,
             "missions_en_cours": missions_en_cours,
-            "reponses_recues": reponses_recues,
+            "reponses_invitations": reponses_invitations,
+            "reponses_mises_en_relation": reponses_mises_en_relation,
             "feedbacks_en_attente": feedbacks_en_attente,
             "candidatures_a_traiter": candidatures_a_traiter,
             "demandes_directes_en_attente": demandes_directes_en_attente,
+            "appels_recents": missions[:3],
+            "missions_recentes": missions_recentes,
             "sanction": sanction_active(request.user),
         },
     )

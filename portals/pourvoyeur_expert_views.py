@@ -65,6 +65,10 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         elif filtre == "recommandes":
             queryset = queryset.filter(recommande_amee=True)
 
+        consultant_id = self.request.GET.get("consultant", "")
+        if consultant_id.isdecimal():
+            queryset = queryset.filter(pk=consultant_id)
+
         recherche = self.request.GET.get("q", "").strip()
         if recherche:
             queryset = queryset.filter(
@@ -78,19 +82,15 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
                     expertises_structurees__expertise__libelle__icontains=recherche)
                 | Q(expertises_structurees__partage_pourvoyeur=True,
                     expertises_structurees__precision_libre__icontains=recherche)
-                | Q(secteurs_structurees__partage_pourvoyeur=True,
-                    secteurs_structurees__secteur__libelle__icontains=recherche)
-                | Q(publication_publique=True, user__first_name__icontains=recherche)
-                | Q(publication_publique=True, user__last_name__icontains=recherche)
-                | Q(acces_contact=True, user__first_name__icontains=recherche)
-                | Q(acces_contact=True, user__last_name__icontains=recherche)
+                | Q(secteurs_structures__partage_pourvoyeur=True,
+                    secteurs_structures__secteur__libelle__icontains=recherche)
             ).distinct()
 
         secteur = self.request.GET.get("secteur", "").strip()
         if secteur:
             queryset = queryset.filter(
-                secteurs_structurees__partage_pourvoyeur=True,
-                secteurs_structurees__secteur__code=secteur,
+                secteurs_structures__partage_pourvoyeur=True,
+                secteurs_structures__secteur__code=secteur,
             ).distinct()
 
         localisation = self.request.GET.get("localisation")
@@ -111,6 +111,11 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["secteurs_catalogue"] = SecteurActivite.objects.filter(est_actif=True).order_by("ordre", "libelle")
+        context["consultants_choix"] = (ConsultantProfile.publies().select_related("user")
+            .annotate(acces_contact=acces_contact_annotation(self.request.user))
+            .filter(Q(publication_publique=True) | Q(acces_contact=True))
+            .exclude(user_id__in=utilisateurs_bloques_ids(self.request.user))
+            .order_by("user__last_name", "user__first_name"))
         secteur_code = self.request.GET.get("secteur", "").strip()
         context["secteur_selectionne"] = SecteurActivite.objects.filter(
             code=secteur_code, est_actif=True
@@ -119,6 +124,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         context["filtres_actifs"] = [
             valeur for valeur in (
                 self.request.GET.get("q", "").strip(),
+                self.request.GET.get("consultant", "").strip(),
                 self.request.GET.get("secteur", "").strip(),
                 self.request.GET.get("localisation", "").strip(),
             ) if valeur
