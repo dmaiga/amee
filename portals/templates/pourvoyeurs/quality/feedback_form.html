@@ -5,7 +5,7 @@
 <div class="amee-page amee-page-etroite">
 
 <h1 class="amee-page-title">
-Évaluer la mission — {{ contact.mission.titre }}
+Donner mon retour — {{ mission.titre }}
 </h1>
 
 <form method="post" class="card bg-base-100 shadow p-6 space-y-4">
@@ -22,8 +22,8 @@ Un problème sérieux s'est produit pendant la mission ? Signalez-le séparémen
 </p>
 
 <div class="text-right">
-<button class="btn btn-primary">
-Envoyer le feedback
+<button class="btn btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
+Envoyer mon retour
 </button>
 </div>
 

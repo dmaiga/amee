@@ -22,6 +22,7 @@ from portals.forms import PourvoyeurProfileForm
 from portals.models import Notification
 from quality_control.forms import FeedbackForm
 from quality_control.models import Feedback
+from quality_control.restrictions import compte_restreint, MESSAGE_COMPTE_RESTREINT
 from roster.models import ConsultantProfile
 
 
@@ -113,6 +114,10 @@ def request_contact_pourvoyeur(request):
     if request.method != "POST":
         return redirect("pourvoyeur_missions")
 
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_invitations")
+
     mission_id = request.POST.get("mission_id")
     consultant_id = request.POST.get("consultant_id")
     message = request.POST.get("message", "")
@@ -129,6 +134,10 @@ def request_contact_pourvoyeur(request):
         statut="VALIDE",
         est_disponible=True,
     )
+
+    if mission.statut != "ACTIVE":
+        messages.error(request, "Cet appel à mission est clôturé.")
+        return redirect("pourvoyeur_mission_detail", pk=mission.pk)
 
     try:
         ContactRequest.objects.create(
@@ -258,13 +267,17 @@ def relancer_consultant(request, pk):
         mission__pourvoyeur=request.user,
     )
 
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_invitations")
+
     # uniquement si en attente
     if contact.statut != "ENVOYE":
         messages.warning(
             request,
             "Cette demande ne peut plus être relancée."
         )
-        return redirect("pourvoyeur_collaborations")
+        return redirect("pourvoyeur_invitations")
 
     # -------------------------
     # Anti spam : 48h
@@ -285,7 +298,7 @@ def relancer_consultant(request, pk):
                 f"{heures_restantes} h."
             )
 
-            return redirect("pourvoyeur_collaborations")
+            return redirect("pourvoyeur_invitations")
 
     # -------------------------
     # Envoi relance
@@ -312,7 +325,7 @@ Equipe AMEE
 
     messages.info(request, "Relance envoyée au consultant.")
 
-    return redirect("pourvoyeur_collaborations")
+    return redirect("pourvoyeur_invitations")
 
 @login_required
 @portal_access_required("pourvoyeur")
@@ -354,6 +367,9 @@ def donner_feedback(request, pk, source="contact"):  # la route sans « source �
         mission = application.mission
 
     if request.method == "POST":
+        if compte_restreint(request.user):
+            messages.error(request, MESSAGE_COMPTE_RESTREINT)
+            return redirect("pourvoyeur_feedback_list")
 
         form = FeedbackForm(request.POST)
 
@@ -400,10 +416,13 @@ def pourvoyeur_feedback_list(request):
         .order_by("-cree_le")
     )
 
+    a_donner = (ContactRequest.objects.filter(
+        mission__pourvoyeur=request.user, statut="MISSION_TERMINEE", feedback__isnull=True
+    ).select_related("mission", "consultant").order_by("-cree_le"))
     return render(
         request,
         "pourvoyeurs/quality/feedback_list.html",
-        {"feedbacks": feedbacks},
+        {"feedbacks": feedbacks, "a_donner": a_donner},
     )
 
 @login_required

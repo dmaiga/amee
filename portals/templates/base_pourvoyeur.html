@@ -265,120 +265,17 @@ Aucune notification
 {% if espaces %}<li class="px-1 pb-2">{% include "_bascule_espace.html" %}</li>{% endif %}
 
 
-<p class="pourvoyeur-section-label text-xs font-semibold opacity-50 px-3 mb-2 uppercase">
-
-Menu Principal
-
-</p>
-
-
-
-<li>
-
-<a href="{% url 'pourvoyeur-dashboard' %}" class="flex gap-3">
-
-<i data-lucide="layout-dashboard"></i>
-
-Tableau de bord
-
-</a>
-
-</li>
-
-
-<li>
-
-<a href="{% url 'pourvoyeur_missions' %}" class="flex gap-3">
-
-<i data-lucide="briefcase"></i>
-
-Appels à mission
-
-
-{% if notif_postulations %}
-
-<span class="badge badge-info">
-
-{{ notif_postulations }}
-
-</span>
-
-{% endif %}
-
-</a>
-
-</li>
-
-
-<li>
-
-<a href="{% url 'pourvoyeur_experts' %}" class="flex gap-3">
-
-<i data-lucide="search"></i>
-
-Trouver un consultant
-
-</a>
-
-</li>
-
-<li>
-
-<a href="{% url 'pourvoyeur_collaborations' %}" class="flex gap-3">
-
-<i data-lucide="arrow-left-right"></i>
-
-Missions et invitations
-
-
-{% if notif_feedbacks %}
-<span class="badge badge-success">
-{{ notif_feedbacks }}
-</span>
-{% endif %}
-
-</a>
-
-</li>
-<div class="divider"></div>
-
-
-<p class="pourvoyeur-section-label text-xs font-semibold opacity-50 px-3 mb-2 uppercase">
-
-Qualité & Compte
-
-</p>
-
-
-<li>
-
-<a href="{% url 'pourvoyeur_feedback_list' %}" class="flex gap-3">
-
-<i data-lucide="star"></i>
-
-Feedbacks
-
-
-
-</a>
-
-</li>
-
-
-{% if messagerie_non_lus is not None %}<li>
-
-<a href="{% url 'messagerie_liste' %}" class="flex gap-3">
-
-<i data-lucide="message-circle"></i>
-
-Messagerie
-
-<span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
-
-</a>
-
-</li>{% endif %}
-
+<li><a href="{% url 'pourvoyeur-dashboard' %}"><i data-lucide="layout-dashboard"></i>Tableau de bord</a></li>
+<li class="pourvoyeur-section-label px-3 pt-3 uppercase">Besoin</li>
+<li><a href="{% url 'pourvoyeur_missions' %}"><i data-lucide="briefcase"></i>Appels à mission{% if notif_postulations %}<span class="badge badge-info ml-auto">{{ notif_postulations }}</span>{% endif %}</a></li>
+<li><a href="{% url 'pourvoyeur_experts' %}"><i data-lucide="search"></i>Trouver un consultant</a></li>
+<li class="pourvoyeur-section-label px-3 pt-3 uppercase">Suivi</li>
+<li><a href="{% url 'pourvoyeur_invitations' %}"><i data-lucide="send"></i>Invitations{% if notif_invitations %}<span class="badge badge-info ml-auto">{{ notif_invitations }}</span>{% endif %}</a></li>
+<li><a href="{% url 'pourvoyeur_missions_confirmees' %}"><i data-lucide="check-circle"></i>Missions</a></li>
+<li><a href="{% url 'pourvoyeur_feedback_list' %}"><i data-lucide="star"></i>Retours d’expérience{% if notif_feedbacks %}<span class="badge badge-info ml-auto">{{ notif_feedbacks }}</span>{% endif %}</a></li>
+<li class="pourvoyeur-section-label px-3 pt-3 uppercase">Échanges</li>
+{% if messagerie_non_lus is not None %}<li><a href="{% url 'messagerie_liste' %}"><i data-lucide="message-circle"></i>Messagerie<span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span></a></li>{% endif %}
+<li class="pourvoyeur-section-label px-3 pt-3 uppercase">Aide</li>
 <li>
 
 <a href="{% url 'article_list' %}" class="flex gap-3">

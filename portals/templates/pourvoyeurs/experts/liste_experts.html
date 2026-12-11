@@ -1,6 +1,6 @@
 {% extends "base_pourvoyeur.html" %}
 
-{% block title %}Trouver un Expert{% endblock %}
+{% block title %}Trouver un consultant{% endblock %}
 
 {% block content %}
 
@@ -8,7 +8,7 @@
 
     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-            <h1 class="text-3xl font-extrabold tracking-tight">Annuaire des experts</h1>
+            <h1 class="text-3xl font-extrabold tracking-tight">Trouver un consultant</h1>
             <p class="opacity-60">Accédez aux meilleurs consultants certifiés du réseau AMEE.</p>
         </div>
         
@@ -19,6 +19,8 @@
         </div>
         {% endif %}
     </div>
+
+    <div role="tablist" class="tabs tabs-bordered"><a role="tab" aria-current="page" class="tab tab-active" href="{% url 'pourvoyeur_experts' %}">Annuaire</a><a role="tab" class="tab" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a></div>
 
     <div class="card bg-base-100 shadow-sm border border-base-200">
         <div class="card-body p-4">
@@ -177,9 +179,9 @@
 
             <!-- ACTION -->
             <div class="card-actions justify-between items-center mt-6">
-                <a href="{% url 'pourvoyeur_expert_detail' expert.id %}"
+                <a href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission }}{% endif %}"
                    class="btn btn-primary btn-sm px-6">
-                    Contacter
+                    Voir le profil
                 </a>
             </div>
 

@@ -1,4 +1,5 @@
 from interactions.models import ContactRequest
+from quality_control.restrictions import compte_restreint, MESSAGE_COMPTE_RESTREINT
 
 from cms.models import Resource, Article, Opportunity
 from django.utils import timezone
@@ -68,11 +69,10 @@ def pourvoyeur_notifications(request):
         cree_le__gte=since
     ).count()
 
-    # consultant qui accepte collaboration
-    collaborations_confirmees = ContactRequest.objects.filter(
-        mission__pourvoyeur=request.user,
-        statut="MISSION_CONFIRME",
-        cree_le__gte=since
+    # Réponses reçues aux invitations, encore non ouvertes dans les notifications.
+    reponses_invitations = Notification.objects.filter(
+        user=request.user, type="CONTACT_RESPONSE", is_read=False,
+        url__startswith="/portals/pourvoyeur/missions/detail/",
     ).count()
 
     # feedback à faire (collaboration terminée)
@@ -83,8 +83,11 @@ def pourvoyeur_notifications(request):
     ).count()
 
     return {
+        "compte_pourvoyeur_restreint": compte_restreint(request.user),
+        "raison_compte_restreint": MESSAGE_COMPTE_RESTREINT,
+        "notif_invitations": reponses_invitations,
         "notif_postulations": postulations,
-        "notif_collaborations": collaborations_confirmees,
+        "notif_collaborations": reponses_invitations,
         "notif_feedbacks": feedbacks_a_faire,
     }
 
@@ -198,7 +201,6 @@ from portals.models import PourvoyeurProfile
 from memberships.models import Membership
 from roster.models import ConsultantProfile
 from quality_control.models import IncidentReview
-from tickets.models import Ticket
 from tickets.services import a_traiter_par_la_gestion
 
 def backoffice_counts(request):

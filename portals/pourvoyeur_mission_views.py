@@ -8,7 +8,7 @@ from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
-from django.db.models import Count, Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -36,9 +36,12 @@ def pourvoyeur_dashboard(request):
         .order_by("-cree_le")
     )
 
-    demandes_en_attente = ContactRequest.objects.filter(
-        mission__pourvoyeur=request.user,
-        statut="ENVOYE"
+    appels_ouverts = missions.filter(statut="ACTIVE").count()
+    missions_en_cours = ContactRequest.objects.filter(
+        mission__pourvoyeur=request.user, statut="MISSION_CONFIRME"
+    ).count()
+    reponses_recues = Notification.objects.filter(
+        user=request.user, type="CONTACT_RESPONSE", is_read=False
     ).count()
 
     feedbacks_en_attente = ContactRequest.objects.filter(
@@ -56,24 +59,16 @@ def pourvoyeur_dashboard(request):
         statut="EN_ATTENTE",
     ).count()
 
-    # activité récente
-    derniers_contacts = (
-        ContactRequest.objects
-        .filter(mission__pourvoyeur=request.user)
-        .select_related("mission", "consultant", "consultant__profil_roster")
-        .order_by("-cree_le")[:5]
-    )
-
     return render(
         request,
         "pourvoyeurs/dashboard.html",
         {
-            "missions": missions[:3],
-            "demandes_en_attente": demandes_en_attente,
+            "appels_ouverts": appels_ouverts,
+            "missions_en_cours": missions_en_cours,
+            "reponses_recues": reponses_recues,
             "feedbacks_en_attente": feedbacks_en_attente,
             "candidatures_a_traiter": candidatures_a_traiter,
             "demandes_directes_en_attente": demandes_directes_en_attente,
-            "derniers_contacts": derniers_contacts,
             "sanction": sanction_active(request.user),
         },
     )
@@ -133,6 +128,9 @@ class PourvoyeurMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateVi
 @require_POST
 def mission_partager(request, pk):
     mission = get_object_or_404(Mission, pk=pk, pourvoyeur=request.user)
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_mission_detail", pk=pk)
     ids = [i for i in request.POST.getlist("consultants") if i.isdecimal()]
     consultants = list(User.objects.filter(pk__in=ids))
     if not consultants:
@@ -152,6 +150,9 @@ def mission_partager(request, pk):
 @require_POST
 def mission_retirer_partage(request, pk, consultant_id):
     mission = get_object_or_404(Mission, pk=pk, pourvoyeur=request.user)
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_mission_detail", pk=pk)
     if retirer_partage(mission, get_object_or_404(User, pk=consultant_id)):
         messages.success(request, "Le consultant ne voit plus cet appel à mission.")
     return redirect("pourvoyeur_mission_detail", pk=pk)
@@ -167,6 +168,10 @@ def mission_close(request, pk):
         pk=pk,
         pourvoyeur=request.user
     )
+
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_mission_detail", pk=pk)
 
     if mission.statut == "TERMINEE":
         messages.info(request, "Cet appel à mission est déjà clôturé.")
@@ -213,6 +218,7 @@ class PourvoyeurMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
             .annotate(
                 nb_contacts=Count("contacts", distinct=True),
                 nb_applications=Count("applications", distinct=True),
+                nb_candidatures_attente=Count("applications", filter=Q(applications__statut="EN_ATTENTE"), distinct=True),
                 has_new_application=Exists(recent_applications),
                 has_new_response=Exists(recent_responses),
             )
@@ -368,6 +374,10 @@ def mission_add_document(request, mission_id):
         pourvoyeur=request.user
     )
 
+    if request.method == "POST" and compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_mission_detail", pk=mission.id)
+
     if request.method == "POST" and request.FILES.get("fichier"):
 
         MissionDocument.objects.create(
@@ -390,6 +400,10 @@ def application_update_status(request, pk, action):
         pk=pk,
         mission__pourvoyeur=request.user
     )
+
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
+        return redirect("pourvoyeur_mission_detail", pk=application.mission.pk)
 
     if action not in {"retenu", "refuse"} or application.statut != "EN_ATTENTE":
         messages.info(request, "Cette candidature a déjà reçu une décision.")

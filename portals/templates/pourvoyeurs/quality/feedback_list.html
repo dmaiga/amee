@@ -1,5 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
-{% block title %}Mes feedbacks{% endblock %}
+{% block title %}Retours d’expérience{% endblock %}
 
 {% block content %}
 
@@ -8,10 +8,10 @@
     <div class="flex flex-col md:flex-row justify-between items-end gap-6">
         <div>
             <h1 class="text-3xl font-extrabold tracking-tight">
-                Mes évaluations
+                Retours d’expérience
             </h1>
             <p class="opacity-60 mt-1">
-                Historique des missions évaluées.
+                Retours à donner et historique des missions évaluées.
             </p>
         </div>
 
@@ -26,6 +26,8 @@
             </div>
         </div>
     </div>
+
+    <section class="card bg-base-100 border border-base-200"><div class="card-body"><h2 class="font-bold">À donner</h2>{% for contact in a_donner %}<div class="flex items-center justify-between gap-3 border-t py-2"><span>{{ contact.consultant.get_full_name }} · {{ contact.mission.titre }}</span>{% if compte_pourvoyeur_restreint %}<button class="btn btn-sm btn-primary" disabled title="{{ raison_compte_restreint }}">Donner mon retour</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'pourvoyeur_feedback' 'contact' contact.pk %}">Donner mon retour</a>{% endif %}</div>{% empty %}<p>Aucun retour en attente.</p>{% endfor %}</div></section>
 
     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
 
@@ -112,7 +114,7 @@
         {% empty %}
 
         <div class="col-span-full py-20 text-center opacity-40">
-            Aucun feedback enregistré.
+            Aucun retour enregistré.
         </div>
 
         {% endfor %}

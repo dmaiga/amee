@@ -29,7 +29,9 @@ ECRANS_POURVOYEUR = [
     "pourvoyeur-dashboard",
     "pourvoyeur_experts",
     "pourvoyeur_missions",
-    "pourvoyeur_collaborations",
+    "pourvoyeur_invitations",
+    "pourvoyeur_missions_confirmees",
+    "pourvoyeur_mises_en_relation",
     "pourvoyeur_feedback_list",
     "pourvoyeur_profile_settings",
 ]

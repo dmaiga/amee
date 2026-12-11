@@ -44,17 +44,16 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
 
 <div class="flex gap-3">
     {% if mission.statut != "TERMINEE" %}
-    <a href="{% url 'pourvoyeur_experts' %}?mission={{ mission.id }}" 
-       class="btn btn-primary gap-2">
-        <i data-lucide="user-search" class="w-5 h-5"></i>
-        Trouver un expert
-    </a>
+    {% if compte_pourvoyeur_restreint %}<button class="btn btn-primary gap-2" disabled title="{{ raison_compte_restreint }}">Inviter un consultant</button>{% else %}
+    <a href="{% url 'pourvoyeur_experts' %}?mission={{ mission.id }}" class="btn btn-primary gap-2">
+        <i data-lucide="user-search" class="w-5 h-5"></i>Inviter un consultant
+    </a>{% endif %}
     {% endif %}
 
     {% if mission.statut == "ACTIVE" %}
-    <form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cette mission et les collaborations actives ?')">
+    <form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cet appel à mission et les missions en cours ?')">
        {% csrf_token %}
-       <button class="btn btn-outline btn-error gap-2">
+       <button class="btn btn-outline btn-error gap-2" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
         <i data-lucide="check-circle" class="w-5 h-5"></i>
         Clôturer
        </button>
@@ -150,8 +149,8 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                                         </div>
                                         <div class="flex gap-2">
                                             <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-outline btn-sm">Profil</a>
-                                            <form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Retenir et inviter</button></form>
-                                            <form method="post" action="{% url 'application_update_status' app.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm">Refuser</button></form>
+                                            <form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Retenir et inviter</button></form>
+                                            <form method="post" action="{% url 'application_update_status' app.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Refuser</button></form>
                                         </div>
                                     </div>
                                     {% if app.message %}
@@ -186,7 +185,7 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                                         <span class="badge badge-success">Retenu</span>
                                         {% if app.contact_request %}
                                             <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Mission en cours{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
-                                        {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary">Envoyer l’invitation</button></form>{% endif %}
+                                        {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Inviter</button></form>{% endif %}
                                         {% if app.contact_request and app.contact_request.statut == 'MISSION_CONFIRME' or app.contact_request and app.contact_request.statut == 'MISSION_TERMINEE' %}<a href="{% url 'signalement_nouveau' app.contact_request.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
                                         <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs underline">Voir profil</a>
                                     </div>
@@ -288,9 +287,9 @@ Si les missions sont terminées, vous pouvez clôturer l'appel à mission.
 
 </div>
 
-<form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cette mission et les collaborations actives ?')">
+<form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cet appel à mission et les missions en cours ?')">
 {% csrf_token %}
-<button class="btn btn-sm btn-primary">
+<button class="btn btn-sm btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
 
 Clôturer l'appel à mission
 
@@ -332,9 +331,12 @@ Mission confirmée
 {% elif contact.statut == "REFUSE" %}
 Indisponible pour cet appel
 
+{% elif contact.statut == "MISSION_TERMINEE" %}
+Mission terminée
+{% elif contact.statut == "SANS_SUITE" %}
+Appel clôturé
 {% else %}
-En attente de réponse
-
+En attente du consultant
 {% endif %}
 
 </span>
@@ -361,7 +363,7 @@ En attente de réponse
                             <span>{{ p.consultant.get_full_name|default:p.consultant.email }}</span>
                             <form method="post" action="{% url 'mission_retirer_partage' mission.pk p.consultant_id %}">
                                 {% csrf_token %}
-                                <button class="btn btn-ghost btn-xs text-error">Retirer</button>
+                                <button class="btn btn-ghost btn-xs text-error" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Retirer</button>
                             </form>
                         </li>
                         {% empty %}
@@ -375,7 +377,7 @@ En attente de réponse
                         {% for c in partageables %}
                         <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="consultants" value="{{ c.pk }}" class="checkbox checkbox-sm"> {{ c.get_full_name|default:c.email }}</label>
                         {% endfor %}
-                        <button class="btn btn-primary btn-sm w-full">Partager</button>
+                        <button class="btn btn-primary btn-sm w-full" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Partager</button>
                     </form>
                     {% else %}
                     <p class="text-xs opacity-60 border-t border-base-200 pt-3">Aucun autre consultant en relation avec vous à désigner.</p>
@@ -409,7 +411,7 @@ En attente de réponse
                         {% csrf_token %}
                         <input type="text" name="nom" placeholder="Nom du fichier" class="input input-sm input-bordered w-full">
                         <input type="file" name="fichier" class="file-input file-input-sm file-input-bordered w-full">
-                        <button class="btn btn-primary btn-sm w-full">Uploader</button>
+                        <button class="btn btn-primary btn-sm w-full" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Ajouter le document</button>
                     </form>
                 </div>
             </div>

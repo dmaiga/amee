@@ -1,6 +1,7 @@
 from django.urls import path, re_path
 from django.views.generic import RedirectView
 from portals.registration_views import plateforme_logout
+from portals.pourvoyeur_navigation_views import invitations, missions_confirmees, mises_en_relation_pourvoyeur, ancien_suivi
 from portals.pourvoyeur_mission_views import (
     PourvoyeurMissionCreateView, PourvoyeurMissionDetailView, PourvoyeurMissionListView,
     application_update_status, pourvoyeur_dashboard, detail_postulation_consultant,
@@ -12,7 +13,7 @@ from portals.network_views import (
 )
 from portals.pourvoyeur_expert_views import PourvoyeurExpertDetailView, ExpertListView, demander_mise_en_contact
 from portals.pourvoyeur_collaboration_views import (
-    pourvoyeur_collaborations, pourvoyeur_feedback_detail, pourvoyeur_feedback_list,
+    pourvoyeur_feedback_detail, pourvoyeur_feedback_list,
     pourvoyeur_profile_settings, donner_feedback, mise_en_contact_repondre,
     mises_en_contact, relancer_consultant, request_contact_pourvoyeur,
 )
@@ -44,6 +45,9 @@ urlpatterns = [
     # 2. ESPACE POURVOYEUR (Institutions/Recruteurs)
     # ==========================================
     path("pourvoyeur/dashboard/", pourvoyeur_dashboard, name="pourvoyeur-dashboard"),
+    path("pourvoyeur/invitations/", invitations, name="pourvoyeur_invitations"),
+    path("pourvoyeur/missions-confirmees/", missions_confirmees, name="pourvoyeur_missions_confirmees"),
+    path("pourvoyeur/mises-en-relation/", mises_en_relation_pourvoyeur, name="pourvoyeur_mises_en_relation"),
     
     # Roster & Experts (vue pourvoyeur)
     path("pourvoyeur/experts/", ExpertListView.as_view(), name="pourvoyeur_experts"),    
@@ -64,7 +68,7 @@ urlpatterns = [
   
     # Interactions & Collaborations
     path("pourvoyeur/request-contact/", request_contact_pourvoyeur, name="request_contact_pourvoyeur"),    
-    path("pourvoyeur/collaborations/", pourvoyeur_collaborations, name="pourvoyeur_collaborations"),
+    path("pourvoyeur/collaborations/", ancien_suivi, name="pourvoyeur_collaborations"),
     path("pourvoyeur/relancer/<int:pk>/", relancer_consultant, name="relancer_consultant"),
     
     # Qualité (feedback pourvoyeur)

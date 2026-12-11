@@ -21,6 +21,7 @@ from interactions.services import (
 from portals.mixins import PortalAccessMixin
 from portals.models import Notification
 from roster.models import ConsultantProfile, SecteurActivite
+from quality_control.restrictions import compte_restreint, MESSAGE_COMPTE_RESTREINT
 
 
 class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
@@ -160,7 +161,7 @@ class PourvoyeurExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVie
 
         context["missions_pourvoyeur"] = (
             self.request.user.missions
-            .all()
+            .filter(statut="ACTIVE")
             .order_by("-cree_le")
         )
 
@@ -185,6 +186,10 @@ def demander_mise_en_contact(request, consultant_id):
     profil = get_object_or_404(ConsultantProfile.publies(), pk=consultant_id)
 
     if request.method != "POST":
+        return redirect("pourvoyeur_expert_detail", consultant_id=profil.pk)
+
+    if compte_restreint(request.user):
+        messages.error(request, MESSAGE_COMPTE_RESTREINT)
         return redirect("pourvoyeur_expert_detail", consultant_id=profil.pk)
 
     mission = None

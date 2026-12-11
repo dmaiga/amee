@@ -1,0 +1,17 @@
+{% extends "base_pourvoyeur.html" %}
+{% block title %}Trouver un consultant{% endblock %}
+{% block content %}
+<div class="amee-page">
+  <h1>Trouver un consultant</h1>
+  <div role="tablist" class="tabs tabs-bordered my-4"><a role="tab" class="tab" href="{% url 'pourvoyeur_experts' %}">Annuaire</a><a role="tab" aria-current="page" class="tab tab-active" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a></div>
+  <div class="overflow-x-auto card bg-base-100 border border-base-200"><table class="table">
+    <thead><tr><th>Consultant</th><th>Objet</th><th>Envoyée le</th><th>État</th><th>Action</th></tr></thead>
+    <tbody>{% for demande in demandes %}<tr>
+      <td>{% if demande.statut == 'ACCEPTEE' %}{{ demande.destinataire.get_full_name }}{% else %}Consultant du réseau{% endif %}</td>
+      <td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Mise en relation{% endif %}</td><td>{{ demande.cree_le|date:"d/m/Y" }}</td>
+      <td>{% if demande.statut == 'EN_ATTENTE' %}En attente du consultant{% elif demande.statut == 'ACCEPTEE' %}Acceptée{% elif demande.statut == 'REFUSEE' %}Déclinée{% else %}Accès retiré{% endif %}</td>
+      <td>{% if demande.statut == 'ACCEPTEE' %}<a class="link" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">Voir les coordonnées</a>{% endif %}</td>
+    </tr>{% empty %}<tr><td colspan="5">Aucune mise en relation. <a class="link" href="{% url 'pourvoyeur_experts' %}">Parcourir l’annuaire</a></td></tr>{% endfor %}</tbody>
+  </table></div>
+</div>
+{% endblock %}

@@ -24,20 +24,24 @@ Aucune urgence : le site public et le CMS (seuls utilisés pour l'instant) sont 
 24 Reversement documentaire ── en dernier
 ```
 
-Ordre conseillé : **18, 19, 21, 23, 22, 24**.
+Ordre restant conseillé : **19, 21, 23, 22, 24**. Le lot 18 est livré ci-dessous.
 
 ## Lot 18 — Navigation du pourvoyeur
 
 Conception : [navigation-pourvoyeur.md](docs/conception/navigation-pourvoyeur.md). Dépend de 13.
 
-- [ ] Menu en blocs : Besoin, Suivi, Échanges, Aide, avec pastilles.
-- [ ] Éclater « Missions et invitations » : Invitations, Missions ; candidatures dans la fiche de l'appel à mission.
-- [ ] « Trouver un consultant » : onglets Annuaire et Mes mises en relation.
-- [ ] Action « Inviter » depuis la fiche d'un appel et d'un consultant.
-- [ ] Libellés et statuts en français courant (plus de « EN ATTENTE », « SANS SUITE »).
-- [ ] Tableau de bord orienté actions.
-- [ ] Compte restreint : toutes les entrées visibles, boutons d'action désactivés avec la raison.
-- [ ] Test de vocabulaire : « collaboration » et « demande de contact » absents de l'écran.
+- [x] Menu en blocs : Besoin, Suivi, Échanges, Aide, avec pastilles.
+- [x] Éclater « Missions et invitations » : Invitations, Missions ; candidatures dans la fiche de l'appel à mission.
+- [x] « Trouver un consultant » : onglets Annuaire et Mes mises en relation.
+- [x] Action « Inviter » depuis la fiche d'un appel et d'un consultant.
+- [x] Libellés et statuts en français courant (plus de « EN ATTENTE », « SANS SUITE »).
+- [x] Tableau de bord orienté actions.
+- [x] Compte restreint : toutes les entrées visibles, boutons d'action désactivés avec la raison.
+- [x] Test de vocabulaire : « collaboration » et « demande de contact » absents de l'écran.
+
+Décisions de livraison (2026-12-11) : l’ancienne URL de suivi redirige vers Invitations, Missions, Mes mises en relation ou la fiche de l’appel selon ses filtres. Les réponses aux invitations sont signalées par les notifications non lues ; les candidatures récentes gardent une fenêtre de 24 h. Les actions d’un compte restreint sont désactivées dans l’interface et refusées côté serveur. Les candidatures restent sur la fiche de chaque appel.
+
+Vérification : suite complète PostgreSQL, compilation des gabarits, contrôle de vocabulaire, compilation du CSS.
 
 ## Lot 19 — Messagerie : démarrer depuis la personne
 

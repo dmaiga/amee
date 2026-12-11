@@ -1,6 +1,6 @@
 {% extends "base_pourvoyeur.html" %}
 
-{% block title %}Mes appels à mission{% endblock %}
+{% block title %}Appels à mission{% endblock %}
 
 {% block content %}
 
@@ -11,18 +11,18 @@
 
         <div>
             <h1>
-                Mes appels à mission
+                Appels à mission
             </h1>
             <p class="opacity-60 mt-1">
                 Suivez vos appels à mission et leurs candidatures.
             </p>
         </div>
 
-        <a href="{% url 'pourvoyeur_mission_create' %}"
+        {% if compte_pourvoyeur_restreint %}<button class="btn btn-primary" disabled title="{{ raison_compte_restreint }}">Nouvel appel à mission</button>{% else %}<a href="{% url 'pourvoyeur_mission_create' %}"
            class="btn btn-primary gap-2 shadow-lg">
             <i data-lucide="plus-circle" class="w-5 h-5"></i>
             Nouvel appel à mission
-        </a>
+        </a>{% endif %}
 
     </div>
 
@@ -122,7 +122,7 @@ Consultant disponible
                     <div>
                         <div class="opacity-60">Candidatures</div>
                         <div class="font-semibold">
-                            {{ mission.nb_applications|default:0 }}
+                            {{ mission.nb_applications|default:0 }}{% if mission.nb_candidatures_attente %} · {{ mission.nb_candidatures_attente }} à examiner{% endif %}
                         </div>
                     </div>
 
@@ -193,10 +193,7 @@ Consultant disponible
                     </p>
                 </div>
 
-                <a href="{% url 'pourvoyeur_mission_create' %}"
-                   class="btn btn-primary mt-2">
-                    Publier mon premier appel à mission
-                </a>
+                {% if compte_pourvoyeur_restreint %}<button class="btn btn-primary mt-2" disabled title="{{ raison_compte_restreint }}">Publier mon premier appel à mission</button>{% else %}<a href="{% url 'pourvoyeur_mission_create' %}" class="btn btn-primary mt-2">Publier mon premier appel à mission</a>{% endif %}
 
             </div>
 
