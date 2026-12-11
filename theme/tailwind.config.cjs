@@ -7,6 +7,7 @@ module.exports = {
     "../messagerie/templates/**/*.html",
     "../quality_control/templates/**/*.html",
     "../theme/templates/**/*.html",
+    "./static_src/js/**/*.js",   // classes écrites dans le JS (liste recherchable)
     "../backoffice/cms_contenus.py",   // couleurs des icônes de type, écrites dans le code
   ],
   // Échelle d'élévation de la charte : conservée même si un gabarit ne cite pas chaque niveau en toutes lettres.
