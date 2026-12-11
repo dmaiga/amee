@@ -7,7 +7,7 @@ from django.utils import timezone
 
 from accounts.models import User
 from amee import uploads
-from interactions.models import DemandeContact
+from interactions.models import ContactRequest, DemandeContact
 from interactions.services import sont_bloques, utilisateurs_bloques_ids
 from messagerie.models import Conversation, Message
 from quality_control.restrictions import compte_restreint
@@ -23,13 +23,40 @@ def peut_utiliser(user):
     return bool(user.is_authenticated and user.is_active and user.is_active_account and user.role in ROLES)
 
 
+def _accord_via_appel(a, b):
+    """Une candidature reçue ou une mission confirmée vaut accord de contact entre le pourvoyeur et le consultant."""
+    from missions.models import MissionApplication
+
+    pourvoyeur, consultant = (a, b) if a.role == "POURVOYEUR" else (b, a)
+    if pourvoyeur.role != "POURVOYEUR" or consultant.role != "CONSULTANT":
+        return False
+    if MissionApplication.objects.filter(mission__pourvoyeur=pourvoyeur, consultant=consultant).exists():
+        return True
+    return ContactRequest.objects.filter(
+        pourvoyeur=pourvoyeur, consultant=consultant, statut__in=("MISSION_CONFIRME", "MISSION_TERMINEE")
+    ).exists()
+
+
 def relation_active(a, b):
-    """Une demande de mise en relation acceptée relie les deux personnes, sans blocage."""
+    """Une mise en relation acceptée (ou un accord lié à un appel) relie les deux personnes, sans blocage."""
     if sont_bloques(a, b):
         return False
-    return DemandeContact.objects.filter(
+    if DemandeContact.objects.filter(
         Q(demandeur=a, destinataire=b) | Q(demandeur=b, destinataire=a), statut="ACCEPTEE"
-    ).exists()
+    ).exists():
+        return True
+    return _accord_via_appel(a, b)
+
+
+def raison_lecture_seule(user, autre):
+    """Texte expliquant pourquoi `user` ne peut pas écrire à `autre`, ou chaîne vide s'il le peut."""
+    if compte_restreint(user):
+        return "Votre compte est restreint : vous pouvez relire vos conversations mais plus écrire."
+    if not peut_utiliser(autre):
+        return "Ce compte n'est plus actif : la conversation reste consultable."
+    if not relation_active(user, autre):
+        return "La relation avec cette personne n'est plus active : la conversation reste consultable."
+    return ""
 
 
 def peut_ecrire(user, autre):
@@ -41,6 +68,16 @@ def interlocuteurs_actifs(user):
     """Personnes en relation acceptée avec `user` (hors blocages)."""
     ids = set(DemandeContact.objects.filter(demandeur=user, statut="ACCEPTEE").values_list("destinataire_id", flat=True))
     ids |= set(DemandeContact.objects.filter(destinataire=user, statut="ACCEPTEE").values_list("demandeur_id", flat=True))
+    if user.role == "POURVOYEUR":
+        from missions.models import MissionApplication
+        ids |= set(MissionApplication.objects.filter(mission__pourvoyeur=user).values_list("consultant_id", flat=True))
+        ids |= set(ContactRequest.objects.filter(
+            pourvoyeur=user, statut__in=("MISSION_CONFIRME", "MISSION_TERMINEE")).values_list("consultant_id", flat=True))
+    elif user.role == "CONSULTANT":
+        from missions.models import MissionApplication
+        ids |= set(MissionApplication.objects.filter(consultant=user).values_list("mission__pourvoyeur_id", flat=True))
+        ids |= set(ContactRequest.objects.filter(
+            consultant=user, statut__in=("MISSION_CONFIRME", "MISSION_TERMINEE")).values_list("pourvoyeur_id", flat=True))
     ids -= utilisateurs_bloques_ids(user)
     return User.objects.filter(pk__in=ids, is_active=True, is_active_account=True, role__in=ROLES)
 
@@ -92,7 +129,8 @@ def resume_conversations(user):
             "autre": autre, "nom": nom_affiche(autre),
             "dernier": dernier,
             "non_lus": conversation.messages.filter(lu_le__isnull=True).exclude(auteur=user).count(),
-            "ouverte": relation_active(user, autre),
+            "ouverte": peut_ecrire(user, autre),
+            "raison": raison_lecture_seule(user, autre),
             "date": conversation.dernier_message_le or conversation.cree_le,
         })
     lignes.sort(key=lambda ligne: ligne["date"], reverse=True)
@@ -100,6 +138,14 @@ def resume_conversations(user):
         {"autre": u, "nom": nom_affiche(u)} for u in interlocuteurs_actifs(user) if u.pk not in deja
     ]
     return lignes, sans_conversation
+
+
+def choix_nouveau_message(user):
+    """Toutes les relations à qui `user` peut écrire, triées par nom (pour « Nouveau message »)."""
+    if compte_restreint(user):
+        return []
+    return sorted(({"autre": u, "nom": nom_affiche(u)} for u in interlocuteurs_actifs(user)),
+                  key=lambda ligne: ligne["nom"].lower())
 
 
 @transaction.atomic

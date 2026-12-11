@@ -1,4 +1,5 @@
 {% extends "base_espace.html" %}
+{% load messagerie_tags %}
 
 {% block title %}Mises en relation{% endblock %}
 
@@ -77,11 +78,14 @@
                 <p class="font-bold">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
                 <p class="text-xs opacity-60">Accès depuis le {{ d.repondu_le|date:"d/m/Y" }}</p>
             </div>
+            <div class="flex gap-2 items-center">
+            {% bouton_ecrire d.demandeur classe="btn btn-primary btn-sm" %}
             <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
                 {% csrf_token %}
                 <button name="action" value="retirer" class="btn btn-outline btn-error btn-sm"
                         onclick="return confirm('Retirer l\'accès ou la relation avec cet utilisateur ?')">{% if d.demandeur.role == "CONSULTANT" %}Retirer la relation{% else %}Retirer l'accès{% endif %}</button>
             </form>
+            </div>
         </div>
     </div>
     {% empty %}

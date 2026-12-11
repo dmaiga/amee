@@ -1,4 +1,5 @@
 {% extends "base_espace.html" %}
+{% load messagerie_tags %}
 
 {% block title %}Réseau de consultants{% endblock %}
 
@@ -35,6 +36,7 @@
             <div class="pt-2 flex flex-wrap gap-2 items-center">
                 {% if p.relation == "ACCEPTEE" %}
                     <span class="badge badge-success">En relation</span>
+                    {% bouton_ecrire p.user classe="btn btn-primary btn-xs" %}
                 {% elif p.relation == "ENVOYEE" %}
                     <span class="badge badge-warning badge-outline">Demande envoyée</span>
                 {% elif p.relation == "RECUE" %}

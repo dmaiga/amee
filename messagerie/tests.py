@@ -250,3 +250,53 @@ def test_la_piece_jointe_n_est_livree_qu_aux_deux_participants(client, relies):
     contacts.bloquer(b, a)
     client.force_login(a)
     assert client.get(url).status_code == 403
+
+
+# ---------- Lot 19 : démarrer depuis la personne ----------
+
+def _candidature(consultant, pourvoyeur):
+    from missions.models import Mission, MissionApplication
+    mission = Mission.objects.create(pourvoyeur=pourvoyeur, titre="Étude d'impact", description="D.", domaine="Eau",
+                                     statut="ACTIVE")
+    MissionApplication.objects.create(mission=mission, consultant=consultant, message="Je postule")
+    return mission
+
+
+def test_une_candidature_recue_vaut_accord_de_contact(a, rh):
+    assert not services.peut_ecrire(rh, a)
+    _candidature(a, rh)
+    assert services.peut_ecrire(rh, a) and services.peut_ecrire(a, rh)
+    assert rh in services.interlocuteurs_actifs(a)
+
+
+def test_raison_de_lecture_seule(relies):
+    a, b = relies
+    assert services.raison_lecture_seule(a, b) == ""
+    DemandeContact = contacts.DemandeContact
+    DemandeContact.objects.update(statut="RETIREE")
+    assert "plus active" in services.raison_lecture_seule(a, b)
+
+
+def test_bouton_ecrire_et_nouveau_message(client, relies):
+    a, b = relies
+    client.force_login(a)
+    html = client.get(reverse("messagerie_liste")).content.decode()
+    assert "Nouveau message" in html and 'class="select select-bordered js-searchable' in html
+    assert reverse("messagerie_fil", args=[b.pk]) in html
+    _relier_fin = contacts.DemandeContact.objects.update(statut="RETIREE")
+    html = client.get(reverse("messagerie_liste")).content.decode()
+    assert "Nouveau message" not in html and "Consulter mon réseau" in html
+
+
+def test_page_pourvoyeur_propose_ecrire_au_candidat(client, a, rh):
+    mission = _candidature(a, rh)
+    client.force_login(rh)
+    html = client.get(reverse("pourvoyeur_mission_detail", args=[mission.pk])).content.decode()
+    assert reverse("messagerie_fil", args=[a.pk]) in html
+
+
+def test_aucun_indicateur_en_ligne(client, relies):
+    a, b = relies
+    client.force_login(a)
+    html = client.get(reverse("messagerie_fil", args=[b.pk])).content.decode().lower()
+    assert "en ligne" not in html and "vu à" not in html

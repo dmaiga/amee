@@ -1,4 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 {% block title %}Missions{% endblock %}
 {% block content %}
 <div class="amee-page">
@@ -9,7 +10,7 @@
       <td>{{ suivi.consultant.get_full_name }}</td>
       <td><a class="link" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">{{ suivi.mission.titre }}</a></td>
       <td>{% if suivi.statut == 'MISSION_CONFIRME' %}En cours{% else %}Terminée{% endif %}</td>
-      <td>{% if suivi.statut == 'MISSION_TERMINEE' and not suivi.feedback %}{% if compte_pourvoyeur_restreint %}<button class="btn btn-sm btn-primary" disabled title="{{ raison_compte_restreint }}">Donner mon retour</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'pourvoyeur_feedback' 'contact' suivi.pk %}">Donner mon retour</a>{% endif %}{% else %}<a class="link" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">Suivre</a>{% endif %}</td>
+      <td>{% bouton_ecrire suivi.consultant classe="btn btn-sm btn-outline" %} {% if suivi.statut == 'MISSION_TERMINEE' and not suivi.feedback %}{% if compte_pourvoyeur_restreint %}<button class="btn btn-sm btn-primary" disabled title="{{ raison_compte_restreint }}">Donner mon retour</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'pourvoyeur_feedback' 'contact' suivi.pk %}">Donner mon retour</a>{% endif %}{% else %}<a class="link" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">Suivre</a>{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="4">Aucune mission confirmée. <a class="link" href="{% url 'pourvoyeur_invitations' %}">Voir les invitations</a></td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

@@ -1,4 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 
 {% block title %}Trouver un consultant{% endblock %}
 
@@ -194,6 +195,7 @@
                    class="btn btn-primary btn-sm px-6">
                     Voir le profil
                 </a>
+                {% bouton_ecrire expert.user classe="btn btn-outline btn-sm" %}
             </div>
 
         </div>

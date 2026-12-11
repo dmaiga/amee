@@ -1,4 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 {% block title %}Trouver un consultant{% endblock %}
 {% block content %}
 <div class="amee-page">
@@ -10,7 +11,7 @@
       <td>{% if demande.statut == 'ACCEPTEE' %}{{ demande.destinataire.get_full_name }}{% else %}Consultant du réseau{% endif %}</td>
       <td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Mise en relation{% endif %}</td><td>{{ demande.cree_le|date:"d/m/Y" }}</td>
       <td>{% if demande.statut == 'EN_ATTENTE' %}En attente du consultant{% elif demande.statut == 'ACCEPTEE' %}Acceptée{% elif demande.statut == 'REFUSEE' %}Déclinée{% else %}Accès retiré{% endif %}</td>
-      <td>{% if demande.statut == 'ACCEPTEE' %}<a class="link" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">Voir les coordonnées</a>{% endif %}</td>
+      <td>{% if demande.statut == 'ACCEPTEE' %}<a class="link" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">Voir les coordonnées</a> {% bouton_ecrire demande.destinataire classe="btn btn-primary btn-xs" %}{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="5">Aucune mise en relation. <a class="link" href="{% url 'pourvoyeur_experts' %}">Parcourir l’annuaire</a></td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

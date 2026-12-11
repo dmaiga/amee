@@ -47,12 +47,14 @@ Vérification : suite complète PostgreSQL, compilation des gabarits, contrôle 
 
 Conception : [messagerie.md](docs/conception/messagerie.md). Dépend de 14 et 18.
 
-- [ ] Bouton « Écrire » (ou « Demander une mise en relation ») sur fiche consultant, annuaire, réseau, mises en relation, fiche d'appel, invitation, mission.
-- [ ] Bouton « Nouveau message » dans la messagerie, avec recherche parmi toutes les relations acceptées.
-- [ ] Une candidature reçue vaut accord de contact pour cet appel.
-- [ ] Conversations en lecture seule avec la raison affichée (privé, bloqué, restreint).
-- [ ] État vide avec les liens utiles.
-- [ ] Pas d'indicateur « en ligne » ni « vu à ».
+- [x] Bouton « Écrire » (ou « Demander une mise en relation ») sur fiche consultant, annuaire, réseau, mises en relation, fiche d'appel, invitation, mission.
+- [x] Bouton « Nouveau message » dans la messagerie, avec recherche parmi toutes les relations acceptées.
+- [x] Une candidature reçue vaut accord de contact pour cet appel.
+- [x] Conversations en lecture seule avec la raison affichée (privé, bloqué, restreint).
+- [x] État vide avec les liens utiles.
+- [x] Pas d'indicateur « en ligne » ni « vu à ».
+
+Décisions de livraison (2026-12-11) : le bouton « Écrire » est un composant unique (`{% bouton_ecrire personne %}`, messagerie/templatetags) : il affiche « Écrire » si l'échange est permis, « Demander une mise en relation » quand un lien de demande est fourni (fiche du consultant), un bouton désactivé avec la raison si le compte est restreint, et rien sinon. Placé sur la fiche et l'annuaire du pourvoyeur, Mes mises en relation, Invitations, Missions, candidatures de l'appel, réseau du consultant, accès accordés, invitation et mission côté consultant. Une candidature reçue ou une mission confirmée ou terminée vaut accord de contact (la relation se calcule, rien n'est stocké). « Nouveau message » propose toutes les relations avec recherche. Raison affichée en lecture seule : compte restreint, compte inactif, relation retirée ; la raison « profil privé » viendra avec le lot 22, et une personne bloquée reste masquée comme avant.
 
 ## Lot 21 — Groupe de gestion
 

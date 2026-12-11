@@ -4,10 +4,40 @@
 
 {% block content %}
 <div class="max-w-3xl mx-auto space-y-6 pb-20">
-    <div>
+    <div class="flex items-start justify-between gap-3 flex-wrap">
+        <div>
         <h1 class="text-2xl font-bold">Messagerie</h1>
         <p class="text-sm opacity-70 mt-1">Échangez avec les personnes dont la mise en relation a été acceptée. Pour écrire au Bureau de l'AMEE, ouvrez un ticket d'assistance.</p>
+        </div>
+        {% if choix_nouveau %}<button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('nouveau-message').showModal()"><i data-lucide="square-pen" aria-hidden="true"></i>Nouveau message</button>{% endif %}
     </div>
+
+    {% if choix_nouveau %}
+    <dialog id="nouveau-message" class="modal">
+        <form method="get" class="modal-box overflow-visible space-y-4" data-nouveau-message>
+            <h2 class="font-bold text-lg">Nouveau message</h2>
+            <div class="amee-filtre">
+                <label for="nouveau-destinataire">Écrire à</label>
+                <select id="nouveau-destinataire" class="select select-bordered js-searchable w-full" data-nouveau-destinataire>
+                    <option value="">Choisir une personne</option>
+                    {% for p in choix_nouveau %}<option value="{% url 'messagerie_fil' p.autre.pk %}">{{ p.nom }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="modal-action">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Annuler</button>
+                <button type="submit" class="btn btn-primary btn-sm">Ouvrir la conversation</button>
+            </div>
+        </form>
+        <form method="dialog" class="modal-backdrop"><button>Fermer</button></form>
+    </dialog>
+    <script>
+    document.querySelector("[data-nouveau-message]").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var url = this.querySelector("[data-nouveau-destinataire]").value;
+        if (url) window.location.href = url;
+    });
+    </script>
+    {% endif %}
 
     <ul id="messagerie-liste" class="space-y-2" data-messagerie-liste>
         {% for c in conversations %}
@@ -15,7 +45,8 @@
             <a href="{% url 'messagerie_fil' c.autre.pk %}" class="card bg-base-100 border border-base-300 hover:border-primary/40">
                 <div class="card-body py-3 flex-row items-center justify-between gap-3">
                     <div class="min-w-0">
-                        <p class="font-bold truncate">{{ c.nom }}{% if not c.ouverte %} <span class="badge badge-ghost badge-sm">Lecture seule</span>{% endif %}</p>
+                        <p class="font-bold truncate">{{ c.nom }}{% if not c.ouverte %} <span class="badge badge-ghost badge-sm" title="{{ c.raison }}">Lecture seule</span>{% endif %}</p>
+                        {% if not c.ouverte and c.raison %}<p class="text-xs opacity-60">{{ c.raison }}</p>{% endif %}
                         <p class="text-sm opacity-70 truncate">{% if c.dernier %}{% if c.dernier.texte %}{{ c.dernier.texte|truncatechars:80 }}{% else %}Pièce jointe : {{ c.dernier.nom_fichier }}{% endif %}{% else %}Aucun message{% endif %}</p>
                     </div>
                     <div class="text-right shrink-0">
@@ -26,7 +57,19 @@
             </a>
         </li>
         {% empty %}
-        <li class="text-sm opacity-60">Aucune conversation pour le moment.</li>
+        <li class="amee-etat-vide text-sm">
+            <p class="font-semibold">Aucune conversation pour le moment.</p>
+            <p class="opacity-70 mt-1">Pour écrire à quelqu'un, partez de sa fiche.</p>
+            <p class="mt-2 flex gap-3 flex-wrap">
+            {% if request.user.role == "POURVOYEUR" %}
+                <a class="link link-primary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a>
+                <a class="link link-primary" href="{% url 'pourvoyeur_missions' %}">Mes appels à mission</a>
+            {% else %}
+                <a class="link link-primary" href="{% url 'reseau_consultants' %}">Consulter mon réseau</a>
+                <a class="link link-primary" href="{% url 'mises_en_contact' %}">Mes mises en relation</a>
+            {% endif %}
+            </p>
+        </li>
         {% endfor %}
     </ul>
 

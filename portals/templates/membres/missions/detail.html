@@ -1,4 +1,5 @@
 {% extends "base_espace.html" %}
+{% load messagerie_tags %}
 {% block content %}
 
 <div class="amee-page">
@@ -82,6 +83,7 @@
 <div class="card-body">
 <h2 class="card-title">👤 Pourvoyeur d'emploi</h2>
 <p>{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}</p>
+{% bouton_ecrire contact.pourvoyeur classe="btn btn-outline btn-sm" %}
 </div>
 </div>
 

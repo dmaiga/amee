@@ -1,4 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 {% block title %}Invitations{% endblock %}
 {% block content %}
 <div class="amee-page">
@@ -10,7 +11,7 @@
       <td><a class="link" href="{% url 'pourvoyeur_mission_detail' invitation.mission_id %}">{{ invitation.mission.titre }}</a></td>
       <td>{{ invitation.cree_le|date:"d/m/Y" }}</td>
       <td>{% if invitation.statut == 'ENVOYE' %}En attente du consultant{% elif invitation.statut == 'MISSION_CONFIRME' %}Acceptée{% elif invitation.statut == 'REFUSE' %}Déclinée{% elif invitation.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Appel clôturé{% endif %}</td>
-      <td>{% if invitation.statut == 'ENVOYE' %}<form method="post" action="{% url 'relancer_consultant' invitation.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline" {% if compte_pourvoyeur_restreint or not invitation.relance_disponible %}disabled title="{% if compte_pourvoyeur_restreint %}{{ raison_compte_restreint }}{% else %}Disponible 48 h après la dernière relance{% endif %}"{% endif %}>Relancer</button></form>{% elif invitation.statut == 'MISSION_CONFIRME' %}<a class="link" href="{% url 'pourvoyeur_missions_confirmees' %}">Suivre la mission</a>{% endif %}</td>
+      <td>{% bouton_ecrire invitation.consultant classe="btn btn-sm btn-outline" %} {% if invitation.statut == 'ENVOYE' %}<form method="post" action="{% url 'relancer_consultant' invitation.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline" {% if compte_pourvoyeur_restreint or not invitation.relance_disponible %}disabled title="{% if compte_pourvoyeur_restreint %}{{ raison_compte_restreint }}{% else %}Disponible 48 h après la dernière relance{% endif %}"{% endif %}>Relancer</button></form>{% elif invitation.statut == 'MISSION_CONFIRME' %}<a class="link" href="{% url 'pourvoyeur_missions_confirmees' %}">Suivre la mission</a>{% endif %}</td>
     </tr>{% empty %}<tr><td colspan="5">Aucune invitation. <a class="link" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></td></tr>{% endfor %}</tbody>
   </table></div>
 </div>

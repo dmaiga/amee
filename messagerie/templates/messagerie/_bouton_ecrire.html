@@ -1,0 +1,1 @@
+{% if mode == "ecrire" %}<a href="{{ url }}" class="{{ classe }}"><i data-lucide="message-circle" aria-hidden="true"></i>Écrire</a>{% elif mode == "demander" %}<a href="{{ url }}" class="{{ classe }}">Demander une mise en relation</a>{% elif mode == "restreint" %}<button type="button" class="{{ classe }}" disabled title="{{ raison }}">Écrire</button>{% endif %}

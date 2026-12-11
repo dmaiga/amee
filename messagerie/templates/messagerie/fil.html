@@ -8,7 +8,7 @@
     <h1 class="text-2xl font-bold">{{ nom_autre }}</h1>
 
     {% if not ouverte %}
-    <div class="alert alert-warning text-sm" id="messagerie-fermee">La relation avec cette personne n'est plus active : la conversation reste consultable mais vous ne pouvez plus écrire.</div>
+    <div class="alert alert-warning text-sm" id="messagerie-fermee">{{ raison|default:"Vous ne pouvez pas écrire à cette personne pour le moment." }}</div>
     {% endif %}
 
     <div id="messagerie-fil" class="space-y-2" data-url="{% url 'messagerie_api_nouveaux' autre.pk %}" data-dernier="{{ dernier_id }}">

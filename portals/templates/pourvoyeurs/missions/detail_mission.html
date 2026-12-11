@@ -1,4 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 
 {% block title %}Appel à mission - {{ mission.titre }}{% endblock %}
 
@@ -148,6 +149,7 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                                             </div>
                                         </div>
                                         <div class="flex gap-2">
+                                            {% bouton_ecrire app.consultant classe="btn btn-outline btn-sm" %}
                                             <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-outline btn-sm">Profil</a>
                                             <form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Retenir et inviter</button></form>
                                             <form method="post" action="{% url 'application_update_status' app.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Refuser</button></form>
@@ -183,6 +185,7 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                                     </div>
                                     <div class="flex items-center gap-3">
                                         <span class="badge badge-success">Retenu</span>
+                                        {% bouton_ecrire app.consultant classe="btn btn-outline btn-xs" %}
                                         {% if app.contact_request %}
                                             <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Mission en cours{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
                                         {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Inviter</button></form>{% endif %}

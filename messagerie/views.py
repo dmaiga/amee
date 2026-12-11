@@ -55,11 +55,10 @@ def _extrait(message):
 def _conversation_ou_404(moi, autre):
     if autre.pk == moi.pk or sont_bloques(moi, autre) or not services.peut_utiliser(autre):
         raise Http404
-    ouverte = services.relation_active(moi, autre)
-    conversation = services.conversation_entre(moi, autre, creer=ouverte)
+    conversation = services.conversation_entre(moi, autre, creer=services.relation_active(moi, autre))
     if conversation is None:
         raise Http404
-    return conversation, ouverte
+    return conversation, services.peut_ecrire(moi, autre)
 
 
 @acces_messagerie
@@ -68,6 +67,7 @@ def liste(request):
     return render(request, "messagerie/liste.html", {
         "base_template": gabarit_espace(request.user),
         "conversations": conversations, "sans_conversation": sans_conversation,
+        "choix_nouveau": services.choix_nouveau_message(request.user),
     })
 
 
@@ -91,7 +91,7 @@ def fil(request, user_id):
     recents = list(conversation.messages.order_by("-cree_le", "-pk")[:NB_MESSAGES_AFFICHES])[::-1]
     return render(request, "messagerie/fil.html", {
         "base_template": gabarit_espace(moi), "autre": autre, "nom_autre": services.nom_affiche(autre),
-        "ouverte": ouverte, "form": form,
+        "ouverte": ouverte, "raison": services.raison_lecture_seule(moi, autre), "form": form,
         "fil": [_message_json(m, moi) for m in recents],
         "dernier_id": recents[-1].pk if recents else 0,
     })
