@@ -167,7 +167,7 @@
 
   /* Choix d'une entité connue : le select reste la source de vérité du formulaire. */
   .amee-searchable-select { @apply relative w-full; }
-  .amee-searchable-select > select { @apply absolute h-px w-px overflow-hidden opacity-0; }
+  .amee-searchable-select > select { position: absolute !important; width: 1px !important; height: 1px !important; min-height: 0 !important; padding: 0 !important; border: 0 !important; overflow: hidden; opacity: 0; pointer-events: none; }
   .amee-searchable-declencheur { @apply flex h-10 w-full items-center justify-between rounded-lg border border-base-300 bg-base-100 px-3 text-left text-sm text-base-content focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary; }
   .amee-searchable-declencheur::after { content: "⌄"; @apply ml-3 text-lg leading-none text-base-content/55; }
   .amee-searchable-panneau { @apply absolute left-0 right-0 top-full z-50 mt-1 overflow-hidden rounded-xl border border-base-300 bg-base-100 p-2 shadow-xl; }
