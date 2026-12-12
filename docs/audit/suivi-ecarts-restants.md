@@ -20,6 +20,6 @@ Le traitement des fichiers téléversés est conservé tel quel ; on ne le simpl
 
 | Réf. | À faire | Critère de sortie |
 |---|---|---|
-| ffmpeg | Installer ffmpeg sur le serveur (`ffmpeg -version`). | La commande répond. |
+| ffmpeg | Fait le 2026-12-12 : build statique 7.0.2 dans `~/.local/bin/ffmpeg`, `FFMPEG_BIN` et `PRIVATE_MEDIA_ROOT` ajoutés au `.env`. Sur cet hébergement ffmpeg doit tourner avec un seul fil (`VIDEO_THREADS=1`, défaut du code) : sinon « Resource temporarily unavailable ». | Test de conversion réussi sur le serveur ; à refaire avec une vraie vidéo après le déploiement. |
 | Cron des vidéos et purges | Relancer `scripts/installer_cron.sh` : [crontab.serveur.txt](../deploy/crontab.serveur.txt) active maintenant `traiter_videos` (toutes les 5 minutes) et la purge nocturne `purger_fichiers_orphelins` (03h50). | Une vidéo téléversée est convertie ; `logs/cron-videos.log` et `logs/cron-purges.log` restent vides. |
 | Corbeille | Décidé : 30 jours puis suppression définitive, fichiers compris, par `purger_donnees_anciennes` (03h45). Premier passage en `--dry-run` pour voir ce qui part. | Le compteur « élément(s) de la corbeille » est cohérent avec la corbeille du backoffice. |

@@ -34,10 +34,12 @@ def traitement_actif():
 
 
 def _commande(source, sortie):
+    # Un seul fil par défaut : un hébergement mutualisé limite les processus et ffmpeg y échoue sinon (« Resource temporarily unavailable »).
+    threads = str(getattr(settings, "VIDEO_THREADS", 1))
     return [
-        ffmpeg_bin(), "-y", "-v", "error", "-i", str(source),
+        ffmpeg_bin(), "-y", "-v", "error", "-threads", threads, "-filter_threads", threads, "-i", str(source),
         "-vf", "scale=-2:min(720\\,ih)",            # 720p au plus, jamais agrandie
-        "-c:v", "libx264", "-crf", "25", "-preset", getattr(settings, "VIDEO_PRESET", "medium"),
+        "-c:v", "libx264", "-threads", threads, "-crf", "25", "-preset", getattr(settings, "VIDEO_PRESET", "medium"),
         "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k",
         "-movflags", "+faststart", str(sortie),
     ]

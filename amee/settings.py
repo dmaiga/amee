@@ -227,6 +227,7 @@ FFMPEG_BIN = env("FFMPEG_BIN", default="")                      # chemin de ffmp
 MINIATURES_ARRIERE_PLAN = env.bool("MINIATURES_ARRIERE_PLAN", default=True)
 VIDEO_TRAITEMENT = env.bool("VIDEO_TRAITEMENT", default=True)    # False = jamais de conversion
 VIDEO_TRAITEMENT_AUTO = env.bool("VIDEO_TRAITEMENT_AUTO", default=True)  # lance le traitement juste après l'envoi
+VIDEO_THREADS = env.int("VIDEO_THREADS", default=1)          # fils ffmpeg ; 1 sur hébergement mutualisé (limite de processus)
 VIDEO_PRESET = env("VIDEO_PRESET", default="medium")             # vitesse/qualité x264 (veryfast ... slow)
 VIDEO_TRAITEMENT_TIMEOUT = env.int("VIDEO_TRAITEMENT_TIMEOUT", default=1800)  # secondes par vidéo
 MEDIA_URL = '/media/'
