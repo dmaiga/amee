@@ -38,7 +38,13 @@ from roster.models import (
 @area_required("membres")
 def membres_list(request):
 
-    statut = request.GET.get("statut")
+    from django.db.models import Q
+    from portals.listes import pagine, puces
+
+    statut = request.GET.get("statut", "")
+    if statut not in dict(Membership.STATUT):
+        statut = ""
+    q = request.GET.get("q", "").strip()
 
     dossiers = (
         Membership.objects
@@ -46,14 +52,25 @@ def membres_list(request):
         .exclude(user__role="SUPERADMIN")
         .order_by("-cree_le")
     )
+    total = dossiers.count()
 
     if statut:
         dossiers = dossiers.filter(statut=statut)
+    if q:
+        dossiers = dossiers.filter(
+            Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) | Q(user__email__icontains=q)
+            | Q(user__id_membre_association__icontains=q)
+        )
+    page = pagine(request, dossiers)
 
     context = {
-        "dossiers": dossiers,
+        "dossiers": list(page),
+        "page_obj": page,
+        "total": total,
         "selected_statut": statut,
         "statuts": Membership.STATUT,
+        "puces": puces(request, [("q", "Recherche", None), ("statut", "Statut", lambda v: dict(Membership.STATUT).get(v))]),
+        "reinitialiser": request.path,
     }
 
     return render(
@@ -139,24 +156,33 @@ def renvoyer_acces_membre(request, user_id):
 @area_required("bureau")
 def pourvoyeurs_list(request):
 
-    statut = request.GET.get("statut")
+    from portals.listes import pagine, puces
 
-    pourvoyeurs = PourvoyeurProfile.objects.select_related("user")
+    statuts = {"en_attente": "En attente", "verifies": "Vérifiés"}
+    statut = request.GET.get("statut", "")
+    if statut not in statuts:
+        statut = ""
+    q = request.GET.get("q", "").strip()
 
+    base = PourvoyeurProfile.objects.select_related("user")
+    pourvoyeurs = base
     if statut == "en_attente":
         pourvoyeurs = pourvoyeurs.filter(est_verifie=False)
-
     elif statut == "verifies":
         pourvoyeurs = pourvoyeurs.filter(est_verifie=True)
-
-    pourvoyeurs = pourvoyeurs.order_by("-cree_le")
+    if q:
+        pourvoyeurs = pourvoyeurs.filter(
+            Q(nom_entreprise__icontains=q) | Q(nom_contact__icontains=q) | Q(email_pro__icontains=q))
+    page = pagine(request, pourvoyeurs.order_by("-cree_le"))
 
     return render(
         request,
         "backoffice/pourvoyeurs/pourvoyeurs_list.html",
         {
-            "pourvoyeurs": pourvoyeurs,
-            "selected_statut": statut,
+            "pourvoyeurs": list(page), "page_obj": page, "total": base.count(),
+            "selected_statut": statut, "statuts": statuts,
+            "puces": puces(request, [("q", "Recherche", None), ("statut", "Statut", lambda v: statuts.get(v))]),
+            "reinitialiser": request.path,
         }
     )
 
