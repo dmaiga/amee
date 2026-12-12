@@ -24,6 +24,9 @@
     });
     etiquettes.forEach(function (etiquette, index) {
       etiquette.classList.toggle("step-primary", index + 1 <= courante);
+      etiquette.classList.toggle("is-done", index + 1 < courante);
+      etiquette.classList.toggle("is-current", index + 1 === courante);
+      if (index + 1 === courante) etiquette.setAttribute("aria-current", "step"); else etiquette.removeAttribute("aria-current");
     });
     precedent.classList.toggle("invisible", courante === 1);
     suivant.classList.toggle("hidden", courante === total);

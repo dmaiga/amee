@@ -570,3 +570,5 @@
 .ds .expert-facts span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ds .card-item h2{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;overflow-wrap:anywhere}
 .ds .card-item__meta span{max-width:100%}
+/* Les scripts masquent avec la classe utilitaire `hidden` : elle doit l'emporter sur `display` des composants */
+.ds .hidden{display:none!important}

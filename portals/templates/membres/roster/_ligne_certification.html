@@ -1,5 +1,5 @@
 {# Une ligne de certification : liste commune ou « Autre certification » (intitulé écrit seulement dans ce cas). #}
-<div class="rounded-lg bg-base-200 p-3" data-ligne>
+<div class="recap" style="background:var(--bg-page)" data-ligne>
   {% for champ_cache in ligne.hidden_fields %}{{ champ_cache }}{% endfor %}
   {{ ligne.certification_choix.as_field_group }}
   <div data-intitule-autre class="{% if ligne.certification_choix.value != 'autre' %}hidden{% endif %}">
@@ -17,5 +17,5 @@
     <div class="mt-2">{{ ligne.reference_verification.as_field_group }}</div>
   </details>
   <div class="hidden">{{ ligne.DELETE }}</div>
-  <button type="button" class="btn btn-ghost btn-xs" data-retirer-ligne>Retirer cette certification</button>
+  <button type="button" class="btn btn--ghost btn--sm" data-retirer-ligne>Retirer cette certification</button>
 </div>
