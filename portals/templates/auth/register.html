@@ -27,7 +27,7 @@
         <div class="signup">
             <div class="card">
                 {% if user_type == "pourvoyeur" %}
-                <form method="post" class="stack" novalidate data-draft="pourvoyeur-registration" data-draft-files="none">
+                <form method="post" class="vstack" novalidate data-draft="pourvoyeur-registration" data-draft-files="none">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="pourvoyeur">
                     {% include "auth/_antiabus.html" %}
@@ -53,7 +53,7 @@
                     <div><button type="submit" class="btn btn--primary btn--lg">Créer mon espace pourvoyeur d'emploi</button></div>
                 </form>
                 {% else %}
-                <form method="post" class="stack" novalidate data-draft="member-registration" data-draft-files="none">
+                <form method="post" class="vstack" novalidate data-draft="member-registration" data-draft-files="none">
                     {% csrf_token %}
                     <input type="hidden" name="user_type" value="member">
                     {% include "auth/_antiabus.html" %}
@@ -78,11 +78,11 @@
                 {% endif %}
             </div>
 
-            <aside class="stack" aria-label="À savoir">
+            <aside class="vstack" aria-label="À savoir">
                 {% if user_type == "member" %}
                 <div class="card card--featured">
                     <h2 class="h3">Après votre demande</h2>
-                    <ol class="stack" style="padding-left: var(--space-5); gap: var(--space-2);">
+                    <ol class="vstack" style="padding-left: var(--space-5); gap: var(--space-2);">
                         <li>Vous confirmez votre adresse email et choisissez votre mot de passe grâce au lien reçu.</li>
                         <li>Vous complétez votre dossier : éligibilité et pièces justificatives.</li>
                         <li>Le Bureau examine votre dossier, puis vous réglez l'adhésion et la cotisation auprès de la trésorerie.</li>

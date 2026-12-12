@@ -72,7 +72,7 @@
       </tbody>
     </table>
   </div>
-  <div class="only-narrow stack">
+  <div class="only-narrow vstack">
     {% for appel in missions %}
     <article class="item-card">
       <div class="item-card__top"><a class="person__name" href="{% url 'pourvoyeur_mission_detail' appel.pk %}">{{ appel.titre }}</a>{% include "pourvoyeurs/_statut_appel.html" %}</div>

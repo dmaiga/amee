@@ -7,14 +7,14 @@
 <section class="section" style="padding-top: var(--space-7);">
     <div class="container">
         <div class="auth">
-            <header class="stack" style="gap: var(--space-2); text-align: center;">
+            <header class="vstack" style="gap: var(--space-2); text-align: center;">
                 <p class="eyebrow">Espace membre</p>
                 <h1 class="display-lg">Connexion</h1>
                 <p class="muted">Accédez à vos missions, à votre adhésion ou au répertoire des experts.</p>
             </header>
 
             <div class="card">
-                <form method="post" class="stack" novalidate>
+                <form method="post" class="vstack" novalidate>
                     {% csrf_token %}
                     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
                     {% if error %}<div class="alert alert--danger" role="alert">{{ error }}. Vérifiez votre email et votre mot de passe.</div>{% endif %}
