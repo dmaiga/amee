@@ -1,180 +1,66 @@
 {% extends "base_espace.html" %}
-{% block title %}Mes missions{% endblock %}
-
+{% block title %}Missions{% endblock %}
 {% block content %}
+<div class="page">
+  <div class="page-head"><div><h1>Missions</h1><p class="lead">Une mission commence quand vous acceptez une invitation. Retrouvez ici vos missions en cours, terminées, et vos candidatures en attente de décision.</p></div></div>
 
-<div class="amee-page">
+  {% if contacts %}
+  <h2 class="section-title" style="margin-top:8px">Mes missions</h2>
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Mes missions</caption>
+      <thead><tr><th scope="col">Mission</th><th scope="col">Organisation</th><th scope="col">Statut</th><th scope="col">Débutée le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for contact in contacts %}
+        <tr>
+          <td><a class="person__name" href="{% url 'collaboration_mission_detail' contact.id %}">{{ contact.mission.titre }}</a></td>
+          <td>{{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</td>
+          <td>{% if contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--info">En cours</span>{% else %}<span class="badge badge--neutral">Terminée</span>{% endif %}</td>
+          <td>{{ contact.cree_le|date:"d/m/Y" }}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'collaboration_mission_detail' contact.id %}">Voir la mission</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow vstack">
+    {% for contact in contacts %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'collaboration_mission_detail' contact.id %}">{{ contact.mission.titre }}</a>{% if contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--info">En cours</span>{% else %}<span class="badge badge--neutral">Terminée</span>{% endif %}</div>
+      <dl><dt>Organisation</dt><dd>{{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</dd><dt>Débutée le</dt><dd>{{ contact.cree_le|date:"d/m/Y" }}</dd></dl>
+      <div class="item-card__foot"><a class="btn btn--secondary btn--sm" href="{% url 'collaboration_mission_detail' contact.id %}">Voir la mission</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% endif %}
 
-<!-- HEADER -->
-<div class="amee-page-header">
-<h1>
-Mes missions
-</h1>
-<p class="text-sm text-slate-500">
-Invitations reçues, candidatures suivies et missions confirmées.
-</p>
+  {% if applications %}
+  <h2 class="section-title">Candidatures en suivi</h2>
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Candidatures en suivi</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Organisation</th><th scope="col">Statut</th><th scope="col">Envoyée le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for app in applications %}
+        <tr>
+          <td><a class="person__name" href="{% url 'consultant_mission_detail' app.mission.id %}">{{ app.mission.titre }}</a></td>
+          <td>{{ app.mission.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:app.mission.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</td>
+          <td>{% if app.statut == "EN_ATTENTE" %}<span class="badge badge--warning">Décision attendue</span>
+            {% elif app.statut == "RETENU" and app.mission.statut == "TERMINEE" %}<span class="badge badge--neutral">Mission clôturée</span>
+            {% elif app.statut == "MISSION_CLOTUREE" %}<span class="badge badge--neutral">Appel clôturé, sans décision</span>
+            {% elif app.statut == "RETENU" %}<span class="badge badge--success">Retenue, prochaine étape du pourvoyeur</span>
+            {% else %}<span class="badge badge--danger">Non retenue</span>{% endif %}</td>
+          <td>{{ app.cree_le|date:"d/m/Y" }}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'consultant_mission_detail' app.mission.id %}">{% if app.statut == "EN_ATTENTE" %}Voir ma candidature{% else %}Voir le suivi{% endif %}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if not contacts and not applications %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="clipboard-check" class="ic"></i></span><h3>Vous n'avez aucune mission pour le moment</h3><p>Une mission apparaît ici dès que vous acceptez une invitation. Parcourez les appels pour candidater, ou attendez qu'un pourvoyeur vous invite.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'consultant_mission_list' %}">Voir les appels à mission</a><a class="btn btn--secondary" href="{% url 'sollicitations_list' %}">Mes invitations</a></div></div>
+  {% endif %}
 </div>
-
-
-<!-- ===================================== -->
-<!-- COLLABORATIONS DIRECTES -->
-<!-- ===================================== -->
-
-{% if contacts %}
-
-<div class="space-y-4">
-
-<h2 class="text-lg font-semibold text-slate-700">
-Missions sur invitation
-</h2>
-
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-{% for contact in contacts %}
-
-<div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition flex flex-col justify-between">
-
-<div class="space-y-3">
-
-<div class="flex justify-between items-start">
-
-<h3 class="font-semibold text-slate-900 line-clamp-2">
-{{ contact.mission.titre }}
-</h3>
-
-{% if contact.statut == "MISSION_CONFIRME" %}
-<span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 font-semibold">
-En cours
-</span>
-{% elif contact.statut == "MISSION_TERMINEE" %}
-<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">
-Terminée
-</span>
-{% endif %}
-
-</div>
-
-<p class="text-xs text-slate-500">
-Pourvoyeur d'emploi :
-{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}
-</p>
-
-<p class="text-sm text-slate-600 line-clamp-3">
-{{ contact.mission.description|truncatewords:20 }}
-</p>
-
-</div>
-
-<div class="flex justify-between items-center mt-6 pt-4 border-t">
-
-<span class="text-xs text-slate-400">
-Débutée le {{ contact.cree_le|date:"d M Y" }}
-</span>
-
-<a href="{% url 'collaboration_mission_detail' contact.id %}"
-class="btn btn-sm btn-outline">
-Voir détail
-</a>
-
-</div>
-
-</div>
-
-{% endfor %}
-
-</div>
-
-</div>
-
-{% endif %}
-
-
-
-<!-- ===================================== -->
-<!-- MISSIONS ISSUES DES CANDIDATURES -->
-<!-- ===================================== -->
-
-{% if applications %}
-
-<div class="space-y-4">
-
-<h2 class="text-lg font-semibold text-slate-700">
-Candidatures en suivi
-</h2>
-
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-{% for app in applications %}
-
-<div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition flex flex-col justify-between">
-
-<div class="space-y-3">
-
-<div class="flex justify-between items-start">
-
-<h3 class="font-semibold text-slate-900 line-clamp-2">
-{{ app.mission.titre }}
-</h3>
-
-{% if app.statut == "EN_ATTENTE" %}
-<span class="text-xs px-3 py-1 rounded-full bg-amber-50 text-amber-700 font-semibold">Candidature envoyée · décision attendue</span>
-{% elif app.statut == "RETENU" and app.mission.statut == "TERMINEE" %}
-<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Mission clôturée</span>
-{% elif app.statut == "MISSION_CLOTUREE" %}
-<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Appel clôturé · candidature sans décision</span>
-{% elif app.statut == "RETENU" %}
-<span class="text-xs px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 font-semibold">Retenu · prochaine étape du pourvoyeur</span>
-{% else %}
-<span class="text-xs px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">Candidature non retenue</span>
-{% endif %}
-
-</div>
-
-<p class="text-xs text-slate-500">
-Pourvoyeur d'emploi :
-{{ app.mission.pourvoyeur.get_full_name|default:app.mission.pourvoyeur.email }}
-</p>
-
-<p class="text-sm text-slate-600 line-clamp-3">
-{{ app.mission.description|truncatewords:20 }}
-</p>
-
-</div>
-
-<div class="flex justify-between items-center mt-6 pt-4 border-t">
-
-<span class="text-xs text-slate-400">
-Depuis {{ app.cree_le|date:"d M Y" }}
-</span>
-
-<a href="{% url 'consultant_mission_detail' app.mission.id %}" class="btn btn-sm btn-outline">{% if app.statut == "EN_ATTENTE" %}Voir ma candidature{% else %}Voir le suivi{% endif %}</a>
-
-</div>
-
-</div>
-
-{% endfor %}
-
-</div>
-
-</div>
-
-{% endif %}
-
-
-
-<!-- ===================================== -->
-<!-- EMPTY STATE -->
-<!-- ===================================== -->
-
-{% if not contacts and not applications %}
-
-<div class="amee-etat-vide">
-Vous n'avez aucune mission active ou terminée pour le moment.
-</div>
-
-{% endif %}
-
-</div>
-
 {% endblock %}

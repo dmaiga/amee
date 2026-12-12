@@ -1,150 +1,49 @@
 {% extends "base_espace.html" %}
 {% load messagerie_tags %}
+{% block title %}Mission : {{ mission.titre }}{% endblock %}
 {% block content %}
+{% with profil=contact.pourvoyeur.pourvoyeur_profile %}
+<div class="page page--read">
+  <a class="back" href="{% url 'consultant_missions' %}"><i data-lucide="arrow-left" class="ic"></i>Missions</a>
+  <div class="page-head">
+    <div><h1>{{ mission.titre }}</h1></div>
+    <div class="page-head__actions">{% bouton_ecrire contact.pourvoyeur classe="btn btn--secondary" %}<a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn--ghost is-danger">Signaler un problème</a></div>
+  </div>
+  <div class="meta" style="margin:-8px 0 16px">
+    {% if contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--info">Mission en cours</span>{% else %}<span class="badge badge--neutral">Mission terminée</span>{% endif %}
+    <span>Débutée le {{ contact.cree_le|date:"d/m/Y" }}</span>
+  </div>
 
-<div class="amee-page">
+  {% if mission.statut == "TERMINEE" %}<div class="banner banner--success" role="status"><i data-lucide="check-circle" class="ic"></i><p>Cette mission a été clôturée par le pourvoyeur d'emploi. Nous vous remercions pour votre collaboration.</p></div>{% endif %}
+  {% if mission.date_fin < today and mission.statut != "TERMINEE" %}<div class="banner banner--warning" role="status"><i data-lucide="info" class="ic"></i><p>La date prévue pour cette mission est dépassée. Le pourvoyeur d'emploi sera invité à confirmer sa clôture.</p></div>{% endif %}
 
-<!-- ================= HEADER ================= -->
-
-<a href="{% url 'consultant_missions' %}" class="btn btn-ghost btn-sm">
-← Retour aux missions
-</a>
-
-<div class="amee-page-header">
-    <h1>{{ mission.titre }}</h1>
-
-    <div class="flex items-center gap-3">
-    {% if contact.statut == "MISSION_CONFIRME" %}
-        <span class="badge badge-primary">Mission en cours</span>
-    {% else %}
-        <span class="badge badge-success">Mission terminée</span>
-    {% endif %}
-    <a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>
+  <div class="layout-2">
+    <div>
+      <section class="panel" aria-labelledby="d-resume"><div class="panel__head"><h2 id="d-resume">Résumé</h2></div>
+        <dl class="kv">
+          <dt>Durée estimée</dt><dd>{% if mission.duree_estimee_jours %}{{ mission.duree_estimee_jours }} jour{{ mission.duree_estimee_jours|pluralize }}{% else %}<span class="absent">Non précisée</span>{% endif %}</dd>
+          <dt>Lieu</dt><dd>{{ mission.localisation|default:"Non précisé" }}</dd>
+          <dt>Budget</dt><dd>{% if mission.budget_estime %}{{ mission.budget_estime|floatformat:"0g" }} {{ mission.devise }}{% else %}<span class="absent">Confidentiel</span>{% endif %}</dd>
+        </dl>
+      </section>
+      <section class="panel" aria-labelledby="d-ctx"><div class="panel__head"><h2 id="d-ctx">Contexte</h2></div>
+        <div class="prose-ds">{{ mission.description|linebreaks }}</div>
+        {% if mission.objectifs %}<h3 style="margin:8px 0">Objectifs</h3><div class="prose-ds">{{ mission.objectifs|linebreaks }}</div>{% endif %}
+        {% if mission.livrables_attendus %}<h3 style="margin:8px 0">Livrables attendus</h3><div class="prose-ds">{{ mission.livrables_attendus|linebreaks }}</div>{% endif %}
+      </section>
     </div>
-</div>
-
-<!-- ================= RESUME RAPIDE ================= -->
-
-<div class="stats shadow w-full">
-
-    <div class="stat">
-        <div class="stat-title">Durée</div>
-        <div class="stat-value text-lg">
-            {{ mission.duree_estimee_jours|default:"—" }} jours
-        </div>
+    <div>
+      <section class="panel" aria-labelledby="d-org"><div class="panel__head"><h2 id="d-org">Pourvoyeur d'emploi</h2></div>
+        <div class="person">{% if profil.logo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{{ profil.logo.url }}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ profil.nom_entreprise|slice:":2"|upper }}</span>{% endif %}
+          <div><span class="person__name">{{ profil.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</span>{% if profil.secteur_activite_affiche %}<span class="person__sub">{{ profil.secteur_activite_affiche }}</span>{% endif %}</div></div>
+      </section>
+      {% if mission.documents.all %}
+      <section class="panel" aria-labelledby="d-docs"><div class="panel__head"><h2 id="d-docs">Documents de la mission</h2></div>
+        <ul class="plain">{% for doc in mission.documents.all %}<li class="doc-line"><span>{{ doc.nom }}<span class="cell-sub">{{ doc.get_type_document_display }}</span></span><a class="btn btn--ghost btn--sm" href="{{ doc.fichier.url }}" target="_blank" rel="noopener"><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
     </div>
-
-    <div class="stat">
-        <div class="stat-title">Localisation</div>
-        <div class="stat-value text-lg">
-            {{ mission.localisation|default:"Non précisée" }}
-        </div>
-    </div>
-
-    <div class="stat">
-        <div class="stat-title">Budget</div>
-        <div class="stat-value text-lg">
-            {{ mission.budget_estime|default:"Confidentiel" }}
-        </div>
-    </div>
-
+  </div>
 </div>
-
-<!-- ================= DESCRIPTION ================= -->
-
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-<h2 class="card-title">📌 Contexte</h2>
-<p class="whitespace-pre-line">{{ mission.description }}</p>
-</div>
-</div>
-
-{% if mission.objectifs %}
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-<h2 class="card-title">🎯 Objectifs</h2>
-<p class="whitespace-pre-line">{{ mission.objectifs }}</p>
-</div>
-</div>
-{% endif %}
-
-{% if mission.livrables_attendus %}
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-<h2 class="card-title">📦 Livrables attendus</h2>
-<p class="whitespace-pre-line">{{ mission.livrables_attendus }}</p>
-</div>
-</div>
-{% endif %}
-
-<!-- ================= POURVOYEUR ================= -->
-
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-<h2 class="card-title">👤 Pourvoyeur d'emploi</h2>
-<p>{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}</p>
-{% bouton_ecrire contact.pourvoyeur classe="btn btn-outline btn-sm" %}
-</div>
-</div>
-
-<!-- ================= DOCUMENTS ================= -->
-
-{% if mission.documents.all %}
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-
-<h2 class="card-title">📎 Documents mission</h2>
-
-<ul class="space-y-2">
-{% for doc in mission.documents.all %}
-<li class="flex justify-between items-center">
-
-<span>
-{{ doc.nom }}
-<span class="badge badge-outline">
-{{ doc.get_type_document_display }}
-</span>
-</span>
-
-<a href="{{ doc.fichier.url }}"
-class="btn btn-sm btn-outline"
-target="_blank">
-Télécharger
-</a>
-
-</li>
-{% endfor %}
-</ul>
-
-</div>
-</div>
-{% endif %}
-
-
-
-<!-- ================= ACTION ================= -->
-{% if mission.statut == "TERMINEE" %}
-
-<div class="alert alert-success">
-
-Cette mission a été clôturée par le pourvoyeur d'emploi.
-
-Nous vous remercions pour votre collaboration.
-
-</div>
-
-{% endif %}
-{% if mission.date_fin < today and mission.statut != "TERMINEE" %}
-
-<div class="alert alert-warning">
-
-La date prévue pour cette mission est dépassée.
-Le pourvoyeur d'emploi sera invité à confirmer sa clôture.
-
-</div>
-
-{% endif %}
-
-</div>
-
+{% endwith %}
 {% endblock %}
