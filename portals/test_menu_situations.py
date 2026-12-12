@@ -228,4 +228,4 @@ def test_le_dossier_se_transmet_depuis_l_espace(client, candidat):
     page = client.get(reverse("adhesion_dossier")).content.decode()
     for nom in ("eligibilite_option", "diplome_niveau", "diplome_intitule", "annee_diplome", "cv_document", "diplome_document"):
         assert f'name="{nom}"' in page
-    assert "amee-section" in page and 'class="input"' not in page
+    assert 'class="panel"' in page and 'class="field' in page

@@ -1,43 +1,17 @@
 {% extends "base_espace.html" %}
-
+{% block title %}Réexamen de ma candidature{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-
-    <h1 class="amee-page-title">
-        Réexamen de votre candidature
-    </h1>
-
-    <div class="alert alert-warning">
-        <div>
-            <p class="font-semibold">Motif du refus :</p>
-            <p class="text-sm mt-2">
-                {{ profil.motif_refus|default:"Aucun détail fourni." }}
-            </p>
-        </div>
-    </div>
-
-    <form method="post" class="card bg-base-100 shadow">
-        {% csrf_token %}
-
-        <div class="card-body space-y-4">
-
-            <label class="form-control">
-                <span class="label-text">
-                    Expliquez les corrections apportées
-                </span>
-<textarea name="motif"
-class="textarea textarea-bordered w-full"
-placeholder="Expliquez pourquoi votre dossier mérite un réexamen..."></textarea>
-            </label>
-
-            <button class="btn btn-primary">
-                Demander un réexamen
-            </button>
-
-        </div>
-    </form>
-
+<div class="page page--form">
+  <a class="back" href="{% url 'roster_dashboard' %}"><i data-lucide="arrow-left" class="ic"></i>Mon dossier consultant</a>
+  <div class="page-head"><div><h1>Réexamen de votre candidature</h1><p class="lead">Expliquez ce que vous avez corrigé : le Bureau réexamine votre dossier.</p></div></div>
+  <div class="banner banner--warning" role="status"><i data-lucide="info" class="ic"></i><div><p><strong>Motif du refus</strong></p><p>{{ profil.motif_refus|default:"Aucun détail fourni." }}</p></div></div>
+  <form class="form" method="post">
+    {% csrf_token %}
+    <section class="panel">
+      <div class="panel__head"><h2>Votre demande</h2></div>
+      <div class="field"><label for="reexamen-motif">Corrections apportées</label><textarea id="reexamen-motif" name="motif" class="input" rows="5" placeholder="Expliquez pourquoi votre dossier mérite un réexamen…"></textarea></div>
+    </section>
+    <div class="form-actions"><a class="btn btn--ghost" href="{% url 'roster_dashboard' %}">Annuler</a><button class="btn btn--primary" type="submit">Demander un réexamen</button></div>
+  </form>
 </div>
-
 {% endblock %}

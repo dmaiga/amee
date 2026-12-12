@@ -1,58 +1,48 @@
 {% extends "base_espace.html" %}
-
+{% load ds_forms %}
 {% block title %}Mon dossier d'adhésion{% endblock %}
-
 {% block content %}
-<div class="amee-page amee-page-etroite">
-
-  <header class="amee-page-header">
-    <div>
-      <h1>Mon dossier d'adhésion</h1>
-      <p>Bonjour {{ request.user.first_name }}. En attendant la validation de votre adhésion, vous pouvez lire les articles et les ressources, compléter votre profil et écrire à l'assistance. Les appels à mission et le parcours consultant s'ouvrent une fois l'adhésion validée.</p>
-    </div>
-  </header>
+<div class="page page--form">
+  <div class="page-head"><div><h1>Mon dossier d'adhésion</h1><p class="lead">Bonjour {{ request.user.first_name }}. En attendant la validation de votre adhésion, vous pouvez lire les articles et les ressources, compléter votre profil et écrire à l'assistance. Les appels à mission et le parcours consultant s'ouvrent une fois l'adhésion validée.</p></div></div>
 
   {% if etape == "DOSSIER_A_COMPLETER" %}
-  <form method="post" enctype="multipart/form-data" novalidate data-draft="adhesion-dossier" data-draft-files="none">
+  {% resume_erreurs form "Votre dossier n'a pas été transmis" %}
+  <form class="form" method="post" enctype="multipart/form-data" novalidate data-draft="adhesion-dossier" data-draft-files="none">
     {% csrf_token %}
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Éligibilité et pièces justificatives</h2></div>
-      <div class="mb-4 rounded-lg border border-info/30 bg-info/10 px-4 py-3 text-sm">L'AMEE requiert un diplôme en environnement avec 2 ans d'expérience, ou 5 ans d'expérience pour les autres domaines.</div>
-      {% if form.errors %}<div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>{% endif %}
-      {{ form.eligibilite_option.as_field_group }}
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.diplome_niveau.as_field_group }}
-        {{ form.annee_diplome.as_field_group }}
+    <section class="panel">
+      <div class="panel__head"><h2>Éligibilité et pièces justificatives</h2></div>
+      <div class="banner banner--info"><i data-lucide="info" class="ic"></i><p>L'AMEE requiert un diplôme en environnement avec 2 ans d'expérience, ou 5 ans d'expérience pour les autres domaines.</p></div>
+      <div class="form-grid">
+        {% champ form.eligibilite_option large=True %}
+        {% champ form.diplome_niveau %}
+        {% champ form.annee_diplome %}
+        {% champ form.diplome_intitule large=True %}
+        {% champ form.cv_document large=True %}
+        {% champ form.diplome_document large=True %}
       </div>
-      {{ form.diplome_intitule.as_field_group }}
-      {{ form.cv_document.as_field_group }}
-      {{ form.diplome_document.as_field_group }}
-      {% include "ui/barre_actions.html" with libelle="Transmettre mon dossier" %}
     </section>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">Transmettre mon dossier</button></div>
   </form>
-  <section class="amee-section">
-    <div class="amee-section-entete"><h2 class="amee-section-titre">Vos documents restent privés</h2></div>
-    <p class="text-sm">Votre CV et votre diplôme ne sont consultés que par le Bureau et la trésorerie. Ils ne sont jamais publiés.</p>
-    <p class="mt-2 text-sm"><a href="{% url 'adhesion_info' %}" class="link">Voir les frais et les critères</a></p>
+  <section class="panel" aria-labelledby="dos-prive">
+    <div class="panel__head"><h2 id="dos-prive">Vos documents restent privés</h2></div>
+    <p style="margin:0 0 8px">Votre CV et votre diplôme ne sont consultés que par le Bureau et la trésorerie. Ils ne sont jamais publiés.</p>
+    <p style="margin:0"><a href="{% url 'adhesion_info' %}">Voir les frais et les critères</a></p>
   </section>
   {% else %}
-  <section class="amee-section">
+  <section class="panel" aria-labelledby="dos-etat">
     {% if etape == "EN_ATTENTE" %}
-    <div class="amee-section-entete"><h2 class="amee-section-titre">Dossier en cours d'examen</h2><span class="amee-etat amee-etat-attention">En examen</span></div>
-    <p>Votre dossier a été transmis le {{ membership.cree_le|date:"j F Y" }}. Le Bureau l'examine. Vous serez informé de la décision et des modalités de paiement de l'adhésion et de la cotisation.</p>
+    <div class="panel__head"><h2 id="dos-etat">Dossier en cours d'examen</h2><span class="badge badge--warning">En examen</span></div>
+    <p style="margin:0 0 12px">Votre dossier a été transmis le {{ membership.cree_le|date:"j F Y" }}. Le Bureau l'examine. Vous serez informé de la décision et des modalités de paiement de l'adhésion et de la cotisation.</p>
     {% elif etape == "REFUSE" %}
-    <div class="amee-section-entete"><h2 class="amee-section-titre">Dossier non retenu</h2><span class="amee-etat amee-etat-erreur">Refusé</span></div>
-    {% if membership.motif_refus %}<p>Motif : {{ membership.motif_refus }}</p>{% endif %}
-    <p>Pour toute question, écrivez à l'assistance.</p>
+    <div class="panel__head"><h2 id="dos-etat">Dossier non retenu</h2><span class="badge badge--danger">Refusé</span></div>
+    {% if membership.motif_refus %}<p style="margin:0 0 8px">Motif : {{ membership.motif_refus }}</p>{% endif %}
+    <p style="margin:0 0 12px">Pour toute question, écrivez à l'assistance.</p>
     {% else %}
-    <div class="amee-section-entete"><h2 class="amee-section-titre">Adhésion validée</h2><span class="amee-etat amee-etat-publie">Validée</span></div>
-    <p>Votre adhésion est validée. Votre espace membre est accessible depuis la page de connexion.</p>
+    <div class="panel__head"><h2 id="dos-etat">Adhésion validée</h2><span class="badge badge--success">Validée</span></div>
+    <p style="margin:0 0 12px">Votre adhésion est validée. Votre espace membre est accessible depuis la page de connexion.</p>
     {% endif %}
-    <div class="amee-actions">
-      <a href="{% url 'ticket_nouveau' %}" class="btn btn-outline">Écrire à l'assistance</a>
-    </div>
+    <a href="{% url 'ticket_nouveau' %}" class="btn btn--secondary btn--sm">Écrire à l'assistance</a>
   </section>
   {% endif %}
-
 </div>
 {% endblock %}
