@@ -21,3 +21,4 @@ Index de toutes les erreurs : développement, outillage, production. Une erreur 
 |---|---|---|---|---|---|
 | 2026-12-11 | nom-relation-inverse-faux | la recherche texte et le filtre secteur de l'annuaire pourvoyeur levaient FieldError | related_name écrit « secteurs_structurees » au lieu de « secteurs_structures » | nom corrigé dans pourvoyeur_expert_views.py, test de navigation vert | 1 |
 | 2026-12-11 | sed-bsd-macos | sed -i sans suffixe refusé | sed de macOS exige un argument après -i | utiliser l'outil Edit | 1 |
+| 2026-12-12 | boucle-redirection-login | trop de redirections sur /login/ après retrait de l'accès de gestion d'une personne connectée | redirect_user_by_role renvoyait vers login pour un compte au rôle BUREAU sans accès ni espace, et login renvoyait vers redirect_user_by_role | le login déconnecte le compte et affiche un message quand aucun espace n'est ouvrable ; test ajouté | 1 |
