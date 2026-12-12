@@ -645,3 +645,4 @@
 .ds .vstack>.bubble{align-self:flex-start}.ds .vstack>.bubble--me{align-self:flex-end}
 .ds .composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.ds .composer__file .ic{flex:none}
 .ds .field label.composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0}
+.ds .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:8px 12px;background:var(--bg-selected);border:1px solid var(--brand);border-radius:var(--radius-md)}.ds .bulk[hidden]{display:none}
