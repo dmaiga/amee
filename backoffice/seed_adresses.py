@@ -28,11 +28,11 @@ MEMBRES_BUREAU = (
     ('Mme Assitan PLEA', 'a.plea@amee.com', '2ème Commissaire aux comptes'),
 )
 
-# Quatre personnes du groupe de gestion : (adresse, rôle de gestion). Attribution de départ, à confirmer
-# par le Bureau : elle suit la fonction (Président, Secrétaire général et adjoint, Trésorier).
+# Les quatre personnes du groupe de gestion : (adresse, rôle de gestion). Adresses réelles, confirmées par
+# le responsable du projet le 2026-12-12 (elles ne sont pas dans MEMBRES_BUREAU).
 GROUPE_GESTION = (
-    ("sm.diakite@amee.com", "SUPERADMIN"),
-    ("f.traore@amee.com", "BUREAU"),
-    ("m.gaba@amee.com", "BUREAU"),
-    ("l.traore@amee.com", "COMPTA"),
+    ("mdmaiga01@gmail.com", "SUPERADMIN"),
+    ("camaraassa055@gmail.com", "BUREAU"),
+    ("hdmaiga3@gmail.com", "BUREAU"),
+    ("lassanatr@gmail.com", "COMPTA"),
 )

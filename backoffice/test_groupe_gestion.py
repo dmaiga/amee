@@ -103,6 +103,7 @@ def test_seed_groupe_gestion(settings, mailoutbox):
     call_command("seed_groupe_gestion")  # sans doublon
     roles = sorted(AccesGestion.objects.values_list("role", flat=True))
     assert roles == ["BUREAU", "BUREAU", "COMPTA", "SUPERADMIN"]
+    assert AccesGestion.objects.get(user__email="mdmaiga01@gmail.com").role == "SUPERADMIN"
     assert not mailoutbox
     assert all(not User.objects.get(email=e).has_usable_password() for e, _ in GROUPE_GESTION)
     assert AuditEvent.objects.filter(domaine="GESTION").count() == 4
@@ -110,7 +111,6 @@ def test_seed_groupe_gestion(settings, mailoutbox):
 
 def test_les_adresses_des_seeds_viennent_d_une_seule_constante():
     emails = {e for _, e, _ in MEMBRES_BUREAU}
-    assert all(email in emails for email, _ in GROUPE_GESTION)
     from backoffice.management.commands import seed_board_membership, seed_members_be
     assert {e for e, _ in seed_board_membership.MAPPING} == emails
     assert {e for _, e in seed_members_be.MEMBRES} == emails

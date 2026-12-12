@@ -16,7 +16,7 @@ class Command(BaseCommand):
         "Crée le groupe de gestion de départ : un SUPERADMIN, deux BUREAU, un COMPTA (adresses dans "
         "backoffice/seed_adresses.py, partagées avec les autres seeds). Les comptes absents sont créés sans mot de passe "
         "utilisable et sans e-mail : la personne utilise « Mot de passe oublié ». Un compte présent n'est pas modifié, "
-        "il reçoit seulement son accès de gestion. Les adresses de départ (@amee.com) ne sont pas celles des personnes."
+        "il reçoit seulement son accès de gestion."
     )
 
     def add_arguments(self, parser):
@@ -25,16 +25,15 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, confirmer_production=False, **options):
-        absents = [e for e, _ in GROUPE_GESTION if not User.objects.filter(email=e).exists()]
+        absents = [e for e, _ in GROUPE_GESTION if not User.objects.filter(email__iexact=e).exists()]
         if absents and not settings.DEBUG and not confirmer_production:
             raise CommandError(
-                f"{len(absents)} compte(s) seraient créés avec des adresses de départ (@amee.com). "
-                "Si les vrais comptes existent sous leur vraie adresse, cela créerait des doublons. "
-                "Ajoutez --confirmer-production seulement si c'est voulu. Aucune modification n'a été faite.")
+                f"{len(absents)} compte(s) seraient créés ({', '.join(absents)}). "
+                "Ajoutez --confirmer-production pour le confirmer. Aucune modification n'a été faite.")
         for email, role in GROUPE_GESTION:
-            user = User.objects.filter(email=email).first()
+            user = User.objects.filter(email__iexact=email).first()
             if user is None:
-                prenom, _, nom = NOMS.get(email, email).replace("Mme ", "").partition(" ")
+                prenom, _, nom = NOMS.get(email, "").replace("Mme ", "").partition(" ")
                 user = User(email=email, first_name=prenom, last_name=nom, role="MEMBER")
                 user.set_unusable_password()
                 user.save()
