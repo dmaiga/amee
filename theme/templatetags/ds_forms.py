@@ -67,3 +67,15 @@ def adresse_page(context, numero):
     garde = [(k, v) for k, valeurs in requete.GET.lists() for v in valeurs if k != "page"]
     garde.append(("page", numero))
     return requete.path + "?" + urlencode(garde)
+
+
+@register.filter
+def resume_liste(texte, combien=2):
+    """« Français (courant), Anglais, Bambara, Arabe » -> « Français, Anglais +2 » : les noms seuls, `combien` au plus."""
+    import re
+    noms = [re.sub(r"\s*\(.*?\)", "", part).strip() for part in (texte or "").split(",")]
+    noms = [n for n in noms if n]
+    combien = int(combien)
+    if len(noms) <= combien:
+        return ", ".join(noms)
+    return f"{', '.join(noms[:combien])} +{len(noms) - combien}"

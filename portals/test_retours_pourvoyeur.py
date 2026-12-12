@@ -144,3 +144,15 @@ def test_messagerie_deux_volets_sans_conversation_fantome_et_suivant_non_lu(clie
     assert 'class="conv-list"' in ouverte and "Envoyer et passer au suivant non lu" in ouverte
     envoi = client.post(reverse("messagerie_fil", args=[awa.pk]), {"texte": "Salut", "suivant": "1"})
     assert envoi.status_code == 302 and envoi.url == reverse("messagerie_fil", args=[oumar.pk])
+
+
+def test_menu_met_en_evidence_mes_mises_en_relation_et_non_trouver_un_consultant(client, decor):
+    html = client.get(reverse("pourvoyeur_mises_en_relation")).content.decode()
+    actif = [l for l in html.splitlines() if 'nav-item is-active' in l]
+    assert len(actif) == 1 and "Mes mises en relation" in actif[0]
+
+
+def test_resume_liste_limite_les_langues():
+    from theme.templatetags.ds_forms import resume_liste
+    assert resume_liste("Français (courant), Anglais (notions), Bambara, Arabe, Peul", 2) == "Français, Anglais +3"
+    assert resume_liste("Français (courant)", 2) == "Français" and resume_liste("", 2) == ""

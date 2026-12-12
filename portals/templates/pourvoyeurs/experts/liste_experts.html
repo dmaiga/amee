@@ -1,5 +1,5 @@
 {% extends "base_pourvoyeur.html" %}
-{% load messagerie_tags %}
+{% load messagerie_tags ds_forms %}
 {% block title %}Trouver un consultant{% endblock %}
 {% block content %}
 <div class="page">
@@ -50,9 +50,9 @@
       <p class="expert-facts">
         {% if expert.niveau_seniorite %}<span>{{ expert.get_niveau_seniorite_display }}</span>{% endif %}
         {% if expert.annees_experience_ees %}<span>{{ expert.annees_experience_ees }} an{{ expert.annees_experience_ees|pluralize }} d'expérience</span>{% endif %}
-        {% if expert.langues %}<span>{{ expert.langues|truncatechars:40 }}</span>{% endif %}
+        {% if expert.langues %}<span>{{ expert.langues|resume_liste:2 }}</span>{% endif %}
       </p>
-      {% if expert.secteurs_pour_pourvoyeurs %}<div class="chips">{% for secteur in expert.secteurs_pour_pourvoyeurs|slice:":3" %}<span class="chip-s">{{ secteur }}</span>{% endfor %}{% if expert.secteurs_pour_pourvoyeurs|length > 3 %}<span class="chip-s">+{{ expert.secteurs_pour_pourvoyeurs|length|add:"-3" }}</span>{% endif %}</div>{% endif %}
+      {% if expert.secteurs_pour_pourvoyeurs %}<div class="chips">{% for secteur in expert.secteurs_pour_pourvoyeurs|slice:":3" %}<span class="chip-s" title="{{ secteur }}">{{ secteur }}</span>{% endfor %}{% if expert.secteurs_pour_pourvoyeurs|length > 3 %}<span class="chip-s">+{{ expert.secteurs_pour_pourvoyeurs|length|add:"-3" }}</span>{% endif %}</div>{% endif %}
       <div class="item-card__foot">
         {% if compte_pourvoyeur_restreint %}<span class="reason">Invitation indisponible : {{ raison_compte_restreint }}</span>
         {% else %}<a class="btn btn--primary btn--sm" href="{% url 'pourvoyeur_expert_detail' expert.id %}?{% if request.GET.mission %}mission={{ request.GET.mission|urlencode }}&amp;{% endif %}inviter=1"><i data-lucide="send" class="ic"></i>Inviter</a>{% endif %}

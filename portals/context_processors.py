@@ -72,7 +72,7 @@ def _menu_pourvoyeur_actif(request):
     if nom == "pourvoyeur_missions_confirmees":
         return "missions"
     if nom == "pourvoyeur_mises_en_relation":
-        return "consultants"
+        return "relations"
     for prefixe, entree in _MENU_POURVOYEUR:
         if nom.startswith(prefixe):
             return entree
