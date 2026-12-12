@@ -1,156 +1,57 @@
 {% extends "backoffice/base.html" %}
+{% block title %}Appels et missions{% endblock %}
 {% block content %}
-<div class="amee-page">
+<div class="page">
+  <div class="page-head"><div><h1>Appels et missions</h1><p class="lead">Le journal des invitations, des missions et des candidatures retenues, pour le suivi du Bureau.</p></div></div>
 
-<div class="space-y-12">
+  <h2 class="section-title" style="margin-top:8px">Invitations et missions</h2>
+  {% if missions_ciblees %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Invitations et missions</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Domaine</th><th scope="col">Pourvoyeur d'emploi</th><th scope="col">Consultants</th><th scope="col">Début</th><th scope="col">Fin</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for mission in missions_ciblees %}
+        <tr>
+          <td><a class="person__name" href="{% url 'bo_mission_detail' mission.id %}">{{ mission.titre }}</a></td>
+          <td>{{ mission.domaine }}</td>
+          <td>{{ mission.pourvoyeur.email }}</td>
+          <td><span class="badge badge--info">{{ mission.nb_consultants }}</span></td>
+          <td>{{ mission.cree_le|date:"d/m/Y" }}</td>
+          <td>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">—</span>{% endif %}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'bo_mission_detail' mission.id %}">Détail</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Aucune invitation ni mission pour le moment</h3></div>
+  {% endif %}
 
-    <!-- ============================= -->
-    <!-- MISSIONS CIBLEES -->
-    <!-- ============================= -->
-
- 
-<div>
-    <h2 class="text-2xl font-bold mb-6">
-        Invitations et missions
-    </h2>
-
-    <div class="overflow-x-auto bg-base-100 shadow rounded-lg">
-        <table class="table table-zebra table-compact">
-
-            <thead>
-                <tr>
-                    <th>Appel à mission</th>
-                    <th>Domaine</th>
-                    <th>Pourvoyeur d'emploi</th>
-                    <th>Consultants</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th></th>
-                </tr>
-            </thead>
-
-            <tbody>
-            {% for mission in missions_ciblees %}
-                <tr>
-
-                    <td class="font-semibold">
-                        {{ mission.titre }}
-                    </td>
-
-                    <td>
-                        {{ mission.domaine }}
-                    </td>
-
-                    <td>
-                        {{ mission.pourvoyeur.email }}
-                    </td>
-
-                    <td>
-                        <span class="badge badge-primary badge-sm">
-                            {{ mission.nb_consultants }}
-                        </span>
-                    </td>
-
-                    <td>
-                        {{ mission.cree_le|date:"d/m/Y" }}
-                    </td>
-
-                    <td>
-                        {{ mission.date_fin|date:"d/m/Y" }}
-                    </td>
-
-                    <td class="text-right">
-                        <a href="{% url 'bo_mission_detail' mission.id %}"
-                           class="btn btn-xs btn-outline">
-                            Détail
-                        </a>
-                    </td>
-
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune invitation ni mission pour le moment." %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-
-        </table>
-    </div>
-</div>
-    </div>
-
-
-    <!-- ============================= -->
-    <!-- MISSIONS PUBLIQUES -->
-    <!-- ============================= -->
-
-<div>
-    <h2 class="text-2xl font-bold mb-6">
-        Candidatures retenues (appels publics)
-    </h2>
-
-    <div class="overflow-x-auto bg-base-100 shadow rounded-lg">
-        <table class="table table-zebra table-compact">
-
-            <thead>
-                <tr>
-                    <th>Appel à mission</th>
-                    <th>Domaine</th>
-                    <th>Pourvoyeur d'emploi</th>
-                    <th>Retenus</th>
-                    <th>Début</th>
-                    <th>Fin</th>
-                    <th></th>
-                </tr>
-            </thead>
-
-            <tbody>
-            {% for mission in missions_publiques %}
-                <tr>
-
-                    <td class="font-semibold">
-                        {{ mission.titre }}
-                    </td>
-
-                    <td>
-                        {{ mission.domaine }}
-                    </td>
-
-                    <td>
-                        {{ mission.pourvoyeur.email }}
-                    </td>
-
-                    <td>
-                        <span class="badge badge-success badge-sm">
-                            {{ mission.nb_consultants }}
-                        </span>
-                    </td>
-
-                    <td>
-                        {{ mission.cree_le|date:"d/m/Y" }}
-                    </td>
-
-                    <td>
-                        {{ mission.date_fin|date:"d/m/Y" }}
-                    </td>
-
-                    <td class="text-right">
-                        <a href="{% url 'bo_mission_detail' mission.id %}"
-                           class="btn btn-xs btn-outline">
-                            Détail
-                        </a>
-                    </td>
-
-                </tr>
-            {% empty %}
-                <tr>
-                    <td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune candidature retenue pour le moment." %}</td>
-                </tr>
-            {% endfor %}
-            </tbody>
-
-        </table>
-    </div>
-</div>
+  <h2 class="section-title">Candidatures retenues (appels publics)</h2>
+  {% if missions_publiques %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Candidatures retenues</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Domaine</th><th scope="col">Pourvoyeur d'emploi</th><th scope="col">Retenus</th><th scope="col">Début</th><th scope="col">Fin</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for mission in missions_publiques %}
+        <tr>
+          <td><a class="person__name" href="{% url 'bo_mission_detail' mission.id %}">{{ mission.titre }}</a></td>
+          <td>{{ mission.domaine }}</td>
+          <td>{{ mission.pourvoyeur.email }}</td>
+          <td><span class="badge badge--info">{{ mission.nb_consultants }}</span></td>
+          <td>{{ mission.cree_le|date:"d/m/Y" }}</td>
+          <td>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">—</span>{% endif %}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'bo_mission_detail' mission.id %}">Détail</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Aucune candidature retenue pour le moment</h3></div>
+  {% endif %}
 </div>
 {% endblock %}

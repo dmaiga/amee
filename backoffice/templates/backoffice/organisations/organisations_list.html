@@ -1,150 +1,41 @@
 {% extends "backoffice/base.html" %}
+{% block title %}Bureaux membres{% endblock %}
 {% block content %}
+<div class="page">
+  <div class="page-head">
+    <div><h1>Bureaux membres</h1><p class="lead">Les bureaux d'études affiliés à l'AMEE, leur cotisation et leur échéance.</p></div>
+    <div class="page-head__actions"><a href="{% url 'bo_paiement_bureau' %}" class="btn btn--secondary">Paiement Bureau</a><a href="{% url 'bo_organisation_create' %}" class="btn btn--primary"><i data-lucide="plus" class="ic"></i>Nouveau bureau</a></div>
+  </div>
 
-<div class="amee-page">
+  <form class="filters" role="search" aria-label="Filtrer les bureaux" method="get">
+    <div class="filters__grid"><div class="field"><label for="o-st">Situation</label><select id="o-st" name="statut" class="select"><option value="">Toutes</option>{% for cle, libelle in filtres.items %}<option value="{{ cle }}"{% if filtre == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div></div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
 
-<!-- HEADER -->
-<div class="amee-page-header">
-    <h2>
-        Bureaux partenaires
-    </h2>
-
-
-
-    <div class="flex flex-wrap gap-4">
-        <a href="{% url 'bo_paiement_bureau' %}"
-           class="btn btn-secondary">
-             Paiement Bureau
-        </a>
-    <a href="{% url 'bo_organisation_create' %}" class="btn btn-primary">
-        + Nouveau bureau
-    </a>
-
-
-
-    </div>
+  {% if organisations %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Bureaux membres</caption>
+      <thead><tr><th scope="col">Organisation</th><th scope="col">Contact</th><th scope="col">Dernière cotisation</th><th scope="col">Expiration</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for org in organisations %}
+        <tr>
+          <td><a class="person__name" href="{% url 'bo_organisation_detail' org.id %}">{{ org.nom }}</a>{% if org.sigle %}<span class="cell-sub">{{ org.sigle }}</span>{% endif %}</td>
+          <td>{{ org.email_contact }}{% if org.telephone %}<span class="cell-sub">{{ org.telephone }}</span>{% endif %}</td>
+          <td>{% if org.derniere_cotisation %}{{ org.derniere_cotisation|date:"d/m/Y" }}{% else %}<span class="absent">Jamais</span>{% endif %}</td>
+          <td>{% if org.date_expiration %}{{ org.date_expiration|date:"d/m/Y" }}{% else %}<span class="absent">—</span>{% endif %}</td>
+          <td>{% if not org.est_affilie %}<span class="badge badge--neutral">Non affilié</span>{% elif org.date_expiration and org.date_expiration >= aujourdhui %}<span class="badge badge--success">À jour</span>{% else %}<span class="badge badge--warning">Expiré</span>{% endif %}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'bo_organisation_detail' org.id %}">Voir</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif filtre %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun bureau ne correspond à ce filtre</h3><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser le filtre</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="building-2" class="ic"></i></span><h3>Aucun bureau membre</h3><p>Ajoutez un bureau pour suivre sa cotisation.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'bo_organisation_create' %}">Nouveau bureau</a></div></div>
+  {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
-
-<!-- FILTRES -->
-<div class="flex gap-2 flex-wrap">
-
-    <a href="?"
-       class="btn btn-sm {% if not filtre %}btn-primary{% else %}btn-outline{% endif %}">
-        Tous
-    </a>
-
-    <a href="?statut=actifs"
-       class="btn btn-sm {% if filtre == 'actifs' %}btn-primary{% else %}btn-outline{% endif %}">
-        À jour
-    </a>
-
-    <a href="?statut=expires"
-       class="btn btn-sm {% if filtre == 'expires' %}btn-primary{% else %}btn-outline{% endif %}">
-        Expirés
-    </a>
-
-    <a href="?statut=non_affilies"
-       class="btn btn-sm {% if filtre == 'non_affilies' %}btn-primary{% else %}btn-outline{% endif %}">
-        Non affiliés
-    </a>
-
-</div>
-
-<!-- TABLE -->
-<div class="card bg-base-100 shadow">
-<div class="card-body overflow-x-auto">
-
-<table class="table table-zebra table-compact">
-
-<thead>
-<tr>
-    <th>Organisation</th>
-    <th>Contact</th>
-    <th>Dernière cotisation</th>
-    <th>Expiration</th>
-    <th>Statut</th>
-    <th></th>
-</tr>
-</thead>
-
-<tbody>
-
-{% now "Y-m-d" as today %}
-
-{% for org in organisations %}
-<tr>
-
-    <!-- NOM + SIGLE -->
-    <td>
-        <div class="font-semibold">{{ org.nom }}</div>
-        {% if org.sigle %}
-            <div class="text-xs opacity-60">{{ org.sigle }}</div>
-        {% endif %}
-    </td>
-
-    <!-- CONTACT -->
-    <td class="text-sm">
-        <div>{{ org.email_contact }}</div>
-        {% if org.telephone %}
-            <div class="opacity-60">{{ org.telephone }}</div>
-        {% endif %}
-    </td>
-
-    <!-- DERNIERE COTISATION -->
-    <td>
-        {{ org.derniere_cotisation|date:"d/m/Y"|default:"Jamais" }}
-    </td>
-
-    <!-- EXPIRATION -->
-    <td>
-        {{ org.date_expiration|date:"d/m/Y"|default:"—" }}
-    </td>
-
-    <!-- STATUT METIER -->
-    <td>
-
-        {% if not org.est_affilie %}
-            <span class="badge badge-ghost">
-                Non affilié
-            </span>
-
-        {% elif org.date_expiration and org.date_expiration|date:"Y-m-d" >= today %}
-            <span class="badge badge-success">
-                À jour
-            </span>
-
-        {% else %}
-            <span class="badge badge-warning">
-                Expiré
-            </span>
-        {% endif %}
-
-    </td>
-
-    <!-- ACTION -->
-    <td class="text-right">
-        <a href="{% url 'bo_organisation_detail' org.id %}"
-           class="btn btn-sm btn-outline">
-            Voir
-        </a>
-    </td>
-
-</tr>
-{% empty %}
-
-<tr>
-    <td colspan="6" class="p-4">{% url 'bo_organisation_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucune organisation ne correspond à ces critères." action_url=vide_url action_libelle="Ajouter une organisation" %}</td>
-</tr>
-
-{% endfor %}
-
-</tbody>
-
-</table>
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}

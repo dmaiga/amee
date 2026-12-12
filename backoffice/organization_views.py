@@ -51,14 +51,24 @@ def organisations_list(request):
     elif filtre == "non_affilies":
         organisations = organisations.filter(est_affilie=False)
 
+    from portals.listes import pagine
+
+    filtres = {"actifs": "À jour", "expires": "Expirés", "non_affilies": "Non affiliés"}
+    if filtre not in filtres:
+        filtre = ""
     organisations = organisations.order_by("nom")
+    page = pagine(request, organisations)
 
     return render(
         request,
         "backoffice/organisations/organisations_list.html",
         {
-            "organisations": organisations,
+            "organisations": list(page),
+            "page_obj": page,
             "filtre": filtre,
+            "filtres": filtres,
+            "aujourdhui": today,
+            "reinitialiser": request.path,
         },
     )
 
