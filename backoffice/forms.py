@@ -473,48 +473,46 @@ class OrganizationForm(forms.ModelForm):
     class Meta:
         model = Organization
         fields = [
-            "nom",
-            "sigle",
-            "email_contact",
-            "telephone",
-            "siege",
-            "site_web",
-
-            # 🔹 nouvelles infos bureau
-            "representant_nom",
-            "representant_fonction",
-            "representant_email",
-            "logo",
+            "nom", "sigle", "email_contact", "telephone", "siege", "site_web",
+            "representant_nom", "representant_fonction", "representant_email", "logo",
         ]
+        labels = {
+            "nom": "Nom officiel", "sigle": "Sigle", "email_contact": "Adresse e-mail de contact",
+            "telephone": "Téléphone", "siege": "Siège", "site_web": "Site web",
+            "representant_nom": "Nom du représentant", "representant_fonction": "Fonction du représentant",
+            "representant_email": "Adresse e-mail du représentant", "logo": "Logo",
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-        # ✅ Style DaisyUI uniforme
-        for name, field in self.fields.items():
-
-            # file input différent
-            if name == "logo":
-                field.widget.attrs.update({
-                    "class": "file-input file-input-bordered w-full"
-                })
-            else:
-                field.widget.attrs.update({
-                    "class": "input input-bordered w-full"
-                })
-
-        # ✅ Placeholders UX
         self.fields["nom"].widget.attrs["placeholder"] = "Nom officiel du bureau"
-        self.fields["sigle"].widget.attrs["placeholder"] = "Sigle (optionnel)"
         self.fields["email_contact"].widget.attrs["placeholder"] = "contact@organisation.org"
         self.fields["telephone"].widget.attrs["placeholder"] = "+223 XX XX XX XX"
-        self.fields["siege"].widget.attrs["placeholder"] = "Ville / Adresse du siège"
-        self.fields["site_web"].widget.attrs["placeholder"] = "https://..."
+        self.fields["siege"].widget.attrs["placeholder"] = "Ville / adresse du siège"
+        self.fields["site_web"].widget.attrs["placeholder"] = "https://…"
+        self.fields["representant_fonction"].widget.attrs["placeholder"] = "Président, secrétaire général…"
+        if self.instance.pk:
+            self.fields["date_affiliation"] = forms.DateField(
+                required=False, label="Date réelle d'affiliation",
+                initial=self.instance.date_affiliation,
+                widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+                help_text="Saisir uniquement une date confirmée. Effacer le champ pour retirer une date incertaine.",
+            )
 
-        # 🔹 Représentant
-        self.fields["representant_nom"].widget.attrs["placeholder"] = "Nom du représentant"
-        self.fields["representant_fonction"].widget.attrs["placeholder"] = "Président, Secrétaire général..."
-        self.fields["representant_email"].widget.attrs["placeholder"] = "email du représentant"
+    def clean_date_affiliation(self):
+        valeur = self.cleaned_data.get("date_affiliation")
+        if valeur and valeur > timezone.localdate():
+            raise forms.ValidationError("La date d'affiliation ne peut pas être dans le futur.")
+        return valeur
+
+    def save(self, commit=True):
+        organisation = super().save(commit=False)
+        if "date_affiliation" in self.fields and "date_affiliation" in self.changed_data:
+            organisation.date_affiliation = self.cleaned_data.get("date_affiliation")
+            organisation.date_affiliation_verifiee = bool(organisation.date_affiliation)
+        if commit:
+            organisation.save()
+        return organisation
 
 
 # Deprecier a utilise now cotisationOrganisationForm

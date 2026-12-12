@@ -3,7 +3,7 @@
 {% if case %}
   <label for="{{ bound.id_for_label }}">{{ champ_html }}{{ bound.label }}</label>
 {% else %}
-  <label for="{{ bound.id_for_label }}">{{ bound.label }}{% if bound.field.required %} <span class="req" aria-hidden="true">*</span><span class="sr-only"> (obligatoire)</span>{% endif %}</label>
+  <label for="{{ bound.id_for_label }}">{{ bound.label }}{% if bound.field.required %} <span class="req" aria-hidden="true">*</span><span class="sr-only"> (obligatoire)</span>{% elif facultatif %} <span class="opt">(facultatif)</span>{% endif %}</label>
   {{ champ_html }}
 {% endif %}
 {% if aide %}<div class="help" id="{{ bound.auto_id }}-aide">{{ aide|safe }}</div>{% endif %}

@@ -19,6 +19,16 @@
 </div>
 </a>
 
+<a href="{% url 'bo_referentiels' %}" class="card bg-base-100 border hover:border-primary transition-colors mb-3">
+<div class="card-body p-4 flex-row items-center justify-between gap-3">
+<div>
+<h3 class="font-bold">Référentiels du roster</h3>
+<p class="text-xs opacity-70">Domaines, secteurs, langues et autres listes proposées dans les profils des consultants.</p>
+</div>
+<span class="btn btn-outline btn-sm">Gérer</span>
+</div>
+</a>
+
 <form method="post" class="space-y-3">
 {% csrf_token %}
 {% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}

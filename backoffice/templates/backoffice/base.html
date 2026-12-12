@@ -63,18 +63,18 @@
     <div class="nav-group">Consultants et missions</div>
     <a class="nav-item{% if menu_actif == 'roster' %} is-active{% endif %}" href="{% url 'bo_roster' %}" title="Dossiers consultants"{% if menu_actif == 'roster' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check" class="ic"></i><span class="nav-label">Dossiers consultants</span>{% if bo_new_roster > 0 %}<span class="count" aria-label="{{ bo_new_roster }} à traiter">{{ bo_new_roster }}</span>{% endif %}</a>
     <a class="nav-item{% if menu_actif == 'missions' %} is-active{% endif %}" href="{% url 'bo_missions' %}" title="Appels et missions"{% if menu_actif == 'missions' %} aria-current="page"{% endif %}><i data-lucide="handshake" class="ic"></i><span class="nav-label">Appels et missions</span></a>
-    <a class="nav-item{% if menu_actif == 'demandes' %} is-active{% endif %}" href="{% url 'bo_demandes_contact' %}" title="Demandes et signalements"{% if menu_actif == 'demandes' %} aria-current="page"{% endif %}><i data-lucide="messages-square" class="ic"></i><span class="nav-label">Demandes et signalements</span></a>
+    <a class="nav-item{% if menu_actif == 'demandes' %} is-active{% endif %}" href="{% url 'bo_demandes_contact' %}" title="Demandes de mise en relation"{% if menu_actif == 'demandes' %} aria-current="page"{% endif %}><i data-lucide="messages-square" class="ic"></i><span class="nav-label">Demandes de mise en relation</span></a>
 
     <div class="nav-group">Contenus et communication</div>
     <a class="nav-item{% if menu_actif == 'contenus' %} is-active{% endif %}" href="{% url 'bo_cms_dashboard' %}" title="Contenus et publications"{% if menu_actif == 'contenus' %} aria-current="page"{% endif %}><i data-lucide="newspaper" class="ic"></i><span class="nav-label">Contenus et publications</span></a>
     <a class="nav-item{% if menu_actif == 'messages' %} is-active{% endif %}" href="{% url 'bo_messages_recus' %}" title="Messages reçus"{% if menu_actif == 'messages' %} aria-current="page"{% endif %}><i data-lucide="inbox" class="ic"></i><span class="nav-label">Messages reçus</span>{% if bo_messages_recus > 0 %}<span class="count" aria-label="{{ bo_messages_recus }} à traiter">{{ bo_messages_recus }}</span>{% endif %}</a>
     <a class="nav-item{% if menu_actif == 'newsletter' %} is-active{% endif %}" href="{% url 'bo_newsletter' %}" title="Newsletter"{% if menu_actif == 'newsletter' %} aria-current="page"{% endif %}><i data-lucide="mail" class="ic"></i><span class="nav-label">Newsletter</span></a>
     <a class="nav-item{% if menu_actif == 'corbeille' %} is-active{% endif %}" href="{% url 'bo_corbeille' %}" title="Corbeille"{% if menu_actif == 'corbeille' %} aria-current="page"{% endif %}><i data-lucide="trash-2" class="ic"></i><span class="nav-label">Corbeille</span></a>
-
-    <div class="nav-group">Assistance</div>
     <a class="nav-item{% if menu_actif == 'tickets' %} is-active{% endif %}" href="{% url 'bo_tickets_liste' %}" title="Tickets d'assistance"{% if menu_actif == 'tickets' %} aria-current="page"{% endif %}><i data-lucide="life-buoy" class="ic"></i><span class="nav-label">Tickets d'assistance</span>{% if bo_tickets_ouverts > 0 %}<span class="count" aria-label="{{ bo_tickets_ouverts }} à traiter">{{ bo_tickets_ouverts }}</span>{% endif %}</a>
 
+
     <div class="nav-group">Qualité</div>
+    <a class="nav-item{% if menu_actif == 'signalements' %} is-active{% endif %}" href="{% url 'bo_signalements' %}" title="Signalements"{% if menu_actif == 'signalements' %} aria-current="page"{% endif %}><i data-lucide="flag" class="ic"></i><span class="nav-label">Signalements</span></a>
     <a class="nav-item{% if menu_actif == 'incidents' %} is-active{% endif %}" href="{% url 'bo_incidents' %}" title="Incidents"{% if menu_actif == 'incidents' %} aria-current="page"{% endif %}><i data-lucide="shield-alert" class="ic"></i><span class="nav-label">Incidents</span>{% if bo_open_incidents > 0 %}<span class="count" aria-label="{{ bo_open_incidents }} à traiter">{{ bo_open_incidents }}</span>{% endif %}</a>
     <a class="nav-item{% if menu_actif == 'sanctions' %} is-active{% endif %}" href="{% url 'bo_sanctions' %}" title="Sanctions"{% if menu_actif == 'sanctions' %} aria-current="page"{% endif %}><i data-lucide="shield-ban" class="ic"></i><span class="nav-label">Sanctions</span></a>
 
@@ -91,7 +91,6 @@
     {% if role_gestion == 'SUPERADMIN' or role_gestion == 'BUREAU' %}
     <div class="nav-group">Administration</div>
     <a class="nav-item{% if menu_actif == 'parametres' %} is-active{% endif %}" href="{% url 'bo_parametres' %}" title="Paramètres du site"{% if menu_actif == 'parametres' %} aria-current="page"{% endif %}><i data-lucide="settings" class="ic"></i><span class="nav-label">Paramètres du site</span></a>
-    <a class="nav-item{% if menu_actif == 'referentiels' %} is-active{% endif %}" href="{% url 'bo_referentiels' %}" title="Référentiels du roster"{% if menu_actif == 'referentiels' %} aria-current="page"{% endif %}><i data-lucide="list-checks" class="ic"></i><span class="nav-label">Référentiels du roster</span></a>
     <a class="nav-item{% if menu_actif == 'courrier' %} is-active{% endif %}" href="{% url 'bo_courrier' %}" title="File d'e-mails"{% if menu_actif == 'courrier' %} aria-current="page"{% endif %}><i data-lucide="send" class="ic"></i><span class="nav-label">File d'e-mails</span></a>
     {% endif %}
     {% if role_gestion == 'SUPERADMIN' %}
@@ -136,5 +135,6 @@ lucide.createIcons();
 <script src="{% static_v 'theme/js/menu_actions.js' %}" defer></script>
 <script src="{% static_v 'theme/js/dialogue.js' %}" defer></script>
 <script src="{% static_v 'theme/js/avatar_secours.js' %}" defer></script>
+<script src="{% static_v 'theme/js/assistant.js' %}" defer></script>
 </body>
 </html>

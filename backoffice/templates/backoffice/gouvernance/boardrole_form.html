@@ -1,52 +1,19 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}{{ title }}{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-
-    <div class="card bg-base-100 shadow-md">
-        <div class="card-body">
-
-            <h2 class="card-title">
-                {{ title }}
-            </h2>
-
-            <form method="post" class="space-y-4">
-                {% csrf_token %}
-
-                <div class="form-control">
-                    <label class="label">Titre</label>
-                    {{ form.titre }}
-                </div>
-
-                <div class="form-control">
-                    <label class="label">Ordre</label>
-                    {{ form.ordre }}
-                </div>
-
-                <div class="form-control">
-                    <label class="cursor-pointer label">
-                        <span class="label-text">Actif</span>
-                        {{ form.actif }}
-                    </label>
-                </div>
-
-                <div class="flex gap-4 pt-4">
-
-                    <a href="{% url 'boardrole_list' %}"
-                       class="btn btn-outline w-1/2">
-                        ← Retour
-                    </a>
-
-                    <button class="btn btn-primary w-1/2">
-                        Enregistrer
-                    </button>
-
-                </div>
-            </form>
-
-        </div>
-    </div>
-
+<div class="page page--form">
+  <a class="back" href="{% url 'boardrole_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux fonctions</a>
+  <div class="page-head"><div><h1>{{ title }}</h1></div></div>
+  {% resume_erreurs form "La fonction n'a pas pu être enregistrée" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <section class="panel"><div class="vstack">
+      {% champ form.titre %}
+      {% champ form.ordre aide="Les fonctions sont affichées par ordre croissant." %}
+      {% champ form.actif %}
+    </div></section>
+    <div class="form-actions"><a href="{% url 'boardrole_list' %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+  </form>
 </div>
-
 {% endblock %}

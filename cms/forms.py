@@ -101,8 +101,7 @@ class BoardMembershipForm(forms.ModelForm):
     def membership_label(self, obj):
         user = obj.user
         full_name = f"{user.last_name.upper()} {user.first_name}"
-        phone = user.phone or ""
-        return f"{full_name} — {phone}"
+        return f"{full_name} — {user.email}"
 
 
     def clean(self):

@@ -1,220 +1,67 @@
 {% extends "backoffice/base.html" %}
-
+{% load ds_forms %}
+{% block title %}Nouveau membre et paiement{% endblock %}
 {% block content %}
+<div class="page page--form">
+  <a class="back" href="{% url 'bo_enrolement_dashboard' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux paiements</a>
+  <div class="page-head"><div><h1>Nouveau membre et paiement</h1><p class="lead">Enregistrer un membre qui a payé hors de la plateforme, en quatre étapes.</p></div></div>
 
-<div class="amee-page amee-page-etroite">
- 
+  {% if result %}
+  <div class="banner banner--success" role="status"><i data-lucide="check-circle" class="ic"></i><p><strong>Opération réussie.</strong> Membre {{ result.user.id_membre_association }} ({{ result.user.email }}), enregistré par {{ result.cree_par.email }}.
+    {% if result.membership and result.membership.est_actif %}Adhésion active jusqu'au {{ result.membership.date_expiration }}.{% else %}Une cotisation est encore requise pour l'activation.{% endif %}</p></div>
+  {% endif %}
 
-    <h1 class="amee-page-title">
-         Enrôlement & Paiement membre
-    </h1>
+  <ol class="stepper" data-assistant-etapes aria-label="Étapes">
+    <li><span class="stepper__n">1</span>Identité</li>
+    <li><span class="stepper__n">2</span>Éligibilité</li>
+    <li><span class="stepper__n">3</span>Paiement</li>
+    <li><span class="stepper__n">4</span>Vérification</li>
+  </ol>
+  {% resume_erreurs form "L'enregistrement n'a pas pu être fait" %}
 
-<form method="post"
-      enctype="multipart/form-data"
-      class="card bg-base-100 shadow">
+  <form method="post" enctype="multipart/form-data" data-assistant novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="paiement_token" value="{{ paiement_token }}">
 
-        <div class="card-body space-y-4">
-{% csrf_token %}
-{% if form.errors %}
-<div class="alert alert-error shadow-sm">
-    <ul class="text-sm">
-        {% for field in form %}
-            {% for error in field.errors %}
-                <li>{{ error }}</li>
-            {% endfor %}
-        {% endfor %}
-        {% for error in form.non_field_errors %}
-            <li>{{ error }}</li>
-        {% endfor %}
-    </ul>
-</div>
-{% endif %}
-<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
+    <section class="panel" data-etape data-titre="Identité du membre"><div class="panel__head"><h2>Identité du membre</h2></div>
+      <div class="form-grid">
+        {% champ form.first_name %}
+        {% champ form.last_name %}
+        {% champ form.email %}
+        {% champ form.phone facultatif=True %}
+        <div class="span-2">{% champ form.organization recherche=True facultatif=True aide="À renseigner si le membre représente un bureau d'études affilié." %}</div>
+      </div></section>
 
-            <!-- IDENTITE -->
-            <div class="divider">Identité du membre</div>
+    <section class="panel" data-etape data-titre="Éligibilité" hidden><div class="panel__head"><h2>Éligibilité et pièces</h2></div>
+      <div class="form-grid">
+        <div class="span-2">{% champ form.eligibilite_option %}</div>
+        {% champ form.diplome_niveau %}
+        {% champ form.diplome_intitule %}
+        {% champ form.annee_diplome %}
+        <span></span>
+        {% champ form.diplome_document facultatif=True %}
+        {% champ form.cv_document facultatif=True %}
+      </div></section>
 
-            <div class="grid md:grid-cols-2 gap-4">
-                <div>
-                    <label class="label">{{ form.first_name.label }}</label>
-                    {{ form.first_name }}
-                </div>
+    <section class="panel" data-etape data-titre="Paiement" hidden><div class="panel__head"><h2>Paiement</h2></div>
+      <div class="form-grid">
+        <div class="span-2">{% champ form.operation %}</div>
+        {% champ form.montant_adhesion facultatif=True aide="Requis pour « Adhésion seule » et « Adhésion + cotisation »." %}
+        {% champ form.montant_cotisation facultatif=True aide="Requis pour « Cotisation seule » et « Adhésion + cotisation »." %}
+        {% champ form.mode_paiement facultatif=True %}
+        {% champ form.reference_externe facultatif=True %}
+        <div class="span-2">{% champ form.description facultatif=True %}</div>
+      </div></section>
 
-                <div>
-                    <label class="label">{{ form.last_name.label }}</label>
-                    {{ form.last_name }}
-                </div>
-            </div>
+    <section class="panel" data-etape data-recap data-titre="Vérification" hidden><div class="panel__head"><h2>Vérification</h2></div>
+      <p class="help" style="margin-bottom:12px">Relisez avant d'enregistrer. « Modifier » ramène à l'étape concernée.</p>
+      <div class="vstack" data-recap-cible></div></section>
 
-            <div>
-                <label class="label">{{ form.email.label }}</label>
-                {{ form.email }}
-            </div>
-
-            <div>
-                <label class="label">{{ form.phone.label }}</label>
-                {{ form.phone }}
-            </div>
-
-
-
-<div class="divider">Éligibilité membre</div>
-            <div>
-                <label class="label">
-                    <span class="label-text">Option d’éligibilité</span>
-                </label>
-                {{ form.eligibilite_option }}
-            </div>
-<div class="grid md:grid-cols-2 gap-4">
-
-    <div>
-        <label class="label">
-            <span class="label-text">Niveau du diplôme</span>
-        </label>
-        {{ form.diplome_niveau }}
+    <div class="form-actions">
+      <button type="button" class="btn btn--ghost" data-assistant-prec hidden><i data-lucide="arrow-left" class="ic"></i>Précédent</button>
+      <button type="button" class="btn btn--primary" data-assistant-suiv>Suivant<i data-lucide="arrow-right" class="ic"></i></button>
+      <button type="submit" class="btn btn--primary" data-assistant-envoi hidden>Enregistrer et valider</button>
     </div>
-
-    <div>
-        <label class="label">
-            <span class="label-text">Intitulé du diplôme</span>
-        </label>
-        {{ form.diplome_intitule }}
-    </div>
-    
-    <div>
-        <label class="label">
-            <span class="label-text">Année d'obtention</span>
-        </label>
-        {{ form.annee_diplome }}
-    </div>
-
+  </form>
 </div>
-
-<div>
-    <label class="label">
-        <span class="label-text">Diplôme (scan)</span>
-    </label>
-    {{ form.diplome_document }}
-</div>
-            <div>
-                <label class="label">
-                    <span class="label-text">CV du membre</span>
-                </label>
-                {{ form.cv_document }}
-            </div>
-
-
-            <!-- ORGANISATION -->
-            <div>
-<label class="label">
-    <span class="label-text">Organisation (optionnel)</span>
-</label>
-{{ form.organization }}
-            </div>
-
-
-            <!-- PAIEMENT -->
-<div class="divider">Paiement</div>
-
-<div>
-    <label class="label">
-        <span class="label-text">Type d'opération</span>
-    </label>
-    {{ form.operation }}
-</div>
-
-<div class="grid md:grid-cols-2 gap-4">
-
-    <div>
-        <label class="label">
-            <span class="label-text">Montant adhésion</span>
-        </label>
-        {{ form.montant_adhesion }}
-    </div>
-
-    <div>
-        <label class="label">
-            <span class="label-text">Montant cotisation</span>
-        </label>
-        {{ form.montant_cotisation }}
-    </div>
-
-</div>
-
-<div>
-    <label class="label">
-        <span class="label-text">Description</span>
-    </label>
-    {{ form.description }}
-</div>
-
-<div class="grid md:grid-cols-2 gap-4">
-    <div><label class="label"><span class="label-text">Moyen de paiement</span></label>{{ form.mode_paiement }}</div>
-    <div><label class="label"><span class="label-text">Référence du reçu ou transfert</span></label>{{ form.reference_externe }}</div>
-</div>
-
-            <!-- SUBMIT -->
-            <div class="pt-4">
-<button id="submitBtn" class="btn btn-success w-full">
-     Enregistrer et valider
-</button>
-
-            </div>
-
-        </div>
-
-    </form>
-
-
-{% if result %}
-
-<div class="card bg-success text-success-content mt-8">
-    <div class="card-body">
-
-        <h2 class="card-title">
-             Opération réussie
-        </h2>
-
-        <p>
-            Enregistré par :
-            <strong>{{ result.cree_par.email }}</strong>
-        </p>
-
-        <hr class="opacity-30">
-
-        <p>
-            Membre :
-            <strong>{{ result.user.id_membre_association }}</strong>
-            ({{ result.user.email }})
-        </p>
-
-        {% if result.membership and result.membership.est_actif %}
-            <p class="font-semibold">
-                 Membership ACTIF
-            </p>
-
-            <p>
-                Expire le :
-                {{ result.membership.date_expiration }}
-            </p>
-        {% else %}
-            <p class="text-warning font-semibold">
-                 Cotisation requise pour activation
-            </p>
-        {% endif %}
-
-    </div>
-</div>
-
-{% endif %}
-
-</div>
-
-<script>
-document.querySelector("form").addEventListener("submit", function(){
-    document.getElementById("submitBtn").disabled = true;
-    document.getElementById("submitBtn").classList.add("loading");
-});
-</script>
-
 {% endblock %}

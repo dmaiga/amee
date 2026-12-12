@@ -1,91 +1,35 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}{% if form.instance.pk %}Modifier le mandat{% else %}Nouveau mandat{% endif %}{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-    <nav class="text-sm breadcrumbs mb-6">
-        <ul>
-            <li><a href="{% url 'mandat_list' %}">Mandats</a></li>
-            <li>{% if form.instance.pk %}Modification{% else %}Création{% endif %}</li>
-        </ul>
-    </nav>
-
-    <div class="card bg-base-100 shadow-xl border border-base-200">
-        <div class="card-body">
-            <h2 class="card-title text-2xl mb-6">
-                {% if form.instance.pk %}Modifier le mandat{% else %}Créer un nouveau mandat{% endif %}
-            </h2>
-
-            <form method="post" class="space-y-6">
-                {% csrf_token %}
-                <p class="text-sm opacity-70">Le mot du président reste masqué sur le site jusqu'à sa validation par le Bureau, COMPTA ou SUPERADMIN. Toute modification du texte annule cette validation.</p>
-
-                <div role="tablist" class="tabs tabs-lifted">
-                    
-                    <input type="radio" name="mandat_tabs" role="tab" class="tab" aria-label="Français" checked />
-                    <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
-                        <div class="form-control">
-                            <label class="label"><span class="label-text font-bold">Nom du mandat (FR)</span></label>
-                            {{ form.nom_fr }}
-                            {% if form.nom_fr.errors %}<p class="text-error text-xs mt-1">{{ form.nom_fr.errors }}</p>{% endif %}
-                        </div>
-                        <div class="form-control">
-                            <label class="label"><span class="label-text font-bold">Mot du président (FR)</span></label>
-                            {{ form.mot_president_fr }}
-                            {% if form.mot_president_fr.errors %}<p class="text-error text-xs mt-1">{{ form.mot_president_fr.errors }}</p>{% endif %}
-                        </div>
-                    </div>
-
-                    <input type="radio" name="mandat_tabs" role="tab" class="tab" aria-label="English" />
-                    <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
-                        <div class="form-control">
-                            <label class="label"><span class="label-text font-bold">Mandate Name (EN)</span></label>
-                            {{ form.nom_en }}
-                            {% if form.nom_en.errors %}<p class="text-error text-xs mt-1">{{ form.nom_en.errors }}</p>{% endif %}
-                        </div>
-                        <div class="form-control">
-                            <label class="label"><span class="label-text font-bold">President's Message (EN)</span></label>
-                            {{ form.mot_president_en }}
-                            {% if form.mot_president_en.errors %}<p class="text-error text-xs mt-1">{{ form.mot_president_en.errors }}</p>{% endif %}
-                        </div>
-                    </div>
-                </div>
-
-                <div class="bg-base-200/50 rounded-xl p-4 space-y-4">
-                    <h3 class="font-semibold text-sm uppercase text-base-content/60">Paramètres du mandat</h3>
-                    
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div class="form-control">
-                            <label class="label"><span class="label-text">Date de début</span></label>
-                            {{ form.date_debut }}
-                        </div>
-                        <div class="form-control">
-                            <label class="label"><span class="label-text">Date de fin</span></label>
-                            {{ form.date_fin }}
-                        </div>
-                    </div>
-
-                    <div class="form-control border-t border-base-300 pt-4 mt-2">
-                        <label class="label cursor-pointer justify-start gap-4">
-                            {{ form.actif }}
-                            <div class="flex flex-col">
-                                <span class="label-text font-bold">Mandat actuellement actif</span>
-                                <span class="label-text-alt text-base-content/60">Un seul mandat peut être actif à la fois sur le site.</span>
-                            </div>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="flex flex-col gap-2 pt-4">
-                    <button type="submit" class="btn btn-primary">
-                        Enregistrer le mandat
-                    </button>
-                    <a href="{% url 'mandat_list' %}" class="btn btn-ghost">
-                        Annuler et retourner à la liste
-                    </a>
-                </div>
-            </form>
-        </div>
+<div class="page page--form">
+  <a class="back" href="{% url 'mandat_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux mandats</a>
+  <div class="page-head"><div><h1>{% if form.instance.pk %}Modifier le mandat{% else %}Nouveau mandat{% endif %}</h1>
+    <p class="lead">Le mot du président reste masqué sur le site jusqu'à sa validation par le Bureau. Toute modification du texte annule cette validation.</p></div></div>
+  {% resume_erreurs form "Le mandat n'a pas pu être enregistré" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <div role="tablist" class="tabs">
+      <input type="radio" name="mandat_tabs" role="tab" class="tab" aria-label="Français" checked>
+      <div role="tabpanel" class="tab-content"><div class="vstack">
+        {% champ form.nom_fr %}
+        {% champ form.mot_president_fr large=True %}
+      </div></div>
+      <input type="radio" name="mandat_tabs" role="tab" class="tab" aria-label="English">
+      <div role="tabpanel" class="tab-content"><div class="vstack">
+        {% champ form.nom_en %}
+        {% champ form.mot_president_en large=True %}
+      </div></div>
     </div>
+    <section class="panel" aria-labelledby="mf-p">
+      <div class="panel__head"><h2 id="mf-p">Paramètres du mandat</h2></div>
+      <div class="form-grid">
+        {% champ form.date_debut %}
+        {% champ form.date_fin %}
+        <div class="span-2">{% champ form.actif aide="Un seul mandat peut être actif à la fois sur le site." %}</div>
+      </div>
+    </section>
+    <div class="form-actions"><a href="{% url 'mandat_list' %}" class="btn btn--ghost">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer le mandat</button></div>
+  </form>
 </div>
-
 {% endblock %}

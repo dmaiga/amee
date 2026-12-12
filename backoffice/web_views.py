@@ -39,14 +39,6 @@ def demandes_contact_list(request):
         .filter(nb_en_attente__gte=seuil_alerte_demandes())
         .order_by("-nb_en_attente")
     )
-    incidents = (
-        IncidentReview.objects.select_related("contact_request__mission", "cible", "signalement")
-        .order_by("-cree_le")
-    )
-    statut_incident = request.GET.get("statut_incident", "")
-    if statut_incident in dict(IncidentReview.STATUTS):
-        incidents = incidents.filter(statut=statut_incident)
-    incidents = incidents[:200]
     return render(request, "backoffice/demandes_contact.html", {
         "demandes": demandes,
         "statuts": DemandeContact.STATUT_CHOICES,
@@ -55,6 +47,21 @@ def demandes_contact_list(request):
         "demandeurs_a_surveiller": demandeurs_a_surveiller,
         "plafond_demandes": plafond_demandes_en_attente(),
         "seuil_alerte": seuil_alerte_demandes(),
+    })
+
+
+@area_required("bureau")
+def signalements_list(request):
+    """Signalements d'incident déposés par les pourvoyeurs et les consultants (instruits dans le suivi qualité)."""
+    incidents = (
+        IncidentReview.objects.select_related("contact_request__mission", "cible", "signalement")
+        .order_by("-cree_le")
+    )
+    statut_incident = request.GET.get("statut_incident", "")
+    if statut_incident in dict(IncidentReview.STATUTS):
+        incidents = incidents.filter(statut=statut_incident)
+    incidents = incidents[:200]
+    return render(request, "backoffice/qualites/signalements_list.html", {
         "incidents": incidents,
         "statuts_incident": IncidentReview.STATUTS,
         "statut_incident_filtre": statut_incident,

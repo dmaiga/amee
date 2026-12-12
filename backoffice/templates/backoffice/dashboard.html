@@ -12,7 +12,7 @@
 
   <section aria-labelledby="g-t">
     <h2 class="section-title" id="g-t" style="margin-top:8px">À traiter</h2>
-    <div class="grid-3">
+    <div class="tasks">
       {% if adhesions_en_attente %}
       <a class="task" href="{% url 'bo_membres' %}?statut=EN_ATTENTE"><span class="task__n">{{ adhesions_en_attente }}</span><span class="task__label">Adhésion{{ adhesions_en_attente|pluralize }} en attente</span><span class="task__sub">Dossiers d'adhésion qui attendent une étape.</span><span class="task__go">Traiter les adhésions<i data-lucide="chevron-right" class="ic"></i></span></a>
       {% endif %}

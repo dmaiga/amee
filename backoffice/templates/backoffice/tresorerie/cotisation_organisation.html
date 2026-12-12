@@ -1,55 +1,22 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}Cotisation d'un bureau membre{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-
-<h2 class="amee-page-title">
-Cotisation annuelle — Organisation
-</h2>
-
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-
-<form method="post" class="space-y-4">
-{% csrf_token %}
-<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
-
-<div>
-<label class="label">
-<span class="label-text">Organisation</span>
-</label>
-{{ form.organization }}
+<div class="page page--form">
+  <a class="back" href="{% url 'bo_enrolement_dashboard' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux paiements</a>
+  <div class="page-head"><div><h1>Cotisation annuelle d'un bureau membre</h1></div></div>
+  {% resume_erreurs form "La cotisation n'a pas pu être enregistrée" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="paiement_token" value="{{ paiement_token }}">
+    <section class="panel"><div class="form-grid">
+      <div class="span-2">{% champ form.organization recherche=True %}</div>
+      {% champ form.montant %}
+      {% champ form.mode_paiement facultatif=True %}
+      {% champ form.reference_externe facultatif=True %}
+      <div class="span-2">{% champ form.description facultatif=True %}</div>
+    </div></section>
+    <div class="form-actions"><a href="{% url 'bo_enrolement_dashboard' %}" class="btn btn--ghost">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer la cotisation</button></div>
+  </form>
 </div>
-
-<div>
-<label class="label">
-<span class="label-text">Montant cotisation</span>
-</label>
-{{ form.montant }}
-</div>
-
-<div>
-<label class="label">
-<span class="label-text">Description</span>
-</label>
-{{ form.description }}
-</div>
-
-<div class="grid gap-4 md:grid-cols-2">
-<label class="form-control"><span class="label-text">Moyen de paiement</span>{{ form.mode_paiement }}</label>
-<label class="form-control"><span class="label-text">Référence du reçu ou transfert</span>{{ form.reference_externe }}</label>
-</div>
-
-<button type="submit"
-        class="btn btn-primary w-full font-semibold">
-Enregistrer la cotisation
-</button>
-
-</form>
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}

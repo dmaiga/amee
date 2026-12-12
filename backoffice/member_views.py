@@ -109,10 +109,14 @@ def membre_detail(request, user_id):
         # ❌ REFUSER
         if action == "refuser":
 
+            motif = (request.POST.get("motif") or "").strip()
+            if not motif:
+                messages.error(request, "Indiquez le motif du refus.")
+                return redirect("bo_membre_detail", user_id=user.id)
             from workflow.transitions import transition_status
             transition_status(membership, "REFUSE", actor=request.user, reason="Adhésion refusée")
             membership.valide_par = request.user
-            membership.motif_refus = request.POST.get("motif")
+            membership.motif_refus = motif
             membership.save()
 
             messages.success(request, "Candidature refusée.")
@@ -352,13 +356,14 @@ def suspendre_pourvoyeur(request, pk):
         pourvoyeur.est_verifie = True
         messages.success(request, "Pourvoyeur d'emploi réactivé.")
     else:
+        motif = (request.POST.get("motif") or "").strip()
         user.is_active = False
         from workflow.transitions import transition_status
         transition_status(
             pourvoyeur,
             "SUSPENDU",
             actor=request.user,
-            reason="Compte suspendu par le Bureau",
+            reason=f"Compte suspendu par le Bureau : {motif}" if motif else "Compte suspendu par le Bureau",
             field_name="statut_onboarding",
         )
         pourvoyeur.est_verifie = False

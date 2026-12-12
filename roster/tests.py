@@ -606,3 +606,13 @@ def test_la_page_des_experiences_s_ouvre_avec_le_formulaire_vide(client, membre_
     assert reponse.status_code == 200
     page = reponse.content.decode()
     assert "Ajouter une expérience" in page and "Ajouter une certification" not in page
+
+
+def test_decision_du_conseil_prend_la_date_du_jour_et_l_utilisateur_connecte(membre_actif, bureau):
+    profil = _profil(membre_actif, statut="SOUMIS")
+    profil.decider_eligibilite("SOUMIS_CONSEIL", par=bureau, commentaire="Présenté au Conseil")
+    profil.decider_eligibilite("ELIGIBLE_OPTION2", par=bureau)
+    decision = profil.decisions_eligibilite.first()
+    assert decision.organe_decision == "CONSEIL"
+    assert decision.date_decision == timezone.localdate()
+    assert bureau.email in decision.auteur_decision or bureau.get_full_name() in decision.auteur_decision

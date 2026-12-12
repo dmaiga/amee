@@ -11,7 +11,7 @@ register = template.Library()
 
 
 @register.simple_tag
-def champ(bound, large=False, recherche=False, aide=None):
+def champ(bound, large=False, recherche=False, aide=None, facultatif=False):
     """Bloc `.field` d'un champ lié. `large` : sur deux colonnes ; `recherche` : liste déroulante recherchable."""
     widget = bound.field.widget
     est_liste = isinstance(widget, forms.Select) and not isinstance(widget, forms.SelectMultiple)
@@ -40,6 +40,7 @@ def champ(bound, large=False, recherche=False, aide=None):
         "bound": bound,
         "champ_html": bound.as_widget(attrs=attrs),
         "large": large,
+        "facultatif": facultatif,
         "aide": texte_aide,
         "case": isinstance(widget, forms.CheckboxInput),
     })

@@ -1,264 +1,65 @@
 {% extends "backoffice/base.html" %}
-
+{% block title %}{{ mission.titre }}{% endblock %}
 {% block content %}
-<div class="amee-page">
-
-<div class="text-sm breadcrumbs mb-4 text-gray-500">
-    <ul>
-        <li><a href="{% url 'bo_missions' %}">Missions</a></li>
-        <li>Appel à mission #{{ mission.id }}</li>
-    </ul>
-    
-</div>
-
-<div class="amee-page-header">
-    <div>
-        <h1>{{ mission.titre }}</h1>
-        <p class="text-sm text-gray-500">Publiée le {{ mission.cree_le|date:"d/m/Y" }} par <span class="font-semibold">{{ mission.pourvoyeur.email }}</span></p>
+<div class="page" style="gap:24px">
+  <div>
+    <a class="back" href="{% url 'bo_missions' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux appels et missions</a>
+    <div class="page-head">
+      <div><h1>{{ mission.titre }}</h1>
+        <div class="meta"><span class="badge badge--neutral">{{ mission.domaine }}</span><span>Publié le {{ mission.cree_le|date:"d/m/Y" }} par {{ mission.pourvoyeur.email }}</span></div></div>
     </div>
-    <div class="badge badge-lg badge-outline gap-2">
-         {{ mission.domaine }}
+  </div>
+
+  <div class="layout-2">
+    <section class="panel" style="margin:0" aria-labelledby="md-d"><div class="panel__head"><h2 id="md-d">Description du besoin</h2></div>
+      <p style="white-space:pre-line;margin:0 0 16px">{{ mission.description }}</p>
+      <dl class="kv"><dt>Durée prévue</dt><dd>{% if mission.duree_estimee_jours %}{{ mission.duree_estimee_jours }} jours{% else %}—{% endif %}</dd><dt>Budget approximatif</dt><dd>{{ mission.budget|default:"Non précisé" }}</dd></dl>
+    </section>
+    <div class="vstack" style="gap:16px">
+      <div class="task task--zero" style="border-style:solid"><span class="task__n">{{ mises_en_relation_count }}</span><span class="task__label">Mises en relation</span></div>
+      <div class="task task--zero" style="border-style:solid"><span class="task__n">{% with feedbacks=contacts|dictsort:"feedback" %}{{ feedbacks|length }}{% endwith %}</span><span class="task__label">Feedbacks reçus</span></div>
     </div>
-</div>
+  </div>
 
-<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-10">
-    <div class="lg:col-span-2 card bg-base-100 shadow-sm border border-base-200">
-        <div class="card-body">
-            <h3 class="card-title text-sm uppercase opacity-50">Description du besoin</h3>
-            <p class="text-white-700 leading-relaxed">{{ mission.description }}</p>
-            
-            <div class="mt-4 flex gap-4">
-                <div class="bg-base-200 p-3 rounded-lg text-center min-w-[120px]">
-                    <span class="block text-xs uppercase opacity-60">Durée prévue</span>
-                    <span class="font-bold">{{ mission.duree_estimee_jours|default:"--" }} jours</span>
-                </div>
-                <div class="bg-base-200 p-3 rounded-lg text-center min-w-[120px]">
-                    <span class="block text-xs uppercase opacity-60">Budget approx.</span>
-                    <span class="font-bold">{{ mission.budget|default:"Non précisé" }}</span>
-                </div>
-            </div>
-        </div>
-    </div>
+  <section aria-labelledby="md-s">
+    <h2 class="section-title" id="md-s" style="margin-top:0">Invitations, missions et qualité</h2>
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Suivi des invitations, des missions et de la qualité</caption>
+      <thead><tr><th scope="col">Consultant</th><th scope="col">Statut</th><th scope="col">Feedback</th><th scope="col">Signalements</th></tr></thead>
+      <tbody>
+      {% for contact in contacts %}
+      <tr style="vertical-align:top">
+        <td><a class="person__name" href="{% url 'bo_membre_detail' contact.consultant.id %}">{{ contact.consultant.get_full_name|default:contact.consultant.email }}</a><span class="cell-sub">{{ contact.consultant.email }}</span></td>
+        <td>{% if contact.statut == "MISSION_TERMINEE" %}<span class="badge badge--success">Terminée</span>{% elif contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--info">En cours</span>{% else %}<span class="badge badge--neutral">{{ contact.get_statut_display }}</span>{% endif %}</td>
+        <td>
+          {% if contact.feedback %}<strong aria-label="Note {{ contact.feedback.note }} sur 5">{{ contact.feedback.note }}/5</strong><span class="cell-sub"><a href="{% url 'bo_feedback_detail' contact.feedback.id %}">Voir le commentaire</a></span>
+          {% elif contact.statut == "MISSION_TERMINEE" %}{% if contact.suivi_envoye %}<span class="cell-sub">Relance envoyée</span>{% else %}<a class="btn btn--secondary btn--sm" href="{% url 'bo_demander_feedback' contact.id %}">Relancer le pourvoyeur</a>{% endif %}
+          {% else %}<span class="absent">—</span>{% endif %}
+        </td>
+        <td style="white-space:normal">
+          {% for incident in contact.incidents.all %}
+          <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;{% if not forloop.first %}margin-top:8px{% endif %}">
+            <span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span><span class="cell-sub" style="display:inline">{{ incident.cible.get_role_display }}</span>
+            <a class="btn btn--secondary btn--sm" href="{% url 'bo_incident_detail' incident.id %}">Dossier</a>
+            {% if incident.statut == "OUVERT" %}<a class="btn btn--primary btn--sm" href="{% url 'bo_affecter_incident' incident.id %}">Affecter un enquêteur</a>
+            {% elif incident.statut == "ENQUETE" and incident.enqueteur == request.user %}<a class="btn btn--primary btn--sm" href="{% url 'bo_statuer_incident' incident.id %}">Statuer</a>{% endif %}
+          </div>
+          {% empty %}<span class="absent">Aucun</span>{% endfor %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4" class="absent" style="padding:24px;text-align:center">Aucune invitation ni mission enregistrée pour cet appel.</td></tr>
+      {% endfor %}
+      </tbody></table></div>
+  </section>
 
-    <div class="stats stats-vertical shadow-sm border border-base-200">
-        <div class="stat">
-            <div class="stat-title text-xs uppercase">Mises en relation</div>
-            <div class="stat-value text-2xl text-primary">{{ mises_en_relation_count }}</div>
-        </div>
-        <div class="stat">
-            <div class="stat-title text-xs uppercase">Feedbacks reçus</div>
-            <div class="stat-value text-2xl text-success">
-                {% with feedbacks=contacts|dictsort:"feedback" %}{{ feedbacks|length }}{% endwith %}
-            </div>
-        </div>
-    </div>
-</div>
-
-<div class="space-y-8">
-    
-    <div>
-        <div class="flex items-center gap-2 mb-4">
-            <h2 class="text-xl font-bold"> Suivi des invitations, des missions et de la qualité</h2>
-            <div class="h-px flex-1 bg-base-300"></div>
-        </div>
-
-        <div class="card bg-base-100 shadow-xl overflow-hidden">
-            <div class="overflow-x-auto">
-                <table class="table table-compact">
-                    <thead class="bg-base-200">
-                        <tr>
-                            <th>Consultant</th>
-                            <th>Statut de l'appel</th>
-                            <th>Qualité (Feedback)</th>
-                            <th class="text-center">Alerte Incident</th>
-                        </tr>
-                    </thead>
-                   <tbody>
-{% for contact in contacts %}
-<tr class="hover align-top">
-
-<!-- ================================================= -->
-<!-- CONSULTANT -->
-<!-- ================================================= -->
-<td>
-    <div class="flex items-start gap-3">
-
-        <div class="avatar placeholder">
-            <div class="bg-neutral text-neutral-content rounded-full w-8">
-                <span>
-                    {{ contact.consultant.email|slice:":1"|upper }}
-                </span>
-            </div>
-        </div>
-
-        <div class="space-y-1">
-
-            <a href="{% url 'bo_membre_detail' contact.consultant.id %}"
-               class="font-bold text-sm link link-hover">
-                {{ contact.consultant.get_full_name|default:contact.consultant.email }}
-            </a>
-
-            <div class="text-xs opacity-50">
-                {{ contact.consultant.email }}
-            </div>
-
-        </div>
-
-    </div>
-</td>
-
-
-<!-- ================================================= -->
-<!-- STATUT MISSION -->
-<!-- ================================================= -->
-<td>
-{% if contact.statut == "MISSION_TERMINEE" %}
-    <span class="badge badge-success">Terminée</span>
-
-{% elif contact.statut == "MISSION_CONFIRME" %}
-    <span class="badge badge-info">En cours</span>
-
-{% else %}
-    <span class="badge badge-ghost italic">
-        {{ contact.get_statut_display }}
-    </span>
-{% endif %}
-</td>
-
-
-<!-- ================================================= -->
-<!-- FEEDBACK -->
-<!-- ================================================= -->
-<td>
-
-{% if contact.feedback %}
-    <div class="flex flex-col gap-1">
-
-        <div class="rating rating-xs">
-            {% for i in "12345" %}
-                <input type="radio"
-                       class="mask mask-star-2 bg-orange-400"
-                       {% if contact.feedback.note == forloop.counter %}
-                       checked
-                       {% endif %}
-                       disabled />
-            {% endfor %}
-        </div>
-
-        <a href="{% url 'bo_feedback_detail' contact.feedback.id %}"
-           class="link link-primary text-xs font-semibold">
-           Voir commentaire
-        </a>
-
-    </div>
-
-{% elif contact.statut == "MISSION_TERMINEE" %}
-
-    {% if contact.suivi_envoye %}
-        <span class="text-xs italic text-info">
-            Relance envoyée
-        </span>
-    {% else %}
-        <a href="{% url 'bo_demander_feedback' contact.id %}"
-           class="btn btn-xs btn-warning">
-           📩 Relancer le pourvoyeur d'emploi
-        </a>
-    {% endif %}
-
-{% else %}
-    <span class="opacity-30 text-xs">—</span>
-{% endif %}
-
-</td>
-
-
-<!-- ================================================= -->
-<!-- INCIDENT + ACTION -->
-<!-- ================================================= -->
-<td class="text-center">
-
-{% if contact.incidents.all %}
-<div class="flex flex-col items-center gap-3">
-{% for incident in contact.incidents.all %}
-    <div class="flex flex-col items-center gap-1">
-        <span class="badge {{ incident.badge_class }} font-bold">{{ incident.get_statut_display }}</span>
-        <span class="text-xs opacity-60">{{ incident.cible.get_role_display }}</span>
-        <a href="{% url 'bo_incident_detail' incident.id %}" class="btn btn-xs btn-outline">Dossier</a>
-        {% if incident.statut == "OUVERT" %}
-            <a href="{% url 'bo_affecter_incident' incident.id %}" class="btn btn-xs btn-warning">Affecter enquêteur</a>
-        {% elif incident.statut == "ENQUETE" and incident.enqueteur == request.user %}
-            <a href="{% url 'bo_statuer_incident' incident.id %}" class="btn btn-xs btn-error">Statuer</a>
-        {% endif %}
-    </div>
-{% endfor %}
-</div>
-{% else %}
-    <span class="text-xs opacity-30">Aucun</span>
-{% endif %}
-
-</td>
-
-</tr>
-
-{% empty %}
-<tr>
-<td colspan="4" class="py-10 text-center opacity-40 italic">
-Aucune invitation ni mission enregistrée pour cet appel à mission.
-</td>
-</tr>
-{% endfor %}
-</tbody>
-                </table>
-            </div>
-        </div>
-    </div>
-
-<div>
-    <div class="flex items-center gap-2 mb-4">
-        <h2 class="text-xl font-bold"> Candidatures retenues (appel public)</h2>
-        <div class="h-px flex-1 bg-base-300"></div>
-    </div>
-
-    <div class="card bg-base-100 shadow-xl overflow-hidden">
-        <div class="overflow-x-auto">
-            <table class="table table-compact">
-
-                <thead class="bg-base-200">
-                    <tr>
-                        <th>Consultant</th>
-                        <th>Email</th>
-                        <th></th>
-                    </tr>
-                </thead>
-
-                <tbody>
-                {% for app in applications_retenues %}
-                    <tr>
-                        <td class="font-semibold">
-                            {{ app.consultant.get_full_name|default:app.consultant.email }}
-                        </td>
-                        <td>
-                            {{ app.consultant.email }}
-                        </td>
-                        <td class="text-right">
-                            <span class="badge badge-success">
-                                Retenu
-                            </span>
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="3" class="py-6 text-center opacity-40 italic">
-                            Aucun consultant retenu pour cet appel à mission.
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-
-            </table>
-        </div>
-    </div>
-</div>
-</div>
+  <section aria-labelledby="md-r">
+    <h2 class="section-title" id="md-r" style="margin-top:0">Candidatures retenues (appel public)</h2>
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Candidatures retenues</caption>
+      <thead><tr><th scope="col">Consultant</th><th scope="col">E-mail</th><th scope="col">Statut</th></tr></thead>
+      <tbody>
+      {% for app in applications_retenues %}<tr><td><span class="person__name">{{ app.consultant.get_full_name|default:app.consultant.email }}</span></td><td>{{ app.consultant.email }}</td><td><span class="badge badge--success">Retenu</span></td></tr>
+      {% empty %}<tr><td colspan="3" class="absent" style="padding:24px;text-align:center">Aucun consultant retenu pour cet appel.</td></tr>{% endfor %}
+      </tbody></table></div>
+  </section>
 </div>
 {% endblock %}

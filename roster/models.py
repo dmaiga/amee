@@ -636,14 +636,13 @@ class ConsultantProfile(models.Model):
         if decision in ("NON_ELIGIBLE", "SOUMIS_CONSEIL") and not commentaire.strip():
             raise ValidationError("Un motif est obligatoire pour cette décision.")
         if organe == "CONSEIL":
-            if not date_decision:
-                raise ValidationError("La date de la décision du Conseil est obligatoire.")
+            # Décision enregistrée au nom du Conseil par l'utilisateur connecté : date du jour et auteur
+            # par défaut (l'utilisateur), conservés pour l'audit. Seul un refus exige un motif (vérifié plus haut).
+            date_decision = date_decision or timezone.localdate()
             if date_decision > timezone.localdate():
                 raise ValidationError("La date de décision du Conseil ne peut pas être future.")
-            if not auteur_decision.strip():
-                raise ValidationError("L'auteur ou la résolution du Conseil est obligatoire.")
-            if not commentaire.strip():
-                raise ValidationError("Le motif de la décision du Conseil est obligatoire.")
+            if not (auteur_decision or "").strip():
+                auteur_decision = f"Enregistré pour le Conseil par {par.get_full_name() or par.email}"
         else:
             date_decision = timezone.localdate()
             auteur_decision = ""

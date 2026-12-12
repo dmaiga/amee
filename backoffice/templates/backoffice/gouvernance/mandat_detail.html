@@ -1,124 +1,57 @@
 {% extends "backoffice/base.html" %}
+{% block title %}{{ mandat.nom }}{% endblock %}
 {% block content %}
-
-<div class="amee-page">
-<nav class="text-sm breadcrumbs mb-4">
-  <ol>
-    <li><a href="{% url 'mandat_list' %}">Mandats</a></li>
-    <li>Création</li>
-  </ol>
-</nav>
-<div class="amee-page-header">
-    <h1>
-        {{ mandat.nom }}
-    </h1>
-
-    <div class="flex gap-2">
-        <a href="{% url 'mandat_list' %}"
-           class="btn btn-ghost">
-            ← Retour
-        </a>
-
-        <a href="{% url 'boardmembership_add' mandat.id %}"
-           class="btn btn-success">
-            + Ajouter un membre
-        </a>
+<div class="page">
+  <a class="back" href="{% url 'mandat_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux mandats</a>
+  <div class="page-head">
+    <div><h1>{{ mandat.nom }}</h1>
+      <div class="meta">{% if mandat.actif %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--neutral">Clôturé</span>{% endif %}<span>Du {{ mandat.date_debut|date:"d/m/Y" }} au {{ mandat.date_fin|date:"d/m/Y"|default:"—" }}</span></div></div>
+    <div class="page-head__actions">
+      {% if mandat.actif %}<a href="{% url 'mandat_edit' mandat.id %}" class="btn btn--secondary">Modifier</a>{% endif %}
+      <a href="{% url 'boardmembership_add' mandat.id %}" class="btn btn--primary"><i data-lucide="plus" class="ic"></i>Ajouter un membre</a>
     </div>
-</div>
+  </div>
 
-    <div class="card bg-base-100 shadow-md">
-        <div class="card-body">
+  {% if mandat.mot_president %}
+  <section class="panel" aria-labelledby="mp-t">
+    <div class="panel__head"><h2 id="mp-t">Mot du président</h2>
+      {% if mandat.mot_president_approuve %}<span class="badge badge--success">Validé</span>{% else %}<span class="badge badge--warning">En attente de validation</span>{% endif %}</div>
+    <p style="white-space:pre-line;margin:0 0 12px">{{ mandat.mot_president }}</p>
+    {% if mandat.mot_president_approuve %}
+    <p class="cell-sub" style="margin:0">Validé le {{ mandat.mot_president_approuve_le|date:"d/m/Y H:i" }} par {{ mandat.mot_president_approuve_par|default:"un responsable" }}.</p>
+    {% else %}
+    <form method="post" action="{% url 'mandat_approuver_mot' mandat.pk %}" class="hstack" style="gap:12px;align-items:center">{% csrf_token %}
+      <button type="submit" class="btn btn--primary btn--sm">Valider pour publication</button>
+      <span class="cell-sub">Tant qu'il n'est pas validé, il n'est pas visible sur le site public.</span></form>
+    {% endif %}
+  </section>
+  {% endif %}
 
-            <h3 class="text-lg font-semibold mb-4">
-                Organigramme
-            </h3>
-            {% if mandat.mot_president %}
-<div class="card bg-base-200">
-    <div class="card-body">
-        <h3 class="font-semibold text-lg mb-2">
-            Mot du Président
-        </h3>
-        <p class="whitespace-pre-line">
-            {{ mandat.mot_president }}
-        </p>
-        {% if mandat.mot_president_approuve %}
-        <p class="text-success">Validé le {{ mandat.mot_president_approuve_le|date:"d/m/Y H:i" }} par {{ mandat.mot_president_approuve_par|default:"un responsable" }}.</p>
-        {% else %}
-        <p class="text-warning">En attente de validation : non visible sur le site public.</p>
-        <form method="post" action="{% url 'mandat_approuver_mot' mandat.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-primary btn-sm">Valider pour publication</button>
-        </form>
-        {% endif %}
-    </div>
-</div>
-{% endif %}
-<div class="grid md:grid-cols-2 gap-4">
-
+  <h2 class="section-title">Organigramme</h2>
+  {% if membres %}
+  <div class="board-grid">
     {% for membre in membres %}
-<div class="card-body flex items-center justify-between gap-4">
-
-    <div class="flex items-center gap-4">
-
-        <!-- Photo -->
-        <div class="avatar">
-            <div class="w-16 rounded-full">
-                {% if membre.membership.user.photo %}
-                    <img src="{{ membre.membership.user.photo.url }}" />
-                {% else %}
-                    <span class="flex h-10 w-10 items-center justify-center rounded-full bg-base-200 font-semibold text-base-content">
-                        {{ membre.membership.user.first_name|slice:":1"|upper }}{{ membre.membership.user.last_name|slice:":1"|upper }}
-                    </span>
-                {% endif %}
-            </div>
+    {% with u=membre.membership.user %}
+    <article class="board-card">
+      <span class="avatar avatar--lg" aria-hidden="true">{% if u.photo %}<img src="{{ u.photo.url }}" alt="">{% else %}{{ u.first_name|slice:":1"|upper }}{{ u.last_name|slice:":1"|upper }}{% endif %}</span>
+      <div class="board-card__txt">
+        <strong class="board-card__role" title="{{ membre.role.titre }}">{{ membre.role.titre }}</strong>
+        <span class="board-card__name" title="{{ u.get_full_name }}">{{ u.first_name }} {{ u.last_name }}</span>
+        <span class="board-card__mail" title="{{ u.email }}">{{ u.email }}</span>
+      </div>
+      <span class="act-wrap" data-menu>
+        <button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Actions pour {{ u.get_full_name }}"><i data-lucide="more-vertical"></i></button>
+        <div class="act-menu" role="menu" hidden>
+          <a role="menuitem" href="{% url 'boardmembership_update' membre.id %}">Modifier la fonction</a><hr>
+          <a role="menuitem" class="is-danger" href="{% url 'boardmembership_delete' membre.id %}">Retirer du mandat</a>
         </div>
-
-        <!-- Infos -->
-        <div>
-            <h4 class="font-bold text-primary">
-                {{ membre.role.titre }}
-            </h4>
-
-            <p class="text-sm font-semibold">
-                {{ membre.membership.user.first_name }}
-                {{ membre.membership.user.last_name }}
-            </p>
-
-            <p class="text-xs text-gray-500">
-                {{ membre.membership.user.email }}
-            </p>
-        </div>
-
-    </div>
-
-    <!-- Actions -->
-    <div class="flex gap-2">
-
-        <a href="{% url 'boardmembership_update' membre.id %}"
-           class="btn btn-sm btn-outline btn-primary">
-            Modifier
-        </a>
-
-        <a href="{% url 'boardmembership_delete' membre.id %}"
-           class="btn btn-sm btn-outline btn-error"
-           onclick="return confirm('Supprimer ce membre du mandat ?');">
-            Supprimer
-        </a>
-
-    </div>
-
-</div>
-    {% empty %}
-        <div class="text-gray-400">
-            Aucun membre affecté pour ce mandat.
-        </div>
+      </span>
+    </article>
+    {% endwith %}
     {% endfor %}
-
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="users" class="ic"></i></span><h3>Aucun membre affecté à ce mandat</h3><div class="empty__actions"><a class="btn btn--primary" href="{% url 'boardmembership_add' mandat.id %}">Ajouter un membre</a></div></div>
+  {% endif %}
 </div>
-
-        </div>
-    </div>
-
-</div>
-
 {% endblock %}

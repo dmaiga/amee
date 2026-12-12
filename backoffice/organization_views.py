@@ -104,6 +104,17 @@ def organisation_detail(request, organisation_id):
         }
     )
 
+@require_POST
+@area_required("bureau")
+def organisation_basculer_actif(request, organisation_id):
+    """Suspend un bureau (il n'apparaît plus comme actif) ou le réactive."""
+    organisation = get_object_or_404(Organization, pk=organisation_id)
+    organisation.est_actif = not organisation.est_actif
+    organisation.save(update_fields=["est_actif"])
+    messages.success(request, "Bureau réactivé." if organisation.est_actif else "Bureau suspendu.")
+    return redirect("bo_organisation_detail", organisation_id=organisation.pk)
+
+
 @area_required("bureau")
 def organisation_form(request, organisation_id=None):
 
@@ -125,7 +136,12 @@ def organisation_form(request, organisation_id=None):
 
         paiement_form = PaiementCreationOrganisationForm(request.POST)
 
-        if org_form.is_valid() and paiement_form.is_valid():
+        if organisation is not None and org_form.is_valid():
+            organisation = org_form.save()
+            messages.success(request, "Bureau mis à jour.")
+            return redirect("bo_organisation_detail", organisation_id=organisation.pk)
+
+        if organisation is None and org_form.is_valid() and paiement_form.is_valid():
 
             organisation = org_form.save()
 

@@ -1,77 +1,33 @@
 {% extends "backoffice/base.html" %}
+{% block title %}Fonctions du Bureau{% endblock %}
 {% block content %}
-
-<div class="amee-page">
-
-    <div class="amee-page-header">
-        <h1>Fonctions du Bureau</h1>
-
-        <a href="{% url 'boardrole_create' %}" 
-           class="btn btn-primary">
-            + Nouvelle fonction
-        </a>
-    </div>
-
-    <div class="card bg-base-100 shadow-md">
-        <div class="card-body">
-
-            <div class="overflow-x-auto">
-                <table class="table table-compact">
-                    <thead>
-                        <tr>
-                            <th>Ordre</th>
-                            <th>Titre</th>
-                            <th>Statut</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for role in roles %}
-                        <tr>
-                            <td>{{ role.ordre }}</td>
-                            <td class="font-semibold">
-                                {{ role.titre }}
-                            </td>
-                            <td>
-                                {% if role.actif %}
-                                    <span class="badge badge-success">Actif</span>
-                                {% else %}
-                                    <span class="badge badge-ghost">Inactif</span>
-                                {% endif %}
-                            </td>
-<td class="text-right space-x-2">
-
-    <a href="{% url 'boardrole_update' role.id %}"
-       class="btn btn-xs btn-outline">
-        Modifier
-    </a>
-
-    {% if role.actif %}
-        <a href="{% url 'boardrole_toggle' role.id %}"
-           class="btn btn-xs btn-error">
-            Désactiver
-        </a>
-    {% else %}
-        <a href="{% url 'boardrole_toggle' role.id %}"
-           class="btn btn-xs btn-success">
-            Activer
-        </a>
-    {% endif %}
-
-</td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="4" class="p-4">{% url 'boardrole_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucune fonction du Bureau n’est encore créée." action_url=vide_url action_libelle="Créer une fonction" %}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-
-        </div>
-    </div>
-
+<div class="page">
+  <div class="page-head">
+    <div><h1>Fonctions du Bureau</h1><p class="lead">Président, trésorier… : les fonctions proposées lors de l'affectation d'un membre à un mandat.</p></div>
+    <div class="page-head__actions"><a href="{% url 'boardrole_create' %}" class="btn btn--primary"><i data-lucide="plus" class="ic"></i>Nouvelle fonction</a></div>
+  </div>
+  {% if roles %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Fonctions du Bureau</caption>
+      <thead><tr><th scope="col">Ordre</th><th scope="col">Titre</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for role in roles %}
+        <tr>
+          <td>{{ role.ordre }}</td>
+          <td><span class="person__name">{{ role.titre }}</span></td>
+          <td>{% if role.actif %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--neutral">Inactive</span>{% endif %}</td>
+          <td class="col-actions">
+            <a class="btn btn--secondary btn--sm" href="{% url 'boardrole_update' role.id %}">Modifier</a>
+            <a class="btn btn--ghost btn--sm" href="{% url 'boardrole_toggle' role.id %}">{% if role.actif %}Désactiver{% else %}Activer{% endif %}</a>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="badge-check" class="ic"></i></span><h3>Aucune fonction n'est encore créée</h3><div class="empty__actions"><a class="btn btn--primary" href="{% url 'boardrole_create' %}">Créer une fonction</a></div></div>
+  {% endif %}
 </div>
-
 {% endblock %}

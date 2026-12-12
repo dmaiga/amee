@@ -1,68 +1,26 @@
 {% extends "backoffice/base.html" %}
-
+{% load ds_forms %}
+{% block title %}Nouvelle dépense{% endblock %}
 {% block content %}
-<div class="amee-page">
-
-<div class="max-w-3xl mx-auto p-6 space-y-6">
-
- Enregistrer une dépense
-</h1>
-
-<div class="max-w-xl">
-
-<form method="post" class="card bg-base-100 shadow">
-<div class="card-body">
-
-{% csrf_token %}
-<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
-
-<label class="label">Catégorie</label>
-<select name="categorie" class="select select-bordered">
-
-    <option value="FONCTIONNEMENT">Frais fonctionnement</option>
-    <option value="ACHAT">Achat matériel</option>
-    <option value="FORMATION">Formation</option>
-    <option value="EVENEMENT">Organisation événement</option>
-
-</select>
-
-<label class="label mt-3">Montant (FCFA)</label>
-<input type="number"
-       name="montant"
-       required
-       class="input input-bordered">
-
-<label class="label mt-3">Description</label>
-<textarea name="description"
-          class="textarea textarea-bordered"></textarea>
-
-<label class="label mt-3">Moyen de paiement</label>
-<select name="mode_paiement" class="select select-bordered w-full">
-    <option value="">Non précisé</option>
-    <option value="ESPECES">Espèces</option>
-    <option value="VIREMENT">Virement</option>
-    <option value="MOBILE_MONEY">Mobile money</option>
-    <option value="CHEQUE">Chèque</option>
-    <option value="CARTE">Carte</option>
-    <option value="AUTRE">Autre</option>
-</select>
-
-<label class="label mt-3">Référence du reçu ou transfert</label>
-<input type="text" name="reference_externe" maxlength="120" class="input input-bordered w-full">
-
-<button class="btn btn-error mt-6">
-    Enregistrer dépense
-</button>
-
-</div>
-</form>
-
-{% if success %}
-<div class="alert alert-success mt-6">
-    {{ success }}
-</div>
-{% endif %}
-
-</div>
+<div class="page page--form">
+  <a class="back" href="{% url 'bo_transactions' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux transactions</a>
+  <div class="page-head"><div><h1>Enregistrer une dépense</h1><p class="lead">Une sortie d'argent de l'association. Elle apparaît dans les transactions et le solde.</p></div></div>
+  {% resume_erreurs form "La dépense n'a pas pu être enregistrée" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="paiement_token" value="{{ paiement_token }}">
+    <section class="panel" aria-labelledby="d-m"><div class="panel__head"><h2 id="d-m">La dépense</h2></div>
+      <div class="form-grid">
+        {% champ form.categorie %}
+        {% champ form.montant %}
+        <div class="span-2">{% champ form.description facultatif=True aide="Ce qui a été payé et pour qui, pour retrouver la dépense plus tard." %}</div>
+      </div></section>
+    <section class="panel" aria-labelledby="d-p"><div class="panel__head"><h2 id="d-p">Justificatif</h2></div>
+      <div class="form-grid">
+        {% champ form.mode_paiement facultatif=True %}
+        {% champ form.reference_externe facultatif=True %}
+      </div></section>
+    <div class="form-actions"><a href="{% url 'bo_transactions' %}" class="btn btn--ghost">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer la dépense</button></div>
+  </form>
 </div>
 {% endblock %}

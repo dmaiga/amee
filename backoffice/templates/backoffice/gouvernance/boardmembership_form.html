@@ -1,65 +1,18 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}Affecter un membre{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-<nav class="text-sm breadcrumbs mb-4">
-  <ol>
-    <li><a href="{% url 'mandat_list' %}">Mandats</a></li>
-    <li><a href="{% url 'mandat_detail' mandat.id %}">{{ mandat.nom }}</a></li>
-    <li>Affectation</li>
-  </ol>
-</nav>
-    <div class="card bg-base-100 shadow-md">
-        <div class="card-body">
-
-            <h2 class="card-title">
-                Ajouter un membre au mandat
-            </h2>
-
-            <form method="post" class="space-y-4">
-                {% csrf_token %}
-
-                <!-- 🔴 Erreurs globales -->
-                {% if form.non_field_errors %}
-                    <div class="alert alert-error">
-                        {{ form.non_field_errors }}
-                    </div>
-                {% endif %}
-
-                <div class="form-control">
-                    <label class="label">Membre</label>
-                    {{ form.membership }}
-
-                    {% if form.membership.errors %}
-                        <p class="text-error text-sm mt-1">
-                            {{ form.membership.errors }}
-                        </p>
-                    {% endif %}
-                </div>
-
-                <div class="form-control">
-                    <label class="label">Fonction</label>
-                    {{ form.role }}
-
-                    {% if form.role.errors %}
-                        <p class="text-error text-sm mt-1">
-                            {{ form.role.errors }}
-                        </p>
-                    {% endif %}
-                </div>
-
-                <button class="btn btn-primary w-full">
-                    Affecter
-                </button>
-                <a href="{% url 'mandat_detail' mandat.id %}" 
-   class="btn btn-ghost w-full mt-2">
-   ← Retour au mandat
-</a>
-            </form>
-
-        </div>
-    </div>
-
+<div class="page page--form">
+  <a class="back" href="{% url 'mandat_detail' mandat.id %}"><i data-lucide="arrow-left" class="ic"></i>Retour au mandat</a>
+  <div class="page-head"><div><h1>{% if form.instance.pk %}Modifier la fonction{% else %}Ajouter un membre au mandat{% endif %}</h1><p class="lead">{{ mandat.nom }}</p></div></div>
+  {% resume_erreurs form "L'affectation n'a pas pu être enregistrée" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <section class="panel"><div class="vstack">
+      {% champ form.membership recherche=True aide="Tapez un nom ou une adresse e-mail. Seuls les membres dont l'adhésion est valide sont proposés." %}
+      {% champ form.role recherche=True %}
+    </div></section>
+    <div class="form-actions"><a href="{% url 'mandat_detail' mandat.id %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Affecter</button></div>
+  </form>
 </div>
-
 {% endblock %}

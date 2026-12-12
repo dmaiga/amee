@@ -1,82 +1,43 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}{% if organisation %}Modifier le bureau{% else %}Nouveau bureau membre{% endif %}{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-
-<h2 class="amee-page-title">
-{% if organisation %}Modifier{% else %}Créer{% endif %} un bureau
-</h2>
-
-<form method="post"
-      enctype="multipart/form-data"
-      class="space-y-6">
-
-{% csrf_token %}
-
-<!-- ========================= -->
-<!-- 1️⃣ INFORMATIONS BUREAU -->
-<!-- ========================= -->
-
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-4">
-
-<h3 class="font-semibold">Informations générales</h3>
-
-{{ form.as_p }}
-
+<div class="page page--form">
+  <a class="back" href="{% if organisation %}{% url 'bo_organisation_detail' organisation.id %}{% else %}{% url 'bo_organisations_list' %}{% endif %}"><i data-lucide="arrow-left" class="ic"></i>Retour</a>
+  <div class="page-head"><div><h1>{% if organisation %}Modifier {{ organisation.nom }}{% else %}Nouveau bureau membre{% endif %}</h1></div></div>
+  {% resume_erreurs form "Le bureau n'a pas pu être enregistré" %}
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <section class="panel" aria-labelledby="of-i"><div class="panel__head"><h2 id="of-i">Informations générales</h2></div>
+      <div class="form-grid">
+        <div class="span-2">{% champ form.nom %}</div>
+        {% champ form.sigle facultatif=True %}
+        {% champ form.logo facultatif=True %}
+        {% champ form.email_contact %}
+        {% champ form.telephone facultatif=True %}
+        {% champ form.siege facultatif=True %}
+        {% champ form.site_web facultatif=True %}
+      </div></section>
+    <section class="panel" aria-labelledby="of-r"><div class="panel__head"><h2 id="of-r">Représentant du bureau</h2></div>
+      <div class="form-grid">
+        {% champ form.representant_nom facultatif=True %}
+        {% champ form.representant_fonction facultatif=True %}
+        <div class="span-2">{% champ form.representant_email facultatif=True %}</div>
+      </div></section>
+    {% if organisation %}
+    <section class="panel" aria-labelledby="of-a"><div class="panel__head"><h2 id="of-a">Affiliation</h2></div>
+      <div class="form-grid">{% champ form.date_affiliation facultatif=True %}</div></section>
+    {% else %}
+    {% resume_erreurs paiement_form "Le paiement d'affiliation n'est pas valide" %}
+    <section class="panel" aria-labelledby="of-p"><div class="panel__head"><h2 id="of-p">Paiement d'affiliation</h2></div>
+      <div class="form-grid">
+        <div class="span-2">{% champ paiement_form.operation %}</div>
+        {% champ paiement_form.montant_adhesion %}
+        {% champ paiement_form.montant_cotisation facultatif=True aide="Requis pour « Adhésion + Cotisation »." %}
+        <div class="span-2">{% champ paiement_form.description facultatif=True %}</div>
+      </div></section>
+    {% endif %}
+    <div class="form-actions"><a href="{% if organisation %}{% url 'bo_organisation_detail' organisation.id %}{% else %}{% url 'bo_organisations_list' %}{% endif %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+  </form>
 </div>
-</div>
-
-<!-- ========================= -->
-<!-- 2️⃣ PAIEMENT ADHÉSION -->
-<!-- ========================= -->
-
-{% if not organisation %}
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-4">
-
-<h3 class="font-semibold">
-Paiement d’affiliation
-</h3>
-
-<div>
-<label class="label">
-<span class="label-text">Type d’opération</span>
-</label>
-{{ paiement_form.operation }}
-</div>
-
-<div>
-<label class="label">
-<span class="label-text">Montant adhésion</span>
-</label>
-{{ paiement_form.montant_adhesion }}
-</div>
-
-<div>
-<label class="label">
-<span class="label-text">Montant cotisation (si FULL)</span>
-</label>
-{{ paiement_form.montant_cotisation }}
-</div>
-
-<div>
-<label class="label">
-<span class="label-text">Description</span>
-</label>
-{{ paiement_form.description }}
-</div>
-
-</div>
-</div>
-{% endif %}
-
-<button class="btn btn-primary w-full font-semibold">
-Enregistrer
-</button>
-
-</form>
-
-</div>
-
 {% endblock %}

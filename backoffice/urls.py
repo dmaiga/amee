@@ -67,6 +67,7 @@ urlpatterns = [
     # --- MISSIONS & COLLABORATIONS ---
     path("missions/", missions_list, name="bo_missions"),
     path("demandes-contact/", web_views.demandes_contact_list, name="bo_demandes_contact"),
+    path("signalements/", web_views.signalements_list, name="bo_signalements"),
     path("missions/<int:mission_id>/", mission_detail, name="bo_mission_detail"),
     path("contacts/<int:contact_id>/demander-feedback/",demander_feedback,name="bo_demander_feedback"),
     # ---  ---
@@ -173,6 +174,7 @@ urlpatterns = [
     path("organisations/", organization_views.organisations_list, name="bo_organisations_list"),
     path("organisations/create/", organization_views.organisation_form, name="bo_organisation_create"),
     path("organisations/<int:organisation_id>/", organization_views.organisation_detail, name="bo_organisation_detail"),
+    path("organisations/<int:organisation_id>/basculer-actif/", organization_views.organisation_basculer_actif, name="bo_organisation_basculer"),
     path("organisations/<int:organisation_id>/edit/", organization_views.organisation_form, name="bo_organisation_edit"),
 
 ]

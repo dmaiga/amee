@@ -1,223 +1,80 @@
 {% extends "backoffice/base.html" %}
-
 {% block title %}Fiche pourvoyeur d'emploi{% endblock %}
-{% block page_context %}Analyse du pourvoyeur d'emploi{% endblock %}
-
 {% block content %}
+<div class="page">
+  <a class="back" href="{% url 'pourvoyeurs_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux pourvoyeurs</a>
 
-<div class="amee-page">
-
-<!-- ===================================================== -->
-<!-- IDENTITE POURVOYEUR (PRIORITAIRE) -->
-<!-- ===================================================== -->
-<div class="card bg-base-100 border shadow">
-<div class="card-body">
-
-<div class="flex justify-between items-start flex-wrap gap-6">
-
-    <!-- ========================= -->
-    <!-- IDENTITE ENTREPRISE -->
-    <!-- ========================= -->
-    <div class="space-y-3">
-
-        <div>
-            <h1 class="text-2xl font-bold">
-                {{ pourvoyeur.nom_entreprise }}
-            </h1>
-
-            <p class="opacity-60 text-sm">
-                Créé le {{ pourvoyeur.cree_le|date:"d F Y" }}
-            </p>
-        </div>
-
-        <!-- Infos rapides -->
-        <div class="grid sm:grid-cols-2 gap-x-8 gap-y-1 text-sm">
-            <p>
-                <span class="opacity-60">Secteur :</span>
-                <b>{{ pourvoyeur.secteur_activite_affiche }}</b>
-            </p>
-
-            <p>
-                <span class="opacity-60">Email :</span>
-                {{ pourvoyeur.email_pro }}
-            </p>
-            {% if pourvoyeur.est_verifie %}
-            <form method="post" action="{% url 'bo_renvoyer_acces_pourvoyeur' pourvoyeur.pk %}">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-outline btn-sm">Renvoyer le lien d'accès</button>
-            </form>
-            {% endif %}
-
-            <p>
-                <span class="opacity-60">Téléphone :</span>
-                {{ pourvoyeur.telephone_pro|default:"—" }}
-            </p>
-        </div>
-
+  <div class="fiche">
+    <span class="avatar avatar--xl" aria-hidden="true">{{ pourvoyeur.nom_entreprise|slice:":2"|upper }}</span>
+    <div class="fiche__body">
+      <h1>{{ pourvoyeur.nom_entreprise }}</h1>
+      <div class="meta">
+        {% if pourvoyeur.statut_onboarding == "SUSPENDU" %}<span class="badge badge--danger">Suspendu</span>{% elif pourvoyeur.est_verifie %}<span class="badge badge--success">Validé</span>{% elif pourvoyeur.statut_onboarding == "EMAIL_A_CONFIRMER" %}<span class="badge badge--neutral">E-mail à confirmer</span>{% else %}<span class="badge badge--warning">À valider</span>{% endif %}
+        <span>Créé le {{ pourvoyeur.cree_le|date:"d F Y" }}</span>
+      </div>
     </div>
-
-
-    <!-- ========================= -->
-    <!-- REPRESENTANT -->
-    <!-- ========================= -->
-    <div class="bg-base-100 border rounded-xl p-4 min-w-[260px]">
-
-        <div class="text-xs uppercase opacity-60 font-semibold mb-2">
-            Représentant principal
+    <div class="page-head__actions">
+      {% if not pourvoyeur.est_verifie and pourvoyeur.statut_onboarding != "SUSPENDU" and pourvoyeur.statut_onboarding != "EMAIL_A_CONFIRMER" %}
+      <button type="button" class="btn btn--primary" data-dialog-open="dlg-valider">Valider</button>
+      <button type="button" class="btn btn--danger" data-dialog-open="dlg-refuser">Refuser</button>
+      {% endif %}
+      {% if pourvoyeur.statut_onboarding == "SUSPENDU" or pourvoyeur.est_verifie %}
+      <span class="act-wrap" data-menu>
+        <button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Autres actions"><i data-lucide="more-vertical"></i></button>
+        <div class="act-menu" role="menu" hidden>
+          {% if pourvoyeur.est_verifie %}<form method="post" action="{% url 'bo_renvoyer_acces_pourvoyeur' pourvoyeur.pk %}">{% csrf_token %}<button type="submit" role="menuitem">Renvoyer le lien d'accès</button></form><hr>{% endif %}
+          {% if pourvoyeur.statut_onboarding == "SUSPENDU" %}
+          <form method="post" action="{% url 'suspendre_pourvoyeur' pourvoyeur.id %}">{% csrf_token %}<button name="action" value="reactiver" role="menuitem">Réactiver l'accès</button></form>
+          {% else %}<button type="button" role="menuitem" class="is-danger" data-dialog-open="dlg-suspendre">Suspendre l'accès</button>{% endif %}
         </div>
-
-        <p class="font-medium">
-            {{ pourvoyeur.nom_contact }}
-        </p>
-
-        <p class="text-sm opacity-70">
-            {{ pourvoyeur.fonction_contact|default:"—" }}
-        </p>
-
-        <p class="text-xs mt-2">
-            Compte :
-            {% if pourvoyeur.user.is_active %}
-                <span class="text-success font-medium">Actif</span>
-            {% else %}
-                <span class="text-error font-medium">Inactif</span>
-            {% endif %}
-        </p>
-
+      </span>
+      {% endif %}
     </div>
+  </div>
 
-</div>
-</div>
-</div>
+  {% if pourvoyeur.statut_onboarding == "SUSPENDU" %}<div class="banner banner--danger" role="alert"><i data-lucide="ban" class="ic"></i><p>Ce pourvoyeur est suspendu : il ne peut plus se connecter. « Réactiver l'accès » est dans le menu des actions.</p></div>{% endif %}
+  {% if pourvoyeur.statut_onboarding == "EMAIL_A_CONFIRMER" %}<div class="banner banner--info"><i data-lucide="mail" class="ic"></i><p>Inscription en attente : l'adresse e-mail n'est pas encore confirmée.</p></div>{% endif %}
 
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="p-org"><div class="panel__head"><h2 id="p-org">Organisation</h2></div>
+      <dl class="kv"><dt>Secteur</dt><dd>{{ pourvoyeur.secteur_activite_affiche }}</dd><dt>E-mail</dt><dd>{{ pourvoyeur.email_pro }}</dd><dt>Téléphone</dt><dd>{{ pourvoyeur.telephone_pro|default:"—" }}</dd></dl></section>
+    <section class="panel" aria-labelledby="p-rep"><div class="panel__head"><h2 id="p-rep">Représentant principal</h2></div>
+      <dl class="kv"><dt>Nom</dt><dd>{{ pourvoyeur.nom_contact }}</dd><dt>Fonction</dt><dd>{{ pourvoyeur.fonction_contact|default:"—" }}</dd><dt>Compte</dt><dd>{% if pourvoyeur.user.is_active %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--neutral">Inactif</span>{% endif %}</dd></dl></section>
+  </div>
 
-<!-- ===================================================== -->
-<!-- KPI DATA DRIVEN -->
-<!-- ===================================================== -->
-<div class="grid md:grid-cols-4 gap-4">
+  <div class="tasks">
+    <div class="task task--zero" style="border-style:solid"><span class="task__n">{{ missions_stats.total|default:0 }}</span><span class="task__label">Appels à mission publiés</span><span class="task__sub">{{ missions_stats.actives|default:0 }} ouvert{{ missions_stats.actives|pluralize }}</span></div>
+    <div class="task task--zero" style="border-style:solid"><span class="task__n">{{ collaboration_stats.consultants_uniques|default:0 }}</span><span class="task__label">Consultants mobilisés</span></div>
+    <div class="task task--zero" style="border-style:solid"><span class="task__n">{{ collaboration_stats.collaborations|default:0 }}</span><span class="task__label">Missions confirmées</span></div>
+    <div class="task task--zero" style="border-style:solid"><span class="task__n">{{ collaboration_stats.missions_terminees|default:0 }}</span><span class="task__label">Missions terminées</span></div>
+  </div>
 
-<div class="stat bg-base-100 border">
-<div class="stat-title">Appels à mission publiés</div>
-<div class="stat-value">{{ missions_stats.total|default:0 }}</div>
-</div>
-
-<div class="stat bg-base-100 border">
-<div class="stat-title">Consultants mobilisés</div>
-<div class="stat-value">
-{{ collaboration_stats.consultants_uniques|default:0 }}
-</div>
-</div>
-
-<div class="stat bg-base-100 border">
-<div class="stat-title">Missions confirmées</div>
-<div class="stat-value">
-{{ collaboration_stats.collaborations|default:0 }}
-</div>
+  <section class="panel" aria-labelledby="p-q"><div class="panel__head"><h2 id="p-q">Qualité des missions</h2></div>
+    <dl class="kv"><dt>Feedbacks donnés</dt><dd>{{ feedback_stats.total_feedback|default:0 }}</dd><dt>Note moyenne donnée</dt><dd>{{ feedback_stats.note_moyenne|floatformat:1|default:"—" }}</dd><dt>Signalements déposés</dt><dd>{{ feedback_stats.incidents|default:0 }}</dd></dl>
+    {% if feedback_stats.incidents %}<div class="banner banner--warning" style="margin-top:12px"><i data-lucide="alert-triangle" class="ic"></i><p>Ce pourvoyeur a déposé des signalements durant certaines missions.</p></div>{% endif %}
+  </section>
 </div>
 
-<div class="stat bg-base-100 border">
-<div class="stat-title">Missions terminées</div>
-<div class="stat-value">
-{{ collaboration_stats.missions_terminees|default:0 }}
-</div>
-</div>
-
-</div>
-
-
-<!-- ===================================================== -->
-<!-- ANALYSE RELATION POURVOYEUR -->
-<!-- ===================================================== -->
-<div class="grid md:grid-cols-2 gap-6">
-
-<!-- ACTIVITE -->
-<div class="card bg-base-100 border">
-<div class="card-body">
-
-<h2 class="card-title">Activité plateforme</h2>
-
-<p><b>Appels à mission ouverts :</b> {{ missions_stats.actives|default:0 }}</p>
-<p><b>Missions terminées :</b>{{ collaboration_stats.missions_terminees|default:0 }}</p>
-<p><b>Missions confirmées :</b> {{ collaboration_stats.collaborations|default:0 }}</p>
-
-</div>
-</div>
-
-<!-- QUALITE RELATION -->
-<div class="card bg-base-100 border">
-<div class="card-body">
-
-<h2 class="card-title">Qualité des missions</h2>
-
-<p><b>Feedbacks donnés :</b>
-{{ feedback_stats.total_feedback|default:0 }}</p>
-
-<p><b>Note moyenne donnée :</b>
-{{ feedback_stats.note_moyenne|floatformat:1|default:"—" }}</p>
-
-<p><b>Incidents signalés :</b>
-{{ feedback_stats.incidents|default:0 }}</p>
-
-{% if feedback_stats.incidents %}
-<div class="alert alert-warning mt-3">
-⚠️ Ce pourvoyeur d'emploi a déposé des signalements durant certaines missions.
-</div>
+{% if not pourvoyeur.est_verifie and pourvoyeur.statut_onboarding != "SUSPENDU" and pourvoyeur.statut_onboarding != "EMAIL_A_CONFIRMER" %}
+<dialog class="dialog" id="dlg-valider" aria-labelledby="dlg-val-t">
+  <div class="dialog__head"><h2 id="dlg-val-t">Valider ce pourvoyeur ?</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="dialog__body"><p>Son compte est activé et il reçoit un lien pour définir son mot de passe. La décision est enregistrée à la date du jour, à votre nom.</p></div>
+  <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><a class="btn btn--primary" href="{% url 'valider_pourvoyeur' pourvoyeur.id %}">Valider le pourvoyeur</a></div>
+</dialog>
+<dialog class="dialog" id="dlg-refuser" aria-labelledby="dlg-ref-t">
+  <div class="dialog__head"><h2 id="dlg-ref-t">Refuser ce pourvoyeur ?</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+  <div class="dialog__body"><p>Son compte est désactivé et l'inscription est refusée.</p></div>
+  <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><a class="btn btn--danger" href="{% url 'refuser_pourvoyeur' pourvoyeur.id %}">Refuser</a></div>
+</dialog>
 {% endif %}
-
-</div>
-</div>
-
-</div>
-
-
-<!-- ===================================================== -->
-<!-- GOUVERNANCE -->
-<!-- ===================================================== -->
-{% if not pourvoyeur.est_verifie %}
-<div class="card bg-base-100 border border-warning">
-<div class="card-body">
-
-<h2 class="card-title text-warning">
-Actions de gouvernance
-</h2>
-
-<div class="flex gap-3">
-<a href="{% url 'valider_pourvoyeur' pourvoyeur.id %}" class="btn btn-success">
- Valider le pourvoyeur d'emploi
-</a>
-
-<a href="{% url 'refuser_pourvoyeur' pourvoyeur.id %}"
-   class="btn btn-outline btn-error">
- Refuser
-</a>
-</div>
-
-</div>
-</div>
+{% if pourvoyeur.statut_onboarding != "SUSPENDU" and pourvoyeur.est_verifie %}
+<dialog class="dialog" id="dlg-suspendre" aria-labelledby="dlg-sus-t">
+  <form method="post" action="{% url 'suspendre_pourvoyeur' pourvoyeur.id %}">{% csrf_token %}<input type="hidden" name="action" value="suspendre">
+    <div class="dialog__head"><h2 id="dlg-sus-t">Suspendre l'accès</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body"><p>En cas d'abus signalé, l'accès est coupé : le pourvoyeur ne peut plus se connecter. Vous pourrez le réactiver.</p>
+      <div class="field"><label for="sp-motif">Motif <span class="req" aria-hidden="true">*</span></label><textarea id="sp-motif" name="motif" rows="3" class="input" required></textarea><div class="help">Conservé dans l'historique des décisions.</div></div></div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--danger" type="submit">Suspendre l'accès</button></div>
+  </form>
+</dialog>
 {% endif %}
-
-
-<div class="card bg-base-100 border">
-<div class="card-body">
-<h2 class="card-title">Accès à la plateforme</h2>
-{% if pourvoyeur.statut_onboarding == "SUSPENDU" %}
-<p class="text-sm">Ce pourvoyeur d'emploi est suspendu: il ne peut plus se connecter.</p>
-<form method="post" action="{% url 'suspendre_pourvoyeur' pourvoyeur.id %}">
-{% csrf_token %}
-<button name="action" value="reactiver" class="btn btn-success btn-sm">Réactiver l'accès</button>
-</form>
-{% elif pourvoyeur.statut_onboarding == "EMAIL_A_CONFIRMER" %}
-<p class="text-sm">Inscription en attente: l'adresse email n'est pas encore confirmée.</p>
-{% else %}
-<p class="text-sm">En cas d'abus signalé, vous pouvez couper l'accès de ce pourvoyeur d'emploi.</p>
-<form method="post" action="{% url 'suspendre_pourvoyeur' pourvoyeur.id %}"
-      onsubmit="return confirm('Suspendre ce pourvoyeur d\'emploi ?')">
-{% csrf_token %}
-<button name="action" value="suspendre" class="btn btn-outline btn-error btn-sm">Suspendre l'accès</button>
-</form>
-{% endif %}
-</div>
-</div>
-
-</div>
-
 {% endblock %}

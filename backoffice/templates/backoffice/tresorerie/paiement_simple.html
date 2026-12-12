@@ -1,49 +1,26 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}Paiement de cotisation{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-
-<h2 class="amee-page-title">
-Paiement de cotisation
-</h2>
-
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-
-<form method="post" class="space-y-4">
-{% csrf_token %}
-<input type="hidden" name="paiement_token" value="{{ paiement_token }}">
-
-<div>
-<label class="label">Email du membre</label>
-{{ form.email }}
+<div class="page page--form">
+  <a class="back" href="{% url 'bo_enrolement_dashboard' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux paiements</a>
+  <div class="page-head"><div><h1>Paiement de cotisation</h1><p class="lead">Enregistrer la cotisation annuelle d'un membre existant.</p></div></div>
+  {% resume_erreurs form "La cotisation n'a pas pu être enregistrée" %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="paiement_token" value="{{ paiement_token }}">
+    <section class="panel" aria-labelledby="ps-m"><div class="panel__head"><h2 id="ps-m">Membre et montant</h2></div>
+      <div class="vstack">
+        {% champ form.email recherche=True aide="Tapez un nom ou une adresse e-mail pour retrouver le membre." %}
+        {% champ form.montant %}
+      </div></section>
+    <section class="panel" aria-labelledby="ps-p"><div class="panel__head"><h2 id="ps-p">Détails du paiement</h2></div>
+      <div class="form-grid">
+        {% champ form.mode_paiement facultatif=True %}
+        {% champ form.reference_externe facultatif=True %}
+        <div class="span-2">{% champ form.description facultatif=True %}</div>
+      </div></section>
+    <div class="form-actions"><a href="{% url 'bo_enrolement_dashboard' %}" class="btn btn--ghost">Annuler</a><button type="submit" class="btn btn--primary">Enregistrer la cotisation</button></div>
+  </form>
 </div>
-
-<div>
-<label class="label">Montant cotisation</label>
-{{ form.montant }}
-</div>
-
-<div>
-<label class="label">Description</label>
-{{ form.description }}
-</div>
-
-<div class="grid gap-4 md:grid-cols-2">
-<label class="form-control"><span class="label-text">Moyen de paiement</span>{{ form.mode_paiement }}</label>
-<label class="form-control"><span class="label-text">Référence du reçu ou transfert</span>{{ form.reference_externe }}</label>
-</div>
-
-<button type="submit"
-        class="btn btn-primary w-full font-semibold">
-Enregistrer cotisation
-</button>
-
-</form>
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}

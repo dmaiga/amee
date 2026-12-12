@@ -107,3 +107,36 @@ def test_renvoi_acces_membre_echec_visible_sans_nouveau_compte(client):
         response = client.post(url, follow=True)
     assert User.objects.count() == compte
     assert "échoué" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_signalements_est_une_page_a_part_reservee_a_la_gestion(client):
+    bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
+    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="POURVOYEUR")
+    url = reverse("bo_signalements")
+    client.force_login(pourvoyeur)
+    assert client.get(url).status_code == 403
+    client.force_login(bureau)
+    reponse = client.get(url)
+    assert reponse.status_code == 200
+    assert "Signalements" in reponse.content.decode()
+    assert "incidents" not in client.get(reverse("bo_demandes_contact")).context
+
+
+@pytest.mark.django_db
+def test_modifier_un_bureau_corrige_la_date_d_affiliation_et_suspend_au_besoin(client):
+    from datetime import date
+    from organizations.models import Organization
+
+    bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
+    org = Organization.objects.create(nom="Bureau Test", email_contact="b@test.ml", est_affilie=True)
+    client.force_login(bureau)
+    reponse = client.post(reverse("bo_organisation_edit", args=[org.pk]), {
+        "nom": "Bureau Test", "email_contact": "b@test.ml", "date_affiliation": "2020-01-15",
+    })
+    assert reponse.status_code == 302
+    org.refresh_from_db()
+    assert org.date_affiliation == date(2020, 1, 15) and org.date_affiliation_verifiee
+    client.post(reverse("bo_organisation_basculer", args=[org.pk]))
+    org.refresh_from_db()
+    assert org.est_actif is False

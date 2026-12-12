@@ -1,333 +1,102 @@
 {% extends "backoffice/base.html" %}
-
 {% block title %}Fiche membre{% endblock %}
-{% block page_context %}Profil membre{% endblock %}
-
 {% block content %}
+<div class="page">
+  <a class="back" href="{% url 'bo_membres' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux membres</a>
 
-<div class="amee-page">
-
-<!-- ===================================================== -->
-<!-- 1️⃣ IDENTITE & INFOS PERSONNELLES -->
-<!-- ===================================================== -->
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-
-<div class="flex items-center gap-5">
-
-    <div class="avatar">
-        <div class="w-20 rounded-full bg-base-200">
-            {% if membre.photo %}
-                <img src="{{ membre.photo.url }}">
-            {% endif %}
-        </div>
+  <div class="fiche">
+    <span class="avatar avatar--xl" aria-hidden="true">{% if membre.photo %}<img src="{{ membre.photo.url }}" alt="">{% else %}{{ membre.first_name|slice:":1"|upper }}{{ membre.last_name|slice:":1"|upper }}{% endif %}</span>
+    <div class="fiche__body">
+      <h1>{{ membre.get_full_name|default:membre.email }}</h1>
+      <div class="meta">
+        {% if membership.statut == "VALIDE" %}<span class="badge badge--success">Adhésion validée</span>{% elif membership.statut == "REFUSE" %}<span class="badge badge--danger">Candidature refusée</span>{% elif membership %}<span class="badge badge--warning">En attente</span>{% endif %}
+        <span>{{ membre.email }}</span>
+        {% if membre.id_membre_association %}<span>{{ membre.id_membre_association }}</span>{% endif %}
+      </div>
     </div>
-
-    <div class="flex-1">
-        <h1 class="text-xl font-semibold">
-            {{ membre.get_full_name }}
-        </h1>
-
-        <p class="opacity-70 text-sm">{{ membre.email }}</p>
-        {% if membership and membre.is_active %}
-        <form method="post" action="{% url 'bo_renvoyer_acces_membre' membre.pk %}">
-            {% csrf_token %}
-            <button type="submit" class="btn btn-outline btn-sm">Renvoyer le lien d'accès</button>
-        </form>
-        {% endif %}
-
-        <div class="mt-2 text-sm grid sm:grid-cols-2 gap-2">
-            <p><b>Téléphone :</b> {{ membre.phone|default:"—" }}</p>
-            <p><b>Organisation :</b> {{ membre.organization.nom|default:"—" }}</p>
-            <p><b>Rôle :</b> {{ membre.get_role_display }}</p>
-
-            <p>
-                <b>Compte :</b>
-                {% if membre.is_active %}
-                    <span class="text-success">Actif</span>
-                {% else %}
-                    <span class="text-error">Inactif</span>
-                {% endif %}
-            </p>
+    <div class="page-head__actions">
+      {% if membership and membership.statut == "EN_ATTENTE" %}
+      <button type="button" class="btn btn--primary" data-dialog-open="dlg-accepter">Accepter</button>
+      <button type="button" class="btn btn--danger" data-dialog-open="dlg-refuser">Refuser</button>
+      {% endif %}
+      {% if membership and membre.is_active %}
+      <span class="act-wrap" data-menu>
+        <button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Autres actions"><i data-lucide="more-vertical"></i></button>
+        <div class="act-menu" role="menu" hidden>
+          <form method="post" action="{% url 'bo_renvoyer_acces_membre' membre.pk %}">{% csrf_token %}<button type="submit" role="menuitem">Renvoyer le lien d'accès</button></form>
         </div>
+      </span>
+      {% endif %}
     </div>
+  </div>
 
-    
+  {% if membership.statut == "REFUSE" %}
+  <div class="banner banner--danger" role="alert"><i data-lucide="x-circle" class="ic"></i><p><strong>Candidature refusée.</strong> {{ membership.motif_refus|default:"Motif non précisé." }}</p></div>
+  {% endif %}
 
-</div>
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="m-id"><div class="panel__head"><h2 id="m-id">Identité</h2></div>
+      <dl class="kv">
+        <dt>Téléphone</dt><dd>{{ membre.phone|default:"—" }}</dd>
+        <dt>Organisation</dt><dd>{{ membre.organization.nom|default:"—" }}</dd>
+        <dt>Rôle</dt><dd>{{ membre.get_role_display }}</dd>
+        <dt>Compte</dt><dd>{% if membre.is_active %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--neutral">Inactif</span>{% endif %}</dd>
+      </dl></section>
+    {% if membership %}
+    <section class="panel" aria-labelledby="m-dos"><div class="panel__head"><h2 id="m-dos">Dossier d'adhésion</h2>
+      <span class="tags">{% if membership.diplome_document %}<a class="btn btn--secondary btn--sm" href="{{ membership.diplome_document.url }}" target="_blank" rel="noopener">Diplôme</a>{% endif %}{% if membership.cv_document %}<a class="btn btn--secondary btn--sm" href="{{ membership.cv_document.url }}" target="_blank" rel="noopener">CV</a>{% endif %}</span></div>
+      <dl class="kv">
+        <dt>Éligibilité</dt><dd>{{ membership.get_eligibilite_option_display|default:"—" }}</dd>
+        <dt>Diplôme</dt><dd>{{ membership.get_diplome_niveau_display|default:"—" }}{% if membership.diplome_intitule %}, {{ membership.diplome_intitule }}{% endif %}</dd>
+        <dt>Année d'obtention</dt><dd>{{ membership.annee_diplome|default:"—" }}</dd>
+      </dl></section>
+    {% endif %}
+  </div>
 
-</div>
+  {% if roster_profile %}
+  <section class="panel" aria-labelledby="m-ros"><div class="panel__head"><h2 id="m-ros">Profil consultant</h2>
+    <span class="tags">{% if roster_profile.est_actif_roster %}<span class="badge badge--success">Roster activé</span>{% else %}<span class="badge badge--warning">Roster non activé</span>{% endif %}
+    {% if roster_profile.reglement_accepte_le %}<span class="badge badge--info">Règlement accepté le {{ roster_profile.reglement_accepte_le|date:"d/m/Y" }}</span>{% else %}<span class="badge badge--neutral">Règlement non accepté</span>{% endif %}</span></div>
+    <dl class="kv">
+      <dt>Titre</dt><dd>{{ roster_profile.titre_professionnel|default:"—" }}</dd>
+      <dt>Séniorité</dt><dd>{{ roster_profile.get_niveau_seniorite_display }}</dd>
+      <dt>Domaines</dt><dd>{{ roster_profile.domaines_expertise|default:"—" }}</dd>
+      <dt>Expérience</dt><dd>{{ roster_profile.annees_experience_ees|default:"—" }} ans</dd>
+      <dt>Langues</dt><dd>{{ roster_profile.langues|default:"—" }}</dd>
+      <dt>Situation</dt><dd>{{ roster_profile.get_statut_professionnel_display }}</dd>
+      {% if roster_profile.resume_public %}<dt>Résumé</dt><dd>{{ roster_profile.resume_public }}</dd>{% endif %}
+    </dl></section>
+  {% endif %}
+
+  <section class="panel" aria-labelledby="m-fin"><div class="panel__head"><h2 id="m-fin">Situation financière</h2></div>
+    {% if membership %}
+    <dl class="kv"><dt>Activation</dt><dd>{{ membership.date_activation|date:"d/m/Y"|default:"—" }}</dd><dt>Expiration</dt><dd>{{ membership.date_expiration|date:"d/m/Y"|default:"—" }}</dd>
+      <dt>Dernière transaction</dt><dd>{% if derniere_transaction %}{{ derniere_transaction.get_categorie_display }}, {{ derniere_transaction.montant }} FCFA, le {{ derniere_transaction.date_transaction|date:"d/m/Y" }}{% else %}Aucune transaction{% endif %}</dd></dl>
+    {% else %}<p class="absent" style="margin:0">Aucune adhésion.</p>{% endif %}
+    {% if periodes_adhesion %}
+    <h3 style="margin:16px 0 8px">Périodes d'adhésion</h3>
+    <div class="table-wrap" style="border:0"><table class="list"><caption class="sr-only">Périodes d'adhésion</caption>
+      <thead><tr><th scope="col">Du</th><th scope="col">Au</th><th scope="col">État</th><th scope="col">Source</th></tr></thead>
+      <tbody>{% for periode in periodes_adhesion %}<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td><td>{% if periode.source_transaction_id %}Transaction #{{ periode.source_transaction_id }}{% else %}Reprise de l'état existant{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% endif %}
+  </section>
 </div>
 
 {% if membership and membership.statut == "EN_ATTENTE" %}
-
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-4">
-
-<h2 class="card-title">Décision du bureau</h2>
-
-<form method="post" class="space-y-3">
-{% csrf_token %}
-
-<!-- ACCEPTER -->
-<button name="action"
-        value="accepter"
-        class="btn btn-success w-full font-semibold">
-    Envoyer à la trésorerie pour activation
-</button>
-
-<div class="divider text-xs opacity-60">ou</div>
-
-<!-- REFUS -->
-<textarea name="motif"
-          class="textarea textarea-bordered w-full"
-          placeholder="Motif du refus (obligatoire si refus)"></textarea>
-
-<button name="action"
-        value="refuser"
-        class="btn btn-error w-full">
-    Refuser la candidature
-</button>
-
-</form>
-
-</div>
-</div>
-
+<dialog class="dialog" id="dlg-accepter" aria-labelledby="dlg-acc-t">
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="accepter">
+    <div class="dialog__head"><h2 id="dlg-acc-t">Accepter la candidature ?</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body"><p>Le dossier de {{ membre.get_full_name }} est transmis à la trésorerie pour l'activation de l'adhésion. La décision est enregistrée à la date du jour, à votre nom.</p></div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Envoyer à la trésorerie</button></div>
+  </form>
+</dialog>
+<dialog class="dialog" id="dlg-refuser" aria-labelledby="dlg-ref-t">
+  <form method="post">{% csrf_token %}<input type="hidden" name="action" value="refuser">
+    <div class="dialog__head"><h2 id="dlg-ref-t">Refuser la candidature</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body"><div class="field"><label for="mr-motif">Motif du refus <span class="req" aria-hidden="true">*</span></label><textarea id="mr-motif" name="motif" rows="4" class="input" required></textarea><div class="help">Le motif est conservé dans le dossier.</div></div></div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--danger" type="submit">Refuser la candidature</button></div>
+  </form>
+</dialog>
 {% endif %}
-
-{% if membership.statut == "REFUSE" %}
-<div class="alert alert-error shadow">
-
-<div>
-    <div class="font-semibold">Candidature refusée</div>
-    <div class="text-sm opacity-80 mt-1">
-        {{ membership.motif_refus|default:"Motif non précisé" }}
-    </div>
-</div>
-
-</div>
-{% endif %}
-
-<!-- ===================================================== -->
-<!-- 2️⃣ PROFIL CONSULTANT -->
-<!-- ===================================================== -->
-{% if roster_profile %}
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-3">
-
-<h2 class="card-title">Profil consultant</h2>
-
-<div class="grid md:grid-cols-2 gap-4 text-sm">
-
-<p><b>Titre :</b> {{ roster_profile.titre_professionnel }}</p>
-<p><b>Séniorité :</b> {{ roster_profile.get_niveau_seniorite_display }}</p>
-
-<p><b>Domaines :</b> {{ roster_profile.domaines_expertise }}</p>
-<p><b>Expérience :</b>
-{{ roster_profile.annees_experience_ees|default:"-" }} ans</p>
-
-<p><b>Langues :</b> {{ roster_profile.langues|default:"-" }}</p>
-<p><b>Statut pro :</b>
-{{ roster_profile.get_statut_professionnel_display }}</p>
-
-</div>
-
-{% if roster_profile.resume_public %}
-<div>
-<b>Résumé</b>
-<p class="text-sm opacity-80 mt-1">
-{{ roster_profile.resume_public }}
-</p>
-</div>
-{% endif %}
-
-</div>
-</div>
-{% endif %}
-
-
-<!-- ===================================================== -->
-<!-- 3️⃣ SITUATION OPERATIONNELLE -->
-<!-- ===================================================== -->
-{% if roster_profile %}
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-3">
-
-<h2 class="card-title">
-Statut Roster
-</h2>
-
-<div class="flex flex-wrap gap-3">
-
-{% if roster_profile.est_actif_roster %}
-<span class="badge badge-success">
-Roster activé
-</span>
-{% else %}
-<span class="badge badge-warning">
-Roster non activé
-</span>
-{% endif %}
-
-{% if roster_profile.reglement_accepte_le %}
-<span class="badge badge-info">
-Règlement accepté le {{ roster_profile.reglement_accepte_le|date:"d/m/Y" }}
-</span>
-{% else %}
-<span class="badge badge-ghost">
-Règlement non accepté
-</span>
-{% endif %}
-
-</div>
-
-</div>
-</div>
-{% endif %}
-
-
-<!-- ===================================================== -->
-<!-- 3️⃣ ELIGIBILITE & DOSSIER MEMBRE -->
-<!-- ===================================================== -->
-{% if membership %}
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-4">
-
-<h2 class="card-title">Dossier d’adhésion</h2>
-
-<div class="grid md:grid-cols-2 gap-4 text-sm">
-
-<p>
-<b>ID membre :</b>
-{{ membre.id_membre_association|default:"—" }}
-</p>
-
-<p>
-<b>Statut dossier :</b>
-{% if membership.statut == "VALIDE" %}
-<span class="badge badge-success">Validé</span>
-{% elif membership.statut == "REFUSE" %}
-<span class="badge badge-error">Refusé</span>
-{% else %}
-<span class="badge badge-warning">En attente</span>
-{% endif %}
-</p>
-
-<p>
-<b>Option d’éligibilité :</b>
-{{ membership.get_eligibilite_option_display }}
-</p>
-
-<p>
-<b>Niveau diplôme :</b>
-{{ membership.get_diplome_niveau_display|default:"—" }}
-</p>
-
-<p class="md:col-span-2">
-<b>Diplôme :</b>
-{{ membership.diplome_intitule|default:"—" }}
-</p>
-<p class="md:col-span-2">
-<b>Année d'obtention :</b>
-{{ membership.annee_diplome|default:"—" }}
-</p>
-
-</div>
-
-<div class="flex flex-wrap gap-2 pt-2">
-
-{% if membership.diplome_document %}
-<a href="{{ membership.diplome_document.url }}"
-   target="_blank"
-   class="btn btn-outline btn-sm">
-    Voir diplôme
-</a>
-{% endif %}
-
-{% if membership.cv_document %}
-<a href="{{ membership.cv_document.url }}"
-   target="_blank"
-   class="btn btn-outline btn-sm">
-    Voir CV
-</a>
-{% endif %}
-
-</div>
-
-</div>
-</div>
-{% endif %}
-
-
-<!-- ===================================================== -->
-<!-- 4️⃣ SITUATION FINANCIERE -->
-<!-- ===================================================== -->
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-3">
-
-<h2 class="card-title">Situation financière</h2>
-
-{% if membership %}
-<div class="grid md:grid-cols-2 gap-4 text-sm">
-
-<p>
-<b>Date activation :</b>
-{{ membership.date_activation|date:"d/m/Y"|default:"—" }}
-</p>
-
-<p>
-<b>Date expiration :</b>
-{{ membership.date_expiration|date:"d/m/Y"|default:"—" }}
-</p>
-
-</div>
-{% else %}
-<p class="opacity-60">Aucune adhésion active</p>
-{% endif %}
-
-{% if periodes_adhesion %}
-<div class="space-y-2">
-<h3 class="font-semibold">Historique des périodes</h3>
-<div class="overflow-x-auto"><table class="table table-compact">
-<thead><tr><th>Du</th><th>Au</th><th>État</th><th>Source</th></tr></thead>
-<tbody>{% for periode in periodes_adhesion %}
-<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td><td>{% if periode.source_transaction_id %}Transaction #{{ periode.source_transaction_id }}{% else %}Reprise de l’état existant{% endif %}</td></tr>
-{% endfor %}</tbody>
-</table></div>
-</div>
-{% endif %}
-
-<hr class="my-3">
-
-<h3 class="font-semibold">Dernière transaction</h3>
-
-{% if derniere_transaction %}
-<div class="grid md:grid-cols-3 gap-4 text-sm">
-
-<p>
-<b>Date :</b><br>
-{{ derniere_transaction.date_transaction|date:"d/m/Y" }}
-</p>
-
-<p>
-<b>Montant :</b><br>
-{{ derniere_transaction.montant }}
-</p>
-
-<p>
-<b>Type :</b><br>
-{{ derniere_transaction.get_categorie_display }}
-</p>
-
-</div>
-{% else %}
-<p class="opacity-60">Aucune transaction</p>
-{% endif %}
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}

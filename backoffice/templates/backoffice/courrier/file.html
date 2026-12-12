@@ -1,54 +1,37 @@
 {% extends "backoffice/base.html" %}
 {% block title %}File d'e-mails{% endblock %}
 {% block content %}
-<div class="amee-page">
-<div class="amee-page-header">
-<h1>File d'e-mails</h1>
-<p class="text-sm opacity-70">Les e-mails en attente partent progressivement, chaque minute, sans dépasser le nombre par heure réglé dans les <a class="link" href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p>
-</div>
+<div class="page">
+  <div class="page-head"><div><h1>File d'e-mails</h1><p class="lead">Les e-mails en attente partent progressivement, chaque minute, sans dépasser le nombre par heure réglé dans les <a href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p></div></div>
 
-<div class="stats shadow border">
-{% for valeur, libelle in statuts %}
-<div class="stat"><div class="stat-title">{{ libelle }}</div><div class="stat-value text-2xl">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</div></div>
-{% endfor %}
-</div>
+  <div class="tasks">
+  {% for valeur, libelle in statuts %}
+    <div class="task task--zero" style="border-style:solid"><span class="task__n">{% for k, n in comptes.items %}{% if k == valeur %}{{ n }}{% endif %}{% endfor %}</span><span class="task__label">{{ libelle }}</span></div>
+  {% endfor %}
+  </div>
 
-<div class="overflow-x-auto">
-<table class="table table-zebra table-compact">
-<thead><tr><th>Type</th><th>En attente</th><th>Envoyés</th><th>En échec</th></tr></thead>
-<tbody>
-{% for l in lignes_types %}
-<tr><td>{{ l.libelle }}</td><td>{{ l.EN_ATTENTE }}</td><td>{{ l.ENVOYE }}</td><td>{{ l.ECHEC }}</td></tr>
-{% empty %}
-<tr><td colspan="4" class="p-4">{% include "ui/etat_vide.html" with message="Aucun e-mail dans le journal." %}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
+  <h2 class="section-title">Par type d'e-mail</h2>
+  <div class="table-wrap"><table class="list"><caption class="sr-only">E-mails par type</caption>
+    <thead><tr><th scope="col">Type</th><th scope="col">En attente</th><th scope="col">Envoyés</th><th scope="col">En échec</th></tr></thead>
+    <tbody>
+    {% for l in lignes_types %}<tr><td>{{ l.libelle }}</td><td>{{ l.EN_ATTENTE }}</td><td>{{ l.ENVOYE }}</td><td>{{ l.ECHEC }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="absent" style="padding:24px;text-align:center">Aucun e-mail dans le journal.</td></tr>{% endfor %}
+    </tbody></table></div>
 
-<h2 class="amee-page-title">Derniers échecs</h2>
-<div class="overflow-x-auto">
-<table class="table table-zebra table-compact">
-<thead><tr><th>Date</th><th>Type</th><th>Destinataire</th><th>Objet</th><th>Tentatives</th><th>Dernière erreur</th><th></th></tr></thead>
-<tbody>
-{% for m in echecs %}
-<tr>
-<td>{{ m.cree_le|date:"d/m/Y H:i" }}</td>
-<td>{{ m.get_type_display }}</td>
-<td>{{ m.destinataire }}</td>
-<td>{{ m.sujet }}</td>
-<td>{{ m.tentatives }}</td>
-<td class="text-xs">{{ m.derniere_erreur }}</td>
-<td class="flex gap-2">
-<form method="post" action="{% url 'bo_courrier_action' m.pk %}">{% csrf_token %}<button name="action" value="remettre" class="btn btn-xs btn-outline">Remettre en file</button></form>
-<form method="post" action="{% url 'bo_courrier_action' m.pk %}" onsubmit="return confirm('Abandonner cet e-mail ? Il ne sera jamais envoyé.')">{% csrf_token %}<button name="action" value="abandonner" class="btn btn-xs btn-outline btn-error">Abandonner</button></form>
-</td>
-</tr>
-{% empty %}
-<tr><td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucun échec d’envoi." %}</td></tr>
-{% endfor %}
-</tbody>
-</table>
-</div>
+  <h2 class="section-title">Derniers échecs</h2>
+  <div class="table-wrap"><table class="list"><caption class="sr-only">Derniers échecs d'envoi</caption>
+    <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Destinataire</th><th scope="col">Objet</th><th scope="col">Essais</th><th scope="col">Dernière erreur</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>
+    {% for m in echecs %}
+    <tr>
+      <td>{{ m.cree_le|date:"d/m/Y H:i" }}</td><td>{{ m.get_type_display }}</td><td>{{ m.destinataire }}</td><td style="white-space:normal">{{ m.sujet }}</td><td>{{ m.tentatives }}</td>
+      <td style="white-space:normal"><span class="cell-sub" style="margin:0">{{ m.derniere_erreur }}</span></td>
+      <td class="col-actions">
+        <form method="post" action="{% url 'bo_courrier_action' m.pk %}" style="display:inline">{% csrf_token %}<button name="action" value="remettre" class="btn btn--secondary btn--sm">Remettre en file</button></form>
+        <form method="post" action="{% url 'bo_courrier_action' m.pk %}" style="display:inline" onsubmit="return confirm('Abandonner cet e-mail ? Il ne sera jamais envoyé.')">{% csrf_token %}<button name="action" value="abandonner" class="btn btn--ghost btn--sm is-danger">Abandonner</button></form>
+      </td>
+    </tr>
+    {% empty %}<tr><td colspan="7" class="absent" style="padding:24px;text-align:center">Aucun échec d'envoi.</td></tr>{% endfor %}
+    </tbody></table></div>
 </div>
 {% endblock %}

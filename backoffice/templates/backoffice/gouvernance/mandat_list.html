@@ -1,99 +1,39 @@
 {% extends "backoffice/base.html" %}
+{% block title %}Mandats{% endblock %}
 {% block content %}
-
-<div class="amee-page">
-    
-    {% if messages %}
-        <div class="space-y-2">
-            {% for message in messages %}
-                <div class="alert {% if message.tags == 'success' %}alert-success text-white{% else %}alert-error text-white{% endif %} shadow-lg rounded-xl p-4">
-                    <div class="flex items-center gap-2">
-                        {% if message.tags == 'success' %}
-                            <i class="fa-solid fa-circle-check"></i>
-                        {% else %}
-                            <i class="fa-solid fa-triangle-exclamation"></i>
-                        {% endif %}
-                        <span class="text-xs font-bold uppercase tracking-wider">{{ message }}</span>
-                    </div>
-                </div>
-            {% endfor %}
-        </div>
-    {% endif %}
-
-    <nav class="text-sm breadcrumbs">
-      <ul>
-        <li><a href="#">Backoffice</a></li>
-        <li class="font-bold text-primary">Mandats</li>
-      </ul>
-    </nav>
-
-    <div class="amee-page-header">
-        <h1>Gestion des Mandats</h1>
-        <a href="{% url 'mandat_create' %}" class="btn btn-primary gap-2">
-            <span class="text-lg">+</span> Nouveau mandat
-        </a>
-    </div>
-
-    <div class="card bg-base-100 shadow-xl border border-base-200">
-        <div class="card-body p-0"> <div class="overflow-x-auto">
-                <table class="table table-zebra w-full table-compact">
-                    <thead>
-                        <tr class="bg-base-200">
-                            <th class="rounded-tl-xl">Nom</th>
-                            <th>Période</th>
-                            <th>Statut</th>
-                            <th class="rounded-tr-xl text-right px-6">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for mandat in mandats %}
-                        <tr class="hover">
-                            <td class="font-bold text-primary">
-                                {{ mandat.nom }}
-                            </td>
-                            <td class="text-sm">
-                                <span class="opacity-60 text-xs uppercase font-semibold">Du</span> {{ mandat.date_debut|date:"d/m/Y" }} 
-                                <span class="opacity-60 text-xs uppercase font-semibold mx-1">Au</span> {{ mandat.date_fin|date:"d/m/Y" }}
-                            </td>
-                            <td>
-                                {% if mandat.actif %}
-                                    <span class="badge badge-success gap-2 py-3 px-4 text-white font-bold">
-                                        <div class="w-2 h-2 rounded-full bg-white animate-pulse"></div>
-                                        ACTIF
-                                    </span>
-                                {% else %}
-                                    <span class="badge badge-ghost opacity-50 font-medium">CLÔTURÉ</span>
-                                {% endif %}
-                            </td>
-                            <td class="flex gap-2 justify-end px-6">
-                                <a href="{% url 'mandat_detail' mandat.id %}" 
-                                   class="btn btn-sm  btn-ghost" title="Détails">
-                                    VOIR
-                                </a>
-                            {% if mandat.actif %}
-                                <a href="{% url 'mandat_edit' mandat.id %}" 
-                                   class="btn btn-sm  btn-primary btn-outline" title="Modifier">
-                                    EDIT
-                                </a>
-                            {% endif %}
-
-                                <a href="{% url 'mandat_toggle' mandat.id %}" 
-                                   class="btn btn-sm {% if mandat.actif %}btn-error btn-outline{% else %}btn-secondary text-white{% endif %}"
-                                   onclick="return confirm('Êtes-vous sûr de vouloir changer le statut de ce mandat ?')">
-                                    {% if mandat.actif %}Désactiver{% else %}Activer{% endif %}
-                                </a>
-                            </td>
-                        </tr>
-                        {% empty %}
-                        <tr>
-                            <td colspan="4" class="p-4">{% url 'mandat_create' as vide_url %}{% include "ui/etat_vide.html" with message="Aucun mandat n’est encore créé." action_url=vide_url action_libelle="Créer un mandat" %}</td>
-                        </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </div>
+<div class="page">
+  <div class="page-head">
+    <div><h1>Mandats</h1><p class="lead">Un seul mandat peut être actif à la fois : c'est celui que le site public présente.</p></div>
+    <div class="page-head__actions"><a href="{% url 'mandat_create' %}" class="btn btn--primary"><i data-lucide="plus" class="ic"></i>Nouveau mandat</a></div>
+  </div>
+  {% if mandats %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Mandats</caption>
+      <thead><tr><th scope="col">Nom</th><th scope="col">Période</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for mandat in mandats %}
+        <tr>
+          <td><a class="person__name" href="{% url 'mandat_detail' mandat.id %}">{{ mandat.nom }}</a></td>
+          <td>Du {{ mandat.date_debut|date:"d/m/Y" }} au {{ mandat.date_fin|date:"d/m/Y"|default:"—" }}</td>
+          <td>{% if mandat.actif %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--neutral">Clôturé</span>{% endif %}</td>
+          <td class="col-actions">
+            <a class="btn btn--secondary btn--sm" href="{% url 'mandat_detail' mandat.id %}">Ouvrir</a>
+            <span class="act-wrap" data-menu>
+              <button type="button" class="btn btn--ghost btn--sm" aria-haspopup="menu" aria-expanded="false" aria-label="Actions pour {{ mandat.nom }}">Actions<i data-lucide="chevron-down" class="ic"></i></button>
+              <div class="act-menu" role="menu" hidden>
+                {% if mandat.actif %}<a role="menuitem" href="{% url 'mandat_edit' mandat.id %}">Modifier</a><hr>{% endif %}
+                <a role="menuitem"{% if mandat.actif %} class="is-danger"{% endif %} href="{% url 'mandat_toggle' mandat.id %}" onclick="return confirm('Changer le statut de ce mandat ?')">{% if mandat.actif %}Désactiver{% else %}Activer{% endif %}</a>
+              </div>
+            </span>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="landmark" class="ic"></i></span><h3>Aucun mandat n'est encore créé</h3><div class="empty__actions"><a class="btn btn--primary" href="{% url 'mandat_create' %}">Créer un mandat</a></div></div>
+  {% endif %}
 </div>
-
 {% endblock %}

@@ -1,171 +1,67 @@
 {% extends "backoffice/base.html" %}
+{% block title %}{{ organisation.nom }}{% endblock %}
 {% block content %}
-
-<div class="amee-page">
-
-<!-- ========================= -->
-<!-- HEADER ORGANISATION -->
-<!-- ========================= -->
-<div class="flex items-center gap-6">
-
-    <!-- LOGO -->
-    <div class="w-24 h-24 rounded-xl bg-base-200 flex items-center justify-center overflow-hidden">
-        {% if organisation.logo %}
-            <img src="{{ organisation.logo.url }}"
-                 class="object-cover w-full h-full">
-        {% else %}
-            <span class="opacity-40 text-sm">Aucun logo</span>
-        {% endif %}
+<div class="page">
+  <a class="back" href="{% url 'bo_organisations_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux bureaux membres</a>
+  <div class="fiche">
+    <span class="logo-slot" style="width:88px;height:88px;flex:none;overflow:hidden">{% if organisation.logo %}<img src="{{ organisation.logo.url }}" alt="Logo de {{ organisation.nom }}" style="width:100%;height:100%;object-fit:contain">{% else %}{{ organisation.nom|slice:":2"|upper }}{% endif %}</span>
+    <div class="fiche__body">
+      <h1>{{ organisation.nom }}</h1>
+      {% if organisation.sigle %}<p class="lead" style="margin:0">{{ organisation.sigle }}</p>{% endif %}
+      <div class="meta">
+        {% if not organisation.est_affilie %}<span class="badge badge--neutral">Non affilié</span>
+        {% elif organisation.date_expiration and organisation.date_expiration >= today %}<span class="badge badge--success">Affiliation active</span>
+        {% else %}<span class="badge badge--warning">Affiliation expirée</span>{% endif %}
+        {% if not organisation.est_actif %}<span class="badge badge--danger">Suspendu</span>{% endif %}
+      </div>
     </div>
-
-    <!-- INFOS PRINCIPALES -->
-    <div>
-        <h2 class="text-2xl font-semibold">
-            {{ organisation.nom }}
-        </h2>
-
-        {% if organisation.sigle %}
-            <div class="opacity-60">{{ organisation.sigle }}</div>
-        {% endif %}
-
-        <!-- STATUT -->
-        <div class="mt-2">
-
-            {% if not organisation.est_affilie %}
-                <span class="badge badge-ghost">Non affilié</span>
-
-            {% elif organisation.date_expiration and organisation.date_expiration >= today %}
-                <span class="badge badge-success">Affiliation active</span>
-
-            {% else %}
-                <span class="badge badge-warning">Affiliation expirée</span>
-            {% endif %}
-
+    <div class="page-head__actions">
+      <a class="btn btn--primary" href="{% url 'bo_organisation_edit' organisation.id %}">Modifier</a>
+      <span class="act-wrap" data-menu>
+        <button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Autres actions"><i data-lucide="more-vertical"></i></button>
+        <div class="act-menu" role="menu" hidden>
+          <a role="menuitem" href="{% url 'bo_paiement_bureau' %}"><i data-lucide="wallet" class="ic"></i>Enregistrer une cotisation</a>
+          <hr>
+          <form method="post" action="{% url 'bo_organisation_basculer' organisation.id %}" onsubmit="return confirm('{% if organisation.est_actif %}Suspendre ce bureau ?{% else %}Réactiver ce bureau ?{% endif %}')">{% csrf_token %}
+            <button type="submit" role="menuitem"{% if organisation.est_actif %} class="is-danger"{% endif %}>{% if organisation.est_actif %}Suspendre le bureau{% else %}Réactiver le bureau{% endif %}</button></form>
         </div>
+      </span>
     </div>
+  </div>
 
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="o-info"><div class="panel__head"><h2 id="o-info">Informations</h2></div>
+      <dl class="kv">
+        <dt>E-mail</dt><dd>{{ organisation.email_contact|default:"—" }}</dd>
+        <dt>Téléphone</dt><dd>{{ organisation.telephone|default:"—" }}</dd>
+        <dt>Siège</dt><dd>{{ organisation.siege|default:"—" }}</dd>
+        <dt>Site web</dt><dd>{% if organisation.site_web %}<a href="{{ organisation.site_web }}" target="_blank" rel="noopener">{{ organisation.site_web }}</a>{% else %}—{% endif %}</dd>
+        <dt>Créé le</dt><dd>{{ organisation.cree_le|date:"d/m/Y" }}</dd>
+      </dl>
+      <h3 style="margin:20px 0 8px">Représentant</h3>
+      <dl class="kv">
+        <dt>Nom</dt><dd>{{ organisation.representant_nom|default:"—" }}</dd>
+        <dt>Fonction</dt><dd>{{ organisation.representant_fonction|default:"—" }}</dd>
+        <dt>E-mail</dt><dd>{{ organisation.representant_email|default:"—" }}</dd>
+      </dl>
+    </section>
+    <section class="panel" aria-labelledby="o-aff"><div class="panel__head"><h2 id="o-aff">Affiliation</h2></div>
+      <dl class="kv">
+        <dt>Date d'affiliation</dt><dd>{{ organisation.date_affiliation|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Activation</dt><dd>{{ organisation.date_activation|date:"d/m/Y"|default:"—" }}</dd>
+        <dt>Expiration</dt><dd>{{ organisation.date_expiration|date:"d/m/Y"|default:"—" }}</dd>
+      </dl>
+      <p class="cell-sub" style="margin:12px 0 0">{% if organisation.date_affiliation_verifiee %}Date vérifiée par le Bureau ou la comptabilité.{% else %}Date issue des anciennes données, à vérifier : elle se corrige dans « Modifier ».{% endif %}</p>
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="o-pay"><div class="panel__head"><h2 id="o-pay">Historique des paiements</h2></div>
+    {% if transactions %}
+    <div class="table-wrap" style="border:0"><table class="list"><caption class="sr-only">Paiements</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Catégorie</th><th scope="col">Montant</th></tr></thead>
+      <tbody>{% for t in transactions %}<tr><td>{{ t.date_transaction|date:"d/m/Y" }}</td><td>{{ t.get_categorie_display }}</td><td>{{ t.montant }} FCFA</td></tr>{% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="absent" style="margin:0">Aucun paiement enregistré.</p>{% endif %}
+  </section>
 </div>
-
-<!-- ========================= -->
-<!-- INFORMATIONS ORGANISATION -->
-<!-- ========================= -->
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-2">
-
-<h3 class="card-title">Informations générales</h3>
-
-<p><b>Email :</b> {{ organisation.email_contact }}</p>
-<p><b>Téléphone :</b> {{ organisation.telephone|default:"—" }}</p>
-<p><b>Siège :</b> {{ organisation.siege|default:"—" }}</p>
-
-{% if organisation.site_web %}
-<p>
-<b>Site web :</b>
-<a href="{{ organisation.site_web }}" target="_blank"
-   class="link link-primary">
-   {{ organisation.site_web }}
-</a>
-</p>
-{% endif %}
-
-<p><b>Créé le :</b> {{ organisation.cree_le|date:"d/m/Y" }}</p>
-
-<a href="{% url 'bo_organisation_edit' organisation.id %}"
-   class="btn btn-primary mt-3 w-fit">
-    Modifier
-</a>
-
-</div>
-</div>
-
-<!-- ========================= -->
-<!-- REPRESENTANT -->
-<!-- ========================= -->
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-2">
-
-<h3 class="card-title">Représentant du bureau</h3>
-
-<p><b>Nom :</b> {{ organisation.representant_nom|default:"—" }}</p>
-<p><b>Fonction :</b> {{ organisation.representant_fonction|default:"—" }}</p>
-<p><b>Email :</b> {{ organisation.representant_email|default:"—" }}</p>
-
-</div>
-</div>
-
-<!-- ========================= -->
-<!-- STATUT AFFILIATION -->
-<!-- ========================= -->
-<div class="card bg-base-100 shadow">
-<div class="card-body space-y-2">
-
-<h3 class="card-title">Affiliation</h3>
-
-<p><b>Date affiliation :</b>
-{{ organisation.date_affiliation|date:"d/m/Y"|default:"—" }}</p>
-{% if organisation.date_affiliation_verifiee %}
-<p class="text-sm text-success">Date vérifiée par le Bureau ou la comptabilité.</p>
-{% else %}
-<p class="text-sm opacity-70">Date issue des anciennes données, à vérifier avant publication.</p>
-{% endif %}
-
-<form method="post" class="space-y-2">
-{% csrf_token %}
-<label for="{{ date_form.date_affiliation.id_for_label }}" class="label">{{ date_form.date_affiliation.label }}</label>
-{{ date_form.date_affiliation }}
-{% for erreur in date_form.date_affiliation.errors %}<p class="text-error text-sm">{{ erreur }}</p>{% endfor %}
-<p class="text-sm opacity-70">Saisir uniquement une date confirmée. Effacer le champ pour retirer une date incertaine.</p>
-<button type="submit" class="btn btn-primary btn-sm">Enregistrer la date</button>
-</form>
-
-<p><b>Activation :</b>
-{{ organisation.date_activation|date:"d/m/Y"|default:"—" }}</p>
-
-<p><b>Expiration :</b>
-{{ organisation.date_expiration|date:"d/m/Y"|default:"—" }}</p>
-
-</div>
-</div>
-
-<!-- ========================= -->
-<!-- HISTORIQUE PAIEMENTS -->
-<!-- ========================= -->
-<div class="card bg-base-100 shadow">
-<div class="card-body">
-
-<h3 class="card-title">Historique paiements</h3>
-
-<table class="table table-zebra table-compact">
-
-<thead>
-<tr>
-<th>Date</th>
-<th>Catégorie</th>
-<th>Montant</th>
-</tr>
-</thead>
-
-<tbody>
-{% for t in transactions %}
-<tr>
-<td>{{ t.date_transaction|date:"d/m/Y" }}</td>
-<td>{{ t.get_categorie_display }}</td>
-<td class="font-medium">{{ t.montant }}</td>
-</tr>
-{% empty %}
-<tr>
-<td colspan="3" class="text-center opacity-60">
-Aucun paiement enregistré
-</td>
-</tr>
-{% endfor %}
-</tbody>
-
-</table>
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}

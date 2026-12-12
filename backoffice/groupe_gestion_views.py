@@ -30,6 +30,9 @@ def groupe(request):
     return render(request, "backoffice/groupe_gestion.html", {
         "acces": AccesGestion.objects.select_related("user").order_by("-actif", "user__last_name", "user__first_name"),
         "roles": [(code, libelle, AccesGestion.DESCRIPTIONS[code]) for code, libelle in AccesGestion.ROLES],
+        # Personnes proposées à l'ajout : comptes actifs qui ne sont pas déjà dans le groupe avec un accès actif.
+        "candidats": User.objects.filter(is_active=True)
+        .exclude(acces_gestion__actif=True).order_by("last_name", "first_name", "email"),
     })
 
 

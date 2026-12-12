@@ -24,7 +24,7 @@ from portals.models import Notification
 from quality_control.models import IncidentReview
 from roster.models import ConsultantProfile
 from courrier.models import EmailEnFile
-from tresorerie.forms import ActivationDigitaleForm, EnrolementPaiementForm, PaiementSimpleForm
+from tresorerie.forms import ActivationDigitaleForm, DepenseForm, EnrolementPaiementForm, PaiementSimpleForm
 from tresorerie.models import Transaction
 from tresorerie.services import TresorerieService, supprimer_transaction
 
@@ -495,25 +495,22 @@ def tresorerie_depense(request):
         messages.warning(request, "Ce formulaire a déjà été traité ou a expiré.")
         return redirect("bo_transactions")
 
-    context = {}
-
-    if request.method == "POST":
-
-        data = {
-            "type_transaction": "SORTIE",
-            "categorie": request.POST.get("categorie"),
-            "montant": int(request.POST.get("montant")),
-            "description": request.POST.get("description"),
-        }
-
+    form = DepenseForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
         try:
-            transaction = TresorerieService.enregistrer_paiement(
+            TresorerieService.enregistrer_paiement(
                 user=request.user,
-                data=data,
+                data={
+                    "type_transaction": "SORTIE",
+                    "categorie": data["categorie"],
+                    "montant": data["montant"],
+                    "description": data["description"],
+                },
                 cle_idempotence=token,
                 metadata={
-                    "mode_paiement": request.POST.get("mode_paiement", ""),
-                    "reference_externe": request.POST.get("reference_externe", ""),
+                    "mode_paiement": data.get("mode_paiement", ""),
+                    "reference_externe": data.get("reference_externe", ""),
                 },
             )
         except ValueError as exc:
@@ -522,12 +519,12 @@ def tresorerie_depense(request):
             return redirect("bo_depense")
 
         _consommer_cle_paiement(request, "paiement_depense_token", token)
-        context["success"] = f"Dépense #{transaction.id} enregistrée ✅"
+        messages.success(request, "Dépense enregistrée.")
         return redirect("bo_transactions")
     return render(
         request,
         "backoffice/tresorerie/depense_form.html",
-        {**context, "paiement_token": token}
+        {"form": form, "paiement_token": token},
     )
 
 
