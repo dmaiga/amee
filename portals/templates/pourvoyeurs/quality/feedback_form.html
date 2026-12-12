@@ -1,34 +1,34 @@
 {% extends "base_pourvoyeur.html" %}
-
+{% load ds_forms %}
+{% block title %}Donner mon retour{% endblock %}
 {% block content %}
+<div class="page page--form">
+  <a class="back" href="{% url 'pourvoyeur_feedback_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retours d’expérience</a>
+  <div class="page-head"><div><h1>Donner mon retour</h1><p class="lead">Mission « {{ mission.titre }} » avec {{ consultant.get_full_name }}.</p></div></div>
 
-<div class="amee-page amee-page-etroite">
+  {% resume_erreurs form "Votre retour n’a pas été envoyé" %}
 
-<h1 class="amee-page-title">
-Donner mon retour — {{ mission.titre }}
-</h1>
-
-<form method="post" class="card bg-base-100 shadow p-6 space-y-4">
-{% csrf_token %}
-
-<label class="label">Note globale</label>
-{{ form.note }}
-
-<label class="label">Commentaire</label>
-{{ form.commentaire }}
-
-<p class="text-sm opacity-70">
-Un problème sérieux s'est produit pendant la mission ? Signalez-le séparément depuis la fiche de la mission, avec la rubrique « Signaler un problème » : le Bureau l'examinera.
-</p>
-
-<div class="text-right">
-<button class="btn btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
-Envoyer mon retour
-</button>
+  <form class="form" method="post" novalidate>
+    {% csrf_token %}
+    <section class="panel">
+      <div class="panel__head"><h2>Votre évaluation</h2></div>
+      <div class="stack" style="gap:20px">
+        <fieldset class="field" id="{{ form.note.auto_id }}">
+          <legend>Note <span class="req" aria-hidden="true">*</span><span class="sr-only"> (obligatoire)</span></legend>
+          <div class="rating">
+            {% for valeur, mot in notes %}<label><input type="radio" name="note" value="{{ valeur }}"{% if form.note.value|stringformat:"s" == valeur|stringformat:"s" %} checked{% endif %}{% if form.note.errors %} aria-invalid="true"{% endif %}><span>{{ valeur }}<small>{{ mot }}</small></span></label>{% endfor %}
+          </div>
+          {% if form.note.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ form.note.errors.0 }}</div>{% endif %}
+        </fieldset>
+        {% champ form.commentaire aide="Facultatif. Décrivez la qualité du travail et la collaboration." %}
+        <p class="help">Un problème sérieux s’est produit pendant la mission ? Signalez-le séparément depuis la fiche de la mission, avec la rubrique « Signaler un problème » : le Bureau l’examinera.</p>
+      </div>
+    </section>
+    <div class="form-actions">
+      <a class="btn btn--ghost" href="{% url 'pourvoyeur_feedback_list' %}">Annuler</a>
+      <button class="btn btn--primary" type="submit"{% if compte_pourvoyeur_restreint %} disabled aria-describedby="rf-raison"{% endif %}>Envoyer mon retour</button>
+    </div>
+    {% if compte_pourvoyeur_restreint %}<p class="help" id="rf-raison" style="text-align:right">{{ raison_compte_restreint }}</p>{% endif %}
+  </form>
 </div>
-
-</form>
-
-</div>
-
 {% endblock %}

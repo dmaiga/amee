@@ -481,3 +481,15 @@
 .ds .combo .combo__input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231C2923' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:20px;padding-right:36px}
 .ds .list td.col-actions{white-space:nowrap}
 .ds .lock ol{list-style:decimal}
+
+/* Étapes d'un formulaire en plusieurs pages (création d'un appel à mission) */
+.ds .stepper{display:flex;flex-wrap:wrap;gap:8px 16px;margin:0 0 16px;padding:0;list-style:none}
+.ds .stepper li{display:flex;align-items:center;gap:8px;color:var(--ink-muted);font:400 15px/22px var(--font-sans)}
+.ds .stepper__n{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:1px solid var(--border-strong);border-radius:50%;background:var(--bg-card);font:600 14px/20px var(--font-sans)}
+.ds .stepper li.is-current{color:var(--ink);font-weight:600}
+.ds .stepper li.is-current .stepper__n{background:var(--brand);border-color:var(--brand);color:#fff}
+.ds .stepper li.is-done .stepper__n{background:var(--bg-selected);border-color:var(--brand);color:var(--brand-deep)}
+.ds .recap{padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius-md);background:var(--bg-card)}
+.ds .recap__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.ds .recap .kv dd{overflow-wrap:anywhere;white-space:pre-line}
+@media (max-width:640px){.ds .stepper li:not(.is-current){display:none}.ds .recap .kv{grid-template-columns:1fr}}

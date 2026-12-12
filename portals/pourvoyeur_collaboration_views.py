@@ -356,6 +356,7 @@ def donner_feedback(request, pk, source="contact"):  # la route sans « source �
             return redirect("pourvoyeur_collaborations")
 
         mission = contact.mission
+        consultant = contact.consultant
 
     elif source == "application":
 
@@ -370,6 +371,7 @@ def donner_feedback(request, pk, source="contact"):  # la route sans « source �
             return redirect("pourvoyeur_collaborations")
 
         mission = application.mission
+        consultant = application.consultant
 
     if request.method == "POST":
         if compte_restreint(request.user):
@@ -402,33 +404,70 @@ def donner_feedback(request, pk, source="contact"):  # la route sans « source �
         {
             "form": form,
             "mission": mission,
+            "consultant": consultant,
+            "notes": FeedbackForm.NOTES,
         }
     )
 
 @login_required
 @portal_access_required("pourvoyeur")
 def pourvoyeur_feedback_list(request):
+    from django.contrib.contenttypes.models import ContentType
+    from portals.listes import choix, puces
+    from workflow.models import StatusTransitionHistory
 
-    feedbacks = (
+    feedbacks = list(
         Feedback.objects
         .filter(pourvoyeur=request.user)
         .select_related(
-            "contact_request__mission",
-            "contact_request__consultant",
-            "application__mission",
-            "application__consultant",
+            "contact_request__mission", "contact_request__consultant",
+            "application__mission", "application__consultant",
         )
-        .order_by("-cree_le")
     )
-
-    a_donner = (ContactRequest.objects.filter(
+    a_donner = list(ContactRequest.objects.filter(
         mission__pourvoyeur=request.user, statut="MISSION_TERMINEE", feedback__isnull=True
-    ).select_related("mission", "consultant").order_by("-cree_le"))
-    return render(
-        request,
-        "pourvoyeurs/quality/feedback_list.html",
-        {"feedbacks": feedbacks, "a_donner": a_donner},
-    )
+    ).select_related("mission", "consultant"))
+
+    # Date de fin de mission : dernier passage à « Mission terminée » dans l'historique, quand il existe.
+    ids = [c.pk for c in a_donner] + [f.contact_request_id for f in feedbacks if f.contact_request_id]
+    termine_le = {}
+    for h in StatusTransitionHistory.objects.filter(
+        content_type=ContentType.objects.get_for_model(ContactRequest), object_id__in=ids,
+        field_name="statut", new_value="MISSION_TERMINEE",
+    ).order_by("created_at"):
+        termine_le[h.object_id] = h.created_at
+
+    lignes = []
+    for c in a_donner:
+        lignes.append({"consultant": c.consultant, "mission": c.mission, "termine_le": termine_le.get(c.pk),
+                       "tri": termine_le.get(c.pk) or c.cree_le, "donne": False, "note": None,
+                       "contact_pk": c.pk, "feedback_pk": None})
+    for f in feedbacks:
+        lignes.append({"consultant": f.consultant, "mission": f.mission,
+                       "termine_le": termine_le.get(f.contact_request_id), "tri": termine_le.get(f.contact_request_id) or f.cree_le,
+                       "donne": True, "note": f.note, "contact_pk": None, "feedback_pk": f.pk})
+
+    total = len(lignes)
+    consultants = sorted({(l["consultant"].pk, l["consultant"].get_full_name()) for l in lignes}, key=lambda x: x[1])
+    statuts = {"a_donner": "À donner", "donne": "Donné"}
+    statut = choix(request, "statut", statuts)
+    if statut:
+        lignes = [l for l in lignes if l["donne"] == (statut == "donne")]
+    consultant = request.GET.get("consultant", "")
+    if consultant.isdecimal():
+        lignes = [l for l in lignes if l["consultant"].pk == int(consultant)]
+    tris = [("recent", "Mission la plus récente"), ("ancien", "Mission la plus ancienne")]
+    tri = choix(request, "tri", dict(tris), "recent")
+    lignes.sort(key=lambda l: l["tri"], reverse=(tri == "recent"))
+
+    noms = {str(pk): nom for pk, nom in consultants}
+    return render(request, "pourvoyeurs/quality/feedback_list.html", {
+        "lignes": lignes, "total": total, "a_donner_total": len(a_donner),
+        "statuts": statuts, "statut": statut, "consultants": consultants, "tris": tris, "tri": tri,
+        "puces": puces(request, [("statut", "Statut", lambda v: statuts.get(v)),
+                                 ("consultant", "Consultant", lambda v: noms.get(v))]),
+        "reinitialiser": request.path
+    })
 
 @login_required
 @portal_access_required("pourvoyeur")

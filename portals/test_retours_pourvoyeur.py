@@ -1,0 +1,82 @@
+"""Retours d'expérience du pourvoyeur : liste filtrable, formulaire de note, détail (système de composants)."""
+import pytest
+from django.urls import reverse
+
+from accounts.models import User
+from interactions.models import ContactRequest
+from missions.models import Mission
+from portals.models import PourvoyeurProfile
+from quality_control.models import Feedback
+from roster.models import ConsultantProfile
+
+pytestmark = pytest.mark.django_db
+
+
+def _consultant(email, prenom, nom):
+    u = User.objects.create_user(email=email, password="x", role="CONSULTANT", first_name=prenom, last_name=nom)
+    ConsultantProfile.objects.create(user=u, statut="VALIDE", titre_professionnel="Eau")
+    return u
+
+
+@pytest.fixture
+def decor(client):
+    pourvoyeur = User.objects.create_user(email="rh-retours@test.ml", password="x", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(user=pourvoyeur, email_pro=pourvoyeur.email, nom_entreprise="Entreprise", est_verifie=True)
+    awa, oumar = _consultant("awa-retours@test.ml", "Awa", "Traore"), _consultant("oumar-retours@test.ml", "Oumar", "Sidibé")
+    m1 = Mission.objects.create(pourvoyeur=pourvoyeur, titre="Audit eau", description="x", domaine="Eau", statut="ACTIVE")
+    m2 = Mission.objects.create(pourvoyeur=pourvoyeur, titre="Suivi mine", description="x", domaine="Eau", statut="ACTIVE")
+    a_donner = ContactRequest.objects.create(pourvoyeur=pourvoyeur, consultant=awa, mission=m1, initie_par="POURVOYEUR", statut="MISSION_TERMINEE")
+    donne = ContactRequest.objects.create(pourvoyeur=pourvoyeur, consultant=oumar, mission=m2, initie_par="POURVOYEUR", statut="MISSION_TERMINEE")
+    retour = Feedback.objects.create(contact_request=donne, pourvoyeur=pourvoyeur, note=4, commentaire="Rigoureux")
+    client.force_login(pourvoyeur)
+    return {"a_donner": a_donner, "retour": retour, "awa": awa, "oumar": oumar}
+
+
+def test_la_liste_montre_les_deux_etats_et_filtre(client, decor):
+    html = client.get(reverse("pourvoyeur_feedback_list")).content.decode()
+    assert "Audit eau" in html and "Suivi mine" in html
+    assert "Donner mon retour" in html and "Voir le retour" in html and "4 sur 5" in html
+    assert "À traiter (1)" in html
+    filtre = client.get(reverse("pourvoyeur_feedback_list") + "?statut=donne").content.decode()
+    assert "Suivi mine" in filtre and "Audit eau" not in filtre
+    par_consultant = client.get(reverse("pourvoyeur_feedback_list") + f"?consultant={decor['awa'].pk}").content.decode()
+    assert "Audit eau" in par_consultant and "Suivi mine" not in par_consultant
+
+
+def test_liste_vide_et_filtres_trop_stricts(client, decor):
+    strict = client.get(reverse("pourvoyeur_feedback_list") + "?statut=a_donner&consultant=" + str(decor["oumar"].pk)).content.decode()
+    assert "Aucun retour ne correspond à ces filtres" in strict
+    Feedback.objects.all().delete()
+    ContactRequest.objects.all().delete()
+    vide = client.get(reverse("pourvoyeur_feedback_list")).content.decode()
+    assert "Aucune mission terminée pour le moment" in vide and "Afficher les résultats" not in vide
+
+
+def test_le_formulaire_refuse_une_note_absente_ou_hors_echelle(client, decor):
+    url = reverse("pourvoyeur_feedback", args=["contact", decor["a_donner"].pk])
+    assert "Audit eau" in client.get(url).content.decode()
+    sans_note = client.post(url, {"commentaire": "Bien"})
+    assert sans_note.status_code == 200 and "Choisissez une note de 1 à 5." in sans_note.content.decode()
+    hors = client.post(url, {"note": "99", "commentaire": "Bien"})
+    assert hors.status_code == 200 and not Feedback.objects.filter(contact_request=decor["a_donner"]).exists()
+    ok = client.post(url, {"note": "5", "commentaire": ""})
+    assert ok.status_code == 302 and Feedback.objects.get(contact_request=decor["a_donner"]).note == 5
+
+
+def test_le_detail_d_un_retour(client, decor):
+    html = client.get(reverse("pourvoyeur_feedback_detail", args=[decor["retour"].pk])).content.decode()
+    assert "4 sur 5" in html and "Rigoureux" in html and "Aucun incident signalé" in html
+
+
+def test_parametres_du_profil_affichent_l_etat_de_verification(client, decor):
+    html = client.get(reverse("pourvoyeur_profile_settings")).content.decode()
+    assert "Compte vérifié" in html
+    PourvoyeurProfile.objects.update(est_verifie=False)
+    assert "Vérification en cours" in client.get(reverse("pourvoyeur_profile_settings")).content.decode()
+
+
+def test_creation_d_appel_erreur_resumee_avec_lien_vers_le_champ(client, decor):
+    reponse = client.post(reverse("pourvoyeur_mission_create"), {"titre": "", "description": "x", "domaine": "eau", "type_publication": "PUBLIQUE"})
+    html = reponse.content.decode()
+    assert reponse.status_code == 200 and 'class="error-summary"' in html and "champs à corriger" in html
+    assert 'href="#id_titre"' in html and 'aria-invalid="true"' in html

@@ -1,130 +1,65 @@
 {% extends "base_pourvoyeur.html" %}
 {% block title %}Retours d’expérience{% endblock %}
-
 {% block content %}
+<div class="page">
+  <div class="page-head"><div><h1>Retours d’expérience</h1><p class="lead">Évaluez les missions terminées. Votre retour aide l’AMEE et les prochains pourvoyeurs.</p></div></div>
+  {% if a_donner_total and statut != "a_donner" %}<a class="todo" href="?statut=a_donner"><strong>À traiter ({{ a_donner_total }})</strong><span>Retour{{ a_donner_total|pluralize }} à donner</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
 
-<div class="amee-page">
-
-    <div class="flex flex-col md:flex-row justify-between items-end gap-6">
-        <div>
-            <h1 class="text-3xl font-extrabold tracking-tight">
-                Retours d’expérience
-            </h1>
-            <p class="opacity-60 mt-1">
-                Retours à donner et historique des missions évaluées.
-            </p>
-        </div>
-
-        <div class="stats shadow bg-base-100 border border-base-200">
-            <div class="stat py-2 px-6">
-                <div class="stat-title text-xs font-bold uppercase">
-                    Missions évaluées
-                </div>
-                <div class="stat-value text-primary text-2xl">
-                    {{ feedbacks|length }}
-                </div>
-            </div>
-        </div>
+  {% if total %}
+  <form class="filters" role="search" aria-label="Filtrer les retours" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="rt-st">Statut</label><select id="rt-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="rt-co">Consultant</label><select id="rt-co" class="select js-searchable" name="consultant"><option value="">Tous les consultants</option>{% for pk, nom in consultants %}<option value="{{ pk }}"{% if request.GET.consultant == pk|stringformat:"s" %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></div>
     </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
+  {% include "ui/_barre_resultats.html" with nombre=lignes|length libelle=lignes|length|pluralize:"retour,retours" %}
+  {% endif %}
 
-    <section class="card bg-base-100 border border-base-200"><div class="card-body"><h2 class="font-bold">À donner</h2>{% for contact in a_donner %}<div class="flex items-center justify-between gap-3 border-t py-2"><span>{{ contact.consultant.get_full_name }} · {{ contact.mission.titre }}</span>{% if compte_pourvoyeur_restreint %}<button class="btn btn-sm btn-primary" disabled title="{{ raison_compte_restreint }}">Donner mon retour</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'pourvoyeur_feedback' 'contact' contact.pk %}">Donner mon retour</a>{% endif %}</div>{% empty %}<p>Aucun retour en attente.</p>{% endfor %}</div></section>
-
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        {% for fb in feedbacks %}
-
-        <div class="card bg-base-100 border border-base-200 hover:shadow-lg transition-all">
-
-            <div class="card-body p-6">
-
-                <div class="flex justify-between items-start mb-4">
-
-                    <div class="flex items-center gap-3">
-
-                        <div class="avatar placeholder">
-                            <div class="bg-primary/10 text-primary rounded-full w-12 h-12 font-bold border border-primary/20">
-                                <span>{{ fb.consultant.first_name|slice:":1" }}</span>
-                            </div>
-                        </div>
-
-                        <div>
-                            <h2 class="font-bold text-lg leading-tight">
-                                {{ fb.consultant.get_full_name }}
-                            </h2>
-
-                            <p class="text-xs opacity-50">
-                                {{ fb.mission.titre|truncatechars:45 }}
-                            </p>
-                        </div>
-
-                    </div>
-
-                    <div class="flex flex-col items-end">
-
-                        <div class="rating rating-sm pointer-events-none">
-                            {% for i in "12345" %}
-                                <input type="radio"
-                                class="mask mask-star-2
-                                {% if fb.note >= forloop.counter %}
-                                    bg-orange-400
-                                {% else %}
-                                    bg-base-300
-                                {% endif %}" />
-                            {% endfor %}
-                        </div>
-
-                        <span class="text-[10px] opacity-40 mt-1 uppercase">
-                            {{ fb.cree_le|date:"d M Y" }}
-                        </span>
-
-                    </div>
-
-                </div>
-
-                <div class="bg-base-200/40 p-4 rounded-xl">
-
-                    {% if fb.commentaire %}
-                        <p class="text-sm italic opacity-80 line-clamp-3">
-                            "{{ fb.commentaire }}"
-                        </p>
-                    {% else %}
-                        <p class="opacity-40 italic text-sm">
-                            Aucun commentaire
-                        </p>
-                    {% endif %}
-
-                </div>
-
-                <div class="card-actions justify-end mt-4">
-
-                    <a href="{% url 'pourvoyeur_feedback_detail' fb.id %}"
-                       class="btn btn-ghost btn-sm gap-2">
-
-                        Voir détail
-                        <i data-lucide="chevron-right" class="w-4 h-4"></i>
-
-                    </a>
-
-                </div>
-
-            </div>
-
-        </div>
-
-        {% empty %}
-
-        <div class="col-span-full py-20 text-center opacity-40">
-            Aucun retour enregistré.
-        </div>
-
-        {% endfor %}
-
-    </div>
-
+  {% if lignes %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Retours d’expérience</caption>
+      <thead><tr><th scope="col">Consultant et mission</th><th scope="col">Mission terminée le</th><th scope="col">Statut</th><th scope="col">Note</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for l in lignes %}
+        <tr>
+          <td><div class="person"><span class="avatar" aria-hidden="true">{{ l.consultant.first_name|slice:":1" }}{{ l.consultant.last_name|slice:":1" }}</span><div>
+            {% if l.consultant.profil_roster %}<a class="person__name" href="{% url 'pourvoyeur_expert_detail' l.consultant.profil_roster.pk %}">{{ l.consultant.get_full_name }}</a>{% else %}<span class="person__name">{{ l.consultant.get_full_name }}</span>{% endif %}
+            <span class="person__sub">{{ l.mission.titre }}</span></div></div></td>
+          <td>{% if l.termine_le %}{{ l.termine_le|date:"d/m/Y" }}{% else %}<span class="absent">Non renseigné</span>{% endif %}</td>
+          <td>{% if l.donne %}<span class="badge badge--success">Donné</span>{% else %}<span class="badge badge--warning">À donner</span>{% endif %}</td>
+          <td>{% if l.note %}{{ l.note }} sur 5{% else %}<span class="absent">Non renseigné</span>{% endif %}</td>
+          <td class="col-actions">
+            {% if l.donne %}<a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_feedback_detail' l.feedback_pk %}">Voir le retour</a>
+            {% elif compte_pourvoyeur_restreint %}<span class="act-block"><button type="button" class="btn btn--primary btn--sm" disabled aria-describedby="rr{{ l.contact_pk }}">Donner mon retour</button><span class="reason" id="rr{{ l.contact_pk }}">{{ raison_compte_restreint }}</span></span>
+            {% else %}<a class="btn btn--primary btn--sm" href="{% url 'pourvoyeur_feedback' 'contact' l.contact_pk %}">Donner mon retour</a>{% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow stack">
+    {% for l in lignes %}
+    <article class="item-card">
+      <div class="item-card__top">
+        <div class="person"><span class="avatar" aria-hidden="true">{{ l.consultant.first_name|slice:":1" }}{{ l.consultant.last_name|slice:":1" }}</span><div><span class="person__name">{{ l.consultant.get_full_name }}</span><span class="person__sub">{{ l.mission.titre }}</span></div></div>
+        {% if l.donne %}<span class="badge badge--success">Donné</span>{% else %}<span class="badge badge--warning">À donner</span>{% endif %}
+      </div>
+      <dl><dt>Terminée le</dt><dd>{% if l.termine_le %}{{ l.termine_le|date:"d/m/Y" }}{% else %}Non renseigné{% endif %}</dd><dt>Note</dt><dd>{% if l.note %}{{ l.note }} sur 5{% else %}Non renseigné{% endif %}</dd></dl>
+      <div class="item-card__foot">
+        {% if l.donne %}<a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_feedback_detail' l.feedback_pk %}">Voir le retour</a>
+        {% elif compte_pourvoyeur_restreint %}<span class="act-block"><button type="button" class="btn btn--primary btn--sm" disabled aria-describedby="rm{{ l.contact_pk }}">Donner mon retour</button><span class="reason" id="rm{{ l.contact_pk }}">{{ raison_compte_restreint }}</span></span>
+        {% else %}<a class="btn btn--primary btn--sm" href="{% url 'pourvoyeur_feedback' 'contact' l.contact_pk %}">Donner mon retour</a>{% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif total %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun retour ne correspond à ces filtres</h3><p>Retirez un filtre pour voir tous vos retours.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="star" class="ic"></i></span><h3>Aucune mission terminée pour le moment</h3><p>Quand une mission est terminée, vous pouvez donner votre retour ici.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_missions_confirmees' %}">Voir les missions</a></div></div>
+  {% endif %}
 </div>
-
-<script>
-lucide.createIcons();
-</script>
-
 {% endblock %}

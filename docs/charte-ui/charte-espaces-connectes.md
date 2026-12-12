@@ -134,4 +134,5 @@ Issu des maquettes de Claude Design (temps 1 et 2), implémenté d'abord dans l'
 - **Une action visible par ligne**, le reste dans un menu « Actions » avec libellé.
 - **Noms à ne pas reprendre de daisyUI** : le menu s'appelle `.act-menu` (et non `.menu`) et la pile verticale `.vstack` (et non `.stack`, qui estompe ses enfants).
 - **Barre latérale réduite** : choix mémorisé dans le navigateur (`localStorage`).
-- **Reste à migrer** : espaces gestion et consultant, formulaires de l'espace pourvoyeur (créer un appel, paramètres du profil, retours d'expérience), pagination à 25 lignes, logo officiel (carré « A » provisoire).
+- **Formulaires.** Dans une page `.ds`, un champ s'écrit `{% load ds_forms %}{% champ form.titre large=True recherche=True aide="…" %}` (bloc `.field` : libellé, marque « obligatoire », classes `input` ou `select`, aide et erreur reliées par `aria-describedby`) ; `{% resume_erreurs form "Titre du résumé" %}` écrit le résumé d'erreurs avec un lien par champ. Les formulaires utilisés ailleurs (site public, gestion) gardent le rendu `amee-champ`. Les étapes d'un formulaire long : `.stepper` et `.recap`.
+- **Reste à migrer** : espaces gestion et consultant, pagination à 25 lignes, logo officiel (carré « A » provisoire).

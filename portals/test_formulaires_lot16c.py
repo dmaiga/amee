@@ -37,16 +37,16 @@ def test_profil_pourvoyeur_champs_communs(client, pourvoyeur_verifie):  # noqa: 
     html = _page(client, "pourvoyeur_profile_settings")
     for libelle in ("Logo", "Email professionnel", "Nom du contact", "Fonction"):
         assert libelle in html
-    assert "input-bordered" not in html and "amee-section" in html
+    assert "input-bordered" not in html and 'class="panel"' in html and 'class="input' in html
 
 
 @pytest.mark.django_db
 def test_appel_a_mission_etapes_et_champs_communs(client, pourvoyeur_verifie):  # noqa: F811
     client.force_login(pourvoyeur_verifie)
     html = _page(client, "pourvoyeur_mission_create")
-    assert html.count('class="amee-section mission-step-content') == 5
+    assert html.count('class="panel mission-step-content') == 5
     assert "Visible par tous les consultants validés." in html
-    assert "<option value=\"PUBLIQUE\" selected>Public</option>" in html
+    assert '<input type="radio" name="type_publication" value="PUBLIQUE" checked>' in html
     for libelle in ("Titre de l&#x27;appel à mission", "Date limite de candidature", "Visibilité", "Mode de travail"):
         assert libelle in html or libelle.replace("&#x27;", "'") in html
     assert "input-bordered" not in html

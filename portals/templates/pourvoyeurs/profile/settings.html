@@ -1,44 +1,55 @@
 {% extends "base_pourvoyeur.html" %}
+{% load ds_forms %}
 {% block title %}Paramètres du profil{% endblock %}
 
 {% block content %}
-<div class="amee-page amee-page-etroite">
+<div class="page page--form">
+  <div class="page-head"><div><h1>Paramètres du profil</h1><p class="lead">Ces informations identifient votre organisation auprès des consultants.</p></div></div>
 
-  <header class="amee-page-header">
-    <div>
-      <h1>Paramètres du profil</h1>
-      <p>Ces informations identifient votre organisation auprès des consultants.</p>
-    </div>
-  </header>
+  {% if form.instance.est_verifie %}
+  <div class="banner banner--success" role="status"><i data-lucide="badge-check" class="ic"></i><p><strong>Compte vérifié</strong> par le Bureau de l'AMEE.</p></div>
+  {% else %}
+  <div class="banner banner--info" role="status"><i data-lucide="info" class="ic"></i><p><strong>Vérification en cours.</strong> Le Bureau de l'AMEE examine votre organisation.</p></div>
+  {% endif %}
 
-  <form method="post" enctype="multipart/form-data" novalidate>
+  {% resume_erreurs form "Les modifications n'ont pas été enregistrées" %}
+
+  <form class="form" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
-    {% if form.errors %}<div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>{% endif %}
 
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Organisation</h2></div>
-      {{ form.nom_entreprise.as_field_group }}
-      {{ form.logo.as_field_group }}
-      {{ form.secteur_activite_choix.as_field_group }}
-      <div id="secteur-activite-autre-champ"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
-        {{ form.secteur_activite_autre.as_field_group }}
+    <section class="panel">
+      <div class="panel__head"><h2>Organisation</h2></div>
+      <div class="form-grid">
+        {% champ form.nom_entreprise large=True %}
+        <div class="field">
+          <label for="{{ form.logo.id_for_label }}">{{ form.logo.label }}</label>
+          <div class="file-row">
+            <span class="logo-slot" aria-hidden="true">{% if form.instance.logo %}<img src="{{ form.instance.logo.url }}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">{% else %}{{ form.instance.nom_entreprise|slice:":2"|upper }}{% endif %}</span>
+            {{ form.logo }}
+          </div>
+          <div class="help">Image de 10 Mo au plus, redimensionnée automatiquement.</div>
+          {% if form.logo.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ form.logo.errors.0 }}</div>{% endif %}
+        </div>
+        {% champ form.secteur_activite_choix recherche=True %}
+        <div id="secteur-activite-autre-champ" class="span-2"{% if form.secteur_activite_choix.value != "autre" %} hidden{% endif %}>
+          {% champ form.secteur_activite_autre %}
+        </div>
       </div>
     </section>
 
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Contact</h2></div>
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.nom_contact.as_field_group }}
-        {{ form.fonction_contact.as_field_group }}
-        {{ form.email_pro.as_field_group }}
-        {{ form.telephone_pro.as_field_group }}
+    <section class="panel">
+      <div class="panel__head"><h2>Contact</h2></div>
+      <div class="form-grid">
+        {% champ form.nom_contact %}
+        {% champ form.fonction_contact %}
+        {% champ form.email_pro aide="Utilisé pour les notifications et la connexion." %}
+        {% champ form.telephone_pro %}
       </div>
-      <p class="text-sm"><a href="{% url 'bloques_pourvoyeur' %}" class="link">Consultants bloqués</a></p>
+      <p style="margin:16px 0 0"><a href="{% url 'bloques_pourvoyeur' %}">Consultants bloqués</a></p>
     </section>
 
-    {% include "ui/barre_actions.html" with libelle="Enregistrer" %}
+    <div class="form-actions"><button class="btn btn--primary" type="submit">Enregistrer les modifications</button></div>
   </form>
-
 </div>
 
 <script>

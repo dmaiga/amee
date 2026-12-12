@@ -1,130 +1,17 @@
 {% extends "base_pourvoyeur.html" %}
-
-{% block title %}
-Détail Feedback - {{ feedback.mission.titre }}
-{% endblock %}
-
+{% block title %}Retour — {{ feedback.mission.titre }}{% endblock %}
 {% block content %}
+<div class="page page--form">
+  <a class="back" href="{% url 'pourvoyeur_feedback_list' %}"><i data-lucide="arrow-left" class="ic"></i>Retours d’expérience</a>
+  <div class="page-head"><div><h1>{{ feedback.mission.titre }}</h1><p class="lead">Votre retour sur {{ feedback.consultant.get_full_name }}, donné le {{ feedback.cree_le|date:"d/m/Y" }}.</p></div></div>
 
-<div class="amee-page">
-
-<a href="{% url 'pourvoyeur_feedback_list' %}"
-class="btn btn-ghost btn-sm gap-2 opacity-60">
-
-<i data-lucide="arrow-left" class="w-4 h-4"></i>
-Retour aux évaluations
-
-</a>
-
-
-<div class="card bg-base-100 shadow border border-base-200">
-
-<div class="card-body p-8 space-y-6">
-
-
-<div class="flex flex-col md:flex-row justify-between gap-6">
-
-
-<div>
-
-<h1 class="text-2xl font-bold">
-{{ feedback.mission.titre }}
-</h1>
-
-<div class="flex items-center gap-3 mt-2 text-sm opacity-70">
-
-<span class="flex items-center gap-1">
-<i data-lucide="user" class="w-4 h-4"></i>
-{{ feedback.consultant.get_full_name }}
-</span>
-
-<span class="flex items-center gap-1">
-<i data-lucide="calendar" class="w-4 h-4"></i>
-{{ feedback.cree_le|date:"d F Y" }}
-</span>
-
+  <section class="panel">
+    <div class="panel__head"><h2>Votre évaluation</h2></div>
+    <dl class="kv">
+      <dt>Note</dt><dd>{{ feedback.note }} sur 5</dd>
+      <dt>Commentaire</dt><dd>{% if feedback.commentaire %}{{ feedback.commentaire|linebreaksbr }}{% else %}<span class="absent">Aucun commentaire écrit.</span>{% endif %}</dd>
+      <dt>Incident</dt><dd>{% if feedback.incident_declare %}<span class="badge badge--danger">Signalé au Bureau de l’AMEE</span>{% else %}<span class="badge badge--neutral">Aucun incident signalé</span>{% endif %}</dd>
+    </dl>
+  </section>
 </div>
-
-</div>
-
-
-<div class="stats shadow">
-
-<div class="stat text-center px-6">
-
-<div class="stat-title text-xs uppercase">
-Note
-</div>
-
-<div class="stat-value text-primary">
-{{ feedback.note }}/5
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-
-<div class="divider"></div>
-
-
-<div>
-
-<h3 class="font-bold text-lg mb-2">
-Commentaire
-</h3>
-
-{% if feedback.commentaire %}
-
-<div class="bg-base-200 p-6 rounded-xl italic opacity-90">
-"{{ feedback.commentaire|linebreaksbr }}"
-</div>
-
-{% else %}
-
-<div class="opacity-40 italic">
-Aucun commentaire écrit.
-</div>
-
-{% endif %}
-
-</div>
-
-
-<div>
-
-<h3 class="font-bold text-lg mb-2">
-Qualité & Incident
-</h3>
-
-{% if feedback.incident_declare %}
-
-<div class="alert alert-error text-white">
-<i data-lucide="alert-triangle"></i>
-Incident signalé au Bureau de l'AMEE
-</div>
-
-{% else %}
-
-<div class="alert alert-success">
-<i data-lucide="check-circle"></i>
-Aucun incident signalé
-</div>
-
-{% endif %}
-
-</div>
-
-</div>
-
-</div>
-
-</div>
-
-<script>
-lucide.createIcons();
-</script>
-
 {% endblock %}

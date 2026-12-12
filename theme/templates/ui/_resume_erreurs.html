@@ -1,0 +1,6 @@
+{% if erreurs %}
+<div class="error-summary" role="alert" tabindex="-1" id="resume-erreurs">
+  <h2>{{ titre }} : {{ erreurs|length }} champ{{ erreurs|length|pluralize }} à corriger</h2>
+  <ul>{% for e in erreurs %}<li>{% if e.ancre %}<a href="#{{ e.ancre }}">{{ e.message }}</a>{% else %}{{ e.message }}{% endif %}</li>{% endfor %}</ul>
+</div>
+{% endif %}

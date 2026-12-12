@@ -1,110 +1,114 @@
 {% extends "base_pourvoyeur.html" %}
+{% load ds_forms %}
 
 {% block title %}Nouvel appel à mission{% endblock %}
 
 {% block content %}
-<div class="amee-page amee-page-etroite">
+<div class="page page--form">
+  <a class="back" href="{% url 'pourvoyeur_missions' %}"><i data-lucide="arrow-left" class="ic"></i>Appels à mission</a>
+  <div class="page-head"><div><h1>Créer un appel à mission</h1><p class="lead">Décrivez votre besoin. Les consultants correspondants pourront candidater.</p></div></div>
 
-    <header class="amee-page-header">
-        <div>
-            <h1>Publier un appel à mission</h1>
-            <p>Décrivez votre besoin pour attirer les meilleurs consultants.</p>
-        </div>
-    </header>
+  <ol class="stepper" aria-label="Étapes de l'appel à mission">
+    <li id="mission-step-1-label"><span class="stepper__n">1</span>Le besoin</li>
+    <li id="mission-step-2-label"><span class="stepper__n">2</span>Compétences</li>
+    <li id="mission-step-3-label"><span class="stepper__n">3</span>Conditions</li>
+    <li id="mission-step-4-label"><span class="stepper__n">4</span>Visibilité</li>
+    <li id="mission-step-5-label"><span class="stepper__n">5</span>Récapitulatif</li>
+  </ol>
 
-    <ul class="steps w-full text-sm font-medium" aria-label="Étapes de l'appel à mission">
-        <li id="mission-step-1-label" class="step step-primary">Informations de base</li>
-        <li id="mission-step-2-label" class="step">Compétences &amp; secteur</li>
-        <li id="mission-step-3-label" class="step">Conditions</li>
-        <li id="mission-step-4-label" class="step">Visibilité</li>
-        <li id="mission-step-5-label" class="step">Récapitulatif</li>
-    </ul>
+  {% resume_erreurs form "L'appel n'a pas été publié" %}
 
-    <form method="post" id="mission-form" novalidate data-draft="mission-{{ request.user.pk }}" data-draft-files="none">
-        {% csrf_token %}
+  <form class="form" method="post" id="mission-form" novalidate data-draft="mission-{{ request.user.pk }}" data-draft-files="none">
+    {% csrf_token %}
 
-        {% if form.errors %}
-        <div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>
-        {% endif %}
-        {% for erreur in form.non_field_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
+    <section class="panel mission-step-content" id="mission-step-1">
+      <div class="panel__head"><h2>Le besoin</h2></div>
+      <div class="form-grid">
+        {% champ form.titre large=True aide="Une phrase qui dit le besoin." %}
+        {% champ form.objectifs large=True %}
+        {% champ form.description large=True %}
+      </div>
+    </section>
 
-        <section class="amee-section mission-step-content" id="mission-step-1">
-            <div class="amee-section-entete"><h2 class="amee-section-titre">Informations de base</h2></div>
-            {{ form.titre.as_field_group }}
-            {{ form.objectifs.as_field_group }}
-            {{ form.description.as_field_group }}
-        </section>
+    <section class="panel mission-step-content" id="mission-step-2" hidden>
+      <div class="panel__head"><h2>Compétences et secteur</h2></div>
+      <div class="form-grid">
+        {% champ form.domaine recherche=True %}
+        {% champ form.niveau_experience_requis %}
+        {% champ form.livrables_attendus large=True %}
+      </div>
+    </section>
 
-        <section class="amee-section mission-step-content hidden" id="mission-step-2">
-            <div class="amee-section-entete"><h2 class="amee-section-titre">Compétences et secteur</h2></div>
-            {{ form.domaine.as_field_group }}
-            {{ form.niveau_experience_requis.as_field_group }}
-            {{ form.livrables_attendus.as_field_group }}
-        </section>
+    <section class="panel mission-step-content" id="mission-step-3" hidden>
+      <div class="panel__head"><h2>Conditions</h2></div>
+      <div class="form-grid">
+        {% champ form.localisation large=True %}
+        {% champ form.duree_estimee_jours %}
+        {% champ form.mode_travail %}
+        {% champ form.budget_estime %}
+        {% champ form.devise %}
+      </div>
+    </section>
 
-        <section class="amee-section mission-step-content hidden" id="mission-step-3">
-            <div class="amee-section-entete"><h2 class="amee-section-titre">Conditions</h2></div>
-            {{ form.localisation.as_field_group }}
-            <div class="grid gap-x-4 sm:grid-cols-2">
-                {{ form.duree_estimee_jours.as_field_group }}
-                {{ form.mode_travail.as_field_group }}
-                {{ form.budget_estime.as_field_group }}
-                {{ form.devise.as_field_group }}
+    <section class="panel mission-step-content" id="mission-step-4" hidden>
+      <div class="panel__head"><h2>Visibilité</h2></div>
+      <div class="form-grid">
+        <fieldset class="field span-2" id="{{ form.type_publication.auto_id }}">
+          <legend>{{ form.type_publication.label }}</legend>
+          <div class="stack" style="gap:8px">
+            <label class="choice"><input type="radio" name="type_publication" value="PUBLIQUE"{% if form.type_publication.value != "PRIVEE" %} checked{% endif %}><span><strong>Public</strong><span class="help">Visible par tous les consultants validés.</span></span></label>
+            <label class="choice"><input type="radio" name="type_publication" value="PRIVEE"{% if form.type_publication.value == "PRIVEE" %} checked{% endif %}><span><strong>Privé</strong><span class="help">Visible uniquement par les consultants que vous désignez ci-dessous.</span></span></label>
+          </div>
+        </fieldset>
+        {% champ form.date_fin %}
+
+        <div id="mission-designes" class="field span-2"{% if form.type_publication.value != "PRIVEE" %} hidden{% endif %}>
+          <fieldset>
+            <legend>{{ form.consultants_designes.label }}</legend>
+            {% if form.consultants_designes.field.queryset %}
+            <div class="stack" style="gap:8px">
+              {% for choix in form.consultants_designes %}
+              <label class="choice">{{ choix.tag }}<span><strong>{{ choix.choice_label }}</strong></span></label>
+              {% endfor %}
             </div>
-        </section>
-
-        <section class="amee-section mission-step-content hidden" id="mission-step-4">
-            <div class="amee-section-entete"><h2 class="amee-section-titre">Visibilité</h2></div>
-            {{ form.date_fin.as_field_group }}
-            {{ form.type_publication.as_field_group }}
-            <p class="amee-champ-aide -mt-2 mb-4" id="mission-visibilite-aide" aria-live="polite"
-               data-publique="Visible par tous les consultants validés."
-               data-privee="Visible uniquement par les consultants que vous désignez ci-dessous.">
-                {% if form.type_publication.value == "PRIVEE" %}Visible uniquement par les consultants que vous désignez ci-dessous.{% else %}Visible par tous les consultants validés.{% endif %}
-            </p>
-
-            <div id="mission-designes" class="amee-champ"{% if form.type_publication.value != "PRIVEE" %} hidden{% endif %}>
-                <span class="amee-champ-libelle">{{ form.consultants_designes.label }}</span>
-                {% if form.consultants_designes.field.queryset %}
-                <div class="grid sm:grid-cols-2 gap-2">
-                    {% for choix in form.consultants_designes %}
-                    <label class="flex items-center gap-2 text-sm">{{ choix.tag }} <span>{{ choix.choice_label }}</span></label>
-                    {% endfor %}
-                </div>
-                <p class="amee-champ-aide">{{ form.consultants_designes.help_text }}</p>
-                {% else %}
-                <p class="amee-champ-aide">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en relation depuis la liste des consultants : l'appel restera invisible tant que vous n'aurez désigné personne.</p>
-                {% endif %}
-                {% for erreur in form.consultants_designes.errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
-            </div>
-        </section>
-
-        <section class="amee-section mission-step-content hidden" id="mission-step-5">
-            <div class="amee-section-entete"><h2 class="amee-section-titre">Récapitulatif</h2></div>
-            <p class="amee-champ-aide mb-3">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
-            <div id="mission-recap" class="space-y-4 text-sm"></div>
-        </section>
-
-        <div class="amee-actions">
-            <button type="button" id="mission-prev-btn" class="btn btn-ghost invisible">
-                <i data-lucide="arrow-left" class="w-4 h-4 mr-1"></i> Précédent
-            </button>
-            <button type="button" id="mission-next-btn" class="btn btn-primary">
-                Suivant <i data-lucide="arrow-right" class="w-4 h-4 ml-1"></i>
-            </button>
-            <button type="submit" id="mission-submit-btn" class="btn btn-primary hidden">Publier l'appel à mission</button>
+            <div class="help">{{ form.consultants_designes.help_text }}</div>
+            {% else %}
+            <div class="help">Vous n'êtes encore en relation avec aucun consultant. Demandez une mise en relation depuis la liste des consultants : l'appel restera invisible tant que vous n'aurez désigné personne.</div>
+            {% endif %}
+            {% if form.consultants_designes.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ form.consultants_designes.errors.0 }}</div>{% endif %}
+          </fieldset>
         </div>
-    </form>
+      </div>
+    </section>
+
+    <section class="panel mission-step-content" id="mission-step-5" hidden>
+      <div class="panel__head"><h2>Récapitulatif</h2></div>
+      <p class="help" style="margin-bottom:12px">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
+      <div id="mission-recap" class="stack" style="gap:12px"></div>
+    </section>
+
+    <div class="form-actions">
+      <button type="button" id="mission-prev-btn" class="btn btn--ghost" hidden><i data-lucide="arrow-left" class="ic"></i>Précédent</button>
+      <button type="button" id="mission-next-btn" class="btn btn--primary">Suivant<i data-lucide="arrow-right" class="ic"></i></button>
+      <button type="submit" id="mission-submit-btn" class="btn btn--primary" hidden>Publier l'appel</button>
+    </div>
+  </form>
 </div>
 
 <script>
 (function () {
     var currentStep = 1;
     var totalSteps = 5;
+    var radiosType = document.querySelectorAll('input[name="type_publication"]');
+
+    function typePublication() {
+        var coche = document.querySelector('input[name="type_publication"]:checked');
+        return coche ? coche.value : "PUBLIQUE";
+    }
 
     var recapSections = [
         {
-            titre: "Informations de base", step: 1,
+            titre: "Le besoin", step: 1,
             champs: [
                 { label: "Titre", id: "{{ form.titre.id_for_label }}" },
                 { label: "Objectif", id: "{{ form.objectifs.id_for_label }}" },
@@ -114,7 +118,7 @@
         {
             titre: "Compétences & secteur", step: 2,
             champs: [
-                { label: "Domaine d'expertise", id: "{{ form.domaine.id_for_label }}" },
+                { label: "Domaine d'expertise", id: "{{ form.domaine.id_for_label }}", select: true },
                 { label: "Niveau d'expérience requis", id: "{{ form.niveau_experience_requis.id_for_label }}", select: true },
                 { label: "Livrables attendus", id: "{{ form.livrables_attendus.id_for_label }}" },
             ],
@@ -132,7 +136,7 @@
         {
             titre: "Visibilité", step: 4,
             champs: [
-                { label: "Visibilité", id: "{{ form.type_publication.id_for_label }}", select: true },
+                { label: "Visibilité", type: true },
                 { label: "Date limite de candidature", id: "{{ form.date_fin.id_for_label }}" },
                 { label: "Consultants désignés", group: "consultants_designes" },
             ],
@@ -140,29 +144,31 @@
     ];
 
     function updateStepper() {
-        document.querySelectorAll(".mission-step-content").forEach(function (el) { el.classList.add("hidden"); });
-        document.getElementById("mission-step-" + currentStep).classList.remove("hidden");
+        document.querySelectorAll(".mission-step-content").forEach(function (el) { el.hidden = true; });
+        document.getElementById("mission-step-" + currentStep).hidden = false;
 
         document.querySelectorAll('[id^="mission-step-"][id$="-label"]').forEach(function (el, index) {
-            el.classList.toggle("step-primary", index + 1 <= currentStep);
+            el.classList.toggle("is-done", index + 1 < currentStep);
+            el.classList.toggle("is-current", index + 1 === currentStep);
+            if (index + 1 === currentStep) el.setAttribute("aria-current", "step"); else el.removeAttribute("aria-current");
         });
 
-        document.getElementById("mission-prev-btn").classList.toggle("invisible", currentStep === 1);
+        document.getElementById("mission-prev-btn").hidden = currentStep === 1;
 
         if (currentStep === totalSteps) {
-            document.getElementById("mission-next-btn").classList.add("hidden");
-            document.getElementById("mission-submit-btn").classList.remove("hidden");
+            document.getElementById("mission-next-btn").hidden = true;
+            document.getElementById("mission-submit-btn").hidden = false;
             renderRecap();
         } else {
-            document.getElementById("mission-next-btn").classList.remove("hidden");
-            document.getElementById("mission-submit-btn").classList.add("hidden");
+            document.getElementById("mission-next-btn").hidden = false;
+            document.getElementById("mission-submit-btn").hidden = true;
         }
     }
 
     function texteDuChamp(champ) {
+        if (champ.type) return typePublication() === "PRIVEE" ? "Privé" : "Public";
         if (champ.group) {
-            var type = document.getElementById("{{ form.type_publication.id_for_label }}");
-            if (!type || type.value !== "PRIVEE") return "Sans objet (mission publique)";
+            if (typePublication() !== "PRIVEE") return "Sans objet (appel public)";
             return Array.from(document.querySelectorAll('input[name="' + champ.group + '"]:checked'))
                 .map(function (i) { return (i.closest("label") || i.parentNode).textContent.trim(); }).join(", ");
         }
@@ -180,62 +186,73 @@
         container.innerHTML = "";
         recapSections.forEach(function (section) {
             var bloc = document.createElement("div");
-            bloc.className = "rounded-lg border border-base-200 p-3";
+            bloc.className = "recap";
 
             var entete = document.createElement("div");
-            entete.className = "flex items-center justify-between gap-3 mb-2";
-            var titre = document.createElement("span");
-            titre.className = "font-semibold";
+            entete.className = "recap__head";
+            var titre = document.createElement("strong");
             titre.textContent = section.titre;
             var modifier = document.createElement("button");
             modifier.type = "button";
-            modifier.className = "btn btn-xs btn-outline";
+            modifier.className = "btn btn--secondary btn--sm";
             modifier.textContent = "Modifier";
-            modifier.addEventListener("click", function () {
-                currentStep = section.step;
-                updateStepper();
-                window.scrollTo(0, 0);
-            });
+            modifier.addEventListener("click", function () { aller(section.step); });
             entete.appendChild(titre);
             entete.appendChild(modifier);
             bloc.appendChild(entete);
 
+            var liste = document.createElement("dl");
+            liste.className = "kv";
             section.champs.forEach(function (champ) {
-                var valeur = texteDuChamp(champ);
-                var ligne = document.createElement("div");
-                ligne.className = "flex flex-wrap gap-2";
-                var label = document.createElement("span");
-                label.className = "opacity-60";
-                label.textContent = champ.label + " :";
-                var val = document.createElement("span");
-                val.className = "font-medium";
-                val.textContent = valeur || "—";
-                ligne.appendChild(label);
-                ligne.appendChild(val);
-                bloc.appendChild(ligne);
+                var dt = document.createElement("dt");
+                dt.textContent = champ.label;
+                var dd = document.createElement("dd");
+                dd.textContent = texteDuChamp(champ) || "—";
+                liste.appendChild(dt);
+                liste.appendChild(dd);
             });
-
+            bloc.appendChild(liste);
             container.appendChild(bloc);
         });
     }
 
+    function aller(etape) {
+        currentStep = etape;
+        updateStepper();
+        window.scrollTo(0, 0);
+    }
+
     document.getElementById("mission-next-btn").addEventListener("click", function () {
-        if (currentStep < totalSteps) { currentStep++; updateStepper(); window.scrollTo(0, 0); }
+        if (currentStep < totalSteps) aller(currentStep + 1);
     });
     document.getElementById("mission-prev-btn").addEventListener("click", function () {
-        if (currentStep > 1) { currentStep--; updateStepper(); window.scrollTo(0, 0); }
+        if (currentStep > 1) aller(currentStep - 1);
     });
 
     (function () {
-        var type = document.getElementById("{{ form.type_publication.id_for_label }}");
         var bloc = document.getElementById("mission-designes");
-        var aide = document.getElementById("mission-visibilite-aide");
-        if (!type || !bloc) return;
-        type.addEventListener("change", function () {
-            bloc.hidden = type.value !== "PRIVEE";
-            if (aide) aide.textContent = type.value === "PRIVEE" ? aide.dataset.privee : aide.dataset.publique;
+        if (!bloc) return;
+        radiosType.forEach(function (r) {
+            r.addEventListener("change", function () { bloc.hidden = typePublication() !== "PRIVEE"; });
         });
     })();
+
+    // Après une erreur, ouvrir l'étape du premier champ à corriger ; les liens du résumé ouvrent l'étape de leur champ.
+    function etapeDe(element) {
+        var section = element && element.closest(".mission-step-content");
+        return section ? parseInt(section.id.replace("mission-step-", ""), 10) : 1;
+    }
+    var premiere = document.querySelector("#mission-form .is-invalid, #mission-form .error");
+    if (premiere) currentStep = etapeDe(premiere);
+    document.querySelectorAll("#resume-erreurs a").forEach(function (lien) {
+        lien.addEventListener("click", function (e) {
+            var cible = document.getElementById(lien.getAttribute("href").slice(1));
+            if (!cible) return;
+            e.preventDefault();
+            aller(etapeDe(cible));
+            cible.focus();
+        });
+    });
 
     updateStepper();
 })();

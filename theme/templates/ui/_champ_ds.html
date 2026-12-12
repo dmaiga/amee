@@ -1,0 +1,11 @@
+{% comment %}Champ du système des espaces connectés (voir theme/templatetags/ds_forms.py).{% endcomment %}
+<div class="field{% if large %} span-2{% endif %}{% if case %} field--check{% endif %}">
+{% if case %}
+  <label for="{{ bound.id_for_label }}">{{ champ_html }}{{ bound.label }}</label>
+{% else %}
+  <label for="{{ bound.id_for_label }}">{{ bound.label }}{% if bound.field.required %} <span class="req" aria-hidden="true">*</span><span class="sr-only"> (obligatoire)</span>{% endif %}</label>
+  {{ champ_html }}
+{% endif %}
+{% if aide %}<div class="help" id="{{ bound.auto_id }}-aide">{{ aide|safe }}</div>{% endif %}
+{% if bound.errors %}<div class="error" id="{{ bound.auto_id }}-erreur"><i data-lucide="alert-circle" class="ic"></i>{{ bound.errors.0 }}</div>{% endif %}
+</div>

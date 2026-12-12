@@ -132,7 +132,14 @@
       if (!(el.name in saved.fields)) return;
       var value = saved.fields[el.name];
       if (el.type === 'checkbox') { if (!el.checked && value) { el.checked = true; restored = true; } return; }
-      if (el.type === 'radio') { return; }
+      if (el.type === 'radio') {
+        // le groupe enregistre la valeur cochée ; on la recoche et on prévient les scripts de la page
+        if (value && el.value === value && !el.checked) {
+          el.checked = true; restored = true;
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+      }
       if (!el.value && value) { el.value = value; restored = true; }
     });
 
@@ -157,6 +164,7 @@
     function saveTexts() {
       saved.t = Date.now();
       draftFields(form).forEach(function (el) {
+        if (el.type === 'radio') { if (el.checked) saved.fields[el.name] = el.value; return; }
         saved.fields[el.name] = el.type === 'checkbox' ? el.checked : el.value;
       });
       writeDraft(name, saved);
