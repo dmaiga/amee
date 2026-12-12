@@ -172,3 +172,12 @@ def test_action_groupee_exige_une_selection_et_une_action(client, admin):
     client.post(reverse("bo_groupe_gestion_lot"), {"action": "retirer"})
     assert role_gestion(admin) == "SUPERADMIN"
     assert client.post(reverse("bo_groupe_gestion_lot"), {"acces": ["1"], "action": "x"}).status_code == 302
+
+
+def test_un_compte_de_gestion_sans_acces_ni_espace_ne_boucle_pas(client):
+    u = _user("perdu@test.ml", "BUREAU")
+    AccesGestion.objects.filter(user=u).update(actif=False)
+    client.force_login(u)
+    page = client.get(reverse("login"))
+    assert page.status_code == 200 and "Contactez l&#x27;association" in page.content.decode()
+    assert "_auth_user_id" not in client.session  # déconnecté

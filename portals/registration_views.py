@@ -4,6 +4,7 @@ from django.contrib import messages
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.models import User
@@ -249,7 +250,16 @@ def plateforme_login(request):
 
     if request.user.is_authenticated:
         # Évite que quelqu'un déjà connecté ne repasse par le login
-        return redirect(suite_sure) if suite_sure else redirect_user_by_role(request.user)
+        if suite_sure:
+            return redirect(suite_sure)
+        cible = redirect_user_by_role(request.user)
+        if cible.url != reverse("login"):
+            return cible
+        # Aucun espace pour ce compte (par exemple accès de gestion retiré) : se déconnecter au lieu de tourner en rond.
+        logout(request)
+        return render(request, "auth/login.html", {
+            "error": "Ce compte n'a plus d'espace à ouvrir. Contactez l'association si vous pensez qu'il s'agit d'une erreur.",
+        })
 
     if request.method == "POST":
         email = (request.POST.get("email") or "").strip().lower()
