@@ -24,6 +24,16 @@ from roster.models import ConsultantProfile, SecteurActivite
 from quality_control.restrictions import compte_restreint, MESSAGE_COMPTE_RESTREINT
 
 
+def historique_collaboration(pourvoyeur, consultant):
+    """Missions confirmées ou terminées entre ce pourvoyeur et ce consultant, la plus récente d'abord."""
+    contacts = (ContactRequest.objects
+                .filter(mission__pourvoyeur=pourvoyeur, consultant=consultant,
+                        statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"])
+                .select_related("mission", "feedback").order_by("-cree_le"))
+    return [{"mission": c.mission, "termine": c.statut == "MISSION_TERMINEE", "date": c.cree_le,
+             "note": c.feedback.note if hasattr(c, "feedback") else None} for c in contacts]
+
+
 class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
     
     access_level = "pourvoyeur"
@@ -216,14 +226,8 @@ class PourvoyeurExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVie
 
         context["demande_contact"] = derniere_demande(self.request.user, expert_user)
 
-        # nombre collaborations
-        context["nb_collaborations"] = (
-            ContactRequest.objects.filter(
-                mission__pourvoyeur=self.request.user,
-                consultant=expert_user,
-                statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"],
-            ).count()
-        )
+        context["historique"] = historique_collaboration(self.request.user, expert_user)
+        context["nb_collaborations"] = len(context["historique"])
 
         return context
 

@@ -1,0 +1,16 @@
+{% comment %}Historique des missions déjà menées avec ce consultant. Paramètre : historique.{% endcomment %}
+<section class="panel" aria-labelledby="h-collab">
+  <div class="panel__head"><h2 id="h-collab">Historique de collaboration</h2></div>
+  {% if historique %}
+  <ul class="plain">
+    {% for h in historique %}
+    <li style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+      <span><a href="{% url 'pourvoyeur_mission_detail' h.mission.pk %}"><strong>{{ h.mission.titre }}</strong></a><span style="display:block;color:var(--ink-muted)">Confirmée le {{ h.date|date:"d/m/Y" }}{% if h.note %} · Votre note : {{ h.note }} sur 5{% endif %}</span></span>
+      {% if h.termine %}<span class="badge badge--neutral">Terminée</span>{% else %}<span class="badge badge--info">En cours</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="absent" style="margin:0">Vous n'avez encore mené aucune mission avec ce consultant.</p>
+  {% endif %}
+</section>

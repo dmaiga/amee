@@ -22,18 +22,21 @@
       {% if nb_collaborations %}<div class="meta"><span>{{ nb_collaborations }} mission{{ nb_collaborations|pluralize }} déjà réalisée{{ nb_collaborations|pluralize }} avec vous</span></div>{% endif %}
     </div>
     <div class="fiche__cta">
-      <a class="btn btn--primary" href="#inviter"><i data-lucide="send" class="ic"></i>Inviter à un appel</a>
+      {% if compte_pourvoyeur_restreint %}<span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="inv-raison">Inviter à un appel</button><span class="reason" id="inv-raison">{{ raison_compte_restreint }}</span></span>
+      {% else %}<button type="button" class="btn btn--primary" data-dialog-open="dlg-inviter"><i data-lucide="send" class="ic"></i>Inviter à un appel</button>{% endif %}
       {% if expert.acces_contact %}
         {% bouton_ecrire expert.user classe="btn btn--secondary" %}
       {% elif demande_contact and demande_contact.statut == "EN_ATTENTE" %}
         <span class="act-block"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-raison">Demande envoyée</button><span class="reason" id="dm-raison">Envoyée le {{ demande_contact.cree_le|date:"d/m/Y" }}. Le consultant décidera de l'accepter ou non.</span></span>
+      {% elif compte_pourvoyeur_restreint %}
+        <span class="act-block"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-restreint">Demander une mise en relation</button><span class="reason" id="dm-restreint">{{ raison_compte_restreint }}</span></span>
       {% else %}
-        <a class="btn btn--secondary" href="#demande-contact">Demander une mise en relation</a>
+        <button type="button" class="btn btn--secondary" data-dialog-open="dlg-demande">Demander une mise en relation</button>
       {% endif %}
     </div>
   </section>
 
-  <div class="layout-2">
+  <div>
     <div>
       <section class="panel" aria-labelledby="p-profil">
         <div class="panel__head"><h2 id="p-profil">Profil consultant</h2></div>
@@ -71,52 +74,10 @@
         {% endif %}
       </section>
 
-      <section class="panel" aria-labelledby="p-dossier">
-        <div class="panel__head"><h2 id="p-dossier">Dossier</h2></div>
-        <div class="vis"><span class="vis__tag"><i data-lucide="lock" class="ic"></i>Réservé à la personne et à la gestion</span></div>
-        <p class="lead" style="margin:0">Diplômes, justificatifs, évaluations et décisions de l'AMEE ne sont jamais visibles par un pourvoyeur.</p>
-      </section>
+      {% include "pourvoyeurs/_historique_collaboration.html" %}
     </div>
 
     <div>
-      <section class="panel" id="inviter" aria-labelledby="p-inviter">
-        <div class="panel__head"><h2 id="p-inviter">Inviter à un appel</h2></div>
-        {% if missions_pourvoyeur %}
-        <form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="vstack">
-          {% csrf_token %}
-          <input type="hidden" name="consultant_id" value="{{ expert.id }}">
-          <div class="field"><label for="invitation-mission">Appel à mission concerné</label>
-            <select id="invitation-mission" name="mission_id" class="select js-searchable">{% for mission in missions_pourvoyeur %}<option value="{{ mission.id }}"{% if request.GET.mission == mission.id|stringformat:"s" %} selected{% endif %}>{{ mission.titre }}</option>{% endfor %}</select></div>
-          {% if compte_pourvoyeur_restreint %}<span class="act-block" style="max-width:none"><button type="button" class="btn btn--primary" disabled aria-describedby="inv-raison">Inviter</button><span class="reason" id="inv-raison">{{ raison_compte_restreint }}</span></span>
-          {% else %}<button class="btn btn--primary" type="submit"><i data-lucide="send" class="ic"></i>Inviter</button>{% endif %}
-        </form>
-        {% else %}
-        <p class="lead" style="margin:0 0 12px">Vous devez avoir un appel à mission ouvert pour inviter ce consultant.</p>
-        {% if compte_pourvoyeur_restreint %}<button type="button" class="btn btn--secondary" disabled>Publier un appel à mission</button>{% else %}<a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission</a>{% endif %}
-        {% endif %}
-      </section>
-
-      {% if not expert.acces_contact %}
-      <section class="panel" id="demande-contact" aria-labelledby="p-demande">
-        <div class="panel__head"><h2 id="p-demande">Demander une mise en relation</h2></div>
-        {% if demande_contact and demande_contact.statut == "EN_ATTENTE" %}
-          <div class="banner banner--info" style="margin:0"><i data-lucide="clock" class="ic"></i><p>Demande envoyée le {{ demande_contact.cree_le|date:"d/m/Y" }}. {{ expert.user.first_name }} décidera de l'accepter ou non.</p></div>
-        {% else %}
-          {% if demande_contact and demande_contact.statut == "REFUSEE" or demande_contact and demande_contact.statut == "RETIREE" %}
-          <div class="banner banner--warning" style="margin-bottom:12px"><i data-lucide="info" class="ic"></i><p>Une précédente demande n'a pas abouti. Vous pouvez en refaire une après un délai de 30 jours.</p></div>
-          {% endif %}
-          <form method="post" action="{% url 'pourvoyeur_demander_contact' expert.pk %}" class="vstack">
-            {% csrf_token %}
-            {% if missions_pourvoyeur %}<div class="field"><label for="dm-mission">Appel à mission (facultatif)</label>
-              <select id="dm-mission" name="mission" class="select js-searchable"><option value="">Sans appel à mission particulier</option>{% for m in missions_pourvoyeur %}<option value="{{ m.pk }}">{{ m.titre }}</option>{% endfor %}</select></div>{% endif %}
-            <div class="field"><label for="dm-message">Message (facultatif)</label><textarea id="dm-message" name="message" rows="3" maxlength="1000" class="input" placeholder="Présentez brièvement votre besoin"></textarea><p class="help">Les coordonnées et le CV sont visibles si {{ expert.user.first_name }} accepte votre demande.</p></div>
-            {% if compte_pourvoyeur_restreint %}<span class="act-block" style="max-width:none"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-restreint">Demander une mise en relation</button><span class="reason" id="dm-restreint">{{ raison_compte_restreint }}</span></span>
-            {% else %}<button class="btn btn--secondary" type="submit">Demander une mise en relation</button>{% endif %}
-          </form>
-        {% endif %}
-      </section>
-      {% endif %}
-
       <form method="post" action="{% url 'bloquer_utilisateur' expert.user_id %}">
         {% csrf_token %}
         <input type="hidden" name="retour" value="pourvoyeur_experts">
@@ -125,4 +86,46 @@
     </div>
   </div>
 </div>
+
+{% if not compte_pourvoyeur_restreint %}
+<dialog class="dialog" id="dlg-inviter" aria-labelledby="dlg-inviter-t">
+  <form method="post" action="{% url 'request_contact_pourvoyeur' %}">
+    {% csrf_token %}
+    <input type="hidden" name="consultant_id" value="{{ expert.id }}">
+    <div class="dialog__head"><h2 id="dlg-inviter-t">Inviter {{ expert.user.first_name }} à un appel</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body">
+      {% if missions_pourvoyeur %}
+      <p>Choisissez l'appel à mission auquel vous invitez {{ expert.user.get_full_name }}. Le consultant est prévenu et peut accepter ou décliner. Vous suivez sa réponse dans « Invitations ».</p>
+      <div class="field"><label for="invitation-mission">Appel à mission concerné</label>
+        <select id="invitation-mission" name="mission_id" class="select js-searchable">{% for mission in missions_pourvoyeur %}<option value="{{ mission.id }}"{% if request.GET.mission == mission.id|stringformat:"s" %} selected{% endif %}>{{ mission.titre }}</option>{% endfor %}</select></div>
+      {% else %}
+      <p>Vous devez avoir un appel à mission ouvert pour inviter ce consultant. Publiez d'abord un appel, puis revenez à cette fiche.</p>
+      {% endif %}
+    </div>
+    <div class="dialog__foot">
+      <button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button>
+      {% if missions_pourvoyeur %}<button class="btn btn--primary" type="submit"><i data-lucide="send" class="ic"></i>Envoyer l'invitation</button>{% else %}<a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission</a>{% endif %}
+    </div>
+  </form>
+</dialog>
+
+{% if not expert.acces_contact %}{% if not demande_contact or demande_contact.statut != "EN_ATTENTE" %}
+<dialog class="dialog" id="dlg-demande" aria-labelledby="dlg-demande-t">
+  <form method="post" action="{% url 'pourvoyeur_demander_contact' expert.pk %}">
+    {% csrf_token %}
+    <div class="dialog__head"><h2 id="dlg-demande-t">Demander une mise en relation</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body">
+      {% if demande_contact and demande_contact.statut == "REFUSEE" or demande_contact and demande_contact.statut == "RETIREE" %}
+      <div class="banner banner--warning"><i data-lucide="info" class="ic"></i><p>Une précédente demande n'a pas abouti. Vous pouvez en refaire une après un délai de 30 jours.</p></div>
+      {% endif %}
+      <p>{{ expert.user.first_name }} décidera d'accepter ou non. Si elle ou il accepte, ses coordonnées et son CV deviennent visibles pour vous, et vous pouvez vous écrire.</p>
+      {% if missions_pourvoyeur %}<div class="field"><label for="dm-mission">Appel à mission (facultatif)</label>
+        <select id="dm-mission" name="mission" class="select js-searchable"><option value="">Sans appel à mission particulier</option>{% for m in missions_pourvoyeur %}<option value="{{ m.pk }}">{{ m.titre }}</option>{% endfor %}</select></div>{% endif %}
+      <div class="field"><label for="dm-message">Message (facultatif)</label><textarea id="dm-message" name="message" rows="3" maxlength="1000" class="input" placeholder="Présentez brièvement votre besoin"></textarea></div>
+    </div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Envoyer la demande</button></div>
+  </form>
+</dialog>
+{% endif %}{% endif %}
+{% endif %}
 {% endblock %}

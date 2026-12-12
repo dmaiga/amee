@@ -48,6 +48,9 @@
         </dl>
       </section>
 
+      {% include "pourvoyeurs/_historique_collaboration.html" %}
+
+      {% with p=consultant.profil_roster %}{% if p.certifications_pour_pourvoyeurs or p.experiences_pour_pourvoyeurs %}
       <section class="panel" aria-labelledby="c-cert">
         <div class="panel__head"><h2 id="c-cert">Certifications et expériences vérifiées</h2></div>
         <h3 style="margin-bottom:8px">Certifications</h3>
@@ -61,6 +64,7 @@
           {% empty %}<li><span>Aucune expérience vérifiée et partagée.</span></li>{% endfor %}
         </ul>
       </section>
+      {% endif %}{% endwith %}
     </div>
 
     <div>

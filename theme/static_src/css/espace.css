@@ -171,7 +171,7 @@
 .ds .sidebar--collapsed .nav-sep{width:24px;height:1px;background:var(--border);margin:8px 0}
 .ds .nav-tip{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);padding:4px 10px;border-radius:var(--radius-md);background:var(--ink);color:var(--ink-on-brand);font:500 14px/20px var(--font-sans);white-space:nowrap;z-index:3}
 /* page de travail */
-.ds .page{max-width:var(--content-max);padding:24px 32px}
+.ds .page{max-width:var(--content-max);margin-inline:auto;padding:24px 32px}
 .ds .page-head{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:16px}
 .ds .page-head h1{font:600 28px/36px var(--font-sans)}
 .ds .lead{margin-top:4px;font:400 16px/24px var(--font-sans);color:var(--ink-muted)}
@@ -215,7 +215,7 @@
 .ds .list tbody tr:hover td{background:#F8FAFA}
 .ds .list tr.is-selected td,.ds .list tr.is-selected:hover td{background:var(--bg-selected)}
 .ds .list .col-check{width:44px;padding-right:0}
-.ds .list .col-actions{width:1%;white-space:nowrap;text-align:right}
+.ds .list .col-actions{width:auto;white-space:nowrap;text-align:right}
 .ds .list .col-actions>*{vertical-align:middle}
 .ds .list input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand);vertical-align:middle}
 .ds .person{display:flex;align-items:center;gap:12px}
@@ -278,9 +278,9 @@
 .ds .panel__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
 .ds .panel h2{font:600 20px/28px var(--font-sans)}
 .ds .panel h3{font:600 17px/24px var(--font-sans)}
-.ds .kv{display:grid;grid-template-columns:170px 1fr;gap:8px 16px;margin:0}
+.ds .kv{display:grid;grid-template-columns:170px minmax(0,1fr);gap:8px 16px;margin:0}
 .ds .kv dt{color:var(--ink-muted);font:400 15px/22px var(--font-sans)}
-.ds .kv dd{margin:0;font:400 15px/22px var(--font-sans)}
+.ds .kv dd{margin:0;font:400 15px/22px var(--font-sans);overflow-wrap:anywhere}
 .ds .absent{color:var(--ink-muted)}
 .ds .plain{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
 .ds .plain li strong{display:block;font-weight:500}
@@ -493,3 +493,17 @@
 .ds .recap__head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
 .ds .recap .kv dd{overflow-wrap:anywhere;white-space:pre-line}
 @media (max-width:640px){.ds .stepper li:not(.is-current){display:none}.ds .recap .kv{grid-template-columns:1fr}}
+
+/* La valeur choisie reste lisible quand la liste recherchable est ouverte et le champ vide */
+.combo__input::placeholder{color:var(--ink);opacity:1}
+.combo__input:focus::placeholder{color:var(--ink-muted)}
+
+/* Fenêtre modale */
+.ds .dialog{width:min(520px,calc(100vw - 32px));max-height:calc(100vh - 32px);padding:0;overflow:visible;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--bg-card);color:var(--ink);box-shadow:var(--shadow-pop)}
+.ds .dialog::backdrop{background:rgba(28,41,35,.45)}
+.ds .dialog__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--border)}
+.ds .dialog__head h2{font:600 20px/28px var(--font-sans)}
+.ds .dialog__body{display:flex;flex-direction:column;gap:16px;padding:16px 20px}
+.ds .dialog__body p{margin:0}
+.ds .dialog__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--border)}
+@media (max-width:640px){.ds .dialog__foot{flex-direction:column-reverse}.ds .dialog__foot .btn{width:100%}}

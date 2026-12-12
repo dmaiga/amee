@@ -31,8 +31,8 @@
       active = k; [].forEach.call(list.children, function(li, j){ li.classList.toggle('is-active', j === k); });
       if(k > -1){ input.setAttribute('aria-activedescendant', id+'-o'+k); var el = list.children[k]; if(el && el.scrollIntoView) el.scrollIntoView({block:'nearest'}); }
     }
-    function open(){ list.hidden = false; input.setAttribute('aria-expanded','true'); render(''); input.select(); }
-    function close(){ list.hidden = true; input.setAttribute('aria-expanded','false'); input.removeAttribute('aria-activedescendant'); input.value = current(); }
+    function open(){ list.hidden = false; input.setAttribute('aria-expanded','true'); input.placeholder = current(); input.value = ''; render(''); }
+    function close(){ list.hidden = true; input.setAttribute('aria-expanded','false'); input.removeAttribute('aria-activedescendant'); input.placeholder = ''; input.value = current(); }
     function pick(k){ var o = shown[k]; if(!o) return; sel.selectedIndex = o.i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); }
     input.addEventListener('focus', open); input.addEventListener('click', function(){ if(list.hidden) open(); });
     input.addEventListener('input', function(){ list.hidden = false; input.setAttribute('aria-expanded','true'); render(input.value); });

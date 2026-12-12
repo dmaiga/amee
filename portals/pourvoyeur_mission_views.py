@@ -366,6 +366,7 @@ class PourvoyeurMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVi
 @login_required
 @portal_access_required("pourvoyeur")
 def detail_postulation_consultant(request, pk):
+    from portals.pourvoyeur_expert_views import historique_collaboration
 
     application = get_object_or_404(
         MissionApplication.objects.select_related("consultant"),
@@ -380,6 +381,7 @@ def detail_postulation_consultant(request, pk):
             "application": application,
             "consultant": application.consultant,
             "mission": application.mission,
+            "historique": historique_collaboration(request.user, application.consultant),
         }
     )
 

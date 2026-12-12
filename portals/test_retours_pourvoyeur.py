@@ -95,3 +95,23 @@ def test_les_listes_du_pourvoyeur_sont_paginees_a_25_lignes(client, decor):
         assert "Page 2 sur 2" in page2 and "tri=titre" in page2 and "Précédent" in page2, nom
     assert client.get(reverse("pourvoyeur_invitations") + "?page=999").status_code == 200
     assert "Pagination" not in client.get(reverse("pourvoyeur_feedback_list")).content.decode()
+
+
+def test_fiche_consultant_modales_sans_mention_du_dossier_et_historique(client, decor):
+    from missions.models import MissionApplication
+    from datetime import timedelta
+    from django.utils import timezone
+    from memberships.models import Membership
+    Membership.objects.create(user=decor["awa"], statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=100))
+    decor["awa"].is_active_account = True
+    decor["awa"].save()
+    profil = decor["awa"].profil_roster
+    html = client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).content.decode()
+    assert "Réservé à la personne et à la gestion" not in html and "jamais visibles par un pourvoyeur" not in html
+    assert 'data-dialog-open="dlg-inviter"' in html and 'id="dlg-inviter"' in html
+    assert 'id="dlg-demande"' not in html  # déjà en relation : plus de demande à faire
+    assert 'id="inviter"' not in html and 'id="demande-contact"' not in html
+    assert "Audit eau" in html and "Historique de collaboration" in html  # mission terminée avec ce consultant
+    candidature = MissionApplication.objects.create(mission=decor["a_donner"].mission, consultant=decor["awa"], statut="EN_ATTENTE")
+    page = client.get(f"/portals/applications/{candidature.pk}/detail/").content.decode()
+    assert "Historique de collaboration" in page and "Audit eau" in page
