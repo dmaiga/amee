@@ -1,0 +1,46 @@
+{% load messagerie_tags %}
+{% if liste %}
+<div class="table-wrap">
+  {% for app in liste %}
+  <div class="cand">
+    <div class="cand__main">
+      {% if app.consultant.photo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{% if app.consultant.photo_miniature %}{{ app.consultant.photo_miniature.url }}{% else %}{{ app.consultant.photo.url }}{% endif %}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ app.consultant.first_name|slice:":1" }}{{ app.consultant.last_name|slice:":1" }}</span>{% endif %}
+      <div style="min-width:0">
+        <a class="expert__name" href="{% url 'detail_postulation_consultant' app.id %}">{{ app.consultant.get_full_name }}</a>
+        <div class="person__sub">{{ app.consultant.profil_roster.titre_professionnel }}{% if app.consultant.profil_roster.niveau_seniorite %}, {{ app.consultant.profil_roster.get_niveau_seniorite_display }}{% endif %}{% if app.consultant.profil_roster.annees_experience_ees %}, {{ app.consultant.profil_roster.annees_experience_ees }} ans d'expérience{% endif %}</div>
+        <div style="margin:4px 0">
+          {% if app.consultant.profil_roster.recommande_amee %}<span class="badge badge--recommended">Recommandé par l'AMEE</span>{% endif %}
+          <span class="person__sub">Candidature reçue le {{ app.cree_le|date:"d/m/Y" }}</span>
+          {% if app.invitation %}<span class="badge badge--info">{% if app.invitation.statut == 'ENVOYE' %}Invitation envoyée{% elif app.invitation.statut == 'MISSION_CONFIRME' %}Mission en cours{% elif app.invitation.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>{% endif %}
+        </div>
+        {% if app.message %}<p>{{ app.message }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="cand__act">
+      {% if decision %}
+        {% if compte_pourvoyeur_restreint %}<span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="rt{{ app.id }}">Retenir et inviter</button><span class="reason" id="rt{{ app.id }}">{{ raison_compte_restreint }}</span></span>
+        {% else %}<form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn--primary" type="submit">Retenir et inviter</button></form>{% endif %}
+        <span class="act-wrap" data-menu>
+          <button type="button" class="btn btn--secondary" aria-haspopup="menu" aria-expanded="false" aria-label="Actions pour {{ app.consultant.get_full_name }}">Actions<i data-lucide="chevron-down" class="ic"></i></button>
+          <div class="act-menu" role="menu" hidden>
+            <a role="menuitem" href="{% url 'detail_postulation_consultant' app.id %}">Voir le dossier</a>
+            <a role="menuitem" href="{% url 'messagerie_fil' app.consultant_id %}">Écrire</a>
+            <hr>
+            {% if compte_pourvoyeur_restreint %}<span class="act-menu__label">Refuser indisponible : {{ raison_compte_restreint }}</span>
+            {% else %}<form method="post" action="{% url 'application_update_status' app.id 'refuse' %}" onsubmit="return confirm('Refuser cette candidature ?')">{% csrf_token %}<button type="submit" role="menuitem" class="is-danger">Refuser</button></form>{% endif %}
+          </div>
+        </span>
+      {% else %}
+        <a class="btn btn--secondary" href="{% url 'detail_postulation_consultant' app.id %}">Voir le dossier</a>
+        {% bouton_ecrire app.consultant classe="btn btn--ghost" %}
+        {% if app.statut == "RETENU" and not app.invitation %}
+          <form method="post" action="{% url 'request_contact_pourvoyeur' %}" style="display:inline">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn--primary" type="submit"{% if compte_pourvoyeur_restreint %} disabled title="{{ raison_compte_restreint }}"{% endif %}>Inviter</button></form>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="empty"><span class="empty__icon"><i data-lucide="users" class="ic"></i></span><h3>{{ vide_titre }}</h3>{% if vide_texte %}<p>{{ vide_texte }}</p>{% endif %}</div>
+{% endif %}

@@ -1,448 +1,134 @@
 {% extends "base_pourvoyeur.html" %}
 {% load messagerie_tags %}
-
 {% block title %}Appel à mission - {{ mission.titre }}{% endblock %}
-
 {% block content %}
+<div class="page page--read">
+  <a class="back" href="{% url 'pourvoyeur_missions' %}"><i data-lucide="arrow-left" class="ic"></i>Appels à mission</a>
 
-<div class="amee-page">
+  {% if mission.statut == "TERMINEE" %}<div class="banner banner--info" role="status"><i data-lucide="info" class="ic"></i><p>Cet appel à mission est clôturé. Les candidatures sont fermées.</p></div>{% endif %}
+  {% if mission_en_retard %}
+  <div class="banner banner--warning" role="status"><i data-lucide="alert-triangle" class="ic"></i><div><p><strong>Date limite dépassée.</strong> La date prévue pour cet appel est dépassée. Si les missions sont terminées, vous pouvez clôturer l'appel.</p></div></div>
+  {% endif %}
 
-    <div class="flex flex-col gap-4">
-        <a href="{% url 'pourvoyeur_missions' %}" class="btn btn-ghost btn-sm w-fit gap-2 opacity-60 hover:opacity-100">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Retour aux appels à mission
-        </a>
-{% if mission.statut == "TERMINEE" %}
-<div class="alert alert-info">
-<i data-lucide="info" class="w-5 h-5"></i>
-Cet appel à mission est clôturé. Les candidatures sont fermées.
-</div>
-{% endif %}
-
-
-        <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
-            <div class="space-y-1">
-                <div class="flex items-center gap-3">
-                    <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
-                        {{ mission.titre }}
-                    </h1>
-                    <span class="badge badge-lg {% if mission.statut == 'ACTIVE' %}badge-success{% elif mission.statut == 'BROUILLON' %}badge-warning{% else %}badge-neutral{% endif %} font-bold">
-                        {{ mission.get_statut_display }}
-                    </span>
-                </div>
-                <p class="text-base opacity-60 flex items-center gap-2">
-                    <i data-lucide="calendar" class="w-4 h-4"></i>
-                    Créée le {{ mission.cree_le|date:"d F Y" }}
-                </p>
-                {% if mission.date_fin %}
-                <p class="text-base opacity-60 flex items-center gap-2">
-                    <i data-lucide="clock" class="w-4 h-4"></i>
-                    Date limite : {{ mission.date_fin|date:"d F Y" }}
-                </p>
-                {% endif %}
-                
-            </div>
-
-<div class="flex gap-3">
-    {% if mission.statut != "TERMINEE" %}
-    {% if compte_pourvoyeur_restreint %}<button class="btn btn-primary gap-2" disabled title="{{ raison_compte_restreint }}">Inviter un consultant</button>{% else %}
-    <a href="{% url 'pourvoyeur_experts' %}?mission={{ mission.id }}" class="btn btn-primary gap-2">
-        <i data-lucide="user-search" class="w-5 h-5"></i>Inviter un consultant
-    </a>{% endif %}
-    {% endif %}
-
-    {% if mission.statut == "ACTIVE" %}
-    <form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cet appel à mission et les missions en cours ?')">
-       {% csrf_token %}
-       <button class="btn btn-outline btn-error gap-2" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
-        <i data-lucide="check-circle" class="w-5 h-5"></i>
-        Clôturer
-       </button>
-    </form>
-    {% endif %}
-    
-
-</div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div class="card bg-base-100 border border-base-200 p-5">
-            <div class="text-sm opacity-60">Candidatures</div>
-            <div class="text-3xl font-bold">{{ applications|length }}</div>
-        </div>
-        <div class="card bg-base-100 border border-base-200 p-5">
-            <div class="text-sm opacity-60">Consultants invités</div>
-            <div class="text-3xl font-bold">{{ mission.contacts.count }}</div>
-        </div>
-        <div class="card bg-base-100 border border-base-200 p-5">
-            <div class="text-sm opacity-60">Experts retenus</div>
-            <div class="text-3xl font-bold">{{ applications_retenues|length }}</div>
-        </div>
-    </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
-
-        <div class="lg:col-span-2 space-y-8">
-
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body p-8">
-                    <div class="flex items-center gap-2 mb-6 text-primary">
-                        <i data-lucide="file-text" class="w-6 h-6"></i>
-                        <h2 class="card-title text-xl font-bold">Détails du besoin</h2>
-                    </div>
-
-                    <div class="grid md:grid-cols-3 gap-6 mb-8 p-6 bg-base-200/50 rounded-2xl">
-                        <div>
-                            <span class="text-xs uppercase opacity-40 font-bold">Domaine</span>
-                            <p class="font-semibold">{{ mission.domaine }}</p>
-                        </div>
-                        <div>
-                            <span class="text-xs uppercase opacity-40 font-bold">Localisation</span>
-                            <p class="font-semibold">{{ mission.localisation|default:"À distance" }}</p>
-                        </div>
-                        <div>
-                            <span class="text-xs uppercase opacity-40 font-bold">Durée estimée</span>
-                            <p class="font-semibold">{{ mission.duree_estimee_jours|default:"—" }} jours</p>
-                        </div>
-                    </div>
-
-                    <article class="prose max-w-none">
-                        <h3>Description</h3>
-                        <div class="opacity-80">{{ mission.description|linebreaks }}</div>
-                        {% if mission.objectifs %}
-                            <h3 class="mt-8">Objectifs</h3>
-                            <div class="opacity-80">{{ mission.objectifs|linebreaks }}</div>
-                        {% endif %}
-                        {% if mission.livrables_attendus %}
-                            <h3 class="mt-8">Livrables attendus</h3>
-                            <div class="opacity-80">{{ mission.livrables_attendus|linebreaks }}</div>
-                        {% endif %}
-                    </article>
-                </div>
-            </div>
-
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body p-6">
-                    <h2 class="card-title text-xl font-bold mb-6">Suivi des experts</h2>
-
-                    <div role="tablist" class="tabs tabs-lifted">
-                        
-                        <input type="radio" name="status_tabs" role="tab" class="tab font-semibold" aria-label="En attente ({{ applications_attente|length }})" checked />
-                        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-6">
-                            {% for app in applications_attente %}
-                                <div class="card bg-base-100 border border-base-200 p-5 shadow-sm">
-                                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-                                        <div class="flex items-center gap-4">
-                                            {% if app.consultant.photo %}
-                                                <img src="{{ app.consultant.photo.url }}" class="w-14 h-14 rounded-full object-cover border-2 border-primary/20">
-                                            {% else %}
-                                                <div class="avatar placeholder">
-                                                    <div class="bg-primary text-white rounded-full w-14">
-                                                        <span class="text-xl">{{ app.consultant.first_name|slice:":1" }}</span>
-                                                    </div>
-                                                </div>
-                                            {% endif %}
-                                            <div>
-                                                <div class="font-bold text-lg">{{ app.consultant.get_full_name }}</div>
-                                                <div class="text-sm opacity-60">{{ app.consultant.email }}</div>
-                                            </div>
-                                        </div>
-                                        <div class="flex gap-2">
-                                            {% bouton_ecrire app.consultant classe="btn btn-outline btn-sm" %}
-                                            <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-outline btn-sm">Profil</a>
-                                            <form method="post" action="{% url 'application_update_status' app.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Retenir et inviter</button></form>
-                                            <form method="post" action="{% url 'application_update_status' app.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Refuser</button></form>
-                                        </div>
-                                    </div>
-                                    {% if app.message %}
-                                        <div class="mt-4 p-3 bg-base-200 rounded-lg text-sm italic opacity-80">
-                                            "{{ app.message|truncatewords:30 }}"
-                                        </div>
-                                    {% endif %}
-                                </div>
-                            {% empty %}
-                                <div class="text-center py-8 opacity-40">Aucune candidature en attente.</div>
-                            {% endfor %}
-                        </div>
-
-                        <input type="radio" name="status_tabs" role="tab" class="tab font-semibold text-success" aria-label="Retenus ({{ applications_retenues|length }})" />
-                        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
-                            {% for app in applications_retenues %}
-                                <div class="flex justify-between items-center p-4 border border-success/30 bg-success/5 rounded-xl">
-                                    <div class="flex items-center gap-4">
-        {% if app.consultant.photo %}
-        <img src="{{ app.consultant.photo.url }}"
-             class="w-8 h-8 rounded-full object-cover">
+  <div class="page-head">
+    <div><h1>{{ mission.titre }}</h1></div>
+    <div class="page-head__actions">
+      {% if mission.statut != "TERMINEE" %}
+        {% if compte_pourvoyeur_restreint %}
+          <span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="inv-raison"><i data-lucide="user-search" class="ic"></i>Inviter un consultant</button><span class="reason" id="inv-raison">{{ raison_compte_restreint }}</span></span>
         {% else %}
-        <div class="avatar placeholder">
-            <div class="bg-neutral text-neutral-content rounded-full w-8">
-                <span class="text-xs">{{ app.consultant.first_name|slice:":1" }}</span>
-            </div>
-        </div>
+          <a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}?mission={{ mission.id }}"><i data-lucide="user-search" class="ic"></i>Inviter un consultant</a>
         {% endif %}
-                                        <div class="font-bold">{{ app.consultant.get_full_name }}</div>
-                                    </div>
-                                    <div class="flex items-center gap-3">
-                                        <span class="badge badge-success">Retenu</span>
-                                        {% bouton_ecrire app.consultant classe="btn btn-outline btn-xs" %}
-                                        {% if app.contact_request %}
-                                            <span class="badge {% if app.contact_request.statut == 'MISSION_CONFIRME' %}badge-success{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}badge-neutral{% elif app.contact_request.statut == 'ENVOYE' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{% if app.contact_request.statut == 'ENVOYE' %}Invitation envoyée{% elif app.contact_request.statut == 'MISSION_CONFIRME' %}Mission en cours{% elif app.contact_request.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Invitation close{% endif %}</span>
-                                        {% else %}<form method="post" action="{% url 'request_contact_pourvoyeur' %}" class="flex items-center gap-2">{% csrf_token %}<input type="hidden" name="mission_id" value="{{ mission.id }}"><input type="hidden" name="consultant_id" value="{{ app.consultant.profil_roster.id }}"><button class="btn btn-xs btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Inviter</button></form>{% endif %}
-                                        {% if app.contact_request and app.contact_request.statut == 'MISSION_CONFIRME' or app.contact_request and app.contact_request.statut == 'MISSION_TERMINEE' %}<a href="{% url 'signalement_nouveau' app.contact_request.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
-                                        <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs underline">Voir profil</a>
-                                    </div>
-                                </div>
-                            {% empty %}
-                                <div class="text-center py-8 opacity-40">Aucun expert retenu pour le moment.</div>
-                            {% endfor %}
-                        </div>
+      {% endif %}
+      {% if mission.statut == "ACTIVE" %}
+      <span class="act-wrap" data-menu>
+        <button type="button" class="btn btn--secondary" aria-haspopup="menu" aria-expanded="false">Plus d'actions<i data-lucide="chevron-down" class="ic"></i></button>
+        <div class="act-menu" role="menu" hidden>
+          <a role="menuitem" href="#documents">Ajouter un document</a>
+          <hr>
+          {% if compte_pourvoyeur_restreint %}<span class="act-menu__label">Clôturer indisponible : {{ raison_compte_restreint }}</span>
+          {% else %}<form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cet appel à mission et les missions en cours ?')">{% csrf_token %}<button type="submit" role="menuitem" class="is-danger">Clôturer l'appel</button></form>{% endif %}
+        </div>
+      </span>
+      {% endif %}
+    </div>
+  </div>
 
-                        <input type="radio" name="status_tabs" role="tab" class="tab font-semibold text-error" aria-label="Refusés ({{ applications_refusees|length }})" />
-                        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
-                            {% for app in applications_refusees %}
-<div class="flex items-center justify-between gap-4 p-3 border border-error/20 rounded-xl bg-base-100 opacity-70 hover:opacity-100 transition">
+  <div class="meta" style="margin:-8px 0 16px">
+    {% include "pourvoyeurs/_statut_appel.html" with appel=mission %}
+    <span class="badge badge--neutral">{% if mission.type_publication == "PRIVEE" %}Privé{% else %}Public{% endif %}</span>
+    <span>Publié le {{ mission.cree_le|date:"d/m/Y" }}</span>
+  </div>
 
-    <div class="flex items-center gap-3">
+  <section class="panel" aria-labelledby="p-resume">
+    <div class="panel__head"><h2 id="p-resume">Résumé</h2></div>
+    <div class="grid-2" style="gap:0 24px">
+      <dl class="kv">
+        <dt>Domaine</dt><dd>{{ mission.domaine }}</dd>
+        <dt>Localisation</dt><dd>{{ mission.localisation|default:"À distance" }}</dd>
+        <dt>Type</dt><dd>{% if mission.type_publication == "PRIVEE" %}Privé, visible seulement des consultants désignés{% else %}Public, visible par tous les consultants{% endif %}</dd>
+      </dl>
+      <dl class="kv">
+        <dt>Date limite</dt><dd>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">Non renseignée</span>{% endif %}</dd>
+        <dt>Budget indicatif</dt><dd>{% if mission.budget_estime %}{{ mission.budget_estime|floatformat:"0g" }} {% if mission.devise == "XOF" %}FCFA{% else %}{{ mission.devise }}{% endif %}{% else %}<span class="absent">Non renseigné</span>{% endif %}</dd>
+        <dt>Durée estimée</dt><dd>{% if mission.duree_estimee_jours %}{{ mission.duree_estimee_jours }} jours{% else %}<span class="absent">Non renseignée</span>{% endif %}</dd>
+      </dl>
+    </div>
+    {% if mission.description %}<div style="margin-top:12px;font:400 16px/24px var(--font-sans)"><h3>Description</h3>{{ mission.description|linebreaks }}</div>{% endif %}
+    {% if mission.objectifs %}<div style="margin-top:12px"><h3>Objectifs</h3>{{ mission.objectifs|linebreaks }}</div>{% endif %}
+    {% if mission.livrables_attendus %}<div style="margin-top:12px"><h3>Livrables attendus</h3>{{ mission.livrables_attendus|linebreaks }}</div>{% endif %}
+  </section>
 
-        {% if app.consultant.photo %}
-        <img src="{{ app.consultant.photo.url }}"
-             class="w-8 h-8 rounded-full object-cover">
+  <div class="tabs" role="tablist" aria-label="Candidatures">
+    <a class="tab" role="tab" aria-selected="{% if onglet == 'attente' %}true{% else %}false{% endif %}" href="?onglet=attente">En attente<span class="badge badge--neutral">{{ applications_attente|length }}</span></a>
+    <a class="tab" role="tab" aria-selected="{% if onglet == 'retenus' %}true{% else %}false{% endif %}" href="?onglet=retenus">Retenus<span class="badge badge--neutral">{{ applications_retenues|length }}</span></a>
+    <a class="tab" role="tab" aria-selected="{% if onglet == 'refuses' %}true{% else %}false{% endif %}" href="?onglet=refuses">Refusés<span class="badge badge--neutral">{{ applications_refusees|length }}</span></a>
+    {% if applications_cloturees %}<a class="tab" role="tab" aria-selected="{% if onglet == 'clotures' %}true{% else %}false{% endif %}" href="?onglet=clotures">Clôturées sans décision<span class="badge badge--neutral">{{ applications_cloturees|length }}</span></a>{% endif %}
+  </div>
+
+  {% if onglet == "attente" %}{% include "pourvoyeurs/missions/_candidatures.html" with liste=applications_attente vide_titre="Aucune candidature en attente" vide_texte="Les nouvelles candidatures apparaissent ici dès qu'un consultant répond à votre appel." decision=True %}
+  {% elif onglet == "retenus" %}{% include "pourvoyeurs/missions/_candidatures.html" with liste=applications_retenues vide_titre="Aucun consultant retenu" vide_texte="Retenez une candidature pour inviter le consultant à rejoindre la mission." decision=False %}
+  {% elif onglet == "refuses" %}{% include "pourvoyeurs/missions/_candidatures.html" with liste=applications_refusees vide_titre="Aucune candidature refusée" vide_texte="Les candidatures que vous refusez apparaissent ici." decision=False %}
+  {% else %}{% include "pourvoyeurs/missions/_candidatures.html" with liste=applications_cloturees vide_titre="Aucune candidature clôturée sans décision" vide_texte="" decision=False %}{% endif %}
+
+  <div class="layout-2" style="margin-top:24px">
+    <div>
+      <section class="panel" aria-labelledby="p-invites">
+        <div class="panel__head"><h2 id="p-invites">Consultants invités</h2><span class="badge badge--neutral">{{ mission.contacts.count }}</span></div>
+        {% for contact in mission.contacts.all %}
+        <div class="cand" style="padding:12px 0">
+          <div class="cand__main"><span class="avatar" aria-hidden="true">{{ contact.consultant.first_name|slice:":1" }}{{ contact.consultant.last_name|slice:":1" }}</span>
+            <div><strong>{{ contact.consultant.get_full_name }}</strong><div class="person__sub">{{ contact.consultant.profil_roster.titre_professionnel }}</div></div></div>
+          <div class="cand__act">
+            {% if contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--success">Mission confirmée</span>{% elif contact.statut == "REFUSE" %}<span class="badge badge--danger">Indisponible pour cet appel</span>{% elif contact.statut == "MISSION_TERMINEE" %}<span class="badge badge--neutral">Mission terminée</span>{% elif contact.statut == "SANS_SUITE" %}<span class="badge badge--neutral">Appel clôturé</span>{% else %}<span class="badge badge--warning">En attente du consultant</span>{% endif %}
+            {% if contact.statut == "MISSION_CONFIRME" or contact.statut == "MISSION_TERMINEE" %}<a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn--ghost btn--sm is-danger">Signaler un problème</a>{% endif %}
+          </div>
+        </div>
+        {% empty %}
+        <div class="empty" style="border:0;padding:24px 8px"><h3>Aucun consultant invité</h3><p>Invitez un consultant depuis son profil ou en retenant une candidature.</p></div>
+        {% endfor %}
+      </section>
+    </div>
+    <div>
+      <section class="panel" aria-labelledby="p-visib">
+        <div class="panel__head"><h2 id="p-visib">Visibilité</h2></div>
+        {% if mission.type_publication == "PRIVEE" %}
+        <p style="margin:0 0 8px">Appel <strong>privé</strong> : seuls les consultants ci-dessous le voient.</p>
+        <ul class="plain">
+          {% for p in partages %}<li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>{{ p.consultant.get_full_name|default:p.consultant.email }}</span>
+            <form method="post" action="{% url 'mission_retirer_partage' mission.pk p.consultant_id %}">{% csrf_token %}<button class="btn btn--ghost btn--sm is-danger" type="submit"{% if compte_pourvoyeur_restreint %} disabled title="{{ raison_compte_restreint }}"{% endif %}>Retirer</button></form></li>
+          {% empty %}<li><span>Personne n'a encore accès à cet appel.</span></li>{% endfor %}
+        </ul>
+        {% if partageables %}
+        <form method="post" action="{% url 'mission_partager' mission.pk %}" class="vstack" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">{% csrf_token %}
+          <fieldset><legend>Désigner d'autres consultants en relation avec vous</legend>
+            {% for c in partageables %}<label class="choice" style="margin-bottom:8px"><input type="checkbox" name="consultants" value="{{ c.pk }}"><span><strong>{{ c.get_full_name|default:c.email }}</strong></span></label>{% endfor %}</fieldset>
+          <button class="btn btn--secondary" type="submit"{% if compte_pourvoyeur_restreint %} disabled title="{{ raison_compte_restreint }}"{% endif %}>Partager</button>
+        </form>
+        {% else %}<p class="help" style="margin-top:12px;color:var(--ink-muted)">Aucun autre consultant en relation avec vous à désigner.</p>{% endif %}
         {% else %}
-        <div class="avatar placeholder">
-            <div class="bg-neutral text-neutral-content rounded-full w-8">
-                <span class="text-xs">{{ app.consultant.first_name|slice:":1" }}</span>
-            </div>
-        </div>
+        <p style="margin:0">Appel <strong>public</strong> : visible par tous les consultants jusqu'à la date limite.</p>
         {% endif %}
+      </section>
 
-        <span class="font-medium text-sm">
-            {{ app.consultant.get_full_name }}
-        </span>
+      <section class="panel" id="documents" aria-labelledby="p-docs">
+        <div class="panel__head"><h2 id="p-docs">Documents</h2></div>
+        <ul class="plain">
+          {% for doc in mission.documents.all %}<li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>{{ doc.nom }}</span><a class="btn btn--ghost btn--sm" href="{{ doc.fichier.url }}"><i data-lucide="download" class="ic"></i>Télécharger</a></li>
+          {% empty %}<li><span>Aucun document joint.</span></li>{% endfor %}
+        </ul>
+        <form method="post" enctype="multipart/form-data" action="{% url 'mission_add_document' mission.id %}" class="vstack" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">{% csrf_token %}
+          <div class="field"><label for="doc-nom">Nom du document</label><input id="doc-nom" type="text" name="nom" class="input"></div>
+          <div class="field"><label for="doc-fichier">Fichier</label><input id="doc-fichier" type="file" name="fichier" class="input" style="height:auto;padding:8px 12px"></div>
+          <button class="btn btn--secondary" type="submit"{% if compte_pourvoyeur_restreint %} disabled title="{{ raison_compte_restreint }}"{% endif %}>Ajouter le document</button>
+        </form>
+      </section>
 
+      <section class="panel" aria-labelledby="p-histo">
+        <div class="panel__head"><h2 id="p-histo">Historique</h2></div>
+        <ul class="plain">{% for h in historique %}<li><strong>{{ h.label }}</strong><span>{{ h.date|date:"d/m/Y H:i" }}</span></li>{% endfor %}</ul>
+      </section>
     </div>
-
-    <div class="flex items-center gap-3">
-
-        <span class="badge badge-error badge-outline badge-xs">
-            Refusé
-        </span>
-
-        <a href="{% url 'detail_postulation_consultant' app.id %}"
-           class="btn btn-ghost btn-xs">
-           Voir
-        </a>
-
-    </div>
-
+  </div>
 </div>
-                            {% empty %}
-                                <div class="text-center py-8 opacity-40">Aucune candidature refusée.</div>
-                            {% endfor %}
-                        </div>
-
-                        <input type="radio" name="status_tabs" role="tab" class="tab font-semibold" aria-label="Clôturées sans décision ({{ applications_cloturees|length }})" />
-                        <div role="tabpanel" class="tab-content bg-base-100 border-base-300 rounded-box p-6 space-y-4">
-                            {% for app in applications_cloturees %}
-                                <div class="flex items-center justify-between gap-4 p-3 border border-base-300 rounded-xl">
-                                    <span class="font-medium text-sm">{{ app.consultant.get_full_name }}</span>
-                                    <div class="flex items-center gap-3">
-                                        <span class="badge badge-ghost">Appel clôturé sans décision</span>
-                                        <a href="{% url 'detail_postulation_consultant' app.id %}" class="btn btn-ghost btn-xs">Voir</a>
-                                    </div>
-                                </div>
-                            {% empty %}
-                                <div class="text-center py-8 opacity-40">Aucune candidature clôturée sans décision.</div>
-                            {% endfor %}
-                        </div>
-
-                    </div>
-                </div>
-            </div>
-
-<div class="card bg-base-100 shadow border border-base-200">
-<div class="card-body p-6">
-
-<div class="flex items-center justify-between mb-4">
-<h2 class="card-title text-xl font-bold">
-Consultants invités via le roster
-</h2>
-
-<span class="badge badge-ghost">
-{{ mission.contacts.count }} contact(s)
-</span>
-</div>
-
-{% if mission_en_retard %}
-
-<div class="alert alert-warning mb-4">
-
-<div class="flex justify-between items-center w-full">
-
-<div>
-
-<strong>Date limite dépassée</strong>
-
-<p class="text-sm opacity-70">
-La date prévue pour cet appel à mission est dépassée.
-Si les missions sont terminées, vous pouvez clôturer l'appel à mission.
-</p>
-
-</div>
-
-<form method="post" action="{% url 'mission_close' mission.id %}" onsubmit="return confirm('Clôturer cet appel à mission et les missions en cours ?')">
-{% csrf_token %}
-<button class="btn btn-sm btn-primary" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>
-
-Clôturer l'appel à mission
-
-</button>
-</form>
-
-</div>
-
-</div>
-
-{% endif %}
-                    <div class="space-y-3">
-                        {% for contact in mission.contacts.all %}
-                        <div class="flex justify-between items-center p-4 border rounded-xl">
-                            <div class="flex items-center gap-3">
-                                <div class="avatar placeholder">
-                                    <div class="bg-primary/10 text-primary rounded-full w-10">
-                                        <span>{{ contact.consultant.first_name|slice:":1" }}</span>
-                                    </div>
-                                </div>
-                                <div>
-                                    <div class="font-bold">{{ contact.consultant.get_full_name }}</div>
-                                    <div class="text-xs opacity-60">{{ contact.consultant.profil_roster.domaine_expertise }}</div>
-                                </div>
-                            </div>
-<span class="badge 
-{% if contact.statut == 'MISSION_CONFIRME' %}
-badge-success
-{% elif contact.statut == 'REFUSE' %}
-badge-error
-{% else %}
-badge-ghost
-{% endif %}
-">
-
-{% if contact.statut == "MISSION_CONFIRME" %}
-Mission confirmée
-
-{% elif contact.statut == "REFUSE" %}
-Indisponible pour cet appel
-
-{% elif contact.statut == "MISSION_TERMINEE" %}
-Mission terminée
-{% elif contact.statut == "SANS_SUITE" %}
-Appel clôturé
-{% else %}
-En attente du consultant
-{% endif %}
-
-</span>
-{% if contact.statut == "MISSION_CONFIRME" or contact.statut == "MISSION_TERMINEE" %}<a href="{% url 'signalement_nouveau' contact.pk %}" class="btn btn-ghost btn-xs text-error">Signaler un problème</a>{% endif %}
-                        </div>
-                        {% endfor %}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="space-y-8">
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body p-6 space-y-3">
-                    <h2 class="card-title flex gap-2">
-                        <i data-lucide="eye" class="w-5 h-5 text-primary"></i>
-                        Visibilité
-                    </h2>
-                    {% if mission.type_publication == "PRIVEE" %}
-                    <p class="text-sm">Appel à mission <strong>privé</strong> : seuls les consultants ci-dessous le voient.</p>
-                    <ul class="space-y-2">
-                        {% for p in partages %}
-                        <li class="flex items-center justify-between gap-2 text-sm">
-                            <span>{{ p.consultant.get_full_name|default:p.consultant.email }}</span>
-                            <form method="post" action="{% url 'mission_retirer_partage' mission.pk p.consultant_id %}">
-                                {% csrf_token %}
-                                <button class="btn btn-ghost btn-xs text-error" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Retirer</button>
-                            </form>
-                        </li>
-                        {% empty %}
-                        <li class="text-xs opacity-60">Personne n'a encore accès à cet appel.</li>
-                        {% endfor %}
-                    </ul>
-                    {% if partageables %}
-                    <form method="post" action="{% url 'mission_partager' mission.pk %}" class="space-y-2 border-t border-base-200 pt-3">
-                        {% csrf_token %}
-                        <p class="text-xs opacity-70">Désigner d'autres consultants avec qui vous êtes en relation :</p>
-                        {% for c in partageables %}
-                        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="consultants" value="{{ c.pk }}" class="checkbox checkbox-sm"> {{ c.get_full_name|default:c.email }}</label>
-                        {% endfor %}
-                        <button class="btn btn-primary btn-sm w-full" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Partager</button>
-                    </form>
-                    {% else %}
-                    <p class="text-xs opacity-60 border-t border-base-200 pt-3">Aucun autre consultant en relation avec vous à désigner.</p>
-                    {% endif %}
-                    {% else %}
-                    <p class="text-sm">Appel à mission <strong>public</strong> : visible par tous les consultants jusqu'à la date limite.</p>
-                    {% endif %}
-                </div>
-            </div>
-
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body p-6">
-                    <h2 class="card-title mb-4 flex gap-2">
-                        <i data-lucide="paperclip" class="w-5 h-5 text-primary"></i>
-                        Documents
-                    </h2>
-                    <div class="space-y-2 mb-6">
-                        {% for doc in mission.documents.all %}
-                        <div class="flex justify-between items-center p-3 rounded-xl hover:bg-base-200">
-                            <span class="font-medium text-sm">{{ doc.nom }}</span>
-                            <a href="{{ doc.fichier.url }}" class="btn btn-ghost btn-sm btn-circle">
-                                <i data-lucide="download" class="w-4 h-4"></i>
-                            </a>
-                        </div>
-                        {% empty %}
-                        <p class="text-xs opacity-40">Aucun document joint</p>
-                        {% endfor %}
-                    </div>
-
-                    <form method="post" enctype="multipart/form-data" action="{% url 'mission_add_document' mission.id %}" class="space-y-2">
-                        {% csrf_token %}
-                        <input type="text" name="nom" placeholder="Nom du fichier" class="input input-sm input-bordered w-full">
-                        <input type="file" name="fichier" class="file-input file-input-sm file-input-bordered w-full">
-                        <button class="btn btn-primary btn-sm w-full" {% if compte_pourvoyeur_restreint %}disabled title="{{ raison_compte_restreint }}"{% endif %}>Ajouter le document</button>
-                    </form>
-                </div>
-            </div>
-
-            <div>
-                <h2 class="text-sm uppercase opacity-40 font-bold mb-4">Historique de l'appel à mission</h2>
-                <ul class="timeline timeline-vertical timeline-compact">
-                    {% for event in historique %}
-                    <li>
-                        {% if not forloop.first %}<hr/>{% endif %}
-                        <div class="timeline-middle">
-                            <i data-lucide="check-circle-2" class="w-4 h-4 text-primary"></i>
-                        </div>
-                        <div class="timeline-end pl-4 pb-4">
-                            <time class="text-xs opacity-50">{{ event.date|date:"d M Y H:i" }}</time>
-                            <div class="font-bold text-sm">{{ event.label }}</div>
-                        </div>
-                        {% if not forloop.last %}<hr/>{% endif %}
-                    </li>
-                    {% endfor %}
-                </ul>
-            </div>
-        </div>
-    </div>
-</div>
-
-<script>
-    lucide.createIcons();
-</script>
-
 {% endblock %}

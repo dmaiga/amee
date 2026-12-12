@@ -319,7 +319,7 @@ class PourvoyeurMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVi
             contact.consultant_id: contact for contact in mission.contacts.select_related("consultant")
         }
         for application in applications:
-            application.contact_request = contacts_by_consultant.get(application.consultant_id)
+            application.invitation = contacts_by_consultant.get(application.consultant_id)
         today = timezone.now().date()
 
         date_limite_cloture = None
@@ -339,6 +339,8 @@ class PourvoyeurMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVi
                 c for c in consultants_partageables(self.request.user) if c.pk not in deja
             ]
 
+        context["onglet"] = self.request.GET.get("onglet") if self.request.GET.get("onglet") in (
+            "attente", "retenus", "refuses", "clotures") else "attente"
         context["mission_en_retard"] = mission_en_retard
         context["date_limite_cloture"] = date_limite_cloture
         context["applications"] = applications
