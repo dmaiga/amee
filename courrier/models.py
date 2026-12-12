@@ -17,6 +17,7 @@ class TypeCourrier(models.TextChoices):
     MISSION_CONFIRMEE = "MISSION_CONFIRMEE", "Mission confirmée"
     DEMANDE_RETOUR = "DEMANDE_RETOUR", "Demande de retour d'expérience"
     TICKET = "TICKET", "Message du Bureau (ticket)"
+    INCIDENT_AFFECTE = "INCIDENT_AFFECTE", "Dossier de signalement confié à un enquêteur"
     SANCTION = "SANCTION", "Information sur une sanction"
 
 

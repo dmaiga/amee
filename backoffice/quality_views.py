@@ -92,6 +92,34 @@ def feedback_detail(request, feedback_id):
         {"feedback": feedback}
     )
 
+def _prevenir_enqueteur(incident, acteur):
+    """L'enquêteur est prévenu : notification dans la gestion et e-mail avec le lien du dossier."""
+    from django.urls import reverse
+
+    from amee.courrier import envoyer
+    from amee.mailing import absolute_url, salutation
+    from courrier.models import TypeCourrier
+    from portals.models import Notification
+
+    enqueteur = incident.enqueteur
+    if enqueteur is None or enqueteur.pk == acteur.pk:
+        return
+    lien = reverse("bo_incident_detail", args=[incident.pk])
+    mission = incident.contact_request.mission.titre
+    Notification.objects.create(
+        user=enqueteur, type="SIGNALEMENT", url=lien,
+        message=f"Un dossier de signalement vous est confié : {mission}",
+    )
+    envoyer(
+        TypeCourrier.INCIDENT_AFFECTE, enqueteur.email,
+        "Un dossier de signalement vous est confié - AMEE",
+        f"{salutation(enqueteur.first_name)}\n\n{acteur.get_full_name() or acteur.email} vous confie l'examen d'un "
+        f"signalement sur la mission « {mission} ». Vous êtes la seule personne à pouvoir statuer.\n\n"
+        f"Ouvrir le dossier : {absolute_url(lien)}\n\nL'équipe AMEE",
+        utilisateur=enqueteur,
+    )
+
+
 @area_required("bureau")
 def affecter_incident(request, incident_id):
 
@@ -110,6 +138,7 @@ def affecter_incident(request, incident_id):
             from workflow.transitions import transition_status
             transition_status(incident, "ENQUETE", actor=request.user, reason="Enquêteur affecté")
             incident.journaliser(request.user, "AFFECTATION", incident.enqueteur_display)
+            _prevenir_enqueteur(incident, request.user)
 
             messages.success(request, "Enquêteur affecté.")
             return redirect("bo_incident_detail", incident_id=incident.pk)

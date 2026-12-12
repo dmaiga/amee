@@ -7,11 +7,11 @@
   <a class="back" href="{% url urls.liste %}"><i data-lucide="arrow-left" class="ic"></i>{% if bureau %}Tickets{% else %}Assistance{% endif %}</a>
   <div class="page-head"><div><h1>Nouveau ticket</h1><p class="lead">{% if bureau %}Ouvrez un ticket à l'attention d'un utilisateur, ou un ticket interne entre membres du Bureau.{% else %}Votre message est lu par le Bureau de l'AMEE. Pour échanger avec un consultant ou un pourvoyeur, utilisez la mise en relation, pas ce formulaire.{% endif %}</p></div></div>
   {% resume_erreurs form "Le ticket n'a pas été ouvert" %}
-  <form class="form" method="post" novalidate>
+  <form class="form" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     <section class="panel">
       <div class="stack" style="gap:16px">
-        {% for champ_ in form %}{% champ champ_ %}{% endfor %}
+        {% for champ_ in form %}{% champ champ_ facultatif=True %}{% endfor %}
       </div>
     </section>
     <div class="form-actions"><a href="{% url urls.liste %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Ouvrir le ticket</button></div>

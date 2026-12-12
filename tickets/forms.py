@@ -1,8 +1,17 @@
 from django import forms
 
 from accounts.models import User
+from amee import uploads
 from tickets.models import Ticket
-from tickets.services import ROLES_UTILISATEURS, membres_bureau
+from tickets.services import ROLES_UTILISATEURS
+
+
+def champ_fichier():
+    return forms.FileField(
+        label="Pièce jointe", required=False,
+        validators=[uploads.UploadValidator(uploads.PIECE_JUSTIFICATIVE)],
+        help_text=f"PDF, Word ou image (JPG, PNG, WebP), {uploads.max_mb(uploads.PIECE_JUSTIFICATIVE)} Mo maximum.",
+    )
 
 
 def _style(fields):
@@ -21,6 +30,7 @@ class TicketUtilisateurForm(forms.Form):
     sujet = forms.CharField(label="Sujet", max_length=200)
     categorie = forms.ChoiceField(label="Catégorie", choices=Ticket.CATEGORIE_CHOICES)
     texte = forms.CharField(label="Votre message", max_length=5000, widget=forms.Textarea(attrs={"rows": 6}))
+    fichier = champ_fichier()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -31,13 +41,9 @@ class TicketBureauForm(TicketUtilisateurForm):
     interne = forms.BooleanField(label="Ticket interne au Bureau", required=False,
                                  help_text="Visible des seuls membres du Bureau.")
     email_utilisateur = forms.EmailField(label="Adresse e-mail de l'utilisateur", required=False)
-    assigne_a = forms.ModelChoiceField(label="Assigner à", queryset=User.objects.none(), required=False,
-                                       empty_label="Personne pour l'instant")
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["assigne_a"].queryset = membres_bureau()
-        self.fields["assigne_a"].label_from_instance = lambda u: u.get_full_name() or u.email
         _style(self.fields)
 
     def clean(self):
@@ -58,6 +64,7 @@ class TicketBureauForm(TicketUtilisateurForm):
 
 class ReponseForm(forms.Form):
     texte = forms.CharField(label="Votre réponse", max_length=5000, widget=forms.Textarea(attrs={"rows": 4}))
+    fichier = champ_fichier()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

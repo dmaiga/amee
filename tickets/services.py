@@ -1,4 +1,6 @@
 """Règles des tickets d'assistance: qui voit quoi, ouverture, réponses, statuts, notifications."""
+import os
+
 from django.db import transaction
 from django.db.models import F, OuterRef, Q, Subquery
 from django.urls import reverse
@@ -95,19 +97,29 @@ def _prevenir_utilisateur(ticket, texte_mail):
 
 
 @transaction.atomic
-def ouvrir_par_utilisateur(utilisateur, sujet, categorie, texte):
+def _creer_message(ticket, auteur, texte, fichier=None):
+    message = TicketMessage(ticket=ticket, auteur=auteur, texte=texte.strip())
+    if fichier:
+        message.nom_fichier = os.path.basename(fichier.name)[:120]
+        message.fichier = fichier
+    message.save()
+    return message
+
+
+@transaction.atomic
+def ouvrir_par_utilisateur(utilisateur, sujet, categorie, texte, fichier=None):
     if not peut_ouvrir_comme_utilisateur(utilisateur):
         raise TicketImpossible("Ce compte ne peut pas ouvrir de ticket d'assistance.")
     ticket = Ticket.objects.create(
         sujet=sujet.strip(), categorie=categorie, utilisateur=utilisateur, ouvert_par=utilisateur
     )
-    TicketMessage.objects.create(ticket=ticket, auteur=utilisateur, texte=texte.strip())
+    _creer_message(ticket, utilisateur, texte, fichier)
     _notifier(membres_bureau(), ticket, f"Nouveau ticket : {ticket.sujet}", exclure=utilisateur, gestion=True)
     return ticket
 
 
 @transaction.atomic
-def ouvrir_par_bureau(auteur, sujet, categorie, texte, utilisateur=None, interne=False, assigne_a=None):
+def ouvrir_par_bureau(auteur, sujet, categorie, texte, utilisateur=None, interne=False, assigne_a=None, fichier=None):
     if not est_bureau(auteur):
         raise TicketImpossible("Seul le Bureau peut ouvrir ce type de ticket.")
     if interne:
@@ -123,7 +135,7 @@ def ouvrir_par_bureau(auteur, sujet, categorie, texte, utilisateur=None, interne
         sujet=sujet.strip(), categorie=categorie, utilisateur=utilisateur, ouvert_par=auteur,
         interne=interne, assigne_a=assigne_a,
     )
-    TicketMessage.objects.create(ticket=ticket, auteur=auteur, texte=texte.strip())
+    _creer_message(ticket, auteur, texte, fichier)
     if interne:
         _notifier(_destinataires_bureau(ticket, auteur), ticket, f"Ticket interne : {ticket.sujet}", gestion=True)
     else:
@@ -132,11 +144,11 @@ def ouvrir_par_bureau(auteur, sujet, categorie, texte, utilisateur=None, interne
 
 
 @transaction.atomic
-def repondre(ticket, auteur, texte, gestion=None):
+def repondre(ticket, auteur, texte, gestion=None, fichier=None):
     gestion = _en_gestion(auteur, gestion)
     if not peut_voir(auteur, ticket, gestion):
         raise TicketImpossible("Vous n'avez pas accès à ce ticket.")
-    message = TicketMessage.objects.create(ticket=ticket, auteur=auteur, texte=texte.strip())
+    message = _creer_message(ticket, auteur, texte, fichier)
     du_bureau = gestion
 
     if du_bureau and ticket.statut == "OUVERT":

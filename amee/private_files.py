@@ -85,6 +85,13 @@ def _message_piece(user, obj):
     return not sont_bloques(conversation.participant_a, conversation.participant_b)
 
 
+def _ticket_piece(user, obj):
+    # Pièce jointe d'un ticket : le Bureau, et l'utilisateur concerné (jamais pour un ticket interne).
+    from tickets.services import peut_voir
+
+    return peut_voir(user, obj.ticket)
+
+
 def _a_postule_chez(consultant, pourvoyeur):
     from missions.models import MissionApplication
     return MissionApplication.objects.filter(consultant=consultant, mission__pourvoyeur=pourvoyeur).exists()
@@ -127,6 +134,7 @@ REGISTRY = {
     "roster/cv_evaluation/": ("roster.ConsultantProfile", "cv_document", _roster_private_cv),
     "roster/public_cv/": ("roster.ConsultantProfile", "cv_public", _roster_public_cv),
     "missions/documents/": ("missions.MissionDocument", "fichier", _mission_document),
+    "tickets/pieces/": ("tickets.TicketMessage", "fichier", _ticket_piece),
     "messagerie/pieces/": ("messagerie.Message", "fichier", _message_piece),
     "applications/propositions/technique/": ("missions.MissionApplication", "proposition_technique", _proposition),
     "applications/propositions/financiere/": ("missions.MissionApplication", "proposition_financiere", _proposition),

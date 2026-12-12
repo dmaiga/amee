@@ -114,6 +114,7 @@ def dashboard(request):
         "membres_actifs": membres_actifs,
         "consultants": consultants,
         "adhesions_en_attente": adhesions_en_attente,
+        "incidents_confies": IncidentReview.objects.filter(statut="ENQUETE", enqueteur=request.user).count(),
         "incidents_ouverts": incidents_ouverts,
         "incidents_suivi": incidents_suivi,
         "incidents_recents": incidents_recents,

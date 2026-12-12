@@ -8,6 +8,9 @@ from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
+from amee import uploads
+from amee.fields import SecureFileField
+
 
 class Ticket(models.Model):
 
@@ -67,6 +70,10 @@ class TicketMessage(models.Model):
         settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="messages_ticket"
     )
     texte = models.TextField(max_length=5000)
+    fichier = SecureFileField(
+        upload_to="tickets/pieces/", profile=uploads.PIECE_JUSTIFICATIVE, private=True, blank=True
+    )
+    nom_fichier = models.CharField(max_length=120, blank=True)
     cree_le = models.DateTimeField(auto_now_add=True)
 
     class Meta:

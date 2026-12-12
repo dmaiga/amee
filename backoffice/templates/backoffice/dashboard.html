@@ -22,6 +22,9 @@
       {% if bo_new_roster %}
       <a class="task" href="{% url 'bo_roster' %}?statut=SOUMIS"><span class="task__n">{{ bo_new_roster }}</span><span class="task__label">Dossier{{ bo_new_roster|pluralize }} consultant{{ bo_new_roster|pluralize }} à examiner</span><span class="task__sub">{{ roster_a_valider }} à valider par le Bureau, {{ roster_conseil }} au Conseil, {{ roster_tresorerie }} à la trésorerie.</span><span class="task__go">Examiner les dossiers<i data-lucide="chevron-right" class="ic"></i></span></a>
       {% endif %}
+      {% if incidents_confies %}
+      <a class="task" href="{% url 'bo_incidents' %}?statut=ENQUETE"><span class="task__n">{{ incidents_confies }}</span><span class="task__label">Dossier{{ incidents_confies|pluralize }} qui vous {{ incidents_confies|pluralize:"est,sont" }} confié{{ incidents_confies|pluralize }}</span><span class="task__sub">Vous êtes l'enquêteur : à instruire puis à clore.</span><span class="task__go">Instruire<i data-lucide="chevron-right" class="ic"></i></span></a>
+      {% endif %}
       {% if incidents_ouverts %}
       <a class="task" href="{% url 'bo_incidents' %}?statut=OUVERT"><span class="task__n">{{ incidents_ouverts }}</span><span class="task__label">Nouveau{{ incidents_ouverts|pluralize:"el incident,x incidents" }}</span><span class="task__sub">Signalements à ouvrir ; {{ incidents_suivi }} en cours d'enquête ou d'analyse.</span><span class="task__go">Ouvrir les signalements<i data-lucide="chevron-right" class="ic"></i></span></a>
       {% endif %}
@@ -31,7 +34,7 @@
       {% if bo_messages_recus %}
       <a class="task" href="{% url 'bo_messages_recus' %}"><span class="task__n">{{ bo_messages_recus }}</span><span class="task__label">Message{{ bo_messages_recus|pluralize }} du formulaire de contact</span><span class="task__sub">Pas encore ouvert{{ bo_messages_recus|pluralize }}.</span><span class="task__go">Lire les messages<i data-lucide="chevron-right" class="ic"></i></span></a>
       {% endif %}
-      {% if not adhesions_en_attente and not bo_new_pourvoyeurs and not bo_new_roster and not incidents_ouverts and not bo_tickets_ouverts and not bo_messages_recus %}
+      {% if not incidents_confies and not adhesions_en_attente and not bo_new_pourvoyeurs and not bo_new_roster and not incidents_ouverts and not bo_tickets_ouverts and not bo_messages_recus %}
       <div class="task task--zero"><span class="task__label">Rien à traiter</span><span class="task__zero">Aucune adhésion, validation, incident, ticket ni message n'attend une décision.</span></div>
       {% endif %}
     </div>

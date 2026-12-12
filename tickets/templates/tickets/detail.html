@@ -12,13 +12,10 @@
 
   {% if bureau %}
   <section class="panel" aria-labelledby="tk-gest"><div class="panel__head"><h2 id="tk-gest">Gestion du ticket</h2></div>
-    <div class="grid-2">
+    <div>
       <form method="post" class="vstack">{% csrf_token %}<input type="hidden" name="action" value="statut">
         <div class="field"><label for="tk-statut">Statut</label><select id="tk-statut" name="statut" class="select">{% for code, libelle in statuts %}<option value="{{ code }}"{% if ticket.statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
         <div><button class="btn btn--secondary btn--sm" type="submit">Appliquer</button></div></form>
-      <form method="post" class="vstack">{% csrf_token %}<input type="hidden" name="action" value="assigner">
-        <div class="field"><label for="tk-assigne">Assigné à</label><select id="tk-assigne" name="assigne_a" class="select"><option value="">Personne</option>{% for m in membres_bureau %}<option value="{{ m.pk }}"{% if ticket.assigne_a_id == m.pk %} selected{% endif %}>{{ m.get_full_name|default:m.email }}</option>{% endfor %}</select></div>
-        <div><button class="btn btn--secondary btn--sm" type="submit">Assigner</button></div></form>
     </div>
   </section>
   {% elif ticket.statut != "RESOLU" %}
@@ -30,18 +27,20 @@
     {% for m in fil %}
       <div class="bubble{% if m.auteur_id == request.user.pk %} bubble--me{% endif %}" style="max-width:85%">
         <span style="white-space:pre-wrap">{{ m.texte }}</span>
+        {% if m.fichier %}<a href="{{ m.fichier.url }}" target="_blank" rel="noopener" style="display:block;margin-top:6px"><i data-lucide="paperclip" class="ic"></i> {{ m.nom_fichier|default:"Pièce jointe" }}</a>{% endif %}
         <small>{% if m.auteur_id == request.user.pk %}Vous{% elif bureau %}{% if m.auteur %}{{ m.auteur.get_full_name|default:m.auteur.email }}{% else %}Compte supprimé{% endif %}{% elif m.auteur_id == ticket.utilisateur_id %}Vous{% else %}Bureau de l'AMEE{% endif %} · {{ m.cree_le|date:"d/m/Y H:i" }}</small>
       </div>
     {% endfor %}
     </div>
   </section>
 
-  <form class="form" method="post">
+  <form class="form" method="post" enctype="multipart/form-data">
     {% csrf_token %}<input type="hidden" name="action" value="repondre">
     <section class="panel">
       <div class="field"><label for="{{ reponse.texte.id_for_label }}">{% if ticket.statut == "RESOLU" %}Rouvrir la discussion{% else %}Répondre{% endif %}</label>
         {{ reponse.texte }}
         {% for e in reponse.texte.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}</div>
+      <div class="field" style="margin-top:12px"><label for="{{ reponse.fichier.id_for_label }}">Pièce jointe <span class="opt">(facultatif)</span></label>{{ reponse.fichier }}<div class="help">{{ reponse.fichier.help_text }}</div>{% for e in reponse.fichier.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}</div>
     </section>
     <div class="form-actions"><button class="btn btn--primary" type="submit">Envoyer</button></div>
   </form>

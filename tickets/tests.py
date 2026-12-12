@@ -404,3 +404,31 @@ def test_les_tickets_existants_avant_la_mise_en_service_sont_reputes_lus(consult
     assert services.non_lus_utilisateur(consultant) == 1
     import_module("tickets.migrations.0004_marquer_existants_comme_lus").marquer_comme_lus(apps, type("E", (), {"connection": connection})())
     assert services.non_lus_utilisateur(consultant) == 0
+
+
+def test_piece_jointe_d_un_ticket_reservee_au_bureau_et_au_demandeur(client, consultant, pourvoyeur, bureau, settings, tmp_path):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    settings.PRIVATE_MEDIA_ROOT = tmp_path
+    client.force_login(consultant)
+    pdf = SimpleUploadedFile("justificatif.pdf", b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF", content_type="application/pdf")
+    reponse = client.post(reverse("ticket_nouveau"), {"sujet": "Reçu", "categorie": "PAIEMENT", "texte": "Voici mon reçu.", "fichier": pdf})
+    assert reponse.status_code == 302
+    message = Ticket.objects.get().messages.get()
+    assert message.fichier and message.nom_fichier == "justificatif.pdf"
+    assert client.get(message.fichier.url).status_code == 200
+    client.force_login(bureau)
+    assert client.get(message.fichier.url).status_code == 200
+    client.force_login(pourvoyeur)
+    assert client.get(message.fichier.url).status_code == 403
+
+
+def test_un_ticket_n_est_plus_assigne_et_tout_le_bureau_est_prevenu(client, consultant, bureau, bureau2):
+    from tickets.models import Ticket
+
+    ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
+    assert ticket.assigne_a is None
+    assert Notification.objects.filter(user=bureau, type="TICKET").exists()
+    assert Notification.objects.filter(user=bureau2, type="TICKET").exists()
+    client.force_login(bureau)
+    assert "Assigné" not in client.get(reverse("bo_ticket_detail", args=[ticket.pk])).content.decode()

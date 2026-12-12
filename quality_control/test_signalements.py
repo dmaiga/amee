@@ -288,3 +288,17 @@ def test_reprise_des_incidents_du_feedback(consultant, pourvoyeur):
     assert signalement.auteur == pourvoyeur and signalement.cible == consultant and signalement.description == "Retards répétés"
     assert signalement.cree_le == feedback.cree_le
     assert JournalIncident.objects.filter(incident=incident, action="RECEPTION").count() == 1
+
+
+def test_l_enqueteur_est_prevenu_par_notification_et_par_courrier(client, consultant, pourvoyeur, bureau):
+    from accounts.models import User
+    from courrier.models import EmailEnFile
+    from portals.models import Notification
+
+    autre = User.objects.create_user(email="enqueteur@test.ml", password="mdp-de-test-123", role="BUREAU")
+    incident = signalements.creer_signalement(pourvoyeur, _collaboration(pourvoyeur, consultant), "TRAVAIL", TEXTE).incident
+    client.force_login(bureau)
+    client.post(reverse("bo_affecter_incident", args=[incident.pk]), {"enqueteur": autre.pk})
+    notification = Notification.objects.get(user=autre, message__startswith="Un dossier de signalement vous est confié")
+    assert notification.url == reverse("bo_incident_detail", args=[incident.pk])
+    assert EmailEnFile.objects.filter(destinataire="enqueteur@test.ml").exists()

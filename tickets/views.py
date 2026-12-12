@@ -52,18 +52,11 @@ def liste(request, gestion=False):
     statut = request.GET.get("statut", "")
     if statut in STATUTS:
         tickets = tickets.filter(statut=statut)
-    portee = request.GET.get("portee", "") if gestion else ""
-    if portee == "assignes":
-        tickets = tickets.filter(assigne_a=request.user)
-    elif portee == "non_assignes":
-        tickets = tickets.filter(assigne_a__isnull=True)
-    elif portee == "internes":
-        tickets = tickets.filter(interne=True)
 
     page = Paginator(tickets, 30).get_page(request.GET.get("page"))
     non_lus = set() if gestion else services.ids_non_lus(tickets)
     return render(request, "tickets/liste.html", _contexte(
-        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, portee=portee, non_lus=non_lus,
+        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, non_lus=non_lus,
     ))
 
 
@@ -72,7 +65,7 @@ def nouveau(request, gestion=False):
     if (retour := _entrer(request, gestion)) is not None:
         return retour
     formulaire = TicketBureauForm if gestion else TicketUtilisateurForm
-    form = formulaire(request.POST or None)
+    form = formulaire(request.POST or None, request.FILES or None)
 
     if request.method == "POST" and form.is_valid():
         donnees = form.cleaned_data
@@ -81,11 +74,12 @@ def nouveau(request, gestion=False):
                 ticket = services.ouvrir_par_bureau(
                     request.user, donnees["sujet"], donnees["categorie"], donnees["texte"],
                     utilisateur=donnees.get("utilisateur"), interne=donnees.get("interne", False),
-                    assigne_a=donnees.get("assigne_a"),
+                    fichier=donnees.get("fichier"),
                 )
             else:
                 ticket = services.ouvrir_par_utilisateur(
-                    request.user, donnees["sujet"], donnees["categorie"], donnees["texte"]
+                    request.user, donnees["sujet"], donnees["categorie"], donnees["texte"],
+                    fichier=donnees.get("fichier"),
                 )
         except services.TicketImpossible as erreur:
             messages.error(request, str(erreur))
@@ -117,23 +111,14 @@ def detail(request, pk, gestion=False):
         action = request.POST.get("action", "repondre")
         try:
             if action == "repondre":
-                reponse = ReponseForm(request.POST)
+                reponse = ReponseForm(request.POST, request.FILES)
                 if reponse.is_valid():
-                    services.repondre(ticket, request.user, reponse.cleaned_data["texte"], gestion)
+                    services.repondre(ticket, request.user, reponse.cleaned_data["texte"], gestion, fichier=reponse.cleaned_data.get("fichier"))
                     messages.success(request, "Réponse envoyée.")
                     return redirect(url_detail, pk=pk)
             elif action == "statut":
                 services.changer_statut(ticket, request.user, request.POST.get("statut", ""), gestion)
                 messages.success(request, "Statut mis à jour.")
-                return redirect(url_detail, pk=pk)
-            elif action == "assigner":
-                cible = None
-                if request.POST.get("assigne_a", "").isdecimal():
-                    cible = get_object_or_404(User, pk=int(request.POST["assigne_a"]))
-                if not gestion:
-                    raise services.TicketImpossible("Seul le Bureau peut assigner un ticket.")
-                services.assigner(ticket, request.user, cible)
-                messages.success(request, "Assignation enregistrée.")
                 return redirect(url_detail, pk=pk)
             else:
                 messages.error(request, "Action inconnue.")
