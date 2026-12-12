@@ -1,6 +1,8 @@
 # Brief pour Claude Design : design system et maquettes des profils
 
-> À coller tel quel dans Claude Design, avec les captures d'écran actuelles et, si possible, le fichier [charte-espaces-connectes.md](charte-espaces-connectes.md). Le but est une **ébauche** à partir de laquelle on rebondit, pas un rendu final.
+> À coller tel quel dans Claude Design. Le but est une **ébauche** à partir de laquelle on rebondit, pas un rendu final.
+>
+> **Pièces jointes** : (1) captures d'écran des écrans actuels (essentiel) ; (2) [charte-espaces-connectes.md](charte-espaces-connectes.md) ; (3) [charte-graphique-site-public.md](charte-graphique-site-public.md) pour les jetons de marque. Ces documents décrivent **l'existant, pas la cible** : si l'un d'eux contredit ce brief (notamment le fond crème et la barre latérale, section 3 ter), le brief l'emporte.
 
 ## 1. Ce qu'on demande
 
