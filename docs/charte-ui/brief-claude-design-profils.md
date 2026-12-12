@@ -1,0 +1,97 @@
+# Brief pour Claude Design : design system et maquettes des profils
+
+> À coller tel quel dans Claude Design, avec les captures d'écran actuelles et, si possible, le fichier [charte-espaces-connectes.md](charte-espaces-connectes.md). Le but est une **ébauche** à partir de laquelle on rebondit, pas un rendu final.
+
+## 1. Ce qu'on demande
+
+1. Un **design system** pour les profils de personnes : jetons (couleurs, typographie, espacements, rayons, ombres), composants avec leurs états, règles d'usage.
+2. Des **maquettes** des écrans de profil listés en section 5, en version ordinateur (1280 px) et téléphone (390 px), avec les états de la section 6.
+3. Pour chaque maquette, une phrase qui dit **quelle décision l'utilisateur doit pouvoir prendre en cinq secondes**.
+
+Livrer en français. Garder le design proche du produit existant (section 3) : on affine, on ne repart pas de zéro.
+
+## 2. Le produit
+
+**AMEE** : Association Malienne des Évaluations Environnementales. Plateforme web (Django, pages rendues côté serveur, pas de SPA) avec un site public et trois espaces connectés :
+
+| Espace | Qui | Ce qu'il y fait |
+|---|---|---|
+| **Membre / consultant** | Un membre de l'association ; un consultant est un membre dont le profil a été validé au « roster » | Gère son profil, sa visibilité, ses invitations, ses candidatures, ses missions, son réseau, sa messagerie |
+| **Pourvoyeur d'emploi** | Une organisation qui cherche des consultants (mine, banque, administration, ONG) | Publie des appels à mission, cherche des consultants, les invite, suit les missions, donne un retour |
+| **Gestion (backoffice)** | Le Bureau, la comptabilité, un administrateur système | Examine les adhésions et les profils, décide, suit les paiements |
+
+Utilisateurs : bénévoles, consultants indépendants, cadres d'organisations. Souvent sur **téléphone**, parfois sur connexion lente (Mali). Lecture en **français**.
+
+## 3. Ce qui est déjà fixé (ne pas réinventer)
+
+- **Stack** : Tailwind 3.4 + daisyUI, thème `amee`. Icônes **Lucide**. Police **Public Sans**, auto-hébergée. Pas de CDN, pas de police distante, pas d'image décorative lourde.
+- **Couleurs (thème `amee`)** :
+
+| Rôle | Valeur |
+|---|---|
+| Action principale / succès | `#297F29` (texte sur fond blanc : `#1E6A1F`) |
+| Vert profond (bandeaux, pied de page) | `#174D3A` |
+| Accent chaud, usage ponctuel, jamais une seconde action principale | `#B04A1E` |
+| Fond de page / surface / bordure | `#F7F8F4` / `#FFFFFF` / `#E5E9E6` |
+| Texte / texte secondaire | `#1C2923` / `#4A5A50` |
+| Information / attention / erreur | `#2563EB` / `#A15C00` / `#B42318` |
+
+- **Typographie** : texte courant 16 px minimum ; graisses 400 et 500 pour le texte, 600 réservé aux titres et à la navigation active ; aucune information utile en 12 px.
+- **Mise en page** : navigation latérale sur ordinateur, panneau ouvrable sur téléphone ; largeur de contenu confortable (formulaires étroits, tableaux larges) ; zones cliquables de 44 px minimum.
+- **Accessibilité** : contraste suffisant, focus clavier visible, l'état n'est jamais porté par la couleur seule (toujours un libellé ou une icône), libellé visible au-dessus de chaque champ.
+- **Règles de libellés** : pas d'emoji dans les listes, filtres ni actions ; pas de jargon technique ; verbes concrets sur les boutons.
+- **Composants existants à garder ou améliorer** : bouton principal / secondaire / destructif, carte, badge de statut, tableau compact, état vide, boîte de dialogue courte, liste déroulante avec recherche, barre de filtres (libellé au-dessus, « Afficher les résultats » et « Réinitialiser »), actions groupées sur tableau.
+
+## 4. Vocabulaire à respecter à l'écran
+
+| Dire | Ne pas dire |
+|---|---|
+| appel à mission (le besoin publié) | « offre », « publier une mission » |
+| candidature | « postulation » |
+| invitation | « sollicitation » |
+| mise en relation (lien accepté entre deux personnes) | « mise en contact », « demande de contact » |
+| mission (seulement quand la collaboration est confirmée) | « collaboration » pour un écran de suivi |
+| profil visible / profil privé | « publié », « masqué » |
+| Écrire (démarrer un message) | « Contacter » |
+| pourvoyeur d'emploi | « client » |
+
+## 5. Les écrans à maquetter
+
+1. **Fiche d'un consultant vue par un pourvoyeur** (la plus importante). Doit permettre de décider « je l'invite, je lui écris ou je demande une mise en relation ».
+2. **Carte de consultant dans l'annuaire du pourvoyeur** (liste filtrable : consultant, secteur, localisation, recommandation) et sa version compacte sur téléphone.
+3. **Mon profil de consultant** (vue par le consultant lui-même) : ce que les autres voient, ce qui est privé, ce qui reste à compléter, bascule visible / privé, disponibilité.
+4. **Carte de consultant dans le réseau** (consultant vers consultant) : « Écrire », « Demander une mise en relation », « En relation ».
+5. **Profil d'un candidat sur un appel à mission** (vu par le pourvoyeur) : dossier, pièces, décision « Retenir et inviter » / « Refuser ».
+6. **Profil d'un pourvoyeur** (vu par un consultant qui reçoit une invitation) : qui est l'organisation, quel appel, accepter ou décliner.
+7. **Fiche d'un profil dans la gestion** (Bureau) : dossier d'adhésion et d'évaluation, décisions, historique, notes internes.
+
+## 6. Ce qu'un profil contient et qui le voit
+
+Quatre niveaux de visibilité. Le design doit les rendre **évidents** sans texte explicatif lourd.
+
+| Niveau | Contenu | Qui le voit |
+|---|---|---|
+| Identité de base | nom, prénom, photo, titre professionnel | les membres connectés et les pourvoyeurs connectés, sauf profil privé |
+| Profil consultant | résumé, secteurs, zones, langues, expertises, ancienneté, disponibilité, mention « Recommandé par l'AMEE » | les pourvoyeurs connectés si le profil est visible |
+| Coordonnées | e-mail et téléphone professionnels, LinkedIn, CV partageable | seulement **après une mise en relation que le consultant a acceptée** |
+| Dossier | diplômes, justificatifs, CV d'évaluation, décisions, notes internes, sanctions | la personne et la gestion |
+
+**États à dessiner** (chacun a un traitement visuel distinct) : visible · privé (la personne n'apparaît plus dans l'annuaire) · disponible · indisponible · recommandé par l'AMEE · en relation · demande envoyée · demande reçue · compte restreint (boutons d'action désactivés avec la raison) · candidat retenu / refusé / en attente · profil incomplet · photo absente (initiales).
+
+**Actions** selon l'état : Écrire · Demander une mise en relation · Inviter à un appel à mission · Retenir et inviter · Refuser · Signaler un problème · Passer en profil privé / Rendre mon profil visible.
+
+## 7. Données réalistes pour les maquettes
+
+Utiliser ces profils, tirés du jeu de démonstration : Aminata Coulibaly, « Experte en évaluation d'impact environnemental et social », senior, 12 ans, recommandée ; Moussa Traoré, hydrogéologue, expert, 18 ans ; Kadiatou Camara, chargée d'études, junior, 3 ans ; Oumar Sidibé, audit environnemental industriel. Pourvoyeurs : Sahel Mining SA, Direction Nationale de l'Assainissement, Banque de Développement du Sahel. Appels : « Étude d'impact environnemental et social d'une mine d'or », « Plan de gestion environnementale d'un projet routier ». Secteurs : Mines, Eau, Agriculture, Énergie, Infrastructures. Zones : Bamako, Sikasso, Mopti, Kayes. Langues : français, bambara, anglais. Montants en FCFA (XOF), dates en jj/mm/aaaa.
+
+## 8. Contraintes de livraison
+
+- Une seule action dominante par zone ; l'action secondaire ne rivalise pas.
+- Pas de dépendance à une bibliothèque de composants qui ne soit pas Tailwind + daisyUI.
+- Les maquettes doivent pouvoir se traduire en gabarits Django : blocs simples, pas d'interactions qui exigent une application monopage.
+- Proposer pour chaque composant : variantes, états (normal, survol, focus, désactivé, erreur), usage, contre-exemple.
+- Indiquer les points où tu as hésité, pour que je tranche.
+
+## 9. Ce qu'on attend de la première ébauche
+
+Un document unique, dans cet ordre : (1) principes visuels en dix lignes ; (2) jetons ; (3) composants du profil (en-tête, carte, badge d'état, bloc de coordonnées verrouillé puis déverrouillé, bandeau « profil privé », bloc d'actions) ; (4) les sept maquettes ; (5) les questions ouvertes.
