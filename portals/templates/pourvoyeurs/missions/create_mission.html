@@ -55,7 +55,7 @@
       <div class="form-grid">
         <fieldset class="field span-2" id="{{ form.type_publication.auto_id }}">
           <legend>{{ form.type_publication.label }}</legend>
-          <div class="stack" style="gap:8px">
+          <div class="vstack" style="gap:8px">
             <label class="choice"><input type="radio" name="type_publication" value="PUBLIQUE"{% if form.type_publication.value != "PRIVEE" %} checked{% endif %}><span><strong>Public</strong><span class="help">Visible par tous les consultants validés.</span></span></label>
             <label class="choice"><input type="radio" name="type_publication" value="PRIVEE"{% if form.type_publication.value == "PRIVEE" %} checked{% endif %}><span><strong>Privé</strong><span class="help">Visible uniquement par les consultants que vous désignez ci-dessous.</span></span></label>
           </div>
@@ -66,7 +66,7 @@
           <fieldset>
             <legend>{{ form.consultants_designes.label }}</legend>
             {% if form.consultants_designes.field.queryset %}
-            <div class="stack" style="gap:8px">
+            <div class="vstack" style="gap:8px">
               {% for choix in form.consultants_designes %}
               <label class="choice">{{ choix.tag }}<span><strong>{{ choix.choice_label }}</strong></span></label>
               {% endfor %}
@@ -84,7 +84,7 @@
     <section class="panel mission-step-content" id="mission-step-5" hidden>
       <div class="panel__head"><h2>Récapitulatif</h2></div>
       <p class="help" style="margin-bottom:12px">Vérifiez les informations avant d'envoyer. Cliquez sur « Modifier » pour revenir à une étape.</p>
-      <div id="mission-recap" class="stack" style="gap:12px"></div>
+      <div id="mission-recap" class="vstack" style="gap:12px"></div>
     </section>
 
     <div class="form-actions">

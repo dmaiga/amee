@@ -9,7 +9,7 @@
   {% resume_erreurs form "Le signalement n'a pas été envoyé" %}
   <form class="form" method="post" novalidate>
     {% csrf_token %}
-    <section class="panel"><div class="stack" style="gap:16px">{% for champ_ in form %}{% champ champ_ %}{% endfor %}</div></section>
+    <section class="panel"><div class="vstack" style="gap:16px">{% for champ_ in form %}{% champ champ_ %}{% endfor %}</div></section>
     <div class="form-actions"><a href="{% url 'signalement_liste' %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Envoyer le signalement</button></div>
   </form>
 </div>

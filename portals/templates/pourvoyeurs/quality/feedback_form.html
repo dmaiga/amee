@@ -12,7 +12,7 @@
     {% csrf_token %}
     <section class="panel">
       <div class="panel__head"><h2>Votre évaluation</h2></div>
-      <div class="stack" style="gap:20px">
+      <div class="vstack" style="gap:20px">
         <fieldset class="field" id="{{ form.note.auto_id }}">
           <legend>Note <span class="req" aria-hidden="true">*</span><span class="sr-only"> (obligatoire)</span></legend>
           <div class="rating">

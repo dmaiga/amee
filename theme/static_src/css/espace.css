@@ -642,3 +642,4 @@
 .ds .banner--danger{background:var(--danger-bg,#fdecea);border-color:var(--danger)}
 .ds .banner--danger .ic{color:var(--danger)}
 .ds .page>.grid-3,.ds .page>.grid-2,.ds .page>.tasks,.ds .page>.layout-2{margin-bottom:16px}
+.ds .vstack>.bubble{align-self:flex-start}.ds .vstack>.bubble--me{align-self:flex-end}

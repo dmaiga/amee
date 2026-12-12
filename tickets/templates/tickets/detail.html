@@ -23,7 +23,7 @@
   {% endif %}
 
   <section class="panel" aria-label="Échanges" style="background:var(--bg-page)">
-    <div class="stack" style="gap:12px">
+    <div class="vstack" style="gap:12px">
     {% for m in fil %}
       <div class="bubble{% if m.auteur_id == request.user.pk %} bubble--me{% endif %}" style="max-width:85%">
         <span style="white-space:pre-wrap">{{ m.texte }}</span>

@@ -43,7 +43,7 @@
         {% endif %}
         {% for erreur in form.non_field_errors %}<p class="error" role="alert">{{ erreur }}</p>{% endfor %}
         {{ form.langues_formset.management_form }}
-        <div class="stack" style="gap:12px" data-lignes="langues">
+        <div class="vstack" style="gap:12px" data-lignes="langues">
           {% for ligne in form.langues_formset %}
           {% include "membres/roster/_ligne_langue.html" with ligne=ligne %}
           {% endfor %}
@@ -93,7 +93,7 @@
         {% endif %}
         {{ formset_certifications.management_form }}
         {% for erreur in formset_certifications.non_form_errors %}<p class="error" role="alert">{{ erreur }}</p>{% endfor %}
-        <div class="stack" style="gap:12px" data-lignes="certifications">
+        <div class="vstack" style="gap:12px" data-lignes="certifications">
           {% for ligne in formset_certifications %}
           {% include "membres/roster/_ligne_certification.html" with ligne=ligne %}
           {% endfor %}

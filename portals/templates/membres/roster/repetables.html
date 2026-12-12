@@ -17,7 +17,7 @@
       <fieldset class="panel" style="background:var(--bg-page)">
         <legend style="font:600 17px/24px var(--font-sans);padding:0 4px">{% if form.instance.pk %}Expérience{% else %}Ajouter une expérience{% endif %}</legend>
         {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
-        <div class="stack" style="gap:16px">
+        <div class="vstack" style="gap:16px">
         {% for field in form.visible_fields %}
           {% if field.name == "DELETE" %}<label class="choice">{{ field }}<span>Retirer cette expérience <span class="help">Elle restera dans l'historique.</span></span></label>
           {% else %}{% champ field %}{% endif %}

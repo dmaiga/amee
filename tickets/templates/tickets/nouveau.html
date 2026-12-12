@@ -10,7 +10,7 @@
   <form class="form" method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
     <section class="panel">
-      <div class="stack" style="gap:16px">
+      <div class="vstack" style="gap:16px">
         {% for champ_ in form %}{% champ champ_ facultatif=True %}{% endfor %}
       </div>
     </section>
