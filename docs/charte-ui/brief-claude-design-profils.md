@@ -55,10 +55,27 @@ Aujourd'hui on utilise daisyUI parce que c'était le plus rapide à brancher sur
 
 **Contrainte technique à garder en tête** : le site est rendu **côté serveur** (Django, pas d'application monopage) et les écrans ne s'appuient que sur du HTML, du CSS Tailwind et un peu de JavaScript natif. Une bibliothèque fondée sur React ne peut donc pas être adoptée telle quelle. Elle reste utile comme **référence de design** : on peut en reprendre les jetons, la hiérarchie, les états et les motifs d'interaction, puis les réécrire en HTML et Tailwind.
 
+**Si ces références ne conviennent pas, propose-en d'autres.** La liste n'est pas fermée. Quelques pistes adaptées à des pages rendues par un serveur, à vérifier : **Tabler** (administration en HTML et CSS, très proche de nos écrans de gestion), **GOV.UK Design System** (HTML et CSS purs, formulaires et états vides exemplaires, accessibilité de référence), **Primer** de GitHub (listes, filtres, états vides, navigation latérale), **Bootstrap 5** (JavaScript natif, très documenté), **Flowbite** ou **Preline** (composants Tailwind sans framework), **Atlassian Design System** et **Polaris** de Shopify (excellents pour filtres, tableaux et états vides, à utiliser comme références de motifs). Choisis ce qui **simplifie le plus le travail** de ceux qui devront le coder, pas ce qui est le plus à la mode.
+
 **Ce qu'on attend de toi sur ce point** :
 1. Un **tableau comparatif court** de ces cinq références pour notre cas (profils, tableaux de gestion, formulaires de dossier, lecture sur téléphone) : ce qu'on y gagne, ce qu'on y perd, effort pour les traduire en HTML rendu par Django.
 2. **Une recommandation** : rester sur daisyUI en le personnalisant, ou adopter le langage de design d'une autre référence en le réécrivant sur Tailwind. Dire pourquoi, et le **coût de migration** estimé (nombre d'écrans touchés, risque).
 3. Une **proposition de jetons indépendante de la bibliothèque** (variables CSS : couleurs par rôle, échelle typographique, espacements, rayons, ombres) pour que le choix de la bibliothèque reste réversible.
+
+## 3 ter. Ce qui ne va pas dans l'interface actuelle (à corriger en priorité)
+
+Ce sont les reproches du responsable du produit. Ils passent avant l'esthétique.
+
+1. **La couleur de fond crème chaud (`#F7F8F4`) n'est pas comprise.** Elle ne porte aucun sens et donne un aspect jauni. Propose un fond **neutre** (gris très clair ou blanc cassé froid) et explique le rôle de chaque niveau de surface : fond de page, carte, zone en retrait, zone sélectionnée. Dis si le vert doit rester la seule couleur de marque, et où l'accent chaud `#B04A1E` est vraiment utile.
+2. **La barre latérale n'est pas compacte ni bien espacée.** Les entrées sont trop hautes, l'espacement vertical est irrégulier, les groupes ne se distinguent pas. Dessine une barre latérale **compacte** : hauteur de ligne, taille d'icône, espacement entre groupes, intitulés de groupe, état actif, pastille de compteur, état réduit (icônes seules) et version téléphone.
+3. **Les écrans de liste n'ont pas de vraie section de sélection, filtre et recherche.** Il faut une zone claire, en haut de chaque page de liste, pensée **page par page** : quels filtres cette page exige-t-elle pour qu'on comprenne et qu'on agisse ? Règles déjà décidées :
+   - toute sélection d'une chose qui existe en liste (consultant, appel à mission, secteur, zone, organisation, membre) est une **liste déroulante avec recherche en haut** (composant `js-searchable`), jamais un champ texte ;
+   - le champ texte libre sert seulement à chercher dans du texte ;
+   - libellé visible au-dessus de chaque filtre ; boutons « Afficher les résultats » et « Réinitialiser » ;
+   - les choix courts (état, catégorie) restent des listes simples ;
+   - les filtres actifs se voient et se retirent d'un clic, avec le nombre de résultats.
+   Pour chaque écran maquetté, **liste les filtres choisis et justifie-les** par la décision que la page doit permettre.
+4. **Les états vides n'aident pas.** Une section vide doit dire **ce qu'elle contiendra, pourquoi elle est vide, et quoi faire** (une action ou un lien précis). Dessine l'état vide de chaque liste, jamais un simple « Aucun résultat ». Distingue : jamais rien eu (démarrer), filtres trop stricts (réinitialiser), rien à traiter (bravo, voici la suite).
 
 ## 4. Vocabulaire à respecter à l'écran
 
@@ -112,4 +129,4 @@ Utiliser ces profils, tirés du jeu de démonstration : Aminata Coulibaly, « Ex
 
 ## 9. Ce qu'on attend de la première ébauche
 
-Un document unique, dans cet ordre : (1) principes visuels en dix lignes ; (1 bis) comparatif des références et recommandation sur la bibliothèque ; (2) jetons indépendants de la bibliothèque ; (3) composants du profil (en-tête, carte, badge d'état, bloc de coordonnées verrouillé puis déverrouillé, bandeau « profil privé », bloc d'actions) ; (4) les sept maquettes ; (5) les questions ouvertes.
+Un document unique, dans cet ordre : (1) principes visuels en dix lignes ; (1 bis) comparatif des références (et alternatives éventuelles) et recommandation sur la bibliothèque ; (1 ter) réponse point par point aux quatre reproches de la section 3 ter, avec la barre latérale et la zone de filtres dessinées en premier ; (2) jetons indépendants de la bibliothèque ; (3) composants du profil (en-tête, carte, badge d'état, bloc de coordonnées verrouillé puis déverrouillé, bandeau « profil privé », bloc d'actions) ; (4) les sept maquettes ; (5) les questions ouvertes.
