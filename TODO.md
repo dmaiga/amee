@@ -90,9 +90,11 @@ Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-
 
 Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). À faire avant la partie identité du lot 22.
 
-- [ ] Inventaire des champs de `User`, `Membership` et `ConsultantProfile` : doublons, lieu de l'identité de base, champs à masquer.
+- [x] Inventaire des champs de `User`, `Membership` et `ConsultantProfile` : doublons, lieu de l'identité de base, champs à masquer.
 - [ ] Proposition de répartition cible et de migration, validée par toi avant tout code.
-- [ ] Résultat noté sous le lot ; éventuellement de nouveaux lots issus de l'étude.
+- [x] Résultat noté sous le lot ; éventuellement de nouveaux lots issus de l'étude.
+
+Résultat (2026-12-12) : étude dans [cadrage-modeles-identite.md](docs/conception/cadrage-modeles-identite.md). Neuf doublons ou ambiguïtés relevés, dont un défaut (cinq gabarits du pourvoyeur lisent `membership.photo`, champ inexistant) et un écart important : `publication_publique` veut dire « montrer mon nom » alors que le lot 22 le remplace par « privé = absent de l'annuaire ». Répartition proposée : visibilité et consentement réseau sur `User`, adhésion en instantané, profil consultant, table `Consentement`, pas de fusion des diplômes ni des CV. **Case « proposition validée » à cocher après les cinq points à trancher (section 5 du document).**
 
 ## Lot 24 — Reversement documentaire
 
