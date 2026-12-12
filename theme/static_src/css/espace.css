@@ -643,3 +643,5 @@
 .ds .banner--danger .ic{color:var(--danger)}
 .ds .page>.grid-3,.ds .page>.grid-2,.ds .page>.tasks,.ds .page>.layout-2{margin-bottom:16px}
 .ds .vstack>.bubble{align-self:flex-start}.ds .vstack>.bubble--me{align-self:flex-end}
+.ds .composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.ds .composer__file .ic{flex:none}
+.ds .field label.composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0}

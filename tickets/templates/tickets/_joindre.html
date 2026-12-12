@@ -1,0 +1,9 @@
+<div class="field">
+  <label>Pièce jointe <span class="opt">(facultatif)</span></label>
+  <div class="composer__bar" style="border:1px dashed var(--border-strong);border-radius:var(--radius-md);padding:8px 12px">
+    <label class="btn btn--secondary btn--sm composer__file" for="{{ champ.id_for_label }}"><i data-lucide="paperclip" class="ic"></i>Joindre un fichier</label>
+    <input type="file" name="{{ champ.html_name }}" id="{{ champ.id_for_label }}" class="sr-only" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.webp" onchange="document.getElementById('{{ champ.id_for_label }}-nom').textContent = this.files.length ? this.files[0].name : '{{ champ.help_text|escapejs }}'">
+    <span class="composer__name" id="{{ champ.id_for_label }}-nom" aria-live="polite">{{ champ.help_text }}</span>
+  </div>
+  {% for e in champ.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}
+</div>

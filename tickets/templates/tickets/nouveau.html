@@ -11,7 +11,8 @@
     {% csrf_token %}
     <section class="panel">
       <div class="vstack" style="gap:16px">
-        {% for champ_ in form %}{% champ champ_ facultatif=True %}{% endfor %}
+        {% for champ_ in form %}{% if champ_.name != "fichier" %}{% champ champ_ facultatif=True %}{% endif %}{% endfor %}
+        {% include "tickets/_joindre.html" with champ=form.fichier %}
       </div>
     </section>
     <div class="form-actions"><a href="{% url urls.liste %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Ouvrir le ticket</button></div>

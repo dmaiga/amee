@@ -2,37 +2,28 @@
 {% block title %}Ticket #{{ ticket.pk }}{% endblock %}
 {% block content %}
 <div class="ds" style="background:transparent">
-<div class="page page--read">
+<div class="page">
   <a class="back" href="{% url urls.liste %}"><i data-lucide="arrow-left" class="ic"></i>{% if bureau %}Tickets{% else %}Assistance{% endif %}</a>
   <div class="page-head">
     <div><h1>{{ ticket.sujet }}</h1>
       <p class="lead">#{{ ticket.pk }} · {{ ticket.get_categorie_display }} · ouvert le {{ ticket.cree_le|date:"d/m/Y" }}{% if bureau %} · {% if ticket.interne %}ticket interne{% else %}{{ ticket.utilisateur.get_full_name|default:ticket.utilisateur.email }}{% endif %}{% endif %}</p></div>
-    <div class="page-head__actions"><span class="badge {% if ticket.statut == 'RESOLU' %}badge--success{% elif ticket.statut == 'EN_COURS' %}badge--info{% else %}badge--warning{% endif %}">{{ ticket.get_statut_display }}</span></div>
+    <div class="page-head__actions">
+      {% if ticket.statut != "RESOLU" %}
+      <form method="post">{% csrf_token %}<input type="hidden" name="action" value="statut"><input type="hidden" name="statut" value="RESOLU"><button class="btn btn--secondary" type="submit">{% if bureau %}Clore le ticket{% else %}Ma demande est résolue{% endif %}</button></form>
+      {% endif %}
+    </div>
   </div>
 
   {% if tour == "vous" %}<div class="banner banner--warning" role="status"><i data-lucide="reply" class="ic"></i><p><strong>{% if bureau %}C'est à vous de répondre.{% else %}Le Bureau attend votre réponse.{% endif %}</strong></p></div>
   {% elif tour == "autre" %}<div class="banner banner--info" role="status"><i data-lucide="clock" class="ic"></i><p><strong>{% if bureau %}Vous avez répondu : en attente de {% if ticket.interne %}un collègue{% else %}l'utilisateur{% endif %}.{% else %}Vous avez écrit : en attente de la réponse du Bureau.{% endif %}</strong>{% if bureau %} Si la demande est satisfaite, vous pouvez clore le ticket.{% endif %}</p></div>
-  {% elif tour == "clos" %}<div class="banner banner--success" role="status"><i data-lucide="check-circle" class="ic"></i><p>Ticket résolu.{% if not bureau %} Écrivez ci-dessous pour le rouvrir.{% endif %}</p></div>{% endif %}
-
-  {% if bureau %}
-  <section class="panel" aria-labelledby="tk-gest"><div class="panel__head"><h2 id="tk-gest">Gestion du ticket</h2></div>
-    <div>
-      <form method="post" class="vstack">{% csrf_token %}<input type="hidden" name="action" value="statut">
-        <div class="field"><label for="tk-statut">Statut</label><select id="tk-statut" name="statut" class="select">{% for code, libelle in statuts %}<option value="{{ code }}"{% if ticket.statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--secondary btn--sm" type="submit">Appliquer</button>{% if ticket.statut != "RESOLU" %}<button class="btn btn--primary btn--sm" type="submit" name="statut" value="RESOLU" form="tk-clore">Clore le ticket</button>{% endif %}</div></form>
-      <form id="tk-clore" method="post">{% csrf_token %}<input type="hidden" name="action" value="statut"></form>
-    </div>
-  </section>
-  {% elif ticket.statut != "RESOLU" %}
-  <form method="post" style="margin-bottom:16px">{% csrf_token %}<input type="hidden" name="action" value="statut"><input type="hidden" name="statut" value="RESOLU"><button class="btn btn--secondary btn--sm" type="submit">Ma demande est résolue</button></form>
-  {% endif %}
+  {% else %}<div class="banner banner--success" role="status"><i data-lucide="check-circle" class="ic"></i><p>Ticket résolu.{% if not bureau %} Écrivez ci-dessous pour le rouvrir.{% endif %}</p></div>{% endif %}
 
   <section class="panel" aria-label="Échanges" style="background:var(--bg-page)">
     <div class="vstack" style="gap:12px">
     {% for m in fil %}
-      <div class="bubble{% if m.auteur_id == request.user.pk %} bubble--me{% endif %}" style="max-width:85%">
+      <div class="bubble{% if m.auteur_id == request.user.pk %} bubble--me{% endif %}" style="max-width:75%">
         <span style="white-space:pre-wrap">{{ m.texte }}</span>
-        {% if m.fichier %}<a href="{{ m.fichier.url }}" target="_blank" rel="noopener" style="display:block;margin-top:6px"><i data-lucide="paperclip" class="ic"></i> {{ m.nom_fichier|default:"Pièce jointe" }}</a>{% endif %}
+        {% if m.fichier %}<a href="{{ m.fichier.url }}" target="_blank" rel="noopener" style="display:flex;margin-top:6px"><i data-lucide="paperclip" class="ic"></i> {{ m.nom_fichier|default:"Pièce jointe" }}</a>{% endif %}
         <small>{% if m.auteur_id == request.user.pk %}Vous{% elif bureau %}{% if m.auteur %}{{ m.auteur.get_full_name|default:m.auteur.email }}{% else %}Compte supprimé{% endif %}{% elif m.auteur_id == ticket.utilisateur_id %}Vous{% else %}Bureau de l'AMEE{% endif %} · {{ m.cree_le|date:"d/m/Y H:i" }}</small>
       </div>
     {% endfor %}
@@ -45,7 +36,7 @@
       <div class="field"><label for="{{ reponse.texte.id_for_label }}">{% if ticket.statut == "RESOLU" %}Rouvrir la discussion{% else %}Répondre{% endif %}</label>
         {{ reponse.texte }}
         {% for e in reponse.texte.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}</div>
-      <div class="field" style="margin-top:12px"><label for="{{ reponse.fichier.id_for_label }}">Pièce jointe <span class="opt">(facultatif)</span></label>{{ reponse.fichier }}<div class="help">{{ reponse.fichier.help_text }}</div>{% for e in reponse.fichier.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}</div>
+      <div style="margin-top:12px">{% include "tickets/_joindre.html" with champ=reponse.fichier %}</div>
     </section>
     <div class="form-actions"><button class="btn btn--primary" type="submit">Envoyer</button></div>
   </form>

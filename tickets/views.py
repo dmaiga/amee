@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db.models import Q
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -53,17 +54,21 @@ def liste(request, gestion=False):
     if statut in STATUTS:
         tickets = tickets.filter(statut=statut)
 
-    tour = request.GET.get("tour", "") if gestion else ""
-    if tour in ("vous", "autre"):
+    tour = request.GET.get("tour", "")
+    if tour == "clos":
+        tickets = tickets.filter(statut="RESOLU")
+    elif tour in ("vous", "autre"):
         base = services._avec_dernier_message(tickets.exclude(statut="RESOLU"))
-        a_repondre = services._filtre_a_repondre(request.user)
+        if gestion:
+            a_repondre = services._filtre_a_repondre(request.user)
+        else:
+            a_repondre = ~Q(dernier_auteur_id=request.user.pk)
         tickets = base.filter(a_repondre) if tour == "vous" else base.exclude(a_repondre)
 
     page = Paginator(tickets, 30).get_page(request.GET.get("page"))
-    if gestion:
-        tours = services.avec_tour(tickets, request.user, gestion)
-        for t in page:
-            t.tour = tours.get(t.pk)
+    tours = services.avec_tour(tickets, request.user, gestion)
+    for t in page:
+        t.tour = tours.get(t.pk)
     non_lus = set() if gestion else services.ids_non_lus(tickets)
     return render(request, "tickets/liste.html", _contexte(
         request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, non_lus=non_lus, tour=tour,
