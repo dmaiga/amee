@@ -26,3 +26,8 @@ def definir_visibilite(user, visible):
     """Rend le profil visible (True) ou privé (False). Réversible, sans pénalité."""
     user.profil_prive = not visible
     user.save(update_fields=["profil_prive"])
+
+
+def dernier_consentement(user, type_):
+    """Dernier consentement de ce type, ou None."""
+    return Consentement.objects.filter(user=user, type=type_).order_by("-accepte_le", "-pk").first()

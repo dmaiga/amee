@@ -38,17 +38,17 @@ def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", 
     user = User(
         email=email.lower(), role=role, first_name=first_name, last_name=last_name,
         phone=phone or "", pays_residence=pays_residence or "", is_active=False,
-        donnees_acceptees_le=timezone.now() if donnees_acceptees else None,
     )
     set_unknown_password(user)
+    maintenant = timezone.now()
     if reseau_accepte:
-        user.consentement_reseau_le = timezone.now()
+        user.consentement_reseau_le = maintenant
     user.save()
     if donnees_acceptees or reseau_accepte:
         from accounts.models import Consentement
         from accounts.visibilite import VERSION_REGLE_RESEAU
         if donnees_acceptees:
-            Consentement.objects.create(user=user, type=Consentement.DONNEES, accepte_le=user.donnees_acceptees_le)
+            Consentement.objects.create(user=user, type=Consentement.DONNEES, accepte_le=maintenant)
         if reseau_accepte:
             Consentement.objects.create(user=user, type=Consentement.RESEAU, version=VERSION_REGLE_RESEAU,
                                         accepte_le=user.consentement_reseau_le)

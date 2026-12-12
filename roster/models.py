@@ -470,9 +470,8 @@ class ConsultantProfile(models.Model):
         blank=True
     )
 
-    # Acceptation du règlement du roster (case à cocher horodatée, pas de signature).
-    reglement_accepte_le = models.DateTimeField(null=True, blank=True)
-    reglement_version_acceptee = models.CharField(max_length=32, blank=True)
+    # L'acceptation du règlement du roster (case à cocher horodatée, pas de signature) est dans la table
+    # `accounts.Consentement` (type REGLEMENT_ROSTER) : voir `dernier_reglement`, `accepter_reglement`.
 
     # Identifiant lisible CON-AAAA-NNN, attribué à la première validation et jamais réutilisé.
     id_consultant = models.CharField(max_length=20, unique=True, null=True, blank=True, editable=False)
@@ -546,6 +545,25 @@ class ConsultantProfile(models.Model):
             return False
 
         return True
+
+    def dernier_reglement(self):
+        from accounts.visibilite import dernier_consentement
+        return dernier_consentement(self.user, "REGLEMENT_ROSTER") if self.user_id else None
+
+    @property
+    def reglement_accepte_le(self):
+        c = self.dernier_reglement()
+        return c.accepte_le if c else None
+
+    @property
+    def reglement_version_acceptee(self):
+        c = self.dernier_reglement()
+        return c.version if c else ""
+
+    def accepter_reglement(self, version):
+        """Enregistre l'acceptation de cette version du règlement (historique conservé)."""
+        from accounts.visibilite import enregistrer_consentement
+        return enregistrer_consentement(self.user, "REGLEMENT_ROSTER", version)
 
     @classmethod
     def visibles(cls):

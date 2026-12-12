@@ -62,7 +62,6 @@ class Command(BaseCommand):
             user.is_staff = role == "SUPERADMIN"
             user.is_superuser = role == "SUPERADMIN"
             user.email_confirme_le = now
-            user.donnees_acceptees_le = now
             user.set_password(PASSWORD_TEST)
             user.save()
             utilisateurs[role] = user

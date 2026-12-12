@@ -142,7 +142,6 @@ class User(AbstractUser):
     # Inscription: l'adresse email est confirmée par un lien à usage unique, et l'utilisateur
     # accepte le traitement de ses données (case horodatée) dès le formulaire public.
     email_confirme_le = models.DateTimeField(null=True, blank=True)
-    donnees_acceptees_le = models.DateTimeField(null=True, blank=True)
     # Visibilité dans le réseau (lot 22) : la règle est « visible par défaut », la personne peut passer en privé.
     profil_prive = models.BooleanField(default=False)
     consentement_reseau_le = models.DateTimeField(null=True, blank=True)
@@ -218,6 +217,14 @@ class User(AbstractUser):
         if membership is None:
             return "DOSSIER_A_COMPLETER"
         return membership.statut
+
+    @property
+    def donnees_acceptees_le(self):
+        """Date d'acceptation du traitement des données (dernier consentement de la table `Consentement`)."""
+        if not self.pk:
+            return None
+        c = self.consentements.filter(type="DONNEES").order_by("-accepte_le", "-pk").first()
+        return c.accepte_le if c else None
 
     @property
     def est_membre_bureau_actif(self):

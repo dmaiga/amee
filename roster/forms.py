@@ -562,9 +562,7 @@ class ConsultantApplicationForm(ModelForm):
 
         # Un profil validé que l'on enregistre sans rien changer reste validé.
         soumettre = not etait_valide
-        if profil.reglement_version_acceptee != reglement.VERSION or not etait_valide:
-            profil.reglement_accepte_le = timezone.now()
-            profil.reglement_version_acceptee = reglement.VERSION
+        doit_accepter_reglement = profil.reglement_version_acceptee != reglement.VERSION or not etait_valide
 
         if modification_apres_validation:
             profil.profil_modifie_le = timezone.now()
@@ -573,6 +571,8 @@ class ConsultantApplicationForm(ModelForm):
         if commit:
             profil.full_clean()
             profil.save()
+            if doit_accepter_reglement:
+                profil.accepter_reglement(reglement.VERSION)
             if modification_apres_validation:
                 ProfileDataHistory.enregistrer(
                     profil,

@@ -60,9 +60,7 @@ def roster_accepter_reglement(request):
     if request.POST.get("accepte_reglement") != "on":
         messages.error(request, "Cochez la case après avoir lu le règlement.")
         return redirect("roster_dashboard")
-    profil.reglement_accepte_le = timezone.now()
-    profil.reglement_version_acceptee = reglement.VERSION
-    profil.save(update_fields=["reglement_accepte_le", "reglement_version_acceptee"])
+    profil.accepter_reglement(reglement.VERSION)
     messages.success(request, "Votre acceptation du règlement a été enregistrée.")
     return redirect("roster_dashboard")
 

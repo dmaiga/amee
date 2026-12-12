@@ -18,7 +18,7 @@ Aucun lot de développement n'est ouvert : il reste les contrôles, l'exploitati
 - [ ] `python manage.py migrate` (groupe de gestion, profil privé, consentements), puis ouvrir la page « Groupe de gestion » pour vérifier les accès recopiés.
 - [ ] `python manage.py seed_groupe_gestion --confirmer-production` si les quatre comptes de gestion n'existent pas encore (adresses dans `backoffice/seed_adresses.py`).
 - [ ] Faire valider par le Bureau le texte de la case « règle du réseau » de l'inscription (`portals/forms.py`).
-- [ ] Petit lot de nettoyage : retirer `donnees_acceptees_le` et les champs du règlement du roster, maintenant recopiés dans `Consentement` ; voir [cadrage](docs/conception/cadrage-modeles-identite.md).
+- [x] Nettoyage des anciens champs de consentement (fait le 2026-12-12) : `User.donnees_acceptees_le` et `ConsultantProfile.reglement_*` sont supprimés ; la table `Consentement` est la seule source, lue par des propriétés de même nom (`user.donnees_acceptees_le`, `profil.reglement_accepte_le`, `profil.reglement_version_acceptee`) et écrite par `profil.accepter_reglement(version)` et `creer_compte_inactif`. Migrations accounts 0013 et roster 0025 (recopie finale sans doublon avant retrait).
 
 ## Reste des lots livrés
 
