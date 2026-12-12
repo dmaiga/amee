@@ -6,6 +6,8 @@ from amee.access import area_required
 from django.views.decorators.http import require_POST
 from django.contrib import messages
 from django.db.models import Count, Q
+from datetime import timedelta
+
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone, translation
@@ -462,6 +464,7 @@ def corbeille(request):
     elements = []
     for cle, (modele, libelle, champ, liste) in FAMILLES_CORBEILLE.items():
         for objet in modele.tous.supprimes().select_related("supprime_par"):
-            elements.append({"cle": cle, "type": libelle, "titre": getattr(objet, champ), "objet": objet})
+            elements.append({"cle": cle, "type": libelle, "titre": getattr(objet, champ), "objet": objet,
+                             "definitif_le": objet.supprime_le + timedelta(days=30)})
     elements.sort(key=lambda e: e["objet"].supprime_le, reverse=True)
     return render(request, "backoffice/cms/corbeille.html", {"elements": elements})

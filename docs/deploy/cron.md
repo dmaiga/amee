@@ -36,6 +36,7 @@ Deux canaux, fixés par le catalogue `amee/courrier.py`. **Immédiat** (jamais �
 - Reprises : 5 tentatives (attentes de 5 min, 30 min, 2 h, 12 h) puis statut « Échec » ; une erreur n'arrête jamais le reste du lot. Deux passages simultanés ne prennent jamais le même e-mail (verrou PostgreSQL).
 - Le contenu est supprimé dès l'envoi ; un e-mail en échec le garde jusqu'à sa remise en file, son abandon ou sa purge.
 - Suivi : « File d'e-mails » dans le back-office (Bureau et SUPERADMIN), avec « Remettre en file » et « Abandonner » ; une alerte apparaît sur le tableau de bord en cas d'échec.
+- **Corbeille du CMS** : les articles, ressources, opportunités, galeries, photos et vidéos supprimés y restent 30 jours (durée fixe), puis sont supprimés définitivement avec leurs fichiers.
 - Premier passage en `--dry-run` : annonce ce qui partirait, sans rien envoyer.
 - Un passage qui plante en plein envoi peut, rarement, renvoyer un e-mail déjà parti (au moins une fois, jamais zéro).
 

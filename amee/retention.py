@@ -5,14 +5,14 @@ non résolu, enquête ouverte, sanction en cours, bannissement). Les durées se 
 back-office; la politique de confidentialité les affiche.
 """
 import logging
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
-CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications", "contacts", "courrier_envoye", "courrier_echec")
+CLES = ("messages", "tickets", "incidents_sans_suite", "incidents_sanction", "notifications", "contacts", "courrier_envoye", "courrier_echec", "corbeille")
 LIBELLES = {
     "messages": "conversation(s) échue(s)",
     "tickets": "ticket(s) résolu(s) échu(s)",
@@ -22,7 +22,9 @@ LIBELLES = {
     "contacts": "message(s) de contact échu(s)",
     "courrier_envoye": "ligne(s) du journal d'e-mails envoyés échue(s)",
     "courrier_echec": "ligne(s) du journal d'e-mails en échec échue(s)",
+    "corbeille": "élément(s) de la corbeille supprimé(s) définitivement",
 }
+CORBEILLE_JOURS = 30  # durée de séjour dans la corbeille du CMS avant suppression définitive
 FENETRE_NIVEAU_1_MOIS = 12  # fin de la fenêtre de comptage d'un avertissement
 
 
@@ -126,6 +128,37 @@ def courrier_echu(maintenant, jours, statut):
     return EmailEnFile.objects.filter(statut=statut, cree_le__lt=maintenant - timedelta(days=jours))
 
 
+def corbeille_echue(maintenant, jours=CORBEILLE_JOURS):
+    """Contenus du CMS dans la corbeille depuis plus de `jours` jours (articles, opportunités, ressources, galeries, photos, vidéos)."""
+    from cms.models import Article, Gallery, Opportunity, Photo, Resource, Video
+
+    seuil = maintenant - timedelta(days=jours)
+    echus = []
+    for modele in (Article, Opportunity, Resource, Photo, Video, Gallery):
+        echus.extend(modele.tous.supprimes().filter(supprime_le__lt=seuil))
+    return echus
+
+
+def supprimer_definitivement(objet):
+    """Supprime la ligne, ses dépendances et tous les fichiers qu'elles portent (Django ne retire jamais seul les fichiers)."""
+    from django.db import models
+    from django.db.models.deletion import Collector
+
+    collecteur = Collector(using="default")
+    collecteur.collect([objet])
+    fichiers = []
+    for instances in collecteur.data.values():
+        for instance in instances:
+            for champ in instance._meta.concrete_fields:
+                if isinstance(champ, models.FileField):
+                    valeur = getattr(instance, champ.attname)
+                    if valeur:
+                        fichiers.append((valeur.storage, valeur.name))
+    objet.delete(definitif=True)
+    for stockage, nom in fichiers:
+        stockage.delete(nom)
+
+
 def purger(maintenant=None, dry_run=False):
     """Supprime (ou compte, en simulation) les données échues. Renvoie le nombre d'éléments par catégorie."""
     from web_public.models import ParametresAssociation
@@ -141,6 +174,7 @@ def purger(maintenant=None, dry_run=False):
         "contacts": contacts_echus(maintenant, params.conservation_contacts_mois),
         "courrier_envoye": courrier_echu(maintenant, params.conservation_courrier_jours, "ENVOYE"),
         "courrier_echec": courrier_echu(maintenant, params.conservation_courrier_echec_jours, "ECHEC"),
+        "corbeille": corbeille_echue(maintenant),
     }
     comptes = {cle: (lot.count() if hasattr(lot, "count") and not isinstance(lot, list) else len(lot)) for cle, lot in lots.items()}
     if dry_run:
@@ -160,6 +194,9 @@ def purger(maintenant=None, dry_run=False):
         lots["contacts"].delete()
         lots["courrier_envoye"].delete()
         lots["courrier_echec"].delete()
+        for objet in lots["corbeille"]:
+            if type(objet)._base_manager.filter(pk=objet.pk).exists():  # déjà emporté avec sa galerie
+                supprimer_definitivement(objet)
 
     logger.info("Purge des données échues: %s", comptes)
     return comptes

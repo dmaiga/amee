@@ -22,4 +22,4 @@ Le traitement des fichiers téléversés est conservé tel quel ; on ne le simpl
 |---|---|---|
 | ffmpeg | Installer ffmpeg sur le serveur (`ffmpeg -version`). | La commande répond. |
 | Cron des vidéos et purges | Relancer `scripts/installer_cron.sh` : [crontab.serveur.txt](../deploy/crontab.serveur.txt) active maintenant `traiter_videos` (toutes les 5 minutes) et la purge nocturne `purger_fichiers_orphelins` (03h50). | Une vidéo téléversée est convertie ; `logs/cron-videos.log` et `logs/cron-purges.log` restent vides. |
-| Corbeille | Rien ne vide la corbeille du CMS : contenus et vidéos supprimés y restent, avec leurs fichiers. À décider : durée de conservation puis suppression définitive (non faite, décision de produit). | Décision écrite. |
+| Corbeille | Décidé : 30 jours puis suppression définitive, fichiers compris, par `purger_donnees_anciennes` (03h45). Premier passage en `--dry-run` pour voir ce qui part. | Le compteur « élément(s) de la corbeille » est cohérent avec la corbeille du backoffice. |

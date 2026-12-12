@@ -3,7 +3,7 @@
 <div class="amee-page">
     <div class="amee-page-header">
         <h1>Corbeille</h1>
-        <p class="text-base-content/60">Articles, ressources, opportunités et galeries supprimés. Ils ne sont plus visibles sur le site ; vous pouvez les restaurer.</p>
+        <p class="text-base-content/60">Articles, ressources, opportunités et galeries supprimés. Ils ne sont plus visibles sur le site ; vous pouvez les restaurer. Au bout de 30 jours, ils sont supprimés définitivement, fichiers compris.</p>
     </div>
 
     <div class="amee-section">
@@ -16,7 +16,7 @@
                 <tr>
                     <td><span class="badge badge-ghost">{{ e.type }}</span></td>
                     <td>{{ e.titre }}</td>
-                    <td>{{ e.objet.supprime_le|date:"d/m/Y H:i" }}</td>
+                    <td>{{ e.objet.supprime_le|date:"d/m/Y H:i" }}<br><span class="text-xs opacity-60">définitif le {{ e.definitif_le|date:"d/m/Y" }}</span></td>
                     <td>{{ e.objet.supprime_par|default_if_none:"—" }}</td>
                     <td class="text-right">
                         <form method="post">{% csrf_token %}
