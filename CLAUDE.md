@@ -15,9 +15,8 @@ Le projet garde ses noms existants (rien n'a été déplacé à l'adoption).
 | Rôle (skill) | Document du projet |
 |---|---|
 | ROADMAP | [TODO.md](TODO.md) et [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md) |
-| Architecture, règles métier | [docs/conception/](docs/conception/README.md) (un document par sujet), docs/parcours/, [docs/vocabulaire.md](docs/vocabulaire.md) |
-| Sécurité et exploitation | [docs/deploy/attentions.md](docs/deploy/attentions.md), [checklist](docs/deploy/checklist.md), [cron](docs/deploy/cron.md), [performance](docs/deploy/performance.md), [docs/deploy.md](docs/deploy.md) |
-| Lots livrés (figé, sans autorité) | [docs/archive/lots-livres.md](docs/archive/lots-livres.md), [lots-livres-18-24.md](docs/archive/lots-livres-18-24.md) |
+| Architecture, règles métier | [docs/conception/](docs/conception/README.md) (règles de référence : [vocabulaire](docs/conception/vocabulaire.md), [workflow](docs/conception/workflow.md), [gestion](docs/conception/gestion.md)), docs/parcours/ |
+| Sécurité et exploitation | [docs/deploy.md](docs/deploy.md) (1er déploiement et mises à jour), [cron](docs/deploy/cron.md), [performance](docs/deploy/performance.md) |
 | Charte graphique | [docs/charte-ui/](docs/charte-ui/charte-graphique-site-public.md) |
 | Audits et écarts | docs/audit/ |
 

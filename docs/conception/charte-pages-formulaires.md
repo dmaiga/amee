@@ -1,6 +1,6 @@
 # Conception : charte des pages et des formulaires
 
-**État : livré (lots 15 à 17) et reversé dans la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md) (lot 24), voir [lots livrés](../archive/lots-livres.md).** Complète la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md), qui pose les principes (jetons, accessibilité, règles de formulaire) sans définir de composants concrets. Une fois validé, le contenu est reversé dans cette charte.
+**État : livré (lots 15 à 17) et reversé dans la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md) (lot 24).** Complète la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md), qui pose les principes (jetons, accessibilité, règles de formulaire) sans définir de composants concrets. Une fois validé, le contenu est reversé dans cette charte.
 
 ## Constat (état du code)
 

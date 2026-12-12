@@ -5,7 +5,7 @@
 #   scripts/migrer_depuis_mariadb.sh DUMP.sql MEDIAS.tar.gz [--yes] [--sans-media]
 #
 # Prérequis: base PostgreSQL VIDE créée et renseignée dans .env (DB_*), environnement virtuel installé
-# (pip install -r requirements.txt). Le dump vient de `mysqldump` (voir docs/deploy/checklist.md, étape 2)
+# (pip install -r requirements.txt). Le dump vient de `mysqldump` (voir docs/deploy.md, partie 1, étape 3)
 # et l'archive de `tar czf` du dossier media/ de l'ancien site.
 #
 # Ce que fait le script, dans l'ordre (il s'arrête à la première erreur):
@@ -95,7 +95,7 @@ etape "6. Identifiants des membres (MEM-AAAA-NNN)"
 manage corriger_ids_membres --dry-run
 manage corriger_ids_membres
 echo "Si le rapport final signale un mandat ou des comptes du Bureau manquants: seed_mandat, seed_board_roles,"
-echo "seed_members_be --password (voir docs/deploy/checklist.md) puis seed_board_membership."
+echo "seed_members_be --password (voir docs/deploy.md, partie 1) puis seed_board_membership."
 
 etape "7. Miniatures"
 manage regenerer_miniatures

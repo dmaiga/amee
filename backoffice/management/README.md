@@ -8,7 +8,7 @@ Pour afficher les arguments d'une commande : `python manage.py help <commande>`.
 
 | Commande | Usage | Précaution |
 |---|---|---|
-| `seed_comptes_test` | Crée les comptes locaux SUPERADMIN, BUREAU, COMPTA, MEMBER, CONSULTANT et POURVOYEUR; le compte BUREAU couvre aussi le parcours membre-consultant. | Base locale et `DEBUG=True` seulement. Tous ont le mot de passe `test1234`. Identifiants listés dans `help` et [docs/deploy.md](../../../docs/deploy.md). |
+| `seed_comptes_test` | Crée les comptes locaux SUPERADMIN, BUREAU, COMPTA, MEMBER, CONSULTANT et POURVOYEUR; le compte BUREAU couvre aussi le parcours membre-consultant. | Base locale et `DEBUG=True` seulement. Tous ont le mot de passe `test1234`. Identifiants listés dans `help` et [docs/deploy.md](../../docs/deploy.md). |
 | `seed_mandat` | Crée/active le mandat de départ. | Vérifier le mandat actif et son texte avant usage. |
 | `seed_board_roles` | Crée les fonctions du Bureau manquantes. | Ajoute les fonctions manquantes; ne supprime pas celles déjà présentes. |
 | `seed_members_be --password <mot-de-passe>` | Importe les membres prévus pour le Bureau et leurs adhésions/cotisations. | Noms réels, mais adresses de départ en `@amee.com` (pas celles des personnes). Le mot de passe est exigé seulement quand des comptes manquent; hors développement, `--confirmer-production` l'est aussi (risque de doublons si les vrais comptes existent déjà). Aucun email n'est envoyé. Ne pas réutiliser le mot de passe de test. |
@@ -34,13 +34,13 @@ Les anciens seeds de faux clients, de fausses missions et de faux contenus CMS o
 | `lever_suspensions` | Lève les suspensions de consultant arrivées à échéance. | Peut rétablir la visibilité dans le roster et notifier la personne. |
 | `envoyer_newsletter [--dry-run] [--lot N] [--sujet TEXTE]` | Annonce aux abonnés les nouvelles publications du site (datées du 15/12/2026 ou après, une seule fois chacune) et envoie les mises en avant lancées par le Bureau, par lots. | À planifier toutes les 15 minutes ; ne fait rien s'il n'y a rien à envoyer. Envoi externe : faire `--dry-run` avant le premier envoi. |
 
-Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy/cron.md](../../../docs/deploy/cron.md).
+Les commandes de production à planifier et leurs fréquences sont décrites dans [docs/deploy/cron.md](../../docs/deploy/cron.md).
 
 ## Scripts hors Django
 
 | Script | Usage | Précaution |
 |---|---|---|
-| `scripts/sauvegarder.sh` | Sauvegarde la base, `PRIVATE_MEDIA_ROOT` et `media/`, avec chiffrement gpg optionnel. | Voir [docs/deploy.md#9-sauvegardes](../../../docs/deploy.md#9-sauvegardes). |
-| `scripts/migrer_depuis_mariadb.sh DUMP MEDIAS` | Première mise en service : import de l'ancienne base MariaDB et des médias, reprise des données, rapport. | Une seule fois, sur une base PostgreSQL vide. Voir [docs/deploy/checklist.md](../../docs/deploy/checklist.md). |
+| `scripts/sauvegarder.sh` | Sauvegarde la base, `PRIVATE_MEDIA_ROOT` et `media/`, avec chiffrement gpg optionnel. | Voir [docs/deploy.md#9-sauvegardes](../../docs/deploy.md#9-sauvegardes). |
+| `scripts/migrer_depuis_mariadb.sh DUMP MEDIAS` | Première mise en service : import de l'ancienne base MariaDB et des médias, reprise des données, rapport. | Une seule fois, sur une base PostgreSQL vide. Voir [docs/deploy/checklist.md](../../docs/deploy.md). |
 | `scripts/deployer.sh` | Mise à jour standard : sauvegarde, `git pull`, dépendances, migrations, statiques, contrôles, redémarrage. | S'arrête à la première erreur ; refuse si des migrations manquent. |
 | `scripts/verifier_deploiement.sh URL` | Vérifications après déploiement (pages, HTTPS, fichiers privés, espaces protégés, Django). | Code de sortie 1 si une vérification échoue. |

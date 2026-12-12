@@ -1,6 +1,6 @@
 # Conception : messagerie
 
-**État : livré (lot 19), voir [lots livrés 18 à 24](../archive/lots-livres-18-24.md).** Écart : une mission confirmée ou terminée vaut aussi accord de contact. S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (registre, profil privé) et [navigation-pourvoyeur.md](navigation-pourvoyeur.md). Vocabulaire : [../vocabulaire.md](../vocabulaire.md) (la messagerie est l'échange entre deux personnes en relation; l'échange avec le Bureau passe par l'assistance).
+**État : livré (lot 19).** Écart : une mission confirmée ou terminée vaut aussi accord de contact. S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (registre, profil privé) et [navigation-pourvoyeur.md](navigation-pourvoyeur.md). Vocabulaire : [vocabulaire.md](vocabulaire.md) (la messagerie est l'échange entre deux personnes en relation; l'échange avec le Bureau passe par l'assistance).
 
 ## Constat (état du code)
 

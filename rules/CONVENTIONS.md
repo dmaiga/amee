@@ -5,7 +5,7 @@
 ## Paramètres du projet
 Configuration relevée à l'adoption (déduite du dépôt, à confirmer par le propriétaire), pas l'état du projet.
 - Langue du code : mixte (modèles, vues et champs en anglais ; modules et commandes métier en français, avec accents dans les textes affichés). Les documents Markdown gardent leurs accents.
-- Vocabulaire du propriétaire : celui des documents existants (conception, parcours, deploy, audit, charte-ui) ; interface : docs/vocabulaire.md. Dans le code, le rôle s'appelle `pourvoyeur`, jamais `client`.
+- Vocabulaire du propriétaire : celui des documents existants (conception, parcours, deploy, audit, charte-ui) ; interface : docs/conception/vocabulaire.md. Dans le code, le rôle s'appelle `pourvoyeur`, jamais `client`.
 - Stack : Django 5.1 (épinglé), Python 3.13, PostgreSQL, modeltranslation (français et anglais), Tailwind et DaisyUI compilés avec npm dans theme/, tests avec pytest.
 - Lecteurs de la documentation : les agents entre les sessions, et le propriétaire en cas de problème.
 - Niveau : léger. Type de projet : professionnel (à confirmer). Criticité : standard (à confirmer).

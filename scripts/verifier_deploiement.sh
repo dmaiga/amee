@@ -27,7 +27,7 @@ etape "HTTPS et en-têtes"
 if [ "${URL#https://}" != "$URL" ]; then
     ENTETES="$(curl -sI --max-time 20 "$URL/" || true)"
     echo "$ENTETES" | grep -qi "^strict-transport-security" && ok "HSTS présent" || { echo "${ROUGE}ECHEC${RAZ}  HSTS absent" >&2; ECHECS=$((ECHECS+1)); }
-    echo "$ENTETES" | grep -qi "includesubdomains\|preload" && { echo "${ROUGE}ECHEC${RAZ}  HSTS avec includeSubDomains/preload: interdit (docs/deploy/attentions.md)" >&2; ECHECS=$((ECHECS+1)); } || ok "HSTS sans sous-domaines ni preload"
+    echo "$ENTETES" | grep -qi "includesubdomains\|preload" && { echo "${ROUGE}ECHEC${RAZ}  HSTS avec includeSubDomains/preload: interdit (docs/deploy.md)" >&2; ECHECS=$((ECHECS+1)); } || ok "HSTS sans sous-domaines ni preload"
     HTTP="http://${URL#https://}"
     CODE="$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$HTTP/" || echo 000)"
     echo "$CODE" | grep -Eq "^(301|302|308)$" && ok "HTTP redirige vers HTTPS ($CODE)" || { echo "${ROUGE}ECHEC${RAZ}  HTTP ne redirige pas ($CODE)" >&2; ECHECS=$((ECHECS+1)); }

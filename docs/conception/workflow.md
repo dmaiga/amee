@@ -74,7 +74,7 @@ La suppression d'une transaction de cotisation clôture la période qu'elle a é
 
 **Dépôt.** Le membre remplit son dossier dans un formulaire en **5 étapes** avec récapitulatif modifiable : éligibilité et CV → formation → profil professionnel (titre, résumé, séniorité, secteurs et zones du catalogue ou en champ libre « Autre ») → langues (liste répétable, sans valeur pré-remplie) et domaines d'expertise → coordonnées professionnelles, choix de visibilité et acceptation du règlement. L'acceptation du **règlement du roster** est obligatoire ; sa date et sa version sont conservées.
 
-**Éligibilité.** Option 1 : licence ou plus en environnement (ou domaine connexe) et 2 ans d'expérience. Option 2 : 5 ans d'expérience avec un autre diplôme, dossier soumis au Conseil. Le Bureau décide (`NON_EVALUEE`, `ELIGIBLE_OPTION1`, `SOUMIS_CONSEIL`, `ELIGIBLE_OPTION2`, `NON_ELIGIBLE`).
+**Éligibilité.** Option 1 : licence ou plus en environnement (ou domaine connexe) et 2 ans d'expérience. Option 2 : 5 ans d'expérience avec un autre diplôme, dossier soumis au Conseil. Le Bureau décide, et la décision est enregistrée à la date du jour au nom de l'utilisateur connecté, y compris celle rapportée du Conseil (`NON_EVALUEE`, `ELIGIBLE_OPTION1`, `SOUMIS_CONSEIL`, `ELIGIBLE_OPTION2`, `NON_ELIGIBLE`) ; un motif n'est exigé que pour un refus ou une soumission au Conseil.
 
 **Statut du dossier** : `BROUILLON` → `SOUMIS` → `VALIDE` ou `REFUSE`. Le Bureau valide ou refuse ; le rôle du compte passe à `CONSULTANT` et un identifiant consultant est attribué à la première validation.
 
@@ -159,7 +159,7 @@ Le consultant ne voit un résumé **anonymisé** de ses évaluations qu'à parti
 
 **Signalement.** Depuis la fiche d'une mission confirmée ou terminée, le pourvoyeur **ou** le consultant peut signaler un problème : catégorie et description (20 caractères minimum). Un seul signalement en cours par auteur et par mission. La personne visée n'en voit ni le contenu ni l'auteur. Le Bureau est notifié.
 
-**Incident.** Chaque signalement ouvre un incident instruit par le Bureau : `OUVERT` → affectation d'un enquêteur (`ENQUETE`) → décision de l'enquêteur → `CLOTURE`. Décision : *non-lieu* ou *sanction*. Chaque action du Bureau (réception, affectation, passage en analyse, clôture, sanction, médiation, levée de suspension, décision du Conseil) est consignée dans un **journal** (qui, quoi, quand) visible dans le dossier de l'incident.
+**Incident.** Chaque signalement ouvre un incident instruit par le Bureau : `OUVERT` → affectation d'un enquêteur (`ENQUETE`, l'enquêteur est prévenu par notification, e-mail et tâche du tableau de bord ; il doit avoir accès à la gestion, et lui seul peut statuer) → décision de l'enquêteur → `CLOTURE`. Décision : *non-lieu* ou *sanction*. Chaque action du Bureau (réception, affectation, passage en analyse, clôture, sanction, médiation, levée de suspension, décision du Conseil) est consignée dans un **journal** (qui, quoi, quand) visible dans le dossier de l'incident.
 
 **Sanction** (consultant **ou** pourvoyeur). Le niveau suit le nombre de sanctions des 12 derniers mois de la personne :
 1. avertissement : compte sous **surveillance** (rien n'est restreint), médiation hors plateforme dont la trace est consignée ;
@@ -183,7 +183,7 @@ Le consultant ne voit un résumé **anonymisé** de ses évaluations qu'à parti
 
 ## 13. Assistance : tickets avec le Bureau
 
-Un **ticket** est un échange avec le Bureau, jamais entre deux utilisateurs : utilisateur → Bureau, Bureau → utilisateur, ou **interne** entre membres du Bureau (invisible des utilisateurs). Statuts : `OUVERT` → `EN_COURS` → `RESOLU`. La première réponse du Bureau passe le ticket en cours ; une réponse de l'utilisateur sur un ticket résolu le rouvre ; l'utilisateur peut seulement indiquer que sa demande est résolue. Le Bureau peut assigner un ticket à l'un de ses membres. Accessible aux membres, consultants et pourvoyeurs, même avec une adhésion expirée.
+Un **ticket** est un échange avec le Bureau, jamais entre deux utilisateurs : utilisateur → Bureau, Bureau → utilisateur, ou **interne** entre membres du Bureau (invisible des utilisateurs). Statuts : `OUVERT` → `EN_COURS` → `RESOLU`. La première réponse du Bureau passe le ticket en cours ; une réponse de l'utilisateur sur un ticket résolu le rouvre ; l'utilisateur peut seulement indiquer que sa demande est résolue. Il n'y a pas d'assignation : tout le groupe de gestion voit et répond, et la liste indique à qui est le tour (le dernier message vient-il de l'utilisateur ou du Bureau). Un message peut porter une pièce jointe (PDF, Word, image) rangée en stockage privé et supprimée avec le ticket. Accessible aux membres, consultants et pourvoyeurs, même avec une adhésion expirée.
 
 ---
 
@@ -204,8 +204,9 @@ Un **ticket** est un échange avec le Bureau, jamais entre deux utilisateurs : u
 | Notifications lues | 12 mois |
 | Journal des e-mails (destinataire, objet, statut ; contenu supprimé à l'envoi) | 30 jours (90 pour un échec) |
 | Bannissement | tant que la mesure s'applique (revue tous les 5 ans) |
+| Corbeille du CMS (articles, ressources, opportunités, galeries, photos, vidéos) | 30 jours, puis suppression définitive avec les fichiers |
 
-Sont aussi purgés : comptes jamais confirmés (7 jours), candidats sans dossier (60 jours), journal anti-abus (7 jours), abonnements newsletter non confirmés (7 jours). Détail : `docs/deploy/cron.md`.
+Sont aussi purgés : comptes jamais confirmés (7 jours), candidats sans dossier (60 jours), journal anti-abus (7 jours), abonnements newsletter non confirmés (7 jours), fichiers privés sans ligne en base (conversions de vidéo abandonnées, pièces orphelines). Détail : `docs/deploy/cron.md`.
 
 ---
 
@@ -245,7 +246,7 @@ Le workflow métier est piloté dans l'interface web du backoffice :
 - organisations : `/backoffice/organisations/`
 - paramètres du site (coordonnées, tarifs, plafond de demandes, référence APDP, durées de conservation) : `/backoffice/parametres/`
 
-Référence détaillée des écrans et routes : [docs/backoffice.md](backoffice.md).
+Référence détaillée des écrans et routes : [gestion.md](gestion.md).
 
 ---
 

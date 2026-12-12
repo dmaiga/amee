@@ -6,7 +6,7 @@ Objectif : un site public agréable pour un petit trafic (accueil, publications,
 
 Décision du 2026-12-10 : pour le trafic actuel on ne touche pas à la configuration du serveur. Procédure gardée pour plus tard, si les mesures en production le justifient.
 
-Django ne sert pas les fichiers statiques ni les médias en production : c'est Apache qui le fait, depuis les liens `static` et `media` de la racine du domaine ([checklist.md](checklist.md)). Deux petits fichiers `.htaccess` suffisent ; ils sont lus à travers les liens. À créer une fois sur le serveur (rien dans git : `staticfiles/` et `media/` ne sont pas versionnés).
+Django ne sert pas les fichiers statiques ni les médias en production : c'est Apache qui le fait, depuis les liens `static` et `media` de la racine du domaine ([deploy.md](../deploy.md)). Deux petits fichiers `.htaccess` suffisent ; ils sont lus à travers les liens. À créer une fois sur le serveur (rien dans git : `staticfiles/` et `media/` ne sont pas versionnés).
 
 ```bash
 # Fichiers statiques : CSS/JS versionnés par l'application (?v=…), polices et images stables

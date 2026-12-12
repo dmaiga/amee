@@ -1,12 +1,12 @@
 # Charte UI — espaces connectés AMEE
 
 Date : 2026-12-06  
-Statut : **proposition à relire et modifier**.  
+Statut : **appliquée** aux espaces pourvoyeur, consultant et gestion (système de composants en bas de page ; quelques pages de gestion restent à l'ancien style, voir TODO.md).  
 Périmètre : espace membre/consultant, espace pourvoyeur d'emploi/client et backoffice.
 
 Cette charte s'inspire de la [charte du site public](charte-graphique-site-public.md) pour garder une identité AMEE cohérente, tout en tenant compte du travail quotidien dans les espaces connectés : consulter des dossiers, effectuer des actions, suivre des statuts et traiter des formulaires.
 
-Elle décrit une cible. Le code des espaces connectés ne l'applique pas encore de manière homogène : il utilise notamment Tailwind et DaisyUI chargés depuis des CDN, des thèmes DaisyUI différents et, pour l'espace membre, une police Inter chargée depuis Google Fonts. La charte publique et sa feuille `amee.css` restent la référence des couleurs et de la typographie de marque; les composants métier ci-dessous sont propres aux espaces connectés.
+Les principes ci-dessous sont mis en œuvre par le système de composants décrit en fin de document (`theme/static_src/css/espace.css`, conteneur `.ds`). Les mentions de CDN et de thèmes multiples dans les sections 1 à 8 décrivent l'état d'avant la refonte : Tailwind et daisyUI sont maintenant compilés localement.
 
 **Décisions actées :** Public Sans sera auto-hébergée dans le projet et les couleurs/jetons de la charte publique seront réutilisés autant que possible. Les ressources UI nécessaires (CSS, polices, icônes et bibliothèques retenues) seront compilées ou préparées en statique, servies localement par Django et suivies dans GitHub avec leurs sources et leur méthode de génération. L'interface ne dépendra pas d'un CDN ni d'un thème distant au chargement. Le choix final des tailles et des détails de composants restera ouvert jusqu'à la revue visuelle.
 
@@ -143,4 +143,9 @@ Issu des maquettes de Claude Design (temps 1 et 2), implémenté d'abord dans l'
 - **Carte consultant (annuaire).** Pour décider d'en savoir plus : nom, disponibilité, recommandation, titre, niveau, ancienneté, langues, secteurs. Pas d'action secondaire ; la carte ouvre la fiche, « Inviter » ouvre la fiche avec la fenêtre d'invitation.
 - **Pagination.** 25 lignes par page : `portals.listes.pagine(request, liste)` ou `paginate_by = 25`, puis `{% include "ui/_pagination.html" %}` ; le nombre affiché dans la ligne de résultat est `page_obj.paginator.count`, jamais la taille de la page.
 - **Espace consultant.** `base_espace.html` est le cadre du membre-consultant ; son menu suit la situation de la personne (candidat, membre, candidat au roster, consultant) et la surbrillance vient de `portals.context_processors.menu_membre`. Les pages partagées avec la gestion (assistance, signalements, messagerie) s'enveloppent dans `<div class="ds">` pour garder les composants sous n'importe quel cadre.
-- **Reste à migrer** : espace gestion (pourvoyeur et consultant sont clos), logo officiel (carré « A » provisoire).
+- **Espace gestion.** `backoffice/base.html` (`<body class="ds ds-compat">`) : barre latérale à groupes, menu limité par rôle (`_MENU_GESTION`). Les pages non migrées s'affichent dans ce cadre grâce à la couche `.ds-compat` (boutons, espacements), qui disparaîtra avec elles. Les onglets de langue des anciens formulaires (radios daisyUI) sont rendus par `.ds .tabs:has(> input.tab)`.
+- **Décisions en modale.** Accepter, refuser, suspendre, affecter, statuer : une modale avec motif obligatoire quand la décision est négative ; l'utilisateur connecté et la date du jour sont enregistrés pour l'audit, on ne les saisit pas.
+- **Formulaire en plusieurs étapes.** `theme/static_src/js/assistant.js` : `<form data-assistant>`, sections `data-etape`, dernière section `data-recap` ; contrôle chaque étape, récapitulatif avec « Modifier », ouvre l'étape du premier champ en erreur.
+- **Champ facultatif.** `{% champ form.x facultatif=True %}` écrit « (facultatif) » ; on indique le facultatif plutôt que l'obligatoire sur les formulaires de saisie courante.
+- **Pièce jointe.** Composant `tickets/_joindre.html` : bouton « Joindre un fichier » avec le nom du fichier choisi à côté.
+- **Reste à faire** : logo officiel (carré « A » provisoire) ; pages de gestion restantes (voir TODO.md).

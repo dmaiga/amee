@@ -1,6 +1,6 @@
 # Conception : navigation du membre et du consultant
 
-**État : livré (lots 13 et 14), voir [lots livrés](../archive/lots-livres.md).** S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (profil privé, bascule d'espace), [messagerie.md](messagerie.md) et [charte-pages-formulaires.md](charte-pages-formulaires.md). Vocabulaire : [../vocabulaire.md](../vocabulaire.md). Remplace le menu décrit dans le parcours [membre-consultant](../parcours/membre-consultant.md) une fois validé.
+**État : livré (lots 13 et 14).** S'appuie sur [identite-visibilite-acces.md](identite-visibilite-acces.md) (profil privé, bascule d'espace), [messagerie.md](messagerie.md) et [charte-pages-formulaires.md](charte-pages-formulaires.md). Vocabulaire : [vocabulaire.md](vocabulaire.md). Remplace le menu décrit dans le parcours [membre-consultant](../parcours/membre-consultant.md) une fois validé.
 
 ## Constat (état du code)
 

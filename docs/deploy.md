@@ -1,157 +1,126 @@
-# Déploiement et exploitation
+# Déploiement
 
-Ce fichier recense les opérations à faire à l'installation et à chaque mise à jour. Il est tenu à jour avec le code: tout nouvel élément d'exploitation (commande, variable, tâche) s'y ajoute.
+> Régime : opérationnel (tenu à jour avec le code et les scripts). Le site est **en production** (`amee-ml.com`, hébergement LWS, Passenger, PostgreSQL). La partie 1 sert à réinstaller ou à monter un nouvel environnement ; la partie 2 sert à chaque mise à jour.
 
-**Pour déployer, suivre la [check-list de mise en production](deploy/checklist.md) : chaque étape a son script (`scripts/migrer_depuis_mariadb.sh`, `scripts/deployer.sh`, `scripts/verifier_deploiement.sh`).**
-
-**Pour une question précise, les autres fichiers répondent plus vite que de relire celui-ci en entier :**
-- **Quelle commande ou quel script fait quoi ?** → [catalogue central des commandes Django](../backoffice/management/README.md) (et `scripts/sauvegarder.sh`, section 9 ci-dessous).
-- **Quelles précautions prendre avant d'agir ?** → [deploy/attentions.md](deploy/attentions.md), avec en tête les deux pièges les plus faciles à reproduire par inadvertance (HSTS, mot de passe en ligne de commande).
-- **Quels cron installer, et lequel manque-t-il encore ?** → [deploy/cron.md](deploy/cron.md), liste à cocher.
-
-Dernière mise à jour: 2026-12-08.
-
-## 1. Prérequis
-
-| Élément | Valeur |
+| Je veux… | Aller à |
 |---|---|
-| Python / Django | Django 5.1.15 (voir la note PostgreSQL ci-dessous), même version qu'en développement |
-| Base de données | PostgreSQL 13 ou plus avec Django 5.1 ; PostgreSQL 14 ou plus pour revenir à Django 5.2 LTS |
-| Dépendances | `pip install -r requirements.txt` |
-| Messagerie | SMTP réel |
-| Serveur web | HTTPS |
+| Mettre une nouvelle version en ligne | [Partie 2](#partie-2--mise-à-jour-courante) |
+| Revenir en arrière | [Retour arrière](#retour-arrière) |
+| Savoir quelle tâche planifiée fait quoi | [deploy/cron.md](deploy/cron.md) |
+| Monter un nouvel environnement | [Partie 1](#partie-1--premier-déploiement-ou-réinstallation) |
+| Connaître une commande Django | [catalogue des commandes](../backoffice/management/README.md) |
 
-Précautions : [deploy/attentions.md#section-1-prérequis](deploy/attentions.md#section-1-prérequis).
+Trois scripts portent tout : `scripts/deployer.sh` (mise à jour), `scripts/verifier_deploiement.sh` (contrôle), `scripts/sauvegarder.sh` (sauvegarde). Le script de reprise de l'ancien site (`migrer_depuis_mariadb.sh`) ne sert qu'à la partie 1.
 
-## 2. Variables d'environnement (`.env`, jamais versionné)
+---
 
-Modèle: `.env.example`. Variables à renseigner en production:
+## Partie 2 : mise à jour courante
 
-| Variable | Rôle |
+**Périmètre de `scripts/deployer.sh`** : contrôles, sauvegarde (base et fichiers), `git pull --ff-only`, migrations, `collectstatic`, `check --deploy`, redémarrage, rapport. Il n'installe **pas** les dépendances : il alerte seulement si `requirements.txt` a changé.
+
+```bash
+ssh <compte>@<serveur>
+cd ~/repositories/amee
+./scripts/deployer.sh                          # demande confirmation avant les migrations ; --yes pour ne rien demander
+./scripts/verifier_deploiement.sh https://amee-ml.com
+```
+
+### Avant
+- [ ] Les tests passent en développement, la branche `main` est poussée.
+- [ ] Les migrations sont dans le dépôt (le script refuse si `makemigrations --check` en trouve ; **jamais de `makemigrations` en production**).
+- [ ] Aucun fichier suivi n'a été modifié sur le serveur (le script s'arrête sinon).
+- [ ] Si la version supprime des colonnes : lire le plan (`python manage.py migrate --plan`) avant de confirmer.
+
+### Pendant
+- Le script fait une **sauvegarde chiffrée** avant `migrate`. S'il s'arrête, rien n'est à défaire : corriger puis relancer.
+- Si `requirements.txt` a changé : installer à la main (`pip install -r requirements.txt` dans l'environnement virtuel de l'hébergeur), puis `./scripts/deployer.sh --sans-pull`.
+
+### Après (2 minutes)
+- [ ] `verifier_deploiement.sh` : tout au vert (seuls `security.W005` et `security.W021` sont tolérés ; les activer est interdit, voir plus bas).
+- [ ] `python manage.py rapport_base` : « Aucun point bloquant ».
+- [ ] Au besoin : une inscription de test (e-mail reçu, lien vers le bon domaine) et « Mot de passe oublié ».
+- [ ] Erreur 500 ? La page donne une référence de 8 caractères : `grep -B2 -A40 <RÉFÉRENCE> ~/repositories/amee/logs/amee.log`.
+- [ ] Dans les jours suivants : `logs/cron-*.log` vides, page « File d'e-mails » sans échec.
+
+### Retour arrière
+1. Restaurer la dernière sauvegarde (`~/amee_backups/`, fichiers `.gpg` : `gpg --decrypt`, puis `psql` pour la base, `tar xzf` pour les fichiers).
+2. Revenir au commit précédent (`git checkout <commit>`), redémarrer (`touch tmp/restart.txt`).
+Les migrations qui suppriment des colonnes ne se défont que par la sauvegarde.
+
+---
+
+## Partie 1 : premier déploiement ou réinstallation
+
+Ordre à suivre. Les cases se cochent au fil de l'eau.
+
+### 1. Prérequis
+- [ ] **Base PostgreSQL** (cPanel > PostgreSQL Databases) : créer la base et l'utilisateur, puis « Add User To Database » avec **ALL PRIVILEGES** (sans cela : « no pg_hba.conf entry »).
+- [ ] **Django 5.1.15, PostgreSQL 13 minimum.** LWS fournit PostgreSQL 13 : Django 5.2 en exige 14. Dette connue : Django 5.1 ne reçoit plus de correctifs de sécurité ; dès que PostgreSQL 14 est disponible, repasser à Django 5.2 LTS (changer `requirements.txt`, tester, installer ; aucune migration).
+- [ ] Python de l'hébergeur, environnement virtuel, `pip install -r requirements.txt`. Pas d'`uv`. `requirements-dev.txt` ne s'installe jamais en production.
+- [ ] Domaine en **HTTPS** valide. Derrière un proxy : `SECURE_PROXY_SSL_HEADER_ENABLED=True`.
+- [ ] **SMTP réel testé** (`python manage.py tester_email <adresse>`), SPF et DKIM configurés pour le domaine de `DEFAULT_FROM_EMAIL`. Sans SMTP, aucune inscription n'aboutit.
+- [ ] **ffmpeg** disponible (conversion des vidéos) ; sur l'hébergement mutualisé, un seul fil (`VIDEO_THREADS=1`, défaut), sinon « Resource temporarily unavailable ».
+- [ ] **Liens Apache** dans la racine du document du domaine (Django ne sert ni statiques ni médias quand `DEBUG=False`) :
+  ```bash
+  RACINE=~/public_html
+  ln -s ~/repositories/amee/staticfiles "$RACINE/static"
+  ln -s ~/repositories/amee/media       "$RACINE/media"      # jamais de lien vers private_media
+  ```
+- [ ] **Permissions Passenger** : `chmod 711 ~ ~/repositories ~/repositories/amee` et `chmod 600 .env` (en cas de « Permission denied (errno=13) » : `namei -l passenger_wsgi.py`).
+
+### 2. `.env` (jamais versionné)
+`cp .env.production.example .env && chmod 600 .env`, puis :
+
+| Variable | Valeur |
 |---|---|
-| `SECRET_KEY` | Clé secrète |
-| `DEBUG` | `False` en production |
-| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | Domaine(s) du site |
-| `DB_*` | Connexion PostgreSQL |
-| `EMAIL_*`, `DEFAULT_FROM_EMAIL` | SMTP |
-| `SITE_URL` | Adresse publique (`https://...`), construit les liens des emails |
-| `PRIVATE_MEDIA_ROOT` | Dossier des fichiers privés (voir section 5) |
-| `SECURE_PROXY_SSL_HEADER_ENABLED` | `True` derrière un proxy HTTPS |
-| `ANTIABUS_PROXY_DE_CONFIANCE` | `True` seulement derrière un proxy qui écrase `X-Forwarded-For` |
-| `ANTIABUS_*` | Seuils anti-abus (défauts raisonnables, voir `.env.example`) |
-| `NEWSLETTER_LOT_MAX` | Envois maximum par passage de la newsletter |
-| `CONTACT_EMAIL` | Destinataire du formulaire de contact |
-| `BACKUP_*` | Sauvegardes, voir section 9 |
+| `SECRET_KEY` | unique par environnement (la changer invalide sessions et liens en cours) |
+| `DEBUG` | `False` |
+| `ALLOWED_HOSTS`, `CSRF_TRUSTED_ORIGINS` | domaines du site (`https://…` pour les origines) |
+| `SITE_URL` | `https://amee-ml.com` (sinon les liens des e-mails pointent vers `localhost`) |
+| `DB_*` | connexion PostgreSQL |
+| `EMAIL_*`, `DEFAULT_FROM_EMAIL`, `CONTACT_EMAIL` | SMTP ; réception du formulaire de contact |
+| `PRIVATE_MEDIA_ROOT` | `<projet>/private_media` (dossier en `chmod 700`, jamais servi par le serveur web) |
+| `BACKUP_DIR`, `BACKUP_RETENTION_JOURS`, `BACKUP_GPG_PASSPHRASE` | sauvegardes hors du dossier du code ; **sans la phrase, rien n'est chiffré** ; la garder aussi hors du serveur |
+| `NEWSLETTER_LOT_MAX` | sous le tiers de la limite horaire d'envoi de l'hébergeur (limite 150/h : 35) |
+| `FFMPEG_BIN`, `VIDEO_THREADS` | chemin absolu de ffmpeg ; 1 |
+| `REDEMARRAGE` | `touch tmp/restart.txt` |
+| `CRON_MAILTO` | adresse qui reçoit les erreurs de cron (vide = aucune) |
+| `ANTIABUS_PROXY_DE_CONFIANCE` | `False` sauf proxy qui écrase `X-Forwarded-For` |
 
-Précautions : [deploy/attentions.md#section-2-variables-denvironnement](deploy/attentions.md#section-2-variables-denvironnement).
+Deux interdits : **ne pas activer** `SECURE_HSTS_INCLUDE_SUBDOMAINS` ni `SECURE_HSTS_PRELOAD` (aucun sous-domaine prévu ; `preload` est presque irréversible) ; et **jamais de mot de passe en argument de commande sans `HISTCONTROL=ignorespace`** et une espace devant la ligne.
 
-## 3. Première installation
-
-À exécuter dans cet ordre, depuis la racine du projet, avec l'environnement virtuel actif.
-
+### 3. Reprise de l'ancien site MariaDB (une seule fois)
+L'ancien site écrit encore : le mettre en maintenance avant la copie.
 ```bash
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py createsuperuser          # crée un compte au rôle SUPERADMIN
-python manage.py check --deploy
+# sur l'ancien serveur (mot de passe saisi au clavier, jamais en argument)
+mysqldump --single-transaction --default-character-set=utf8mb4 --skip-comments -u UTILISATEUR -p BASE > amee_$(date +%Y%m%d).sql
+tar czf amee_media_$(date +%Y%m%d).tar.gz media
+sha256sum amee_*.sql amee_media_*.tar.gz > empreintes.txt     # copier vers ~/reprise/ (hors dépôt), vérifier avec sha256sum -c
+# sur le nouveau serveur
+scripts/migrer_depuis_mariadb.sh ~/reprise/amee_AAAAMMJJ.sql ~/reprise/amee_media_AAAAMMJJ.tar.gz
 ```
+Le script s'arrête à la première erreur, demande confirmation avant chaque écriture et refuse une base qui contient déjà des comptes. Il migre le schéma, importe (simulation puis réel), rejoue la reprise des données (`reprise_donnees_importees`), extrait les médias, déplace les fichiers privés (**recompression irréversible** des images : l'archive d'origine est la copie de secours), complète les identifiants, génère les miniatures, `collectstatic`, `check --deploy` et `rapport_base`. Vérifier : effectifs identiques à l'ancien site, « Aucun point bloquant ». Supprimer ensuite dump et archive du serveur (données personnelles ; garder une copie chiffrée ailleurs).
 
-### Données de départ (base neuve)
+Si le rapport signale un Bureau absent : `seed_mandat`, `seed_board_roles`, `seed_members_be --confirmer-production` (adresses de départ en `@amee.com`, **pas** celles des personnes : ne l'utiliser que si les comptes n'existent pas déjà), `seed_board_membership`. Le groupe de gestion vient avec les migrations ; `seed_groupe_gestion --confirmer-production` ne sert que si ses comptes manquent.
 
-Le dump de production est abandonné: la base est recréée. Pour les membres du Bureau:
+### 4. Mise en service
+- [ ] `createsuperuser` si aucun SUPERADMIN ; changer le mot de passe.
+- [ ] Back-office > Paramètres du site : coordonnées, tarifs, copies des messages de contact, réseaux sociaux, référence APDP (si reçue), durées de conservation.
+- [ ] Questions fréquentes : relire les 4 de départ.
+- [ ] `scripts/installer_cron.sh` ([cron.md](deploy/cron.md)), puis première sauvegarde manuelle et **test de restauration** sur une base jetable.
+- [ ] Redémarrer, `scripts/verifier_deploiement.sh https://domaine`, puis tests à la main : inscription pourvoyeur, mot de passe oublié, connexion Bureau/consultant/membre, un fichier privé refusé sans connexion, formulaire de contact.
+- [ ] Bascule du DNS ; ancien site gardé en lecture seule quelques semaines. Avant la bascule rien d'irréversible n'a touché l'ancien site.
 
-```bash
-python manage.py seed_mandat
-python manage.py seed_board_roles
-# HISTCONTROL=ignorespace d'abord, puis une espace devant la ligne ci-dessous (voir attentions.md)
- python manage.py seed_members_be --password "<mot de passe provisoire>"
-python manage.py seed_board_membership
-```
+### Sauvegardes
+À sauvegarder ensemble : base, `PRIVATE_MEDIA_ROOT`, `media/` (données personnelles). `scripts/sauvegarder.sh` produit un dump, deux archives, les chiffre avec `BACKUP_GPG_PASSPHRASE` et purge au-delà de `BACKUP_RETENTION_JOURS` (30). Nécessite `pg_dump` et `gpg`. Cron à 04h00, après les purges.
 
-L'ordre compte : `seed_board_membership` a besoin du mandat, des fonctions et des membres. Détail des commandes : [catalogue central](../backoffice/management/README.md). Précautions : [deploy/attentions.md#section-3-première-installation](deploy/attentions.md#section-3-première-installation).
-
-### Paramètres du site (coordonnées et tarifs)
-
-À la première visite, le site crée ses paramètres avec les valeurs d'origine (adresse Hamdallaye ACI 2000, 5 000 / 10 000 / 100 000 FCFA). Les vérifier et les ajuster dans le backoffice, menu « Paramètres du site » (rôle Bureau).
-
-### Comptes pour tester les interfaces (local uniquement)
-
-```bash
-python manage.py seed_comptes_test
-```
-
-Comptes et mot de passe commun (`test1234`), jamais en production :
-
-| Nom d'utilisateur | Email de connexion | Rôle |
-|---|---|---|
-| `admin` | `admin@example.test` | SUPERADMIN |
-| `bureau` | `bureau@example.test` | BUREAU |
-| `compta` | `compta@example.test` | COMPTA |
-| `membre` | `membre@example.test` | MEMBER |
-| `consultant` | `consultant@example.test` | CONSULTANT |
-| `pourvoyeur` | `pourvoyeur@example.test` | POURVOYEUR |
-
-## 4. Mise à jour du code
-
-Raccourci standardisé : `scripts/deployer.sh` (sauvegarde, code, migrations, statiques, contrôles, redémarrage ; sans toucher aux dépendances, qu'il signale seulement quand `requirements.txt` change), puis `scripts/verifier_deploiement.sh https://domaine`. Les commandes ci-dessous en sont le détail.
-
-```bash
-git pull
-# seulement si requirements.txt a changé : pip install -r requirements.txt
-python manage.py migrate
-python manage.py collectstatic --noinput
-# puis redémarrer l'application
-```
-
-Précautions : [deploy/attentions.md#section-4-mise-à-jour-du-code](deploy/attentions.md#section-4-mise-à-jour-du-code) — en particulier, sauvegarder la base avant `migrate`.
-
-## 5. Fichiers téléversés
-
+### Fichiers
 | Dossier | Contenu | Servi par |
 |---|---|---|
-| `media/` | Images publiques (articles, galeries, logos) | Le serveur web |
-| `PRIVATE_MEDIA_ROOT` | CV, diplômes, photos de profil, documents de mission, propositions, ressources et offres, justificatifs | **Uniquement** l'application (`/fichiers/...`), après contrôle des droits |
+| `media/` | images publiques (articles, galeries, logos) | Apache |
+| `PRIVATE_MEDIA_ROOT` | CV, diplômes, photos de profil, pièces de mission, de messagerie et de tickets, propositions, ressources et offres réservées | **seulement** l'application (`/fichiers/…`), après contrôle des droits |
 
-**Commande de mise en conformité** (à lancer une fois après une migration depuis un ancien environnement où ces fichiers étaient dans `media/`):
+### Pour un environnement de test avec de vraies données
+Ne pas y installer le cron de la lettre d'information ni renvoyer d'accès à de vrais comptes : les e-mails partent pour de bon. Supprimer le sous-domaine de test (ou le protéger) quand il n'est plus utile : il contient une copie des données personnelles.
 
-```bash
-python manage.py fichiers_prives --dry-run     # voir d'abord
-python manage.py fichiers_prives               # déplace + recompresse
-python manage.py fichiers_prives --skip-images # déplace seulement
-```
-
-Précautions : [deploy/attentions.md#section-5-fichiers-téléversés](deploy/attentions.md#section-5-fichiers-téléversés) — la recompression est irréversible.
-
-## 6. Tâches planifiées (cron)
-
-Liste complète, commandes et précautions : [deploy/cron.md](deploy/cron.md). Tâches à installer : file d'e-mails (chaque minute), purge des inscriptions, levée des suspensions, purge des données échues, newsletter, sauvegarde (section 9).
-
-## 7. Commandes de maintenance
-
-Catalogue complet, avec l'usage et les précautions de chaque commande : [catalogue central des commandes Django](../backoffice/management/README.md).
-
-## 8. Après chaque déploiement: vérifications
-
-1. `python manage.py check --deploy` sans nouvel avertissement (les deux attendus : `security.W005`, `security.W021`, voir [deploy/attentions.md](deploy/attentions.md)).
-2. La page d'accueil et `/login/` s'affichent en HTTPS.
-3. Une inscription de test (pourvoyeur d'emploi) envoie bien l'email de confirmation et son lien pointe vers le bon domaine (`SITE_URL`).
-4. Un fichier privé est refusé sans connexion: `https://domaine/fichiers/adhesion/cv/x.pdf` doit répondre 404 ou renvoyer vers la connexion, jamais un fichier.
-5. `https://domaine/media/` ne liste pas de fichiers privés (CV, diplômes).
-6. Le journal des erreurs ne contient pas d'« Échec d'envoi de l'email » (logger `amee`).
-
-## 9. Sauvegardes
-
-À sauvegarder ensemble: la base PostgreSQL, `PRIVATE_MEDIA_ROOT` et `media/`. Les trois contiennent des données personnelles ou des contenus publiés; les sauvegardes doivent être chiffrées ou protégées de la même façon. Tester une restauration avant l'ouverture.
-
-**Script** : `scripts/sauvegarder.sh`. Produit, dans `BACKUP_DIR` (`.env`, défaut `<projet>/backups`) :
-- un dump SQL de la base (`pg_dump`, format texte) ;
-- une archive `tar.gz` de `PRIVATE_MEDIA_ROOT` (ignorée si absente ou introuvable) ;
-- une archive `tar.gz` de `media/`.
-
-Si `BACKUP_GPG_PASSPHRASE` est définie dans `.env`, chaque fichier produit est chiffré (`gpg --symmetric`, AES256) et la version en clair est supprimée. **Sans cette variable, rien n'est chiffré.** Purge ensuite les fichiers de plus de `BACKUP_RETENTION_JOURS` (défaut 30, `0` désactive la purge) dans `BACKUP_DIR`.
-
-```bash
-scripts/sauvegarder.sh
-```
-
-Cron et précautions : [deploy/cron.md#sauvegarde-base--fichiers-quotidienne](deploy/cron.md#sauvegarde-base--fichiers-quotidienne).
+La performance du site public (cache et compression Apache, facultatifs) est dans [deploy/performance.md](deploy/performance.md).

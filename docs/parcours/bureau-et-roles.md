@@ -35,6 +35,14 @@ L'accès à la gestion (backoffice) ne dépend ni de l'identité de la personne 
 - Consulter l'audit financier, y compris l'historique des écritures supprimées; cet accès est réservé au SUPERADMIN.
 - Préserver une trace des interventions et éviter d'utiliser les droits système pour contourner les étapes métier.
 
+## Circuits de la gestion (état actuel)
+
+- **Signalements.** Un signalement ouvre un dossier ; le Bureau affecte un enquêteur (une personne du groupe de gestion), qui est prévenu et qui est le seul à pouvoir statuer (sans suite, ou sanction). L'écran montre les dossiers non clos par défaut ; les dossiers clos restent accessibles par le filtre.
+- **Tickets d'assistance.** Pas d'assignation : tout le groupe de gestion voit et répond ; la liste dit à qui est le tour ; le Bureau clôt, l'utilisateur peut aussi indiquer que sa demande est résolue.
+- **Décisions.** Accepter, refuser, suspendre, demander une vérification : des modales ; un motif est obligatoire pour un refus ou une suspension ; l'utilisateur connecté et la date du jour sont enregistrés (décision du Conseil comprise : on ne saisit ni date ni auteur).
+- **Corbeille.** Un contenu supprimé du CMS reste 30 jours dans la corbeille, restaurable, puis disparaît avec ses fichiers.
+- **Groupe de gestion (SUPERADMIN).** Liste des personnes avec accès, rôle modifiable, retrait de l'accès, ajout par recherche ; les accès retirés sont listés à part et rétablissables.
+
 ## Enchaînement de travail validé
 
 1. Le Bureau reçoit un dossier et vérifie les éléments métier requis.

@@ -1,4 +1,4 @@
-"""Garde du vocabulaire de l'interface (voir docs/vocabulaire.md)."""
+"""Garde du vocabulaire de l'interface (voir docs/conception/vocabulaire.md)."""
 import re
 from pathlib import Path
 

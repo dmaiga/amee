@@ -45,7 +45,7 @@ sans intervenir dans la gestion contractuelle des missions.
 `Transaction ADHESION (VALIDEE)` -> création/liaison membre + ID `MEM-YYYY-XXX`  
 `Transaction COTISATION (VALIDEE)` -> activation ou renouvellement adhésion (+365 jours)
 
-Voir : `docs/workflow.md`
+Voir : `docs/conception/workflow.md`
 
 ## Backoffice (Interface Web)
 
@@ -57,7 +57,7 @@ Le projet expose une interface backoffice serveur (templates Django):
 
 Documentation detaillee:
 
-- `docs/backoffice.md`
+- `docs/conception/gestion.md` — la gestion (accès, menu, circuits).
 - `backoffice/management/README.md` — catalogue central des commandes de gestion du projet.
 - `TODO.md` — aucun lot ouvert (lots 1 à 12 livrés); le reste à faire (exploitation) est dans `docs/audit/suivi-ecarts-restants.md`.
 
