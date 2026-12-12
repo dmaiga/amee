@@ -1,175 +1,63 @@
 {% extends "backoffice/base.html" %}
-
+{% block title %}Dossiers consultants{% endblock %}
 {% block content %}
-<div class="amee-page">
+<div class="page">
+  <div class="page-head"><div><h1>Dossiers consultants</h1><p class="lead">Les candidatures au roster et les profils validés, les dossiers soumis en premier.</p></div></div>
+  {% if bo_new_roster and selected_statut != "SOUMIS" %}<a class="todo" href="?statut=SOUMIS"><strong>À traiter ({{ bo_new_roster }})</strong><span>Dossier{{ bo_new_roster|pluralize }} soumis</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
 
-<h1 class="amee-page-title">
- Validation Consultants (Roster)
-</h1>
-
-<!-- FILTRE -->
-<form method="get" class="amee-filtres mb-6">
-  <div class="amee-filtre">
-    <label for="f-statut">Statut</label>
-    <select id="f-statut" name="statut" class="select select-bordered">
-      <option value="">Tous les statuts</option>
-      {% for value, label in statuts %}
-      <option value="{{ value }}"{% if selected_statut == value %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre">
-    <label for="f-dom">Domaine d'expertise</label>
-    <select id="f-dom" name="domaine" class="select select-bordered">
-      <option value="">Tous les domaines</option>
-      {% for code, libelle in domaines %}
-      <option value="{{ code }}"{% if selected_domaine == code %} selected{% endif %}>{{ libelle }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Filtrer</button>
-  </div>
-</form>
-
-<details class="mb-6 rounded-xl border bg-base-100 p-4">
-    <summary class="cursor-pointer font-semibold">Signaux catalogue · {{ profils_avec_autres_catalogues }} profils validés ont des termes « Autre »</summary>
-    <p class="mt-2 text-sm opacity-70">Ces fréquences aident à repérer les termes qui pourraient enrichir le catalogue. Elles ne déclenchent aucune validation ni action obligatoire.</p>
-    {% if termes_autres_frequents %}
-    <div class="overflow-x-auto mt-3">
-        <table class="table table-compact">
-            <thead><tr><th>Type</th><th>Terme libre</th><th>Profils</th></tr></thead>
-            <tbody>{% for terme in termes_autres_frequents %}<tr><td>{{ terme.type }}</td><td>{{ terme.libelle }}</td><td>{{ terme.nombre_profils }}</td></tr>{% endfor %}</tbody>
-        </table>
+  <form class="filters" role="search" aria-label="Filtrer les dossiers consultants" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="f-q">Recherche</label><input id="f-q" class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Nom, e-mail, numéro ou titre"></div>
+      <div class="field"><label for="f-statut">Statut</label><select id="f-statut" name="statut" class="select"><option value="">Tous les statuts</option>{% for value, label in statuts %}<option value="{{ value }}"{% if selected_statut == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-dom">Domaine d'expertise</label><select id="f-dom" name="domaine" class="select js-searchable"><option value="">Tous les domaines</option>{% for code, libelle in domaines %}<option value="{{ code }}"{% if selected_domaine == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
     </div>
-    {% else %}<p class="mt-3 text-sm opacity-60">Aucun terme libre enregistré.</p>{% endif %}
-</details>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
 
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"dossier,dossiers" %}
 
-<div class="overflow-x-auto">
-
-<table class="table table-zebra table-compact">
-
-    <thead>
+  {% if profils %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Dossiers consultants</caption>
+      <thead><tr><th scope="col">Membre</th><th scope="col">Domaine</th><th scope="col">Parcours académique</th><th scope="col">Statut</th><th scope="col">Dernière modification</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for profil in profils %}
         <tr>
-            <th>Membre</th>
-            <th>Domaine</th>
-            <th>Parcours académique</th>
-            <th>Statut</th>
-            <th>Dernière modification consultant</th>
-            <th></th>
+          <td><a class="person__name" href="{% url 'bo_roster_detail' profil.id %}">{{ profil.user.get_full_name }}</a><span class="cell-sub">{{ profil.user.id_membre_association }} · {{ profil.user.email }}</span></td>
+          <td>{{ profil.domaines_expertise|truncatewords:5 }}{% if profil.user.organization %}<span class="cell-sub">{{ profil.user.organization.nom }}</span>{% endif %}</td>
+          <td>{% with membership=profil.user.membership %}{% if membership %}{{ membership.get_diplome_niveau_display|default:"—" }}<span class="cell-sub" style="white-space:normal">{{ membership.get_eligibilite_option_display }}{% if membership.diplome_intitule %} · {{ membership.diplome_intitule }}{% endif %}{% if membership.annee_diplome %} · {{ membership.annee_diplome }}{% endif %}</span>{% else %}<span class="absent">—</span>{% endif %}{% endwith %}</td>
+          <td>{% if profil.statut == 'VALIDE' %}<span class="badge badge--success">{{ profil.get_statut_display }}</span>{% elif profil.statut == 'REFUSE' %}<span class="badge badge--danger">{{ profil.get_statut_display }}</span>{% elif profil.statut == 'SOUMIS' %}<span class="badge badge--warning">{{ profil.get_statut_display }}</span>{% else %}<span class="badge badge--neutral">{{ profil.get_statut_display }}</span>{% endif %}</td>
+          <td>{% if profil.profil_modifie_le %}{{ profil.profil_modifie_le|date:"d/m/Y H:i" }}{% if profil.profil_modifie_par %}<span class="cell-sub">par {{ profil.profil_modifie_par.get_full_name|default:profil.profil_modifie_par.email }}</span>{% endif %}{% if profil.a_change_depuis_validation %}<span class="badge badge--warning" style="margin-top:4px">Modifié depuis validation</span>{% endif %}{% else %}<span class="absent">Aucune modification post-validation</span>{% endif %}</td>
+          <td class="col-actions"><a class="btn {% if profil.statut == 'SOUMIS' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{% url 'bo_roster_detail' profil.id %}">{% if profil.statut == 'SOUMIS' %}Examiner{% else %}Voir le dossier{% endif %}</a></td>
         </tr>
-    </thead>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow vstack">
+    {% for profil in profils %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'bo_roster_detail' profil.id %}">{{ profil.user.get_full_name }}</a><span class="badge {% if profil.statut == 'VALIDE' %}badge--success{% elif profil.statut == 'REFUSE' %}badge--danger{% elif profil.statut == 'SOUMIS' %}badge--warning{% else %}badge--neutral{% endif %}">{{ profil.get_statut_display }}</span></div>
+      <dl><dt>Domaine</dt><dd>{{ profil.domaines_expertise|truncatewords:5 }}</dd><dt>E-mail</dt><dd>{{ profil.user.email }}</dd></dl>
+      <div class="item-card__foot"><a class="btn btn--secondary btn--sm" href="{% url 'bo_roster_detail' profil.id %}">Voir le dossier</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun dossier ne correspond à ces filtres</h3><p>Retirez un filtre pour voir tous les dossiers.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="clipboard-check" class="ic"></i></span><h3>Aucun dossier consultant pour le moment</h3><p>Les candidatures au roster apparaissent ici dès leur soumission.</p></div>
+  {% endif %}
+  {% include "ui/_pagination.html" %}
 
-<tbody>
-
-{% for profil in profils %}
-<tr>
-
-    <!-- IDENTITE -->
-    <td>
-        <div class="font-medium">
-            {{ profil.user.get_full_name }}
-        </div>
-
-        <div class="text-xs opacity-60">
-            {{ profil.user.id_membre_association }}
-        </div>
-
-        <div class="text-xs opacity-60">
-            {{ profil.user.email }}
-        </div>
-    </td>
-
-    <!-- EXPERTISE -->
-    <td>
-        <div>{{ profil.domaines_expertise|truncatewords:5 }}</div>
-
-        {% if profil.user.organization %}
-        <div class="text-xs opacity-60">
-            {{ profil.user.organization.nom }}
-        </div>
-        {% endif %}
-    </td>
-
-    <!-- EXPERIENCE -->
-<td class="text-sm space-y-1">
-
-
-{% with membership=profil.user.membership %}
-
-{% if membership %}
-
-<div class="font-medium">
-{{ membership.get_diplome_niveau_display|default:"—" }}
-</div>
-<div class="text-xs opacity-60">
-{{ membership.get_eligibilite_option_display }}
-</div>
-
-{% if membership.diplome_intitule %}
-<div class="text-xs opacity-70">
-{{ membership.diplome_intitule }}
-</div>
-{% endif %}
-
-{% if membership.annee_diplome %}
-<div class="text-xs opacity-60">
-{{ membership.annee_diplome }}
-</div>
-{% endif %}
-
-{% else %}
-<span class="opacity-40">—</span>
-{% endif %}
-
-{% endwith %}
-
-
-</td>
-
-    <!-- STATUT -->
-<td>
-<span class="badge
-    {% if profil.statut == 'VALIDE' %}
-        badge-success
-    {% elif profil.statut == 'REFUSE' %}
-        badge-error
-    {% else %}
-        badge-warning
-    {% endif %}
-">
-    {{ profil.get_statut_display }}
-</span>
-</td>
-
-    <td class="text-sm">
-        {% if profil.profil_modifie_le %}
-        <div>{{ profil.profil_modifie_le|date:"d/m/Y H:i" }}</div>
-        {% if profil.profil_modifie_par %}<div class="text-xs opacity-60">par {{ profil.profil_modifie_par.get_full_name|default:profil.profil_modifie_par.email }}</div>{% endif %}
-        {% if profil.a_change_depuis_validation %}<span class="badge badge-warning badge-sm mt-1">Modifié depuis validation</span>{% endif %}
-        {% else %}<span class="opacity-50">Aucune modification post-validation</span>{% endif %}
-    </td>
-
-    <!-- ACTION -->
-    <td class="text-right">
-        <a href="{% url 'bo_roster_detail' profil.id %}"
-           class="btn btn-sm btn-primary btn-outline">
-           Voir dossier
-        </a>
-    </td>
-
-</tr>
-{% empty %}
-<tr>
-<td colspan="6" class="p-4">{% include "ui/etat_vide.html" with message="Aucun dossier consultant pour le moment." %}</td>
-</tr>
-{% endfor %}
-
-</tbody>
-
-</table>
-
-</div>
+  <details class="panel" style="margin-top:16px">
+    <summary style="cursor:pointer;font-weight:600">Signaux catalogue · {{ profils_avec_autres_catalogues }} profils validés ont des termes « Autre »</summary>
+    <p class="help" style="margin:8px 0;color:var(--ink-muted)">Ces fréquences aident à repérer les termes qui pourraient enrichir le catalogue. Elles ne déclenchent aucune validation ni action obligatoire.</p>
+    {% if termes_autres_frequents %}
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Termes libres fréquents</caption><thead><tr><th scope="col">Type</th><th scope="col">Terme libre</th><th scope="col">Profils</th></tr></thead>
+      <tbody>{% for terme in termes_autres_frequents %}<tr><td>{{ terme.type }}</td><td>{{ terme.libelle }}</td><td>{{ terme.nombre_profils }}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="absent" style="margin:0">Aucun terme libre enregistré.</p>{% endif %}
+  </details>
 </div>
 {% endblock %}

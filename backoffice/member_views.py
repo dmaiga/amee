@@ -400,7 +400,13 @@ def refuser_pourvoyeur(request, pk):
 @area_required("bureau")
 def roster_list(request):
 
-    statut = request.GET.get("statut")
+    from portals.listes import pagine, puces
+
+    statuts_connus = dict(ConsultantProfile._meta.get_field("statut").choices)
+    statut = request.GET.get("statut", "")
+    if statut not in statuts_connus:
+        statut = ""
+    q = request.GET.get("q", "").strip()
     domaine = request.GET.get("domaine", "")
     codes_domaines = dict(referentiel.MOTS_CLES)
     if domaine not in codes_domaines:
@@ -417,10 +423,15 @@ def roster_list(request):
     )
     profils = profils.order_by("-profil_modifie_le", "-id")
 
+    total = profils.count()
     if statut:
         profils = profils.filter(statut=statut)
+    if q:
+        profils = profils.filter(
+            Q(user__first_name__icontains=q) | Q(user__last_name__icontains=q) | Q(user__email__icontains=q)
+            | Q(user__id_membre_association__icontains=q) | Q(titre_professionnel__icontains=q))
 
-    # 🔥 priorité visuelle :
+    # priorité visuelle :
     # SOUMIS → VALIDE → REFUSE
     profils = profils.annotate(
         ordre_statut=Case(
@@ -434,13 +445,19 @@ def roster_list(request):
     if domaine:
         profils = [profil for profil in profils if domaine in (profil.mots_cles or [])]
 
+    page = pagine(request, profils)
     context = {
-        "profils": profils,
+        "profils": list(page),
+        "page_obj": page,
+        "total": total,
         "selected_statut": statut,
         "selected_domaine": domaine,
         "domaines": referentiel.MOTS_CLES,
         "statuts": ConsultantProfile._meta.get_field("statut").choices,
         "today": timezone.now().date(),
+        "puces": puces(request, [("q", "Recherche", None), ("statut", "Statut", lambda v: statuts_connus.get(v)),
+                                 ("domaine", "Domaine", lambda v: codes_domaines.get(v))]),
+        "reinitialiser": request.path,
     }
 
     termes_frequents = defaultdict(set)
