@@ -1,5 +1,5 @@
 {% extends "base_espace.html" %}
-{% load static theme_static %}
+{% load static theme_static ds_forms %}
 {% block title %}Ma candidature consultant{% endblock %}
 {% block content %}
 
@@ -26,23 +26,24 @@
     {# ===================== ÉTAPE 1 : MON PROFIL ===================== #}
     <section class="panel" id="step-1" data-etape="1">
       <div class="panel__head"><h2>Mon profil</h2></div>
+      <div class="form-grid">
 
-      {{ form.titre_professionnel.as_field_group }}
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.niveau_seniorite.as_field_group }}
-        {{ form.statut_professionnel.as_field_group }}
+      {% champ form.titre_professionnel large=True %}
+      <div class="form-grid span-2" style="margin:0">
+        {% champ form.niveau_seniorite %}
+        {% champ form.statut_professionnel %}
       </div>
-      {{ form.resume_public.as_field_group }}
+      {% champ form.resume_public large=True %}
 
-      <fieldset class="amee-champ" data-langues>
-        <legend class="amee-champ-libelle">Langues parlées <span class="amee-champ-requis-marque" aria-hidden="true">*</span><span class="sr-only">(obligatoire)</span></legend>
-        <p class="amee-champ-aide">Ajoutez chaque langue que vous parlez et votre niveau (par exemple : Anglais, moyen ; Français, maîtrise). Elles servent à la recherche des pourvoyeurs.</p>
+      <fieldset class="field span-2" data-langues>
+        <legend>Langues parlées <span class="req" aria-hidden="true">*</span><span class="sr-only">(obligatoire)</span></legend>
+        <p class="help">Ajoutez chaque langue que vous parlez et votre niveau (par exemple : Anglais, moyen ; Français, maîtrise). Elles servent à la recherche des pourvoyeurs.</p>
         {% if form.niveaux_langues_non_references %}
-        <p class="amee-champ-aide">Des anciennes langues ne sont pas encore rapprochées de la liste. Elles sont conservées et ne servent pas aux filtres.</p>
+        <p class="help">Des anciennes langues ne sont pas encore rapprochées de la liste. Elles sont conservées et ne servent pas aux filtres.</p>
         {% endif %}
-        {% for erreur in form.non_field_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
+        {% for erreur in form.non_field_errors %}<p class="error" role="alert">{{ erreur }}</p>{% endfor %}
         {{ form.langues_formset.management_form }}
-        <div class="flex flex-col gap-3" data-lignes="langues">
+        <div class="stack" style="gap:12px" data-lignes="langues">
           {% for ligne in form.langues_formset %}
           {% include "membres/roster/_ligne_langue.html" with ligne=ligne %}
           {% endfor %}
@@ -51,30 +52,32 @@
         <div><button type="button" class="btn btn--secondary btn--sm" data-ajouter="langues">+ Ajouter une langue</button></div>
       </fieldset>
 
-      <div class="amee-champ" data-cv>
-        {{ form.cv_public.as_field_group }}
-        {% if profil.cv_public %}<p class="amee-champ-aide" data-cv-actuel>CV actuel : {{ profil.cv_public.name|slice:"-60:" }}. Déposer un nouveau fichier le remplace.</p>
-        {% elif profil.cv_document %}<p class="amee-champ-aide" data-cv-actuel>Votre ancien CV d'évaluation est conservé. Déposez votre CV pour qu'il puisse être transmis aux pourvoyeurs.</p>{% endif %}
+      <div class="span-2" data-cv>
+        {% champ form.cv_public large=True %}
+        {% if profil.cv_public %}<p class="help" data-cv-actuel>CV actuel : {{ profil.cv_public.name|slice:"-60:" }}. Déposer un nouveau fichier le remplace.</p>
+        {% elif profil.cv_document %}<p class="help" data-cv-actuel>Votre ancien CV d'évaluation est conservé. Déposez votre CV pour qu'il puisse être transmis aux pourvoyeurs.</p>{% endif %}
       </div>
+          </div>
     </section>
 
     {# ===================== ÉTAPE 2 : MON EXPERTISE ===================== #}
     <section class="panel" id="step-2" data-etape="2">
       <div class="panel__head"><h2>Mon expertise</h2></div>
+      <div class="form-grid">
 
-      {{ form.mots_cles.as_field_group }}
-      <div data-bloc-autre>{{ form.domaines_autres.as_field_group }}</div>
+      {% champ form.mots_cles large=True %}
+      <div data-bloc-autre class="span-2">{% champ form.domaines_autres large=True %}</div>
 
-      {{ form.secteurs_structures.as_field_group }}
-      <div data-bloc-autre>{{ form.secteurs_autres.as_field_group }}</div>
+      {% champ form.secteurs_structures large=True %}
+      <div data-bloc-autre class="span-2">{% champ form.secteurs_autres large=True %}</div>
 
-      {{ form.zones_structurees.as_field_group }}
-      <div data-bloc-autre>
-        {{ form.zones_autres.as_field_group }}
+      {% champ form.zones_structurees large=True %}
+      <div data-bloc-autre class="span-2">
+        {% champ form.zones_autres large=True %}
         {% if profil.experience_geographique %}
-        <div class="amee-champ-aide">
+        <div class="help">
           <p><b>Ancienne saisie conservée :</b> {{ profil.experience_geographique }}. Elle reste consultable et recherchable tant qu'elle n'est pas remplacée.</p>
-          <div class="mt-2 flex flex-wrap gap-2">
+          <div class="chips" style="margin-top:8px">
             <button type="button" class="btn btn--secondary btn--sm" data-reprendre-zone-legacy="{{ profil.experience_geographique }}">Reprendre dans la zone « Autre »</button>
             <button type="submit" name="effacer_ancienne_zone" value="1" formnovalidate class="btn btn--ghost btn--sm">Effacer cette ancienne saisie</button>
           </div>
@@ -82,15 +85,15 @@
         {% endif %}
       </div>
 
-      <fieldset class="amee-champ" data-certifications>
-        <legend class="amee-champ-libelle">Certifications et qualifications</legend>
-        <p class="amee-champ-aide">Facultatif. Choisissez dans la liste, quel que soit votre domaine, ou écrivez la vôtre avec « Autre certification ». Les justificatifs restent privés.</p>
+      <fieldset class="field span-2" data-certifications>
+        <legend>Certifications et qualifications</legend>
+        <p class="help">Facultatif. Choisissez dans la liste, quel que soit votre domaine, ou écrivez la vôtre avec « Autre certification ». Les justificatifs restent privés.</p>
         {% if profil.certifications or profil.attestations %}
-        <p class="amee-champ-aide"><b>Anciennes mentions conservées :</b> {{ profil.certifications }} {{ profil.attestations }}. Elles ne sont pas reprises automatiquement : ajoutez-les ci-dessous une par une.</p>
+        <p class="help"><b>Anciennes mentions conservées :</b> {{ profil.certifications }} {{ profil.attestations }}. Elles ne sont pas reprises automatiquement : ajoutez-les ci-dessous une par une.</p>
         {% endif %}
         {{ formset_certifications.management_form }}
-        {% for erreur in formset_certifications.non_form_errors %}<p class="amee-champ-message" role="alert">{{ erreur }}</p>{% endfor %}
-        <div class="flex flex-col gap-3" data-lignes="certifications">
+        {% for erreur in formset_certifications.non_form_errors %}<p class="error" role="alert">{{ erreur }}</p>{% endfor %}
+        <div class="stack" style="gap:12px" data-lignes="certifications">
           {% for ligne in formset_certifications %}
           {% include "membres/roster/_ligne_certification.html" with ligne=ligne %}
           {% endfor %}
@@ -98,31 +101,35 @@
         <template data-modele="certifications">{% include "membres/roster/_ligne_certification.html" with ligne=formset_certifications.empty_form %}</template>
         <div><button type="button" class="btn btn--secondary btn--sm" data-ajouter="certifications">+ Ajouter une certification</button></div>
       </fieldset>
+          </div>
     </section>
 
     {# ===================== ÉTAPE 3 : FORMATION ET ÉLIGIBILITÉ ===================== #}
     <section class="panel" id="step-3" data-etape="3">
       <div class="panel__head"><h2>Formation et éligibilité</h2></div>
-      <p class="amee-champ-aide mb-4">Indiquez votre dernier diplôme obtenu ou, si c'est plus parlant pour votre dossier, celui qui compte le plus. Repris de votre adhésion : corrigez-le si besoin.</p>
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.diplome_principal_niveau.as_field_group }}
-        {{ form.annee_diplome_principal.as_field_group }}
+      <div class="form-grid">
+      <p class="help span-2">Indiquez votre dernier diplôme obtenu ou, si c'est plus parlant pour votre dossier, celui qui compte le plus. Repris de votre adhésion : corrigez-le si besoin.</p>
+      <div class="form-grid span-2" style="margin:0">
+        {% champ form.diplome_principal_niveau %}
+        {% champ form.annee_diplome_principal %}
       </div>
-      {{ form.diplome_principal_intitule.as_field_group }}
-      {{ form.diplome_principal_environnement.as_field_group }}
-      {{ form.annees_experience_ees.as_field_group }}
+      {% champ form.diplome_principal_intitule large=True %}
+      {% champ form.diplome_principal_environnement large=True %}
+      {% champ form.annees_experience_ees large=True %}
+          </div>
     </section>
 
     {# ===================== ÉTAPE 4 : CONTACT, VISIBILITÉ ET RÈGLEMENT ===================== #}
     <section class="panel" id="step-4" data-etape="4">
       <div class="panel__head"><h2>Contact, visibilité et règlement</h2></div>
+      <div class="form-grid">
 
-      <p class="amee-champ-aide mb-4">Vos coordonnées ne sont transmises à un pourvoyeur qu'après votre accord.</p>
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.email_professionnel.as_field_group }}
-        {{ form.telephone_professionnel.as_field_group }}
+      <p class="help span-2">Vos coordonnées ne sont transmises à un pourvoyeur qu'après votre accord.</p>
+      <div class="form-grid span-2" style="margin:0">
+        {% champ form.email_professionnel %}
+        {% champ form.telephone_professionnel %}
       </div>
-      {{ form.lien_linkedin.as_field_group }}
+      {% champ form.lien_linkedin large=True %}
 
       {% if profil.statut == "VALIDE" %}
       <div class="banner banner--info" style="margin-bottom:16px"><i data-lucide="info" class="ic"></i><p>
@@ -132,16 +139,17 @@
       </p></div>
       {% endif %}
 
-      <div class="amee-champ-aide mb-2">
+      <div class="help span-2">
         Lisez le <a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">règlement du roster</a> avant de confirmer.{% if not reglement_approuve %} Ce texte est en cours de validation : l'envoi de la candidature n'est pas encore possible.{% endif %}
       </div>
-      {{ form.accepte_reglement.as_field_group }}
+      {% champ form.accepte_reglement large=True %}
+          </div>
     </section>
 
     {# ===================== ÉTAPE 5 : RÉCAPITULATIF ===================== #}
     <section class="panel" id="step-5" data-etape="5">
       <div class="panel__head"><h2>Récapitulatif</h2></div>
-      <p class="amee-champ-aide mb-4">Relisez votre dossier. « Modifier » vous ramène à l'étape concernée.</p>
+      <p class="help span-2">Relisez votre dossier. « Modifier » vous ramène à l'étape concernée.</p>
       <div id="roster-recap" class="flex flex-col gap-3 text-sm" data-recap></div>
       <template data-modele-recap>
         <div class="recap">

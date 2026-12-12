@@ -572,3 +572,16 @@
 .ds .card-item__meta span{max-width:100%}
 /* Les scripts masquent avec la classe utilitaire `hidden` : elle doit l'emporter sur `display` des composants */
 .ds .hidden{display:none!important}
+.ds .brand__logo{display:block;height:36px;width:auto;border-radius:var(--radius-sm)}
+
+/* Liste déroulante + étiquettes (candidature au roster) dans le système des espaces connectés */
+.ds .amee-etiquettes{display:flex;flex-direction:column;gap:8px}
+.ds .amee-etiquettes-selection{display:flex;flex-wrap:wrap;gap:6px}
+.ds .amee-etiquettes-selection:empty{display:none}
+.ds .amee-etiquette{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:0 4px 0 12px;border:1px solid var(--brand);border-radius:var(--radius-pill);background:var(--bg-selected);color:var(--brand-deep);font:500 15px/22px var(--font-sans)}
+.ds .amee-etiquette-retirer{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:20px;line-height:1;cursor:pointer}
+.ds .amee-etiquette-retirer:hover{background:rgba(23,77,58,.12)}
+.ds .amee-etiquettes-choix{display:block;width:100%;height:40px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--bg-card);color:var(--ink);font:400 16px/24px var(--font-sans)}
+.ds .amee-etiquettes .amee-champ-aide,.ds .amee-etiquettes [data-etiquettes-compteur]{margin:0;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
+.ds [data-lignes] .form-grid{margin-bottom:8px}
+.ds [data-ligne]{width:100%;box-sizing:border-box}

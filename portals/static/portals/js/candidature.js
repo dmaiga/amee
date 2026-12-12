@@ -57,7 +57,7 @@
   // Après une erreur du serveur, on ouvre l'étape qui porte la première erreur.
   (function () {
     for (var i = 0; i < etapes.length; i++) {
-      if (etapes[i].querySelector(".amee-champ-message, .amee-champ-erreur")) {
+      if (etapes[i].querySelector(".error, .is-invalid")) {
         courante = parseInt(etapes[i].getAttribute("data-etape"), 10);
         return;
       }

@@ -14,7 +14,7 @@
     var cibleAutre = racine.getAttribute("data-autre");
     var libelleAutre = racine.getAttribute("data-libelle-autre") || "Autre";
     var zoneAutre = cibleAutre ? document.getElementById(cibleAutre) : null;
-    var blocAutre = zoneAutre ? (zoneAutre.closest("[data-bloc-autre]") || zoneAutre.closest(".amee-champ") || zoneAutre) : null;
+    var blocAutre = zoneAutre ? (zoneAutre.closest("[data-bloc-autre]") || zoneAutre.closest(".field, .amee-champ") || zoneAutre) : null;
 
     // Le sélecteur visible : un seul choix à la fois, qui ajoute une étiquette.
     var selecteur = document.createElement("select");

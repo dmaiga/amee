@@ -19,7 +19,7 @@
 
 <header class="app-header">
   <button type="button" class="icon-btn" id="nav-toggle" aria-label="Ouvrir ou réduire le menu" aria-controls="app-sidebar" aria-expanded="false"><i data-lucide="panel-left"></i></button>
-  <a class="brand" href="{% url 'pourvoyeur-dashboard' %}"><span class="brand__mark" aria-hidden="true">A</span>AMEE</a>
+  <a class="brand" href="{% url 'pourvoyeur-dashboard' %}" aria-label="AMEE, accueil"><img class="brand__logo" src="{% static 'web_public/img/logo-amee.png' %}" alt="AMEE" width="60" height="36"></a>
   <span class="header__sep"></span>
   <span class="header__space">Espace pourvoyeur</span>
   <span class="header__spacer"></span>
@@ -113,5 +113,6 @@ lucide.createIcons();
 <script src="{% static_v 'theme/js/searchable_select.js' %}" defer></script>
 <script src="{% static_v 'theme/js/menu_actions.js' %}" defer></script>
 <script src="{% static_v 'theme/js/dialogue.js' %}" defer></script>
+<script src="{% static_v 'theme/js/avatar_secours.js' %}" defer></script>
 </body>
 </html>
