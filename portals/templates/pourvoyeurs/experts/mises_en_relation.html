@@ -2,17 +2,44 @@
 {% load messagerie_tags %}
 {% block title %}Trouver un consultant{% endblock %}
 {% block content %}
-<div class="amee-page">
-  <h1>Trouver un consultant</h1>
-  <div role="tablist" class="tabs tabs-bordered my-4"><a role="tab" class="tab" href="{% url 'pourvoyeur_experts' %}">Annuaire</a><a role="tab" aria-current="page" class="tab tab-active" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a></div>
-  <div class="overflow-x-auto card bg-base-100 border border-base-200"><table class="table">
-    <thead><tr><th>Consultant</th><th>Objet</th><th>Envoyée le</th><th>État</th><th>Action</th></tr></thead>
-    <tbody>{% for demande in demandes %}<tr>
-      <td>{% if demande.statut == 'ACCEPTEE' %}{{ demande.destinataire.get_full_name }}{% else %}Consultant du réseau{% endif %}</td>
-      <td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Mise en relation{% endif %}</td><td>{{ demande.cree_le|date:"d/m/Y" }}</td>
-      <td>{% if demande.statut == 'EN_ATTENTE' %}En attente du consultant{% elif demande.statut == 'ACCEPTEE' %}Acceptée{% elif demande.statut == 'REFUSEE' %}Déclinée{% else %}Accès retiré{% endif %}</td>
-      <td>{% if demande.statut == 'ACCEPTEE' %}<a class="link" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">Voir les coordonnées</a> {% bouton_ecrire demande.destinataire classe="btn btn-primary btn-xs" %}{% endif %}</td>
-    </tr>{% empty %}<tr><td colspan="5">Aucune mise en relation. <a class="link" href="{% url 'pourvoyeur_experts' %}">Parcourir l’annuaire</a></td></tr>{% endfor %}</tbody>
-  </table></div>
+<div class="page">
+  <div class="page-head"><div><h1>Trouver un consultant</h1><p class="lead">Choisissez qui inviter à répondre à un appel à mission.</p></div></div>
+  <div class="tabs" role="tablist">
+    <a class="tab" role="tab" aria-selected="false" href="{% url 'pourvoyeur_experts' %}">Annuaire</a>
+    <a class="tab" role="tab" aria-selected="true" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a>
+  </div>
+
+  <form class="filters" role="search" aria-label="Filtrer les mises en relation" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="r-st">Statut</label><select id="r-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
+
+  {% include "ui/_barre_resultats.html" with nombre=demandes|length libelle=demandes|length|pluralize:"mise en relation,mises en relation" tris=None %}
+
+  {% if demandes %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Mes mises en relation</caption>
+      <thead><tr><th scope="col">Consultant</th><th scope="col">Objet</th><th scope="col">Envoyée le</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for demande in demandes %}
+        <tr>
+          <td>{% if demande.statut == 'ACCEPTEE' %}<div class="person"><span class="avatar" aria-hidden="true">{{ demande.destinataire.first_name|slice:":1" }}{{ demande.destinataire.last_name|slice:":1" }}</span><div><a class="person__name" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">{{ demande.destinataire.get_full_name }}</a><span class="person__sub">{{ demande.destinataire.profil_roster.titre_professionnel }}</span></div></div>{% else %}<span class="absent">Consultant du réseau</span>{% endif %}</td>
+          <td>{% if demande.mission %}{{ demande.mission.titre }}{% else %}Mise en relation{% endif %}</td>
+          <td>{{ demande.cree_le|date:"d/m/Y" }}</td>
+          <td>{% if demande.statut == 'EN_ATTENTE' %}<span class="badge badge--warning">En attente du consultant</span>{% elif demande.statut == 'ACCEPTEE' %}<span class="badge badge--success">Acceptée</span>{% elif demande.statut == 'REFUSEE' %}<span class="badge badge--danger">Déclinée</span>{% else %}<span class="badge badge--neutral">Accès retiré</span>{% endif %}</td>
+          <td class="col-actions">{% if demande.statut == 'ACCEPTEE' %}{% bouton_ecrire demande.destinataire classe="btn btn--secondary btn--sm" %}<a class="btn btn--ghost btn--sm" href="{% url 'pourvoyeur_expert_detail' demande.destinataire.profil_roster.pk %}">Voir les coordonnées</a>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune mise en relation ne correspond à ce filtre</h3><p>Retirez le filtre pour voir toutes vos demandes.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser le filtre</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Vous n'avez fait aucune demande de mise en relation</h3><p>Une mise en relation donne accès aux coordonnées d'un consultant quand il l'accepte. Demandez-la depuis la fiche d'un consultant.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Parcourir l'annuaire</a></div></div>
+  {% endif %}
 </div>
 {% endblock %}

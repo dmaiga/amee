@@ -2,16 +2,51 @@
 {% load messagerie_tags %}
 {% block title %}Missions{% endblock %}
 {% block content %}
-<div class="amee-page">
-  <div class="amee-page-header"><div><h1>Missions</h1><p>Suivez les missions confirmées et terminées.</p></div></div>
-  <div class="overflow-x-auto card bg-base-100 border border-base-200"><table class="table">
-    <thead><tr><th>Consultant</th><th>Appel à mission</th><th>État</th><th>Action</th></tr></thead>
-    <tbody>{% for suivi in missions_confirmees %}<tr>
-      <td>{{ suivi.consultant.get_full_name }}</td>
-      <td><a class="link" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">{{ suivi.mission.titre }}</a></td>
-      <td>{% if suivi.statut == 'MISSION_CONFIRME' %}En cours{% else %}Terminée{% endif %}</td>
-      <td>{% bouton_ecrire suivi.consultant classe="btn btn-sm btn-outline" %} {% if suivi.statut == 'MISSION_TERMINEE' and not suivi.feedback %}{% if compte_pourvoyeur_restreint %}<button class="btn btn-sm btn-primary" disabled title="{{ raison_compte_restreint }}">Donner mon retour</button>{% else %}<a class="btn btn-sm btn-primary" href="{% url 'pourvoyeur_feedback' 'contact' suivi.pk %}">Donner mon retour</a>{% endif %}{% else %}<a class="link" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">Suivre</a>{% endif %}</td>
-    </tr>{% empty %}<tr><td colspan="4">Aucune mission confirmée. <a class="link" href="{% url 'pourvoyeur_invitations' %}">Voir les invitations</a></td></tr>{% endfor %}</tbody>
-  </table></div>
+<div class="page">
+  <div class="page-head"><div><h1>Missions</h1><p class="lead">Suivez les missions confirmées avec les consultants.</p></div></div>
+  {% if retours_a_donner %}<a class="todo" href="{% url 'pourvoyeur_feedback_list' %}"><strong>À traiter ({{ retours_a_donner }})</strong><span>Retour{{ retours_a_donner|pluralize }} d'expérience à donner</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
+
+  <form class="filters" role="search" aria-label="Filtrer les missions" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="m-st">Statut</label><select id="m-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="m-ap">Appel à mission</label><select id="m-ap" class="select js-searchable" name="mission"><option value="">Tous les appels</option>{% for pk, titre in appels %}<option value="{{ pk }}"{% if request.GET.mission == pk|stringformat:"s" %} selected{% endif %}>{{ titre }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="m-co">Consultant</label><select id="m-co" class="select js-searchable" name="consultant"><option value="">Tous les consultants</option>{% for pk, nom in consultants %}<option value="{{ pk }}"{% if request.GET.consultant == pk|stringformat:"s" %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
+
+  {% include "ui/_barre_resultats.html" with nombre=missions_confirmees|length libelle=missions_confirmees|length|pluralize:"mission,missions" tris=None %}
+
+  {% if missions_confirmees %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Missions</caption>
+      <thead><tr><th scope="col">Mission</th><th scope="col">Consultant</th><th scope="col">Statut</th><th scope="col">Confirmée le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for suivi in missions_confirmees %}
+        <tr>
+          <td><a class="person__name" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">{{ suivi.mission.titre }}</a></td>
+          <td><div class="person"><span class="avatar" aria-hidden="true">{{ suivi.consultant.first_name|slice:":1" }}{{ suivi.consultant.last_name|slice:":1" }}</span>{{ suivi.consultant.get_full_name }}</div></td>
+          <td>{% if suivi.statut == 'MISSION_CONFIRME' %}<span class="badge badge--info">En cours</span>{% else %}<span class="badge badge--neutral">Terminée</span>{% endif %}</td>
+          <td>{{ suivi.cree_le|date:"d/m/Y" }}</td>
+          <td class="col-actions">
+            {% if suivi.statut == 'MISSION_TERMINEE' and not suivi.feedback %}
+              {% if compte_pourvoyeur_restreint %}<span class="act-block"><button type="button" class="btn btn--primary btn--sm" disabled aria-describedby="rt{{ suivi.pk }}">Donner mon retour</button><span class="reason" id="rt{{ suivi.pk }}">{{ raison_compte_restreint }}</span></span>
+              {% else %}<a class="btn btn--primary btn--sm" href="{% url 'pourvoyeur_feedback' 'contact' suivi.pk %}">Donner mon retour</a>{% endif %}
+            {% else %}
+              <a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">Suivre</a>
+            {% endif %}
+            {% bouton_ecrire suivi.consultant classe="btn btn--ghost btn--sm" %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune mission ne correspond à ces filtres</h3><p>Retirez un filtre pour voir toutes vos missions.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="clipboard-check" class="ic"></i></span><h3>Aucune mission confirmée pour le moment</h3><p>Une mission commence quand un consultant accepte votre invitation. Suivez vos invitations en attente ou invitez un consultant.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_invitations' %}">Voir les invitations</a><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div></div>
+  {% endif %}
 </div>
 {% endblock %}

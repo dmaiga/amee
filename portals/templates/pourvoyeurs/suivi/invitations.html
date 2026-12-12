@@ -2,17 +2,58 @@
 {% load messagerie_tags %}
 {% block title %}Invitations{% endblock %}
 {% block content %}
-<div class="amee-page">
-  <div class="amee-page-header"><div><h1>Invitations</h1><p>Suivez les invitations envoyées pour vos appels à mission.</p></div></div>
-  <div class="overflow-x-auto card bg-base-100 border border-base-200"><table class="table">
-    <thead><tr><th>Consultant</th><th>Appel à mission</th><th>Envoyée le</th><th>État</th><th>Action</th></tr></thead>
-    <tbody>{% for invitation in invitations %}<tr>
-      <td>{{ invitation.consultant.get_full_name }}</td>
-      <td><a class="link" href="{% url 'pourvoyeur_mission_detail' invitation.mission_id %}">{{ invitation.mission.titre }}</a></td>
-      <td>{{ invitation.cree_le|date:"d/m/Y" }}</td>
-      <td>{% if invitation.statut == 'ENVOYE' %}En attente du consultant{% elif invitation.statut == 'MISSION_CONFIRME' %}Acceptée{% elif invitation.statut == 'REFUSE' %}Déclinée{% elif invitation.statut == 'MISSION_TERMINEE' %}Mission terminée{% else %}Appel clôturé{% endif %}</td>
-      <td>{% bouton_ecrire invitation.consultant classe="btn btn-sm btn-outline" %} {% if invitation.statut == 'ENVOYE' %}<form method="post" action="{% url 'relancer_consultant' invitation.pk %}">{% csrf_token %}<button class="btn btn-sm btn-outline" {% if compte_pourvoyeur_restreint or not invitation.relance_disponible %}disabled title="{% if compte_pourvoyeur_restreint %}{{ raison_compte_restreint }}{% else %}Disponible 48 h après la dernière relance{% endif %}"{% endif %}>Relancer</button></form>{% elif invitation.statut == 'MISSION_CONFIRME' %}<a class="link" href="{% url 'pourvoyeur_missions_confirmees' %}">Suivre la mission</a>{% endif %}</td>
-    </tr>{% empty %}<tr><td colspan="5">Aucune invitation. <a class="link" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></td></tr>{% endfor %}</tbody>
-  </table></div>
+<div class="page">
+  <div class="page-head"><div><h1>Invitations</h1><p class="lead">Suivez les réponses des consultants à vos invitations.</p></div></div>
+  {% if notif_invitations %}<a class="todo" href="{{ request.path }}"><strong>À traiter ({{ notif_invitations }})</strong><span>Réponse{{ notif_invitations|pluralize }} non consultée{{ notif_invitations|pluralize }}</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
+
+  <form class="filters" role="search" aria-label="Filtrer les invitations" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="i-st">Statut</label><select id="i-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="i-ap">Appel à mission</label><select id="i-ap" class="select js-searchable" name="mission"><option value="">Tous les appels</option>{% for pk, titre in appels %}<option value="{{ pk }}"{% if request.GET.mission == pk|stringformat:"s" %} selected{% endif %}>{{ titre }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="i-co">Consultant</label><select id="i-co" class="select js-searchable" name="consultant"><option value="">Tous les consultants</option>{% for pk, nom in consultants %}<option value="{{ pk }}"{% if request.GET.consultant == pk|stringformat:"s" %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
+
+  {% include "ui/_barre_resultats.html" with nombre=invitations|length libelle=invitations|length|pluralize:"invitation,invitations" tris=None %}
+
+  {% if invitations %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Invitations</caption>
+      <thead><tr><th scope="col">Consultant</th><th scope="col">Appel à mission</th><th scope="col">Envoyée le</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for invitation in invitations %}
+        <tr>
+          <td><div class="person"><span class="avatar" aria-hidden="true">{{ invitation.consultant.first_name|slice:":1" }}{{ invitation.consultant.last_name|slice:":1" }}</span><div>
+            {% if invitation.consultant.profil_roster %}<a class="person__name" href="{% url 'pourvoyeur_expert_detail' invitation.consultant.profil_roster.pk %}">{{ invitation.consultant.get_full_name }}</a>{% else %}<span class="person__name">{{ invitation.consultant.get_full_name }}</span>{% endif %}
+            <span class="person__sub">{{ invitation.consultant.profil_roster.titre_professionnel }}</span></div></div></td>
+          <td><a href="{% url 'pourvoyeur_mission_detail' invitation.mission_id %}">{{ invitation.mission.titre }}</a></td>
+          <td>{{ invitation.cree_le|date:"d/m/Y" }}</td>
+          <td>{% if invitation.statut == 'ENVOYE' %}<span class="badge badge--warning">En attente du consultant</span>{% elif invitation.statut == 'MISSION_CONFIRME' %}<span class="badge badge--success">Acceptée</span>{% elif invitation.statut == 'REFUSE' %}<span class="badge badge--danger">Déclinée</span>{% elif invitation.statut == 'MISSION_TERMINEE' %}<span class="badge badge--neutral">Mission terminée</span>{% else %}<span class="badge badge--neutral">Appel clôturé</span>{% endif %}</td>
+          <td class="col-actions">
+            {% if invitation.statut == 'ENVOYE' %}
+              {% if compte_pourvoyeur_restreint %}
+              <span class="act-block"><button type="button" class="btn btn--secondary btn--sm" disabled aria-describedby="rl{{ invitation.pk }}">Relancer</button><span class="reason" id="rl{{ invitation.pk }}">{{ raison_compte_restreint }}</span></span>
+              {% elif not invitation.relance_disponible %}
+              <span class="act-block"><button type="button" class="btn btn--secondary btn--sm" disabled aria-describedby="rl{{ invitation.pk }}">Relancer</button><span class="reason" id="rl{{ invitation.pk }}">Disponible le {{ invitation.relance_possible_le|date:"d/m/Y à H:i" }} (48 h après la dernière relance).</span></span>
+              {% else %}
+              <form method="post" action="{% url 'relancer_consultant' invitation.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn--secondary btn--sm" type="submit"><i data-lucide="rotate-cw" class="ic"></i>Relancer</button></form>
+              {% endif %}
+            {% else %}
+              {% bouton_ecrire invitation.consultant classe="btn btn--secondary btn--sm" %}
+              {% if invitation.statut == 'MISSION_CONFIRME' %}<a class="btn btn--ghost btn--sm" href="{% url 'pourvoyeur_missions_confirmees' %}">Suivre la mission</a>{% endif %}
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune invitation ne correspond à ces filtres</h3><p>Retirez un filtre pour voir toutes vos invitations.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="send" class="ic"></i></span><h3>Vous n'avez envoyé aucune invitation</h3><p>Invitez un consultant à répondre à l'un de vos appels à mission, depuis son profil ou depuis la liste des candidatures.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div></div>
+  {% endif %}
 </div>
 {% endblock %}
