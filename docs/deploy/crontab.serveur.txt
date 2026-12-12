@@ -24,9 +24,9 @@ MAILTO=""
 # La sortie normale est jetée ; seules les erreurs vont dans logs/cron-courrier.log.
 * * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-courrier.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py envoyer_courrier_en_file > /dev/null 2>> logs/cron-courrier.log
 
-# --- Conversion des vidéos téléversées : toutes les 5 minutes (seulement si ffmpeg est installé sur le serveur) ---
-# Décommenter après avoir vérifié `ffmpeg -version`. Le traitement part déjà juste après l'envoi ; ce cron est le filet de sécurité.
-# */5 * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-videos.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py traiter_videos >> logs/cron-videos.log 2>&1
+# --- Conversion des vidéos téléversées : toutes les 5 minutes (nécessite ffmpeg sur le serveur : `ffmpeg -version`) ---
+# Le traitement part déjà juste après l'envoi ; ce cron est le filet de sécurité.
+*/5 * * * * cd /home/c2769971c/repositories/amee && /usr/bin/flock -n /home/c2769971c/tmp/amee-videos.lock /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py traiter_videos >> logs/cron-videos.log 2>&1
 
 # --- Purges et levées : chaque nuit ---------------------------------------------------------------
 # 03h15 : inscriptions abandonnées et journal anti-abus
@@ -35,6 +35,8 @@ MAILTO=""
 30 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py lever_suspensions >> logs/cron-purges.log 2>&1
 # 03h45 : données échues (messages, tickets, signalements, notifications lues, messages de contact traités, journal d'e-mails)
 45 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_donnees_anciennes >> logs/cron-purges.log 2>&1
+# 03h50 : fichiers privés orphelins (conversions de vidéo abandonnées, pièces sans ligne en base) et originaux de vidéos en échec depuis plus de 30 jours
+50 3 * * * cd /home/c2769971c/repositories/amee && /home/c2769971c/virtualenv/repositories/amee/3.13/bin/python manage.py purger_fichiers_orphelins >> logs/cron-purges.log 2>&1
 
 # --- Sauvegarde : APRÈS les purges (base + media + fichiers privés, dans ~/amee_backups) -----------
 0 4 * * * cd /home/c2769971c/repositories/amee && ./scripts/sauvegarder.sh >> logs/cron-sauvegarde.log 2>&1

@@ -87,6 +87,12 @@ Supprime, selon les durées réglées dans le back-office (Paramètres du site, 
 45 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py purger_donnees_anciennes >> /var/log/amee/purge-donnees.log 2>&1
 ```
 
+**Fichiers privés orphelins** (chaque nuit, après les purges) : supprime les conversions de vidéo abandonnées (`videos/tmp`, plus d'un jour), les pièces de tickets ou de messagerie et les originaux de vidéo qu'aucune ligne ne référence (plus de deux jours), et les originaux de vidéos en échec depuis plus de 30 jours. `--dry-run` liste sans supprimer.
+
+```cron
+50 3 * * * cd /chemin/vers/amee && .venv/bin/python manage.py purger_fichiers_orphelins >> /var/log/amee/purge-fichiers.log 2>&1
+```
+
 - Premier passage en `--dry-run` : affiche le nombre d'éléments par catégorie sans rien supprimer. À faire avant d'activer la tâche, puis après tout changement de durée.
 - Ne supprime **jamais** : un ticket non résolu, un dossier d'incident dont l'enquête est ouverte, une sanction qui produit encore un effet (suspension non levée, examen du Conseil en attente, personne encore sous surveillance), un bannissement, ni une conversation dont la relation est active.
 - Les pièces jointes de la messagerie sont retirées du stockage privé en même temps que les messages (signal `post_delete`), sans fichier orphelin.
