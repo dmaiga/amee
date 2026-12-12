@@ -83,11 +83,15 @@ Présenter les tâches à traiter avant les indicateurs généraux. Chaque indic
 | Notification | Message bref indiquant le résultat et, si nécessaire, l'étape suivante |
 | État vide | Expliquer pourquoi la liste est vide et proposer l'action pertinente selon le rôle |
 | Boîte de dialogue | Réservée à une décision courte; les parcours et formulaires longs ont leur propre page |
+| Liste recherchable | Toute sélection d'une entité qui existe en liste (consultant, appel à mission, secteur, zone, organisation, membre) est un `<select class="js-searchable">` (`theme/static_src/js/searchable_select.js`, recherche en haut de la liste ; le select natif reste utilisable sans JavaScript). Les choix courts d'état ou de catégorie restent des selects natifs |
+| Bouton « Écrire » | Composant unique `{% bouton_ecrire personne %}` : « Écrire » si l'échange est permis, « Demander une mise en relation » quand un lien est fourni, désactivé avec la raison si le compte est restreint, absent sinon |
+| Actions groupées | Case par ligne, case « tout cocher », action choisie en tête de tableau, confirmation avant d'appliquer, résultat affiché ; la ligne de l'utilisateur lui-même est exclue |
 
 ## 6. Formulaires et dossiers
 
 - Placer un libellé visible au-dessus de chaque champ; ne pas utiliser le placeholder comme seul libellé.
 - Regrouper les champs par sujet et garder les explications près du champ concerné.
+- **Filtres et recherches** : un champ texte `q` sert à chercher librement dans du texte, jamais à retrouver par son nom une entité que l'on peut lister (utiliser la liste recherchable). Chaque filtre a un libellé visible au-dessus ; la barre de filtres propose « Afficher les résultats » et « Réinitialiser ».
 - Indiquer clairement les champs requis et expliquer les erreurs en texte, à proximité du champ et dans un résumé si le formulaire est long.
 - Préserver les valeurs déjà saisies après une erreur lorsque c'est possible.
 - Pour les dossiers à étapes, montrer l'étape courante, les pièces attendues, le statut et la prochaine action.

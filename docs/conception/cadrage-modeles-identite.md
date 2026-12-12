@@ -1,6 +1,6 @@
 # Cadrage des modèles d'identité (lot 23)
 
-**État : étude terminée, répartition proposée, en attente de validation avant tout code.** Prépare la partie identité du lot 22. Décisions de fond dans [identite-visibilite-acces.md](identite-visibilite-acces.md). Aucune migration n'est faite par cette étude.
+**État : étude validée le 2026-12-12 ; partie visibilité et consentements livrée (lot 22).** Restent : retrait de `donnees_acceptees_le` et des champs du règlement, nettoyage optionnel. Prépare la partie identité du lot 22. Décisions de fond dans [identite-visibilite-acces.md](identite-visibilite-acces.md). Aucune migration n'est faite par cette étude.
 
 ## 1. Inventaire (état du code au 2026-12-12)
 

@@ -1,6 +1,6 @@
 # Conception : candidature au roster (devenir consultant)
 
-**État : décisions prises, à valider avant la mise en service.** Remplace le wizard actuel de [form.html](../../portals/templates/membres/roster/form.html) et de `ConsultantApplicationForm`. S'appuie sur [charte-pages-formulaires.md](charte-pages-formulaires.md) (rendu des champs), [identite-visibilite-acces.md](identite-visibilite-acces.md) (visibilité) et les règles d'éligibilité de `roster/eligibilite.py` (inchangées). Origine : remarques de revue du 2026-12-09.
+**État : livré (lot 16a), voir [lots livrés](../archive/lots-livres.md).** Remplace le wizard actuel de [form.html](../../portals/templates/membres/roster/form.html) et de `ConsultantApplicationForm`. S'appuie sur [charte-pages-formulaires.md](charte-pages-formulaires.md) (rendu des champs), [identite-visibilite-acces.md](identite-visibilite-acces.md) (visibilité) et les règles d'éligibilité de `roster/eligibilite.py` (inchangées). Origine : remarques de revue du 2026-12-09.
 
 ## Constat (état du code)
 

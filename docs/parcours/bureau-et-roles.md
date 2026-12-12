@@ -4,6 +4,10 @@
 
 Cette fiche regroupe les rôles internes qui interviennent dans les parcours adhésion, roster, client, contenu et trésorerie. Les droits actuels dépendent du rôle et des domaines d'accès dans le backoffice.
 
+## Accès de gestion : un groupe à part
+
+L'accès à la gestion (backoffice) ne dépend ni de l'identité de la personne (consultant, membre) ni de son siège au Bureau : il est porté par le **groupe de gestion**, avec un des trois rôles ci-dessous. Une personne du groupe garde son espace consultant ou membre ; retirer son accès ne touche que la gestion. Un SUPERADMIN ajoute des personnes (compte existant), change leur rôle, retire ou rétablit leur accès, seul ou en lot, depuis « Groupe de gestion » ; chaque changement est journalisé. On ne modifie pas son propre accès ni le dernier SUPERADMIN. Le siège au Bureau, seul, n'ouvre plus la gestion.
+
 ## Rôles à distinguer
 
 ### BUREAU — décisions métier
@@ -11,6 +15,7 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 - Examiner les dossiers d'adhésion, accepter ou refuser et communiquer la décision.
 - L'inscription client est activée après confirmation de l'adresse email, sans approbation préalable. Le Bureau peut ensuite désactiver ou suspendre un compte qui n'est pas aligné avec les valeurs de l'AMEE.
 - Examiner l'éligibilité au roster, décider si le dossier suit la voie du Conseil, puis valider ou refuser le profil.
+- Consulter les profils privés quand la gestion de l'adhésion l'exige (chaque consultation est tracée dans l'audit).
 - Après validation, suivre les dates de modification; au besoin, suspendre la visibilité du consultant et demander une nouvelle vérification du dossier complet avec motif.
 - Publier et mettre à jour les articles, opportunités et galeries, ainsi que les contenus institutionnels autorisés.
 - Traiter les demandes, notifications et réexamens qui relèvent du Bureau.
@@ -25,7 +30,7 @@ Cette fiche regroupe les rôles internes qui interviennent dans les parcours adh
 
 ### SUPERADMIN — administration du service
 
-- Gérer les comptes internes, les rôles et les accès aux domaines du backoffice.
+- Gérer le groupe de gestion (qui entre dans la gestion et avec quel rôle), les comptes internes et l'accès technique.
 - Résoudre les blocages d'accès ou incidents de compte qui ne relèvent pas d'une décision d'adhésion, de roster ou de comptabilité.
 - Consulter l'audit financier, y compris l'historique des écritures supprimées; cet accès est réservé au SUPERADMIN.
 - Préserver une trace des interventions et éviter d'utiliser les droits système pour contourner les étapes métier.

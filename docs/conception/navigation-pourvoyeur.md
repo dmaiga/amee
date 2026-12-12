@@ -1,6 +1,6 @@
 # Conception : navigation du pourvoyeur
 
-**État : décisions prises, à valider.** Complète [../parcours/pourvoyeur-client.md](../parcours/pourvoyeur-client.md) sans le remplacer. Les mots de l'interface suivent [../vocabulaire.md](../vocabulaire.md) : appel à mission, candidature, invitation, mise en relation, mission (réservé à la collaboration confirmée).
+**État : livré (lot 18), voir [lots livrés 18 à 24](../archive/lots-livres-18-24.md).** Complète [../parcours/pourvoyeur-client.md](../parcours/pourvoyeur-client.md) sans le remplacer. Les mots de l'interface suivent [../vocabulaire.md](../vocabulaire.md) : appel à mission, candidature, invitation, mise en relation, mission (réservé à la collaboration confirmée).
 
 ## Constat
 

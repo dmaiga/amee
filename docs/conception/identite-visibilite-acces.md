@@ -1,6 +1,6 @@
 # Conception : identité, visibilité et accès
 
-**État : brouillon de conception, à valider avant tout code.** Ce document remplace la logique « nom et photo masqués par défaut » de [membre-consultant.md](../parcours/membre-consultant.md) et prépare la révision de [bureau-et-roles.md](../parcours/bureau-et-roles.md). Il se précise au fil du temps; les décisions prises et ce qui reste à préciser sont en fin de document.
+**État : livré (lots 21 et 22), voir [lots livrés 18 à 24](../archive/lots-livres-18-24.md).** Écarts avec le texte ci-dessous : le groupe de gestion est la table `AccesGestion` ; la visibilité est `User.profil_prive` et la table `Consentement`, voir [cadrage-modeles-identite.md](cadrage-modeles-identite.md). Ce document remplace la logique « nom et photo masqués par défaut » de [membre-consultant.md](../parcours/membre-consultant.md) et prépare la révision de [bureau-et-roles.md](../parcours/bureau-et-roles.md). Il se précise au fil du temps; les décisions prises et ce qui reste à préciser sont en fin de document.
 
 ## Pourquoi cette révision
 

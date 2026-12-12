@@ -17,7 +17,7 @@ Le projet garde ses noms existants (rien n'a été déplacé à l'adoption).
 | ROADMAP | [TODO.md](TODO.md) et [docs/audit/suivi-ecarts-restants.md](docs/audit/suivi-ecarts-restants.md) |
 | Architecture, règles métier | [docs/conception/](docs/conception/README.md) (un document par sujet), docs/parcours/, [docs/vocabulaire.md](docs/vocabulaire.md) |
 | Sécurité et exploitation | [docs/deploy/attentions.md](docs/deploy/attentions.md), [checklist](docs/deploy/checklist.md), [cron](docs/deploy/cron.md), [performance](docs/deploy/performance.md), [docs/deploy.md](docs/deploy.md) |
-| Lots livrés (figé, sans autorité) | [docs/archive/lots-livres.md](docs/archive/lots-livres.md) |
+| Lots livrés (figé, sans autorité) | [docs/archive/lots-livres.md](docs/archive/lots-livres.md), [lots-livres-18-24.md](docs/archive/lots-livres-18-24.md) |
 | Charte graphique | [docs/charte-ui/](docs/charte-ui/charte-graphique-site-public.md) |
 | Audits et écarts | docs/audit/ |
 
