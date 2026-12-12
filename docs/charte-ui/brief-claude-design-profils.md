@@ -24,7 +24,7 @@ Utilisateurs : bénévoles, consultants indépendants, cadres d'organisations. S
 
 ## 3. Ce qui est déjà fixé (ne pas réinventer)
 
-- **Stack** : Tailwind 3.4 + daisyUI, thème `amee`. Icônes **Lucide**. Police **Public Sans**, auto-hébergée. Pas de CDN, pas de police distante, pas d'image décorative lourde.
+- **Stack actuelle** : Tailwind 3.4 + daisyUI, thème `amee`. Icônes **Lucide**. Police **Public Sans**, auto-hébergée. Pas de CDN, pas de police distante, pas d'image décorative lourde. **Le choix de daisyUI n'est pas un dogme** : voir la section 3 bis.
 - **Couleurs (thème `amee`)** :
 
 | Rôle | Valeur |
@@ -41,6 +41,24 @@ Utilisateurs : bénévoles, consultants indépendants, cadres d'organisations. S
 - **Accessibilité** : contraste suffisant, focus clavier visible, l'état n'est jamais porté par la couleur seule (toujours un libellé ou une icône), libellé visible au-dessus de chaque champ.
 - **Règles de libellés** : pas d'emoji dans les listes, filtres ni actions ; pas de jargon technique ; verbes concrets sur les boutons.
 - **Composants existants à garder ou améliorer** : bouton principal / secondaire / destructif, carte, badge de statut, tableau compact, état vide, boîte de dialogue courte, liste déroulante avec recherche, barre de filtres (libellé au-dessus, « Afficher les résultats » et « Réinitialiser »), actions groupées sur tableau.
+
+## 3 bis. Bibliothèque de composants : ouverte au changement
+
+Aujourd'hui on utilise daisyUI parce que c'était le plus rapide à brancher sur Tailwind et sur des pages rendues par Django. **On n'est pas fermé à changer.** On te demande de nous aider à choisir, pas de t'adapter à daisyUI.
+
+**Références à examiner** (et à comparer entre elles) :
+- **IBM Carbon Design System** : rigueur des tableaux, formulaires et états ; jetons très structurés ; Carbon propose aussi des composants hors React.
+- **Ant Design** : très riche pour les écrans d'administration, de données et de formulaires denses ; pensé pour React.
+- **Material Design 3** : jetons de couleur par rôle, composants et états bien documentés, mouvement ; existe en composants web.
+- **shadcn/ui** : composants copiés dans le projet, Tailwind et variables CSS ; très proche de notre outillage, mais écrit pour React.
+- **WCAG 2.2 (niveau AA)** : ce n'est pas un choix, c'est le **socle obligatoire** quelle que soit la bibliothèque (contraste, cible tactile 24 px minimum et 44 px visé, focus visible et non masqué, saisie sans mémoire, aide cohérente, authentification accessible).
+
+**Contrainte technique à garder en tête** : le site est rendu **côté serveur** (Django, pas d'application monopage) et les écrans ne s'appuient que sur du HTML, du CSS Tailwind et un peu de JavaScript natif. Une bibliothèque fondée sur React ne peut donc pas être adoptée telle quelle. Elle reste utile comme **référence de design** : on peut en reprendre les jetons, la hiérarchie, les états et les motifs d'interaction, puis les réécrire en HTML et Tailwind.
+
+**Ce qu'on attend de toi sur ce point** :
+1. Un **tableau comparatif court** de ces cinq références pour notre cas (profils, tableaux de gestion, formulaires de dossier, lecture sur téléphone) : ce qu'on y gagne, ce qu'on y perd, effort pour les traduire en HTML rendu par Django.
+2. **Une recommandation** : rester sur daisyUI en le personnalisant, ou adopter le langage de design d'une autre référence en le réécrivant sur Tailwind. Dire pourquoi, et le **coût de migration** estimé (nombre d'écrans touchés, risque).
+3. Une **proposition de jetons indépendante de la bibliothèque** (variables CSS : couleurs par rôle, échelle typographique, espacements, rayons, ombres) pour que le choix de la bibliothèque reste réversible.
 
 ## 4. Vocabulaire à respecter à l'écran
 
@@ -87,11 +105,11 @@ Utiliser ces profils, tirés du jeu de démonstration : Aminata Coulibaly, « Ex
 ## 8. Contraintes de livraison
 
 - Une seule action dominante par zone ; l'action secondaire ne rivalise pas.
-- Pas de dépendance à une bibliothèque de composants qui ne soit pas Tailwind + daisyUI.
+- Pas de dépendance à une bibliothèque qui exige une application monopage (React, Vue) ni à un CDN. Tailwind, du HTML et un peu de JavaScript natif restent la base ; daisyUI peut être remplacé si tu le recommandes (section 3 bis).
 - Les maquettes doivent pouvoir se traduire en gabarits Django : blocs simples, pas d'interactions qui exigent une application monopage.
 - Proposer pour chaque composant : variantes, états (normal, survol, focus, désactivé, erreur), usage, contre-exemple.
 - Indiquer les points où tu as hésité, pour que je tranche.
 
 ## 9. Ce qu'on attend de la première ébauche
 
-Un document unique, dans cet ordre : (1) principes visuels en dix lignes ; (2) jetons ; (3) composants du profil (en-tête, carte, badge d'état, bloc de coordonnées verrouillé puis déverrouillé, bandeau « profil privé », bloc d'actions) ; (4) les sept maquettes ; (5) les questions ouvertes.
+Un document unique, dans cet ordre : (1) principes visuels en dix lignes ; (1 bis) comparatif des références et recommandation sur la bibliothèque ; (2) jetons indépendants de la bibliothèque ; (3) composants du profil (en-tête, carte, badge d'état, bloc de coordonnées verrouillé puis déverrouillé, bandeau « profil privé », bloc d'actions) ; (4) les sept maquettes ; (5) les questions ouvertes.
