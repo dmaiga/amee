@@ -1,121 +1,31 @@
 {% extends "base_espace.html" %}
+{% block title %}Mon adhésion{% endblock %}
 {% block content %}
+<div class="page page--read">
+  <a class="back" href="{% url 'member_profile' %}"><i data-lucide="arrow-left" class="ic"></i>Mon profil</a>
+  <div class="page-head"><div><h1>Mon adhésion AMEE</h1><p class="lead">Le statut de votre adhésion, ses périodes et vos paiements.</p></div></div>
 
-<div class="amee-page">
+  {% if expiration_proche %}<div class="banner banner--warning" role="status"><i data-lucide="info" class="ic"></i><p>Votre adhésion expire bientôt. Pensez à renouveler.</p></div>{% endif %}
 
-<h1 class="amee-page-title">Mon adhésion AMEE</h1>
+  <section class="panel" aria-labelledby="a-statut">
+    <div class="panel__head"><h2 id="a-statut">Statut</h2>{% if request.user.membership.est_membre_actif %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--danger">Inactif</span>{% endif %}</div>
+    {% if adhesion %}<dl class="kv"><dt>Expire le</dt><dd>{{ adhesion.date_expiration|date:"d/m/Y" }}</dd></dl>{% else %}<p class="absent" style="margin:0">Aucune adhésion enregistrée.</p>{% endif %}
+  </section>
 
-<!-- ================= STATUT ================= -->
+  {% if periodes %}
+  <section class="panel" aria-labelledby="a-periodes">
+    <div class="panel__head"><h2 id="a-periodes">Historique des périodes d'adhésion</h2></div>
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Périodes d'adhésion</caption><thead><tr><th scope="col">Du</th><th scope="col">Au</th><th scope="col">État</th></tr></thead>
+      <tbody>{% for periode in periodes %}<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+  {% endif %}
 
-<div class="card bg-base-100 shadow border border-base-300">
-<div class="card-body">
-
-<div class="flex justify-between items-center">
-
-<h2 class="card-title">Statut</h2>
-
-{% if request.user.membership.est_membre_actif %}
-<span class="badge badge-success">Actif</span>
-{% else %}
-<span class="badge badge-error">Inactif</span>
-{% endif %}
-
+  <section class="panel" aria-labelledby="a-paiements">
+    <div class="panel__head"><h2 id="a-paiements">Historique des paiements</h2></div>
+    {% if paiements %}
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Paiements</caption><thead><tr><th scope="col">Date</th><th scope="col">Montant</th><th scope="col">Nature</th><th scope="col">Enregistré par</th></tr></thead>
+      <tbody>{% for paiement in paiements %}<tr><td>{{ paiement.date_transaction|date:"d/m/Y" }}</td><td>{{ paiement.montant }} FCFA</td><td><span class="badge badge--neutral">{{ paiement.get_categorie_display }}</span></td><td>{% if paiement.cree_par %}{{ paiement.cree_par.get_full_name|default:paiement.cree_par.email }}{% else %}<span class="absent">—</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+    {% else %}<p class="absent" style="margin:0">Aucun paiement enregistré.</p>{% endif %}
+  </section>
 </div>
-
-{% if adhesion %}
-<p class="mt-2">
-Expire le :
-<strong>{{ adhesion.date_expiration }}</strong>
-</p>
-{% endif %}
-
-</div>
-</div>
-
-{% if periodes %}
-<div class="card bg-base-100 shadow border border-base-300">
-<div class="card-body">
-<h2 class="card-title">Historique des périodes d’adhésion</h2>
-<div class="overflow-x-auto"><table class="table">
-<thead><tr><th>Du</th><th>Au</th><th>État</th></tr></thead>
-<tbody>{% for periode in periodes %}
-<tr><td>{{ periode.date_debut|date:"d/m/Y" }}</td><td>{{ periode.date_fin|date:"d/m/Y" }}</td><td>{{ periode.get_statut_display }}</td></tr>
-{% endfor %}</tbody>
-</table></div>
-</div>
-</div>
-{% endif %}
-
-<!-- ================= RAPPEL ================= -->
-
-{% if expiration_proche %}
-<div class="alert alert-warning">
-Votre adhésion expire bientôt. Pensez à renouveler.
-</div>
-{% endif %}
-
-<!-- ================= HISTORIQUE ================= -->
-
-<div class="card bg-base-100 shadow border border-base-300">
-<div class="card-body">
-
-<h2 class="card-title">Historique des paiements</h2>
-
-{% if paiements %}
-<div class="overflow-x-auto">
-
-<table class="table">
-<thead>
-<tr>
-<th>Date</th>
-<th>Montant</th>
-<th>Categorie</th>
-<th>Payer avec</th>
-</tr>
-</thead>
-
-<tbody>
-
-<tbody>
-
-{% for paiement in paiements %}
-<tr>
-
-<td>
-{{ paiement.date_transaction|date:"d M Y" }}
-</td>
-
-<td class="font-medium">
-{{ paiement.montant }} FCFA
-</td>
-
-<td>
-<span class="badge badge-outline">
-{{ paiement.get_categorie_display }}
-</span>
-</td>
-
-<td>
-{% if paiement.cree_par %}
-    {{ paiement.cree_par.get_full_name|default:paiement.cree_par.email }}
-{% else %}
-    —
-{% endif %}
-</td>
-
-</tr>
-{% endfor %}
-
-</tbody></table>
-
-</div>
-{% else %}
-<p class="opacity-60">Aucun paiement enregistré.</p>
-{% endif %}
-
-</div>
-</div>
-
-</div>
-
 {% endblock %}
