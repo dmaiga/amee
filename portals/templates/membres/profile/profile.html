@@ -24,8 +24,7 @@
         </h1>
 
         <p class="text-sm opacity-60 uppercase tracking-wider mt-1">
-            {{ request.user.get_role_display }}
-            • ID {{ request.user.id_membre_association|default:"---" }}
+            {{ request.user.get_role_display }}{% if request.user.id_membre_association %} • N° {{ request.user.id_membre_association }}{% endif %}
         </p>
 
         <a href="{% url 'edit_profile' %}" class="btn btn-sm btn-outline mt-4">
@@ -65,7 +64,7 @@ Coordonnées
     <div>
         <span class="opacity-50 text-xs uppercase">Localisation</span>
         <p class="font-semibold">
-            {{ request.user.nationalite }} / {{ request.user.pays_residence }}
+            {% if request.user.nationalite or request.user.pays_residence %}{{ request.user.nationalite }}{% if request.user.nationalite and request.user.pays_residence %} · {% endif %}{{ request.user.pays_residence }}{% else %}<span class="opacity-60 font-normal">Non renseignée</span> <a class="link link-primary text-sm font-normal" href="{% url 'edit_profile' %}">Compléter</a>{% endif %}
         </p>
     </div>
 </div>
@@ -135,7 +134,7 @@ Contactez l’administration.
     <p class="text-xs font-bold uppercase opacity-50 mb-2">Paiements récents</p>
     {% for paiement in paiements|slice:":3" %}
     <div class="flex justify-between gap-3 text-sm py-1"><span>{{ paiement.get_categorie_display }} · {{ paiement.date_transaction|date:"d/m/Y" }}</span><strong>{{ paiement.montant }} FCFA</strong></div>
-    {% empty %}<p class="text-sm opacity-60">Aucun paiement enregistré.</p>{% endfor %}
+    {% empty %}<p class="text-sm opacity-60">Aucun paiement pour le moment.</p>{% endfor %}
     <a href="#historique-paiements" class="link link-primary text-sm mt-2 inline-block">Voir l’historique des paiements</a>
 </div>
 
@@ -152,7 +151,7 @@ Contactez l’administration.
         <div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Date</th><th>Nature</th><th class="text-right">Montant</th></tr></thead><tbody>
             {% for paiement in paiements %}<tr><td>{{ paiement.date_transaction|date:"d/m/Y" }}</td><td>{{ paiement.get_categorie_display }}</td><td class="text-right font-semibold">{{ paiement.montant }} FCFA</td></tr>{% endfor %}
         </tbody></table></div>
-        {% else %}<p class="text-sm opacity-60">Aucun paiement d’adhésion ou de cotisation enregistré.</p>{% endif %}
+        {% else %}<p class="text-sm opacity-60">Vos paiements d’adhésion et de cotisation apparaîtront ici dès qu’ils seront enregistrés par la Trésorerie.</p>{% endif %}
     </div>
 </div>
 <!-- ================= DOSSIER ADHESION ================= -->
@@ -177,10 +176,7 @@ Dossier d’adhésion
 <div>
 <span class="text-xs uppercase">Diplôme</span>
 <p class="font-semibold">
-{{ membership.get_diplome_niveau_display }}
-{% if membership.diplome_intitule %}
-— {{ membership.diplome_intitule }}
-{% endif %}
+{% if membership.diplome_niveau or membership.diplome_intitule %}{{ membership.get_diplome_niveau_display|default:"" }}{% if membership.diplome_niveau and membership.diplome_intitule %} — {% endif %}{{ membership.diplome_intitule }}{% else %}<span class="opacity-60 font-normal">Non renseigné</span>{% endif %}
 </p>
 </div>
 

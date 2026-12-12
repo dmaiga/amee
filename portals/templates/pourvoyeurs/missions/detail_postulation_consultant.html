@@ -158,8 +158,8 @@
                     <div class="flex items-center gap-2 text-xs font-bold uppercase opacity-50 mb-2">
                         <i data-lucide="info" class="w-4 h-4"></i> Infos académiques
                     </div>
-                    <p class="text-sm"><strong>Diplôme :</strong> {{ consultant.profil_roster.diplome_principal_domaine }} ({{ consultant.profil_roster.annee_diplome_principal }})</p>
-                    <p class="text-sm mt-1"><strong>Expérience EES :</strong> {{ consultant.profil_roster.annees_experience_ees }} ans</p>
+                    <p class="text-sm"><strong>Diplôme :</strong> {% with p=consultant.profil_roster %}{% if p.diplome_principal_intitule %}{{ p.diplome_principal_intitule }}{% if p.annee_diplome_principal %} ({{ p.annee_diplome_principal }}){% endif %}{% else %}Non renseigné{% endif %}{% endwith %}</p>
+                    <p class="text-sm mt-1"><strong>Expérience en évaluations environnementales :</strong> {% if consultant.profil_roster.annees_experience_ees is not None %}{{ consultant.profil_roster.annees_experience_ees }} an{{ consultant.profil_roster.annees_experience_ees|pluralize }}{% else %}Non renseignée{% endif %}</p>
                 </div>
             </div>
         </div>

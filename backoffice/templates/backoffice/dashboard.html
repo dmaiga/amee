@@ -73,7 +73,7 @@
             </div>
             <div class="grid gap-3 sm:grid-cols-2 mt-3">
                 <a href="{% url 'bo_membres' %}?statut=EN_ATTENTE" class="amee-tuile block transition-colors hover:border-primary/40">
-                    <p class="amee-tuile-libelle">Adhésions en attente d’étape</p><p class="amee-tuile-valeur">{{ adhesions_en_attente }}</p><p class="text-xs opacity-60">Le circuit actuel ne précise pas toujours le service en attente.</p>
+                    <p class="amee-tuile-libelle">Adhésions en attente d’étape</p><p class="amee-tuile-valeur">{{ adhesions_en_attente }}</p>
                 </a>
                 <a href="{% url 'bo_roster' %}?statut=SOUMIS" class="amee-tuile block transition-colors hover:border-primary/40">
                     <p class="amee-tuile-libelle">Validation finale Bureau</p><p class="amee-tuile-valeur">{{ roster_a_valider }}</p><p class="text-xs opacity-60">Éligibilité accordée et adhésion active.</p>

@@ -124,3 +124,12 @@ def test_la_liste_des_missions_du_consultant_gere_les_candidatures_sans_invitati
     reponse = client.get(reverse("consultant_missions"))
     assert reponse.status_code == 200
     assert [a.mission.titre for a in reponse.context["applications"]] == ["Sans invitation"]
+
+
+def test_le_profil_membre_n_affiche_ni_none_ni_valeurs_vides_brutes(client):
+    c = User.objects.create_user(email="vide@test.ml", password="x", role="CONSULTANT", first_name="Vide", last_name="Profil")
+    Membership.objects.create(user=c, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=100))
+    client.force_login(c)
+    html = client.get(reverse("member_profile")).content.decode()
+    assert "None" not in html and "ID ---" not in html and "Aucun paiement" in html
+    assert "Non renseignée" in html and "Compléter" in html
