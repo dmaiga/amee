@@ -5,7 +5,7 @@ Ordre à suivre, du premier déploiement (reprise de l'ancien site MariaDB) aux 
 | Script | Rôle |
 |---|---|
 | `scripts/migrer_depuis_mariadb.sh DUMP.sql MEDIAS.tar.gz` | **Une seule fois** : schéma, import de l'ancienne base, reprise des données, médias, identifiants, statiques, rapport |
-| `scripts/deployer.sh` | Chaque mise à jour : sauvegarde, code, dépendances, migrations, statiques, contrôles, redémarrage |
+| `scripts/deployer.sh` | Chaque mise à jour : sauvegarde, code, migrations, statiques, contrôles, redémarrage |
 | `scripts/verifier_deploiement.sh https://domaine` | Après chaque déploiement : pages, HTTPS, fichiers privés, espaces protégés, `check --deploy`, rapport |
 | `scripts/sauvegarder.sh` | Sauvegarde base + `media/` + fichiers privés (appelé par `deployer.sh` et par cron) |
 | `python manage.py rapport_base` | Effectifs et points bloquants de la base, sans donnée personnelle (code de sortie 1 si bloquant) |

@@ -8,8 +8,10 @@
 #   REDEMARRAGE   commande qui relance l'application (ex. "touch tmp/restart.txt" pour Passenger).
 #                 Sans elle, le script indique de redémarrer à la main.
 #
-# Étapes: contrôles -> sauvegarde -> code -> dépendances -> migrations -> statiques -> check --deploy
-#         -> redémarrage -> rapport. S'arrête à la première erreur; la sauvegarde permet de revenir en arrière.
+# Étapes: contrôles -> sauvegarde -> code -> migrations -> statiques -> check --deploy
+#         -> redémarrage -> rapport.
+# Périmètre volontaire : le script ne touche pas aux dépendances (pas de pip). Si requirements.txt change,
+# il le signale après le pull ; on les installe à la main (voir docs/deploy.md). S'arrête à la première erreur; la sauvegarde permet de revenir en arrière.
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_commun.sh"
 
@@ -38,11 +40,12 @@ if [ "$PULL" = 1 ]; then git pull --ff-only; fi
 APRES="$(git rev-parse --short HEAD 2>/dev/null || echo inconnu)"
 echo "Version: $AVANT -> $APRES"
 
-etape "4. Dépendances"
-"$PYTHON" -m pip install -r requirements.txt --quiet
-ok "requirements.txt installé"
+if [ "$AVANT" != "$APRES" ] && [ "$AVANT" != "inconnu" ] && ! git diff --quiet "$AVANT" "$APRES" -- requirements.txt; then
+    alerte "requirements.txt a changé : installer les dépendances à la main avant de continuer (pip install -r requirements.txt), puis relancer avec --sans-pull."
+    confirmer "Les dépendances sont-elles à jour ? Continuer le déploiement ?"
+fi
 
-etape "5. Migrations"
+etape "4. Migrations"
 if ! manage makemigrations --check --dry-run >/dev/null; then
     echec "Des migrations manquent dans le code (makemigrations --check): les créer et les valider en développement, jamais ici."
 fi
@@ -52,13 +55,13 @@ manage migrate --noinput
 
 proteger_fichiers_prives
 
-etape "6. Fichiers statiques"
+etape "5. Fichiers statiques"
 manage collectstatic --noinput
 
-etape "7. Contrôle de déploiement"
+etape "6. Contrôle de déploiement"
 manage check --deploy || alerte "check --deploy signale des points: seuls security.W005 et security.W021 sont tolérés."
 
-etape "8. Redémarrage"
+etape "7. Redémarrage"
 COMMANDE="${REDEMARRAGE:-$(lire_env REDEMARRAGE)}"
 if [ -n "$COMMANDE" ]; then
     bash -c "$COMMANDE" && ok "application relancée ($COMMANDE)"
@@ -66,7 +69,7 @@ else
     alerte "REDEMARRAGE non défini: redémarrer l'application à la main (ex. touch tmp/restart.txt)."
 fi
 
-etape "9. Rapport"
+etape "8. Rapport"
 manage rapport_base
 echo
 ok "Déploiement terminé ($AVANT -> $APRES). Suite: scripts/verifier_deploiement.sh https://votre-domaine"

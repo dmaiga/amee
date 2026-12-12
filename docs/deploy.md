@@ -93,11 +93,11 @@ Comptes et mot de passe commun (`test1234`), jamais en production :
 
 ## 4. Mise à jour du code
 
-Raccourci standardisé : `scripts/deployer.sh` (sauvegarde, code, dépendances, migrations, statiques, contrôles, redémarrage), puis `scripts/verifier_deploiement.sh https://domaine`. Les commandes ci-dessous en sont le détail.
+Raccourci standardisé : `scripts/deployer.sh` (sauvegarde, code, migrations, statiques, contrôles, redémarrage ; sans toucher aux dépendances, qu'il signale seulement quand `requirements.txt` change), puis `scripts/verifier_deploiement.sh https://domaine`. Les commandes ci-dessous en sont le détail.
 
 ```bash
 git pull
-pip install -r requirements.txt
+# seulement si requirements.txt a changé : pip install -r requirements.txt
 python manage.py migrate
 python manage.py collectstatic --noinput
 # puis redémarrer l'application
