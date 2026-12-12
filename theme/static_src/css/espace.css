@@ -646,3 +646,14 @@
 .ds .composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;white-space:nowrap;cursor:pointer}.ds .composer__file .ic{flex:none}
 .ds .field label.composer__file{display:inline-flex;flex-direction:row;align-items:center;gap:6px;margin:0}
 .ds .bulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;padding:8px 12px;background:var(--bg-selected);border:1px solid var(--brand);border-radius:var(--radius-md)}.ds .bulk[hidden]{display:none}
+
+/* Mobile : rien ne doit dépasser de l'écran. Les textes sans espace (adresse, nom de fichier, mot long) passent à la ligne,
+   et les menus déroulants s'ouvrent dans l'écran, pas à gauche de celui-ci. */
+.ds .page,.ds .panel,.ds .field,.ds .card-item,.ds .fiche__body,.ds .stepper,.ds .recap{min-width:0;max-width:100%}
+.ds h1,.ds h2,.ds h3,.ds p,.ds li,.ds dd,.ds dt,.ds label,.ds legend,.ds .help,.ds .error,.ds .cell-sub,.ds .lead,.ds .banner p,.ds .person__name,.ds .person__sub,.ds .bubble{overflow-wrap:anywhere}
+.ds .input,.ds .select,.ds textarea{max-width:100%}
+.ds .main{overflow-x:clip}
+@media (max-width:640px){
+  .ds .app-header .act-wrap{position:static}
+  .ds .app-header .notif-panel,.ds .app-header .act-menu{position:fixed;left:8px;right:8px;top:calc(var(--header-h) + 4px);width:auto;max-width:none;max-height:calc(100vh - var(--header-h) - 16px)}
+}
