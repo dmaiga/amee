@@ -1,26 +1,5 @@
 {% extends "backoffice/base.html" %}
-{% block title %}Groupe de gestion<dialog class="dialog" id="dlg-ajout" aria-labelledby="dlg-ajout-t">
-  <form method="post" action="{% url 'bo_groupe_gestion_ajouter' %}">{% csrf_token %}
-    <div class="dialog__head"><h2 id="dlg-ajout-t">Ajouter une personne</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
-    <div class="dialog__body">
-      <div class="field"><label for="ajout-email">Personne <span class="req" aria-hidden="true">*</span></label>
-        <select id="ajout-email" name="email" class="select js-searchable" required><option value="">Choisir une personne</option>{% for c in candidats %}<option value="{{ c.email }}">{{ c.last_name|upper }} {{ c.first_name }} — {{ c.email }}</option>{% endfor %}</select>
-        <div class="help">Tapez un nom ou une adresse e-mail. La personne doit déjà avoir un compte actif.</div></div>
-      <div class="field"><label for="ajout-role">Rôle <span class="req" aria-hidden="true">*</span></label>
-        <select id="ajout-role" name="role" class="select" required><option value="">Choisir un rôle</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }} : {{ description }}</option>{% endfor %}</select></div>
-    </div>
-    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Ajouter au groupe</button></div>
-  </form>
-</dialog>
-<script>
-(function(){
-  var cases=document.querySelectorAll('.lot-case'), barre=document.getElementById('lot-form'), n=document.getElementById('lot-n'), tout=document.getElementById('lot-tout');
-  function maj(){var k=document.querySelectorAll('.lot-case:checked').length; barre.hidden=!k; n.textContent=k+' sélectionnée'+(k>1?'s':'');}
-  cases.forEach(function(c){c.addEventListener('change',maj);});
-  tout.addEventListener('change',function(){cases.forEach(function(c){if(!c.disabled)c.checked=tout.checked;});maj();});
-})();
-</script>
-{% endblock %}
+{% block title %}Groupe de gestion{% endblock %}
 {% block content %}
 <div class="page">
   <div class="page-head"><div><h1>Groupe de gestion</h1><p class="lead">Les personnes qui peuvent entrer dans la gestion. Une personne garde son identité de consultant ou de membre : ce groupe décide seulement de ce qu'elle peut gérer. Chaque changement est enregistré.</p></div><div class="page-head__actions"><button type="button" class="btn btn--primary" data-dialog-open="dlg-ajout"><i data-lucide="plus" class="ic"></i>Ajouter une personne</button></div></div>
@@ -28,7 +7,7 @@
   <details class="panel"><summary style="cursor:pointer;font-weight:500">Que peut chaque rôle ?</summary>
     <dl class="kv" style="margin-top:12px">{% for code, libelle, description in roles %}<dt>{{ libelle }}</dt><dd>{{ description }}</dd>{% endfor %}</dl></details>
 
-  <h2 class="section-title" style="margin-top:0">Personnes habilitées ({{ acces|length }})</h2>
+  <h2 class="section-title" style="margin-top:8px">Avec accès ({{ acces|length }})</h2>
   <form method="post" action="{% url 'bo_groupe_gestion_lot' %}" id="lot-form" class="bulk" hidden aria-label="Action sur les personnes cochées">{% csrf_token %}
     <strong id="lot-n"></strong>
     <select name="role" class="select" aria-label="Nouveau rôle" style="width:auto;min-height:36px"><option value="">Nouveau rôle…</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select>
@@ -66,11 +45,34 @@
     {% endfor %}
     </tbody></table></div>
   {% if retires %}
-  <details class="panel"><summary style="cursor:pointer;font-weight:500">Accès retirés ({{ retires|length }})</summary>
-    <ul class="plain" style="margin-top:12px">{% for a in retires %}
-      <li style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><strong>{{ a.user.get_full_name|default:a.user.email }}</strong><span class="cell-sub">{{ a.user.email }} · {{ a.get_role_display }}</span></span>
-        <form method="post" action="{% url 'bo_groupe_gestion_modifier' a.pk %}">{% csrf_token %}<button name="action" value="retablir" class="btn btn--secondary btn--sm">Rétablir</button></form></li>{% endfor %}
-    </ul></details>
+  <h2 class="section-title" style="margin-top:40px">Sans accès ({{ retires|length }})</h2>
+  <p class="lead" style="margin:0 0 12px">Ces personnes ont eu un accès à la gestion qui a été retiré. Elles n'entrent plus dans la gestion ; on peut le rétablir.</p>
+  <div class="table-wrap"><table class="list"><caption class="sr-only">Personnes sans accès à la gestion</caption>
+    <thead><tr><th scope="col">Personne</th><th scope="col">Ancien rôle</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <tbody>{% for a in retires %}<tr><td><span class="person__name">{{ a.user.get_full_name|default:a.user.email }}</span><span class="cell-sub">{{ a.user.email }}</span></td><td>{{ a.get_role_display }}</td>
+      <td class="col-actions"><form method="post" action="{% url 'bo_groupe_gestion_modifier' a.pk %}">{% csrf_token %}<button name="action" value="retablir" class="btn btn--secondary btn--sm">Rétablir l'accès</button></form></td></tr>{% endfor %}</tbody>
+  </table></div>
   {% endif %}
 </div>
+<dialog class="dialog" id="dlg-ajout" aria-labelledby="dlg-ajout-t">
+  <form method="post" action="{% url 'bo_groupe_gestion_ajouter' %}">{% csrf_token %}
+    <div class="dialog__head"><h2 id="dlg-ajout-t">Ajouter une personne</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body">
+      <div class="field"><label for="ajout-email">Personne <span class="req" aria-hidden="true">*</span></label>
+        <select id="ajout-email" name="email" class="select js-searchable" required><option value="">Choisir une personne</option>{% for c in candidats %}<option value="{{ c.email }}">{{ c.last_name|upper }} {{ c.first_name }} — {{ c.email }}</option>{% endfor %}</select>
+        <div class="help">Tapez un nom ou une adresse e-mail. La personne doit déjà avoir un compte actif.</div></div>
+      <div class="field"><label for="ajout-role">Rôle <span class="req" aria-hidden="true">*</span></label>
+        <select id="ajout-role" name="role" class="select" required><option value="">Choisir un rôle</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }} : {{ description }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Ajouter au groupe</button></div>
+  </form>
+</dialog>
+<script>
+(function(){
+  var cases=document.querySelectorAll('.lot-case'), barre=document.getElementById('lot-form'), n=document.getElementById('lot-n'), tout=document.getElementById('lot-tout');
+  function maj(){var k=document.querySelectorAll('.lot-case:checked').length; barre.hidden=!k; n.textContent=k+' sélectionnée'+(k>1?'s':'');}
+  cases.forEach(function(c){c.addEventListener('change',maj);});
+  tout.addEventListener('change',function(){cases.forEach(function(c){if(!c.disabled)c.checked=tout.checked;});maj();});
+})();
+</script>
 {% endblock %}
