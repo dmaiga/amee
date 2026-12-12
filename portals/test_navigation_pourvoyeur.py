@@ -104,3 +104,23 @@ def test_annuaire_selectionne_un_consultant_visible_sans_exposer_les_profils_ano
     assert list(selection["experts"]) == [profils[0]]
     libre = client.get(reverse("pourvoyeur_experts"), {"q": "Awa"}).context
     assert not list(libre["experts"])
+
+
+def test_la_liste_des_missions_du_consultant_gere_les_candidatures_sans_invitation(client):
+    """Régression : une candidature sans invitation ne doit pas faire planter la page (erreur 500)."""
+    from missions.models import Mission, MissionApplication
+
+    rh = User.objects.create_user(email="rh-liste@test.ml", password="x", role="POURVOYEUR")
+    PourvoyeurProfile.objects.create(user=rh, email_pro=rh.email, nom_entreprise="Entreprise", est_verifie=True)
+    c = User.objects.create_user(email="cand@test.ml", password="x", role="CONSULTANT", first_name="Cand", last_name="Idat")
+    Membership.objects.create(user=c, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=100))
+    ConsultantProfile.objects.create(user=c, statut="VALIDE", titre_professionnel="Eau", date_validation=timezone.now())
+    seule = Mission.objects.create(pourvoyeur=rh, titre="Sans invitation", description="D", domaine="Eau", statut="ACTIVE")
+    suivie = Mission.objects.create(pourvoyeur=rh, titre="Avec invitation", description="D", domaine="Eau", statut="ACTIVE")
+    MissionApplication.objects.create(mission=seule, consultant=c)
+    MissionApplication.objects.create(mission=suivie, consultant=c)
+    ContactRequest.objects.create(initie_par="POURVOYEUR", pourvoyeur=rh, consultant=c, mission=suivie)
+    client.force_login(c)
+    reponse = client.get(reverse("consultant_missions"))
+    assert reponse.status_code == 200
+    assert [a.mission.titre for a in reponse.context["applications"]] == ["Sans invitation"]

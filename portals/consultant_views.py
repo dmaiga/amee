@@ -109,16 +109,14 @@ def consultant_missions(request):
         .select_related("mission", "mission__pourvoyeur")
         .order_by("-cree_le")
     )
-    contacts_by_mission = {
-        contact.mission_id: contact
-        for contact in ContactRequest.objects.filter(
+    missions_avec_contact = set(
+        ContactRequest.objects.filter(
             consultant=request.user,
             mission_id__in={application.mission_id for application in applications},
-        )
-    }
-    for application in applications:
-        application.contact_request = contacts_by_mission.get(application.mission_id)
-    applications = [application for application in applications if not application.contact_request]
+        ).values_list("mission_id", flat=True)
+    )
+    # Une candidature suivie d'une invitation ou d'une mission apparaît dans « contacts », pas ici.
+    applications = [application for application in applications if application.mission_id not in missions_avec_contact]
 
     return render(
         request,
