@@ -399,15 +399,32 @@ def mission_add_document(request, mission_id):
         messages.error(request, MESSAGE_COMPTE_RESTREINT)
         return redirect("pourvoyeur_mission_detail", pk=mission.id)
 
-    if request.method == "POST" and request.FILES.get("fichier"):
+    if request.method == "POST" and not request.FILES.get("fichier"):
+        messages.error(request, "Choisissez un fichier à joindre.")
+    elif request.method == "POST":
+        from django.core.exceptions import ValidationError
 
-        MissionDocument.objects.create(
-            mission=mission,
-            fichier=request.FILES["fichier"],
-            nom=request.POST.get("nom") or request.FILES["fichier"].name,
-            type_document=request.POST.get("type_document", "AUTRE"),
-            upload_par=request.user,
-        )
+        type_document = request.POST.get("type_document", "AUTRE")
+        if type_document not in dict(MissionDocument.TYPE_DOC):
+            type_document = "AUTRE"
+        from django.db import transaction
+        from amee import uploads
+
+        fichier = request.FILES["fichier"]
+        try:
+            uploads.validate_upload(fichier, uploads.OFFICE)
+            fichier.seek(0)
+            with transaction.atomic():
+                MissionDocument.objects.create(
+                    mission=mission,
+                    fichier=fichier,
+                    nom=request.POST.get("nom") or fichier.name,
+                    type_document=type_document,
+                    upload_par=request.user,
+                )
+            messages.success(request, "Document ajouté à l'appel.")
+        except ValidationError as erreur:
+            messages.error(request, " ".join(erreur.messages))
 
     return redirect("pourvoyeur_mission_detail", pk=mission.id)
 

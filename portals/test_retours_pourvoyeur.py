@@ -115,3 +115,13 @@ def test_fiche_consultant_modales_sans_mention_du_dossier_et_historique(client, 
     candidature = MissionApplication.objects.create(mission=decor["a_donner"].mission, consultant=decor["awa"], statut="EN_ATTENTE")
     page = client.get(f"/portals/applications/{candidature.pk}/detail/").content.decode()
     assert "Historique de collaboration" in page and "Audit eau" in page
+
+
+def test_document_d_appel_format_refuse_sans_erreur_500(client, decor):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    mission = decor["a_donner"].mission
+    url = reverse("mission_add_document", args=[mission.pk])
+    refuse = client.post(url, {"fichier": SimpleUploadedFile("photo.png", b"\x89PNG\r\n\x1a\n" + b"0" * 50, content_type="image/png")}, follow=True)
+    assert refuse.status_code == 200 and "Format non autorisé" in refuse.content.decode()
+    assert not mission.documents.exists()
+    assert "Choisissez un fichier" in client.post(url, {}, follow=True).content.decode()

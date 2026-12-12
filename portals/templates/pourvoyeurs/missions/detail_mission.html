@@ -113,13 +113,15 @@
 
       <section class="panel" id="documents" aria-labelledby="p-docs">
         <div class="panel__head"><h2 id="p-docs">Documents</h2></div>
+        <p class="help" style="margin:0 0 12px;color:var(--ink-muted)">Joignez les termes de référence ou le cahier des charges de l'appel. Les consultants qui consultent l'appel peuvent les télécharger avant de candidater. Pas pour les photos : seuls les documents PDF, Word, Excel ou PowerPoint sont acceptés.</p>
         <ul class="plain">
           {% for doc in mission.documents.all %}<li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>{{ doc.nom }}</span><a class="btn btn--ghost btn--sm" href="{{ doc.fichier.url }}"><i data-lucide="download" class="ic"></i>Télécharger</a></li>
           {% empty %}<li><span>Aucun document joint.</span></li>{% endfor %}
         </ul>
         <form method="post" enctype="multipart/form-data" action="{% url 'mission_add_document' mission.id %}" class="vstack" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">{% csrf_token %}
-          <div class="field"><label for="doc-nom">Nom du document</label><input id="doc-nom" type="text" name="nom" class="input"></div>
-          <div class="field"><label for="doc-fichier">Fichier</label><input id="doc-fichier" type="file" name="fichier" class="input" style="height:auto;padding:8px 12px"></div>
+          <div class="field"><label for="doc-type">Type de document</label><select id="doc-type" name="type_document" class="select"><option value="TOR">Termes de référence</option><option value="CDC">Cahier des charges</option><option value="ANNEXE">Annexe technique</option><option value="AUTRE">Autre</option></select></div>
+          <div class="field"><label for="doc-nom">Nom affiché (facultatif)</label><input id="doc-nom" type="text" name="nom" class="input"><div class="help">Sans nom, le nom du fichier est repris.</div></div>
+          <div class="field"><label for="doc-fichier">Fichier</label><input id="doc-fichier" type="file" name="fichier" class="input" style="height:auto;padding:8px 12px" accept=".pdf,.doc,.docx,.xlsx,.pptx" aria-describedby="doc-aide"><div class="help" id="doc-aide">PDF, Word, Excel ou PowerPoint, 10 Mo au plus.</div></div>
           <button class="btn btn--secondary" type="submit"{% if compte_pourvoyeur_restreint %} disabled title="{{ raison_compte_restreint }}"{% endif %}>Ajouter le document</button>
         </form>
       </section>
