@@ -134,8 +134,8 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                                 <div class="card bg-base-100 border border-base-200 p-5 shadow-sm">
                                     <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
                                         <div class="flex items-center gap-4">
-                                            {% if app.consultant.membership.photo %}
-                                                <img src="{{ app.consultant.membership.photo.url }}" class="w-14 h-14 rounded-full object-cover border-2 border-primary/20">
+                                            {% if app.consultant.photo %}
+                                                <img src="{{ app.consultant.photo.url }}" class="w-14 h-14 rounded-full object-cover border-2 border-primary/20">
                                             {% else %}
                                                 <div class="avatar placeholder">
                                                     <div class="bg-primary text-white rounded-full w-14">
@@ -171,8 +171,8 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
                             {% for app in applications_retenues %}
                                 <div class="flex justify-between items-center p-4 border border-success/30 bg-success/5 rounded-xl">
                                     <div class="flex items-center gap-4">
-        {% if app.consultant.membership.photo %}
-        <img src="{{ app.consultant.membership.photo.url }}"
+        {% if app.consultant.photo %}
+        <img src="{{ app.consultant.photo.url }}"
              class="w-8 h-8 rounded-full object-cover">
         {% else %}
         <div class="avatar placeholder">
@@ -205,8 +205,8 @@ Cet appel à mission est clôturé. Les candidatures sont fermées.
 
     <div class="flex items-center gap-3">
 
-        {% if app.consultant.membership.photo %}
-        <img src="{{ app.consultant.membership.photo.url }}"
+        {% if app.consultant.photo %}
+        <img src="{{ app.consultant.photo.url }}"
              class="w-8 h-8 rounded-full object-cover">
         {% else %}
         <div class="avatar placeholder">

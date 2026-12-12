@@ -85,6 +85,11 @@ def _message_piece(user, obj):
     return not sont_bloques(conversation.participant_a, conversation.participant_b)
 
 
+def _a_postule_chez(consultant, pourvoyeur):
+    from missions.models import MissionApplication
+    return MissionApplication.objects.filter(consultant=consultant, mission__pourvoyeur=pourvoyeur).exists()
+
+
 def _avatar(user, obj):
     from interactions.services import pourvoyeur_a_acces
     from roster.models import ConsultantProfile
@@ -98,6 +103,8 @@ def _avatar(user, obj):
     if (user.role == "POURVOYEUR" and profil and profil.publication_publique
             and ConsultantProfile.publies().filter(pk=profil.pk).exists()):
         return True
+    if user.role == "POURVOYEUR" and _a_postule_chez(obj, user):
+        return True  # une candidature reçue vaut accord de contact pour cet appel
     return (
         user.pk == obj.pk
         or has_area_access(user, "tableau_de_bord")

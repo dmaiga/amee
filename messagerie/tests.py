@@ -300,3 +300,14 @@ def test_aucun_indicateur_en_ligne(client, relies):
     client.force_login(a)
     html = client.get(reverse("messagerie_fil", args=[b.pk])).content.decode().lower()
     assert "en ligne" not in html and "vu à" not in html
+
+
+def test_la_photo_du_candidat_est_visible_du_pourvoyeur_qui_a_recu_sa_candidature(client, a, rh):
+    a.photo = SimpleUploadedFile("p.jpg", _jpeg(), "image/jpeg")
+    a.save()
+    autre_rh = _pourvoyeur("autre@entreprise.ml")
+    _candidature(a, rh)
+    client.force_login(autre_rh)
+    assert client.get(a.photo.url).status_code == 403
+    client.force_login(rh)
+    assert client.get(a.photo.url).status_code == 200
