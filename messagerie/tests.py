@@ -164,7 +164,7 @@ def test_parcours_pourvoyeur_consultant(client, a, rh):
     _relier(rh, a)
     client.force_login(rh)
     page = client.get(reverse("messagerie_liste")).content.decode()
-    assert "Démarrer une conversation" in page and "Awa TRAORE" in page
+    assert "Écrire à" in page and "Awa TRAORE" in page
     client.post(reverse("messagerie_fil", args=[a.pk]), {"texte": "Bonjour, une mission ?"})
     client.force_login(a)
     assert "Entreprise SA" in client.get(reverse("messagerie_liste")).content.decode()
@@ -281,11 +281,11 @@ def test_bouton_ecrire_et_nouveau_message(client, relies):
     a, b = relies
     client.force_login(a)
     html = client.get(reverse("messagerie_liste")).content.decode()
-    assert "Nouveau message" in html and 'class="select select-bordered js-searchable' in html
+    assert "Écrire à" in html and 'class="select js-searchable"' in html
     assert reverse("messagerie_fil", args=[b.pk]) in html
     _relier_fin = contacts.DemandeContact.objects.update(statut="RETIREE")
     html = client.get(reverse("messagerie_liste")).content.decode()
-    assert "Nouveau message" not in html and "Consulter mon réseau" in html
+    assert 'class="select js-searchable"' not in html and "Consulter mon réseau" in html
 
 
 def test_page_pourvoyeur_propose_ecrire_au_candidat(client, a, rh):

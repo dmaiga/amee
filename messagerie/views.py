@@ -64,10 +64,23 @@ def _conversation_ou_404(moi, autre):
 @acces_messagerie
 def liste(request):
     conversations, sans_conversation = services.resume_conversations(request.user)
+    # Une conversation sans message n'est pas une conversation : on l'écrit depuis « Écrire à ».
+    conversations = [c for c in conversations if c["dernier"] is not None]
+    q = request.GET.get("q", "").strip().lower()
+    non_lus_seulement = request.GET.get("non_lus") == "1"
+    total_non_lus = sum(1 for c in conversations if c["non_lus"])
+    if q:
+        from messagerie.models import Message
+        ids_avec_mot = set(Message.objects.filter(texte__icontains=q).values_list("conversation__participant_a_id", "conversation__participant_b_id"))
+        ids_autres = {a for pair in ids_avec_mot for a in pair}
+        conversations = [c for c in conversations if q in c["nom"].lower() or c["autre"].pk in ids_autres]
+    if non_lus_seulement:
+        conversations = [c for c in conversations if c["non_lus"]]
     return render(request, "messagerie/liste.html", {
         "base_template": gabarit_espace(request.user),
         "conversations": conversations, "sans_conversation": sans_conversation,
         "choix_nouveau": services.choix_nouveau_message(request.user),
+        "q": request.GET.get("q", "").strip(), "non_lus_seulement": non_lus_seulement, "total_non_lus": total_non_lus,
     })
 
 
