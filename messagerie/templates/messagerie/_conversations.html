@@ -1,0 +1,38 @@
+<div class="conv-list" role="region" aria-label="Conversations">
+  <form class="conv-list__tools" method="get" action="{{ request.path }}" role="search" aria-label="Retrouver une conversation">
+    {% if choix_nouveau %}
+    <div class="field"><label for="mg-to">Écrire à</label>
+      <select id="mg-to" class="select js-searchable" onchange="if (this.value) window.location.href = this.value">
+        <option value="">Choisir une personne</option>
+        {% for p in choix_nouveau %}<option value="{% url 'messagerie_fil' p.autre.pk %}">{{ p.nom }}</option>{% endfor %}
+      </select></div>
+    {% endif %}
+    <div class="field"><label for="mg-q">Rechercher une conversation</label><input id="mg-q" class="input" type="search" name="q" value="{{ q }}" placeholder="Un nom ou un mot du message"></div>
+    <div class="field field--check" style="align-items:center"><label><input type="checkbox" name="non_lus" value="1"{% if non_lus_seulement %} checked{% endif %}> <span>Non lus seulement (<span data-messagerie-total>{{ total_non_lus }}</span>)</span></label></div>
+    <div class="filters__actions" style="margin-top:0"><button class="btn btn--primary btn--sm" type="submit">Afficher les résultats</button><a class="btn btn--ghost btn--sm" href="{{ request.path }}">Réinitialiser</a></div>
+  </form>
+
+  <div class="conv-list__scroll">
+  <ul id="messagerie-liste" data-messagerie-liste{% if q or non_lus_seulement %} data-filtre="1"{% endif %} data-actif="{{ actif|default_if_none:'' }}" style="list-style:none;margin:0;padding:0">
+    {% for c in conversations %}
+    <li>
+      <a class="conv{% if c.non_lus %} conv--unread{% endif %}{% if c.autre.pk == actif %} is-active{% endif %}" href="{% url 'messagerie_fil' c.autre.pk %}"{% if c.autre.pk == actif %} aria-current="page"{% endif %}>
+        <span class="avatar" aria-hidden="true">{{ c.nom|slice:":1" }}</span>
+        <div class="conv__main">
+          <div class="conv__top"><span class="conv__name">{{ c.nom }}{% if not c.ouverte %} <span class="badge badge--neutral" title="{{ c.raison }}">Lecture seule</span>{% endif %}</span><span class="conv__time">{{ c.date|date:"d/m/Y H:i" }}</span></div>
+          <div class="conv__last"><span>{% if c.dernier.texte %}{{ c.dernier.texte|truncatechars:90 }}{% else %}Pièce jointe : {{ c.dernier.nom_fichier }}{% endif %}</span>{% if c.non_lus %}<span class="count" aria-label="{{ c.non_lus }} non lu{{ c.non_lus|pluralize }}">{{ c.non_lus }}</span>{% endif %}</div>
+        </div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% if not conversations %}
+    {% if q or non_lus_seulement %}
+    <div class="empty" style="border:0"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune conversation ne correspond</h3><p>Retirez la recherche ou le filtre pour voir toutes vos conversations.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ request.path }}">Réinitialiser</a></div></div>
+    {% else %}
+    <div class="empty" style="border:0"><span class="empty__icon"><i data-lucide="message-circle" class="ic"></i></span><h3>Aucune conversation pour le moment</h3><p>Pour écrire à quelqu'un, choisissez-le dans « Écrire à », ou partez de sa fiche.</p>
+      <div class="empty__actions">{% if request.user.role == "POURVOYEUR" %}<a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a><a class="btn btn--secondary" href="{% url 'pourvoyeur_missions' %}">Mes appels à mission</a>{% else %}<a class="btn btn--secondary" href="{% url 'reseau_consultants' %}">Consulter mon réseau</a><a class="btn btn--secondary" href="{% url 'mises_en_contact' %}">Mes mises en relation</a>{% endif %}</div></div>
+    {% endif %}
+  {% endif %}
+  </div>
+</div>

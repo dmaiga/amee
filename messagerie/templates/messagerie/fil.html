@@ -1,47 +1,45 @@
-{% extends base_template %}
-
+{% extends "messagerie/cadre.html" %}
 {% block title %}Messagerie : {{ nom_autre }}{% endblock %}
+{% block thread %}
+<div class="thread" role="region" aria-label="Conversation avec {{ nom_autre }}">
+  <div class="thread__head">
+    <a class="icon-btn only-narrow" href="{% url 'messagerie_liste' %}" aria-label="Retour aux conversations"><i data-lucide="arrow-left"></i></a>
+    <span class="avatar avatar--lg" aria-hidden="true">{{ nom_autre|slice:":1" }}</span>
+    <div><h2 id="messagerie-nom">{{ nom_autre }}</h2></div>
+  </div>
 
-{% block content %}
-<div class="max-w-3xl mx-auto space-y-4 pb-20">
-    <a href="{% url 'messagerie_liste' %}" class="link link-hover text-sm">Retour à la messagerie</a>
-    <h1 class="text-2xl font-bold">{{ nom_autre }}</h1>
+  <div class="thread__body" id="messagerie-fil" data-url="{% url 'messagerie_api_nouveaux' autre.pk %}" data-dernier="{{ dernier_id }}" aria-live="polite">
+    {% for m in fil %}
+      {% ifchanged m.jour %}<span class="daymark">{{ m.jour }}</span>{% endifchanged %}
+      <div class="bubble{% if m.moi %} bubble--me{% endif %}" data-message-id="{{ m.id }}" data-jour="{{ m.jour }}">
+        {% if m.texte %}<span style="white-space:pre-wrap">{{ m.texte }}</span>{% endif %}
+        {% if m.fichier %}<a href="{{ m.fichier.url }}" target="_blank" rel="noopener"><i data-lucide="paperclip" class="ic"></i> {{ m.fichier.nom }}</a>{% endif %}
+        <small>{% if not m.moi %}{{ nom_autre }}, {% endif %}{{ m.heure }}</small>
+      </div>
+    {% empty %}
+      <p class="absent" id="messagerie-vide" style="margin:auto">Aucun message. Écrivez le premier.</p>
+    {% endfor %}
+  </div>
 
-    {% if not ouverte %}
-    <div class="alert alert-warning text-sm" id="messagerie-fermee">{{ raison|default:"Vous ne pouvez pas écrire à cette personne pour le moment." }}</div>
-    {% endif %}
-
-    <div id="messagerie-fil" class="space-y-2" data-url="{% url 'messagerie_api_nouveaux' autre.pk %}" data-dernier="{{ dernier_id }}">
-        {% for m in fil %}
-        <div class="card border {% if m.moi %}bg-base-200 border-base-300 ml-10{% else %}bg-base-100 border-primary/30 mr-10{% endif %}" data-message-id="{{ m.id }}">
-            <div class="card-body py-3 space-y-1">
-                <div class="flex justify-between gap-3 text-xs opacity-70">
-                    <span class="font-semibold">{% if m.moi %}Vous{% else %}{{ nom_autre }}{% endif %}</span><span>{{ m.date }}</span>
-                </div>
-                {% if m.texte %}<p class="text-sm">{{ m.texte|linebreaksbr }}</p>{% endif %}
-                {% if m.fichier %}<a class="link link-primary text-sm" href="{{ m.fichier.url }}" target="_blank" rel="noopener">{{ m.fichier.nom }}</a>{% endif %}
-            </div>
-        </div>
-        {% empty %}
-        <p class="text-sm opacity-60" id="messagerie-vide">Aucun message. Écrivez le premier.</p>
-        {% endfor %}
+  {% if not ouverte %}
+  <div class="readonly" id="messagerie-fermee"><i data-lucide="lock" class="ic"></i><p>{{ raison|default:"Vous ne pouvez pas écrire à cette personne pour le moment." }}</p></div>
+  {% else %}
+  <form method="post" enctype="multipart/form-data" class="composer composer--riche" id="messagerie-formulaire" data-brouillon="amee-brouillon-{{ autre.pk }}">
+    {% csrf_token %}
+    {% for e in form.non_field_errors %}<div class="error" style="flex-basis:100%"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}
+    {% for e in form.texte.errors %}<div class="error" style="flex-basis:100%"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}
+    {% for e in form.fichier.errors %}<div class="error" style="flex-basis:100%"><i data-lucide="alert-circle" class="ic"></i>{{ e }}</div>{% endfor %}
+    <label class="sr-only" for="{{ form.texte.id_for_label }}">Votre message</label>
+    {{ form.texte }}
+    <div class="composer__bar">
+      <label class="btn btn--ghost btn--sm composer__file" for="{{ form.fichier.id_for_label }}"><i data-lucide="paperclip" class="ic"></i>Joindre un fichier</label>
+      {{ form.fichier }}
+      <span class="composer__name" id="composer-fichier" aria-live="polite">{{ form.fichier.help_text }}</span>
+      <span class="help composer__hint">Ctrl + Entrée pour envoyer</span>
+      {% if suivant_non_lu %}<button class="btn btn--secondary btn--sm" type="submit" name="suivant" value="1">Envoyer et passer au suivant non lu</button>{% endif %}
+      <button class="btn btn--primary btn--sm" type="submit">Envoyer</button>
     </div>
-
-    {% if ouverte %}
-    <form method="post" enctype="multipart/form-data" class="card bg-base-100 border border-base-300" id="messagerie-formulaire">
-        {% csrf_token %}
-        <div class="card-body space-y-3">
-            {{ form.texte }}
-            {% for e in form.texte.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-            <div>
-                {{ form.fichier }}
-                <span class="text-xs opacity-60">{{ form.fichier.help_text }}</span>
-                {% for e in form.fichier.errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
-            </div>
-            {% for e in form.non_field_errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-            <div class="flex justify-end"><button class="btn btn-primary btn-sm">Envoyer</button></div>
-        </div>
-    </form>
-    {% endif %}
+  </form>
+  {% endif %}
 </div>
 {% endblock %}

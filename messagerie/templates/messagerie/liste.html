@@ -1,50 +1,9 @@
-{% extends base_template %}
-{% block title %}Messagerie{% endblock %}
-{% block content %}
-<div class="ds" style="background:transparent">
-<div class="page page--read">
-  <div class="page-head"><div><h1>Messagerie</h1><p class="lead">Échangez avec les personnes dont la mise en relation a été acceptée. Pour écrire au Bureau de l'AMEE, ouvrez un ticket d'assistance.</p></div></div>
-
-  <div class="msg-layout" style="grid-template-columns:1fr">
-    <div class="conv-list" style="border-right:0">
-      <form class="conv-list__tools" method="get" role="search" aria-label="Retrouver une conversation">
-        {% if choix_nouveau %}
-        <div class="field"><label for="mg-to">Écrire à</label>
-          <select id="mg-to" class="select js-searchable" onchange="if (this.value) window.location.href = this.value">
-            <option value="">Choisir une personne</option>
-            {% for p in choix_nouveau %}<option value="{% url 'messagerie_fil' p.autre.pk %}">{{ p.nom }}</option>{% endfor %}
-          </select></div>
-        {% endif %}
-        <div class="field"><label for="mg-q">Rechercher une conversation</label><input id="mg-q" class="input" type="search" name="q" value="{{ q }}" placeholder="Un nom ou un mot du message"></div>
-        <div class="field field--check" style="align-items:center"><label><input type="checkbox" name="non_lus" value="1"{% if non_lus_seulement %} checked{% endif %}> Non lus seulement ({{ total_non_lus }})</label></div>
-        <div class="filters__actions" style="margin-top:0"><button class="btn btn--primary btn--sm" type="submit">Afficher les résultats</button><a class="btn btn--ghost btn--sm" href="{% url 'messagerie_liste' %}">Réinitialiser</a></div>
-      </form>
-
-      <ul id="messagerie-liste" data-messagerie-liste style="list-style:none;margin:0;padding:0">
-        {% for c in conversations %}
-        <li>
-          <a class="conv{% if c.non_lus %} conv--unread{% endif %}" href="{% url 'messagerie_fil' c.autre.pk %}">
-            <span class="avatar" aria-hidden="true">{{ c.nom|slice:":1" }}</span>
-            <div class="conv__main">
-              <div class="conv__top"><span class="conv__name">{{ c.nom }}{% if not c.ouverte %} <span class="badge badge--neutral" title="{{ c.raison }}">Lecture seule</span>{% endif %}</span><span class="conv__time">{{ c.date|date:"d/m/Y H:i" }}</span></div>
-              <div class="conv__last"><span>{% if c.dernier.texte %}{{ c.dernier.texte|truncatechars:90 }}{% else %}Pièce jointe : {{ c.dernier.nom_fichier }}{% endif %}</span>{% if c.non_lus %}<span class="count" aria-label="{{ c.non_lus }} non lu{{ c.non_lus|pluralize }}">{{ c.non_lus }}</span>{% endif %}</div>
-              {% if not c.ouverte and c.raison %}<div class="person__sub">{{ c.raison }}</div>{% endif %}
-            </div>
-          </a>
-        </li>
-        {% endfor %}
-      </ul>
-
-      {% if not conversations %}
-        {% if q or non_lus_seulement %}
-        <div class="empty" style="border:0"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune conversation ne correspond</h3><p>Retirez la recherche ou le filtre pour voir toutes vos conversations.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'messagerie_liste' %}">Réinitialiser</a></div></div>
-        {% else %}
-        <div class="empty" style="border:0"><span class="empty__icon"><i data-lucide="message-circle" class="ic"></i></span><h3>Aucune conversation pour le moment</h3><p>Pour écrire à quelqu'un, choisissez-le dans « Écrire à », ou partez de sa fiche.</p>
-          <div class="empty__actions">{% if request.user.role == "POURVOYEUR" %}<a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a><a class="btn btn--secondary" href="{% url 'pourvoyeur_missions' %}">Mes appels à mission</a>{% else %}<a class="btn btn--secondary" href="{% url 'reseau_consultants' %}">Consulter mon réseau</a><a class="btn btn--secondary" href="{% url 'mises_en_contact' %}">Mes mises en relation</a>{% endif %}</div></div>
-        {% endif %}
-      {% endif %}
-    </div>
-  </div>
-</div>
+{% extends "messagerie/cadre.html" %}
+{% block thread %}
+<div class="thread thread--empty" role="region" aria-label="Conversation">
+  <span class="empty__icon"><i data-lucide="message-circle" class="ic"></i></span>
+  <h3>Choisissez une conversation</h3>
+  <p>{% if total_non_lus %}{{ total_non_lus }} conversation{{ total_non_lus|pluralize }} {{ total_non_lus|pluralize:"attend,attendent" }} votre réponse.{% else %}Sélectionnez une personne dans la liste pour lire vos échanges.{% endif %}</p>
+  {% if suivant_non_lu %}<a class="btn btn--primary" href="{% url 'messagerie_fil' suivant_non_lu %}">Ouvrir la première conversation non lue</a>{% endif %}
 </div>
 {% endblock %}

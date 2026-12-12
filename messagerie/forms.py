@@ -6,14 +6,13 @@ from amee import uploads
 class MessageForm(forms.Form):
     texte = forms.CharField(
         label="Message", required=False, max_length=5000,
-        widget=forms.Textarea(attrs={"rows": 3, "class": "textarea textarea-bordered w-full",
-                                     "placeholder": "Votre message"}),
+        widget=forms.Textarea(attrs={"rows": 2, "class": "input", "placeholder": "Écrire un message"}),
     )
     fichier = forms.FileField(
         label="Pièce jointe", required=False,
         validators=[uploads.UploadValidator(uploads.MESSAGERIE)],
         widget=forms.ClearableFileInput(attrs={
-            "class": "file-input file-input-bordered file-input-sm w-full",
+            "class": "sr-only",
             "accept": ".pdf,.jpg,.jpeg,.png,.webp",
             "data-max-mb": str(uploads.max_mb(uploads.MESSAGERIE)),
         }),

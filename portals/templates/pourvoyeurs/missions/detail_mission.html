@@ -113,7 +113,7 @@
 
       <section class="panel" id="documents" aria-labelledby="p-docs">
         <div class="panel__head"><h2 id="p-docs">Documents</h2></div>
-        <p class="help" style="margin:0 0 12px;color:var(--ink-muted)">Joignez les termes de référence ou le cahier des charges de l'appel. Les consultants qui consultent l'appel peuvent les télécharger avant de candidater. Pas pour les photos : seuls les documents PDF, Word, Excel ou PowerPoint sont acceptés.</p>
+        <p class="help" style="margin:0 0 12px;color:var(--ink-muted)">Termes de référence, cahier des charges : les consultants peuvent les télécharger avant de candidater.</p>
         <ul class="plain">
           {% for doc in mission.documents.all %}<li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span>{{ doc.nom }}</span><a class="btn btn--ghost btn--sm" href="{{ doc.fichier.url }}"><i data-lucide="download" class="ic"></i>Télécharger</a></li>
           {% empty %}<li><span>Aucun document joint.</span></li>{% endfor %}

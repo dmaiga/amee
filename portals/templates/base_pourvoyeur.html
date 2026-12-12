@@ -64,15 +64,15 @@
     <a class="nav-item{% if menu_actif == 'missions' %} is-active{% endif %}" href="{% url 'pourvoyeur_missions_confirmees' %}" title="Missions"{% if menu_actif == 'missions' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check" class="ic"></i><span class="nav-label">Missions</span></a>
     <a class="nav-item{% if menu_actif == 'retours' %} is-active{% endif %}" href="{% url 'pourvoyeur_feedback_list' %}" title="Retours d’expérience"{% if menu_actif == 'retours' %} aria-current="page"{% endif %}><i data-lucide="star" class="ic"></i><span class="nav-label">Retours d’expérience</span></a>
 
-    {% if messagerie_non_lus is not None %}
     <div class="nav-group">Échanges</div>
+    {% if messagerie_non_lus is not None %}
     <a class="nav-item{% if menu_actif == 'messagerie' %} is-active{% endif %}" href="{% url 'messagerie_liste' %}" title="Messagerie"{% if menu_actif == 'messagerie' %} aria-current="page"{% endif %}><i data-lucide="message-circle" class="ic"></i><span class="nav-label">Messagerie</span><span class="count" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %} aria-label="{{ messagerie_non_lus }} non lus">{{ messagerie_non_lus }}</span></a>
     {% endif %}
+    <a class="nav-item{% if menu_actif == 'assistance' %} is-active{% endif %}" href="{% url 'ticket_liste' %}" title="Assistance"><i data-lucide="life-buoy" class="ic"></i><span class="nav-label">Assistance</span>{% if assistance_non_lus %}<span class="count" data-assistance-badge aria-label="{{ assistance_non_lus }} réponses">{{ assistance_non_lus }}</span>{% endif %}</a>
 
     <div class="nav-group">Aide</div>
     <a class="nav-item{% if menu_actif == 'actualites' %} is-active{% endif %}" href="{% url 'article_list' %}" title="Actualités"><i data-lucide="newspaper" class="ic"></i><span class="nav-label">Actualités</span></a>
     <a class="nav-item{% if menu_actif == 'ressources' %} is-active{% endif %}" href="{% url 'resources_list' %}" title="Ressources"><i data-lucide="folder-open" class="ic"></i><span class="nav-label">Ressources</span></a>
-    <a class="nav-item{% if menu_actif == 'assistance' %} is-active{% endif %}" href="{% url 'ticket_liste' %}" title="Assistance"><i data-lucide="life-buoy" class="ic"></i><span class="nav-label">Assistance</span>{% if assistance_non_lus %}<span class="count" data-assistance-badge aria-label="{{ assistance_non_lus }} réponses">{{ assistance_non_lus }}</span>{% endif %}</a>
     {% if messagerie_non_lus is not None %}<a class="nav-item{% if menu_actif == 'signalements' %} is-active{% endif %}" href="{% url 'signalement_liste' %}" title="Mes signalements"><i data-lucide="flag" class="ic"></i><span class="nav-label">Mes signalements</span></a>{% endif %}
     <a class="nav-item{% if menu_actif == 'parametres' %} is-active{% endif %}" href="{% url 'pourvoyeur_profile_settings' %}" title="Paramètres du profil"><i data-lucide="settings" class="ic"></i><span class="nav-label">Paramètres du profil</span></a>
 

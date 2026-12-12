@@ -1,0 +1,13 @@
+{% extends base_template %}
+{% block title %}Messagerie{% endblock %}
+{% block content %}
+<div class="ds" style="background:transparent">
+<div class="page">
+  <div class="page-head"><div><h1>Messagerie</h1><p class="lead">Échangez avec les personnes dont la mise en relation a été acceptée. Pour écrire au Bureau de l'AMEE, ouvrez un ticket d'assistance.</p></div></div>
+  <div class="msg-layout msg-layout--cadre{% if actif %} msg-layout--thread{% endif %}">
+    {% include "messagerie/_conversations.html" %}
+    {% block thread %}{% endblock %}
+  </div>
+</div>
+</div>
+{% endblock %}

@@ -125,3 +125,22 @@ def test_document_d_appel_format_refuse_sans_erreur_500(client, decor):
     assert refuse.status_code == 200 and "Format non autorisé" in refuse.content.decode()
     assert not mission.documents.exists()
     assert "Choisissez un fichier" in client.post(url, {}, follow=True).content.decode()
+
+
+def test_messagerie_deux_volets_sans_conversation_fantome_et_suivant_non_lu(client, decor):
+    from messagerie import services
+    pourvoyeur = decor["a_donner"].pourvoyeur
+    awa, oumar = decor["awa"], decor["oumar"]
+    # Awa : conversation sans aucun message ; Oumar : un message non lu
+    services.conversation_entre(pourvoyeur, awa, creer=True)
+    conv = services.conversation_entre(pourvoyeur, oumar, creer=True)
+    services.envoyer(conv, oumar, "Bonjour")
+    etat = client.get(reverse("messagerie_api_etat"))
+    noms = [c["nom"] for c in etat.json()["conversations"]]
+    assert noms == [services.nom_affiche(oumar)] and "no-store" in etat["Cache-Control"]
+    liste = client.get(reverse("messagerie_liste"))
+    assert "Choisissez une conversation" in liste.content.decode() and "no-store" in liste["Cache-Control"]
+    ouverte = client.get(reverse("messagerie_fil", args=[awa.pk])).content.decode()
+    assert 'class="conv-list"' in ouverte and "Envoyer et passer au suivant non lu" in ouverte
+    envoi = client.post(reverse("messagerie_fil", args=[awa.pk]), {"texte": "Salut", "suivant": "1"})
+    assert envoi.status_code == 302 and envoi.url == reverse("messagerie_fil", args=[oumar.pk])

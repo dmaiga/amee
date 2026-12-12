@@ -25,46 +25,57 @@
     });
   }
 
-  function ligneConversation(c) {
+  function ligneConversation(c, actif) {
     var li = document.createElement('li');
     var a = document.createElement('a');
     a.href = c.url;
-    a.className = 'card bg-base-100 border border-base-300 hover:border-primary/40';
-    var corps = document.createElement('div');
-    corps.className = 'card-body py-3 flex-row items-center justify-between gap-3';
-    var gauche = document.createElement('div');
-    gauche.className = 'min-w-0';
-    var nom = document.createElement('p');
-    nom.className = 'font-bold truncate';
+    a.className = 'conv' + (c.non_lus ? ' conv--unread' : '') + (String(c.id) === actif ? ' is-active' : '');
+    var avatar = document.createElement('span');
+    avatar.className = 'avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = (c.nom || '?').charAt(0);
+    var main = document.createElement('div');
+    main.className = 'conv__main';
+    var haut = document.createElement('div');
+    haut.className = 'conv__top';
+    var nom = document.createElement('span');
+    nom.className = 'conv__name';
     nom.textContent = c.nom;
-    var extrait = document.createElement('p');
-    extrait.className = 'text-sm opacity-70 truncate';
-    extrait.textContent = c.extrait || 'Aucun message';
-    gauche.appendChild(nom);
-    gauche.appendChild(extrait);
-    var droite = document.createElement('div');
-    droite.className = 'text-right shrink-0';
+    var temps = document.createElement('span');
+    temps.className = 'conv__time';
+    temps.textContent = c.date;
+    haut.appendChild(nom);
+    haut.appendChild(temps);
+    var bas = document.createElement('div');
+    bas.className = 'conv__last';
+    var extrait = document.createElement('span');
+    extrait.textContent = c.extrait;
+    bas.appendChild(extrait);
     if (c.non_lus) {
       var badge = document.createElement('span');
-      badge.className = 'badge badge-error badge-sm';
+      badge.className = 'count';
       badge.textContent = c.non_lus;
-      droite.appendChild(badge);
+      bas.appendChild(badge);
     }
-    var date = document.createElement('p');
-    date.className = 'text-xs opacity-60';
-    date.textContent = c.date;
-    droite.appendChild(date);
-    corps.appendChild(gauche);
-    corps.appendChild(droite);
-    a.appendChild(corps);
+    main.appendChild(haut);
+    main.appendChild(bas);
+    a.appendChild(avatar);
+    a.appendChild(main);
     li.appendChild(a);
     return li;
   }
 
+  // La liste du serveur fait foi quand une recherche ou un filtre est actif : on ne la remplace jamais alors.
   function majListe(conversations) {
     var liste = document.querySelector('[data-messagerie-liste]');
-    if (!liste || !conversations.length) return;
-    liste.replaceChildren.apply(liste, conversations.map(ligneConversation));
+    if (!liste || liste.dataset.filtre === '1' || !conversations.length) return;
+    var actif = liste.dataset.actif || '';
+    liste.replaceChildren.apply(liste, conversations.map(function (c) { return ligneConversation(c, actif); }));
+  }
+
+  function majTotal(conversations) {
+    var total = conversations.filter(function (c) { return c.non_lus; }).length;
+    document.querySelectorAll('[data-messagerie-total]').forEach(function (el) { el.textContent = total; });
   }
 
   function tickEtat() {
@@ -72,6 +83,7 @@
     chercher(urlEtat).then(function (etat) {
       majBadges(etat.non_lus);
       majListe(etat.conversations);
+      majTotal(etat.conversations);
     }).catch(function () { clearInterval(minuteurEtat); });
   }
 
@@ -86,41 +98,46 @@
   if (fil) {
     var dernier = parseInt(fil.dataset.dernier, 10) || 0;
 
+    var nomAutre = (document.getElementById('messagerie-nom') || {}).textContent || '';
+    var dernierJour = (function () { var b = fil.querySelectorAll('[data-jour]'); return b.length ? b[b.length - 1].dataset.jour : ''; })();
+
     function carteMessage(m) {
-      var carte = document.createElement('div');
-      carte.className = 'card border ' + (m.moi ? 'bg-base-200 border-base-300 ml-10' : 'bg-base-100 border-primary/30 mr-10');
-      carte.dataset.messageId = m.id;
-      var corps = document.createElement('div');
-      corps.className = 'card-body py-3 space-y-1';
-      var entete = document.createElement('div');
-      entete.className = 'flex justify-between gap-3 text-xs opacity-70';
-      var qui = document.createElement('span');
-      qui.className = 'font-semibold';
-      qui.textContent = m.moi ? 'Vous' : document.querySelector('h1').textContent.trim();
-      var quand = document.createElement('span');
-      quand.textContent = m.date;
-      entete.appendChild(qui);
-      entete.appendChild(quand);
-      corps.appendChild(entete);
+      var bulle = document.createElement('div');
+      bulle.className = 'bubble' + (m.moi ? ' bubble--me' : '');
+      bulle.dataset.messageId = m.id;
+      bulle.dataset.jour = m.jour;
       if (m.texte) {
-        var p = document.createElement('p');
-        p.className = 'text-sm';
-        p.style.whiteSpace = 'pre-wrap';
-        p.textContent = m.texte;
-        corps.appendChild(p);
+        var t = document.createElement('span');
+        t.style.whiteSpace = 'pre-wrap';
+        t.textContent = m.texte;
+        bulle.appendChild(t);
       }
       if (m.fichier) {
         var lien = document.createElement('a');
-        lien.className = 'link link-primary text-sm';
         lien.href = m.fichier.url;
         lien.target = '_blank';
         lien.rel = 'noopener';
         lien.textContent = m.fichier.nom;
-        corps.appendChild(lien);
+        bulle.appendChild(lien);
       }
-      carte.appendChild(corps);
-      return carte;
+      var petit = document.createElement('small');
+      petit.textContent = (m.moi ? '' : nomAutre.trim() + ', ') + m.heure;
+      bulle.appendChild(petit);
+      return bulle;
     }
+
+    function ajouter(m) {
+      if (m.jour !== dernierJour) {
+        var jour = document.createElement('span');
+        jour.className = 'daymark';
+        jour.textContent = m.jour;
+        fil.appendChild(jour);
+        dernierJour = m.jour;
+      }
+      fil.appendChild(carteMessage(m));
+    }
+
+    function enBas() { fil.scrollTop = fil.scrollHeight; }
 
     function tickFil() {
       if (!visible()) return;
@@ -129,10 +146,10 @@
         donnees.messages.forEach(function (m) {
           if (m.id <= dernier) return;
           if (vide) { vide.remove(); vide = null; }
-          fil.appendChild(carteMessage(m));
+          ajouter(m);
           dernier = m.id;
         });
-        if (donnees.messages.length) window.scrollTo(0, document.body.scrollHeight);
+        if (donnees.messages.length) enBas();
         if (!donnees.ouverte) {
           var form = document.getElementById('messagerie-formulaire');
           if (form) form.remove();
@@ -140,8 +157,34 @@
       }).catch(function () { clearInterval(minuteurFil); });
     }
     var minuteurFil = setInterval(tickFil, INTERVALLE_FIL_MS);
-    window.scrollTo(0, document.body.scrollHeight);
+    enBas();
+
+    // Rédaction : zone qui grandit, Ctrl/Cmd + Entrée pour envoyer, nom du fichier joint, brouillon gardé par conversation.
+    var formulaire = document.getElementById('messagerie-formulaire');
+    if (formulaire) {
+      var zone = formulaire.querySelector('textarea');
+      var cle = formulaire.dataset.brouillon;
+      var fichierInput = formulaire.querySelector('input[type="file"]');
+      var nomFichier = document.getElementById('composer-fichier');
+      var aideFichier = nomFichier ? nomFichier.textContent : '';
+      function ajuster() { zone.style.height = 'auto'; zone.style.height = Math.min(zone.scrollHeight + 2, 200) + 'px'; }
+      try { if (!zone.value) zone.value = localStorage.getItem(cle) || ''; } catch (e) {}
+      ajuster();
+      zone.addEventListener('input', function () { ajuster(); try { localStorage.setItem(cle, zone.value); } catch (e) {} });
+      zone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); if (formulaire.requestSubmit) formulaire.requestSubmit(); else formulaire.submit(); }
+      });
+      if (fichierInput && nomFichier) {
+        fichierInput.addEventListener('change', function () {
+          nomFichier.textContent = fichierInput.files && fichierInput.files[0] ? fichierInput.files[0].name : aideFichier;
+        });
+      }
+      formulaire.addEventListener('submit', function () { try { localStorage.removeItem(cle); } catch (e) {} });
+    }
   }
+
+  // Page restaurée depuis le cache du navigateur (retour arrière) : on recharge pour ne jamais montrer un état périmé.
+  window.addEventListener('pageshow', function (e) { if (e.persisted && document.querySelector('[data-messagerie-liste], #messagerie-fil')) window.location.reload(); });
 
   // Contrôle de taille avant envoi (le serveur reste la référence).
   document.querySelectorAll('input[type="file"][data-max-mb]').forEach(function (input) {

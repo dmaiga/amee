@@ -507,3 +507,29 @@
 .ds .dialog__body p{margin:0}
 .ds .dialog__foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 20px 16px;border-top:1px solid var(--border)}
 @media (max-width:640px){.ds .dialog__foot{flex-direction:column-reverse}.ds .dialog__foot .btn{width:100%}}
+
+/* Messagerie à deux volets : conversations à gauche, échange à droite, rédaction toujours visible en bas */
+.ds .msg-layout--cadre{height:calc(100vh - var(--header-h) - 190px);min-height:520px;overflow:hidden}
+.ds .msg-layout--cadre .conv-list{min-height:0}
+.ds .conv-list__scroll{flex:1;min-height:0;overflow-y:auto}
+.ds .msg-layout--cadre .thread{min-height:0;height:100%}
+.ds .msg-layout--cadre .thread__body{flex:1;min-height:0;overflow-y:auto}
+.ds .thread__head .avatar--lg{flex:none}
+.ds .composer--riche{flex-direction:column;align-items:stretch;gap:8px}
+.ds .composer--riche textarea.input{height:auto;min-height:64px;max-height:200px;resize:none}
+.ds .composer__bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.ds .composer__spacer{flex:1}
+.ds .composer__name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
+.ds .composer__hint{margin:0}
+.ds .composer__file:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.ds .bubble a{display:inline-flex;align-items:center;gap:4px;color:var(--brand-text)}
+.ds .thread--empty{display:flex;flex-direction:column;gap:12px}
+.ds .thread--empty h3{font:600 20px/28px var(--font-sans);color:var(--ink)}
+.ds .thread--empty p{margin:0}
+@media (max-width:1023px){
+  .ds .msg-layout--cadre{height:auto;min-height:0;overflow:visible}
+  .ds .msg-layout--thread .conv-list{display:none}
+  .ds .msg-layout--cadre:not(.msg-layout--thread) .thread{display:none}
+  .ds .msg-layout--cadre .thread__body{max-height:60vh}
+  .ds .composer__hint{display:none}
+}
