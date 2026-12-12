@@ -136,3 +136,39 @@ def test_migration_des_comptes_actuels():
     AccesGestion.objects.all().delete()
     migration.creer_acces(apps, None)
     assert role_gestion(ancien) == "COMPTA" and role_gestion(siege) == "BUREAU" and role_gestion(simple) is None
+
+
+def test_actions_groupees_retirer_retablir_changer_le_role(client, admin):
+    a, b = _user("l1@test.ml"), _user("l2@test.ml")
+    AccesGestion.objects.create(user=a, role="BUREAU")
+    AccesGestion.objects.create(user=b, role="BUREAU")
+    ids = list(AccesGestion.objects.filter(user__in=[a, b]).values_list("pk", flat=True))
+    client.force_login(admin)
+    url = reverse("bo_groupe_gestion_lot")
+    client.post(url, {"acces": ids, "action": "retirer"})
+    assert role_gestion(a) is None and role_gestion(b) is None
+    client.post(url, {"acces": ids, "action": "retablir"})
+    assert role_gestion(a) == "BUREAU"
+    client.post(url, {"acces": ids, "action": "role", "role": "COMPTA"})
+    assert role_gestion(a) == role_gestion(b) == "COMPTA"
+    assert AuditEvent.objects.filter(domaine="GESTION", action="acces_retire").count() == 2
+
+
+def test_action_groupee_ne_touche_ni_soi_ni_le_dernier_superadmin(client, admin):
+    autre = _user("s2@test.ml", "SUPERADMIN")
+    client.force_login(admin)
+    tous = list(AccesGestion.objects.values_list("pk", flat=True))
+    client.post(reverse("bo_groupe_gestion_lot"), {"acces": tous, "action": "retirer"})
+    assert role_gestion(admin) == "SUPERADMIN" and role_gestion(autre) is None  # soi-même épargné
+    client.force_login(admin)
+    AccesGestion.objects.filter(user=autre).update(actif=True)
+    # retirer les deux SUPERADMIN d'un coup est refusé (rien ne change)
+    client.post(reverse("bo_groupe_gestion_lot"), {"acces": [AccesGestion.objects.get(user=autre).pk], "action": "role", "role": "BUREAU"})
+    assert role_gestion(autre) == "BUREAU"
+
+
+def test_action_groupee_exige_une_selection_et_une_action(client, admin):
+    client.force_login(admin)
+    client.post(reverse("bo_groupe_gestion_lot"), {"action": "retirer"})
+    assert role_gestion(admin) == "SUPERADMIN"
+    assert client.post(reverse("bo_groupe_gestion_lot"), {"acces": ["1"], "action": "x"}).status_code == 302

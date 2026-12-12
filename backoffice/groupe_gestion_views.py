@@ -92,3 +92,50 @@ def modifier(request, acces_id):
         _journaliser(acces, "acces_retabli", request.user)
         messages.success(request, f"L'accès de {nom} est rétabli.")
     return redirect("bo_groupe_gestion")
+
+
+@superadmin_required
+@require_POST
+@transaction.atomic
+def modifier_plusieurs(request):
+    """Action groupée : retirer, rétablir ou changer le rôle de plusieurs personnes à la fois."""
+    action = request.POST.get("action", "")
+    role = request.POST.get("role", "")
+    ids = [int(i) for i in request.POST.getlist("acces") if i.isdecimal()]
+    if not ids:
+        messages.error(request, "Cochez au moins une personne.")
+        return redirect("bo_groupe_gestion")
+    if action not in ("retirer", "retablir", "role") or (action == "role" and role not in ROLES):
+        messages.error(request, "Choisissez une action.")
+        return redirect("bo_groupe_gestion")
+    selection = list(AccesGestion.objects.select_for_update().select_related("user").filter(pk__in=ids))
+    ignores_soi = [a for a in selection if a.user_id == request.user.pk]
+    selection = [a for a in selection if a.user_id != request.user.pk]
+    # Il doit toujours rester un administrateur système actif après l'action.
+    touches = {a.pk for a in selection if a.actif and a.role == SUPERADMIN
+               and (action == "retirer" or (action == "role" and role != SUPERADMIN))}
+    restants = AccesGestion.objects.filter(role=SUPERADMIN, actif=True).exclude(pk__in=touches).count()
+    if touches and restants == 0:
+        messages.error(request, "Il doit rester au moins un administrateur système : aucune modification n'a été faite.")
+        return redirect("bo_groupe_gestion")
+    faits = 0
+    for acces in selection:
+        avant = acces.role
+        if action == "retirer" and acces.actif:
+            acces.actif, code = False, "acces_retire"
+        elif action == "retablir" and not acces.actif:
+            acces.actif, code = True, "acces_retabli"
+        elif action == "role" and acces.role != role:
+            acces.role, code = role, "role_change"
+        else:
+            continue
+        acces.save()
+        _journaliser(acces, code, request.user, avant if code == "role_change" else None)
+        faits += 1
+    if faits:
+        messages.success(request, f"{faits} personne{'s' if faits > 1 else ''} modifiée{'s' if faits > 1 else ''}.")
+    else:
+        messages.info(request, "Rien à modifier pour cette sélection.")
+    if ignores_soi:
+        messages.warning(request, "Votre propre accès n'a pas été modifié.")
+    return redirect("bo_groupe_gestion")

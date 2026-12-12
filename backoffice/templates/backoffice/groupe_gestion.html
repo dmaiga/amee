@@ -16,11 +16,22 @@
 
 <section class="amee-section" aria-labelledby="membres-titre">
 <h2 id="membres-titre" class="amee-section-titre">Personnes du groupe</h2>
+<form method="post" action="{% url 'bo_groupe_gestion_lot' %}" id="lot-form">{% csrf_token %}
+<div class="amee-filtres mb-3">
+<div class="amee-filtre"><label for="lot-action">Pour les personnes cochées</label>
+<select id="lot-action" name="action" class="select select-bordered" required>
+<option value="">Choisir une action</option><option value="retirer">Retirer l'accès</option><option value="retablir">Rétablir l'accès</option><option value="role">Changer le rôle</option></select></div>
+<div class="amee-filtre"><label for="lot-role">Nouveau rôle (si changement)</label>
+<select id="lot-role" name="role" class="select select-bordered"><option value="">—</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select></div>
+<div class="amee-filtre-action"><button class="btn btn-primary" onclick="return confirm('Appliquer cette action aux personnes cochées ?')">Appliquer</button></div>
+</div>
+</form>
 <div class="overflow-x-auto"><table class="table table-zebra table-compact">
-<thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th>Action</th></tr></thead>
+<thead><tr><th><input type="checkbox" class="checkbox checkbox-sm" aria-label="Tout cocher" onclick="document.querySelectorAll('input[name=acces]').forEach(c=>{if(!c.disabled)c.checked=this.checked})"></th><th>Personne</th><th>Rôle</th><th>État</th><th>Action</th></tr></thead>
 <tbody>
 {% for a in acces %}
 <tr>
+<td><input type="checkbox" name="acces" value="{{ a.pk }}" form="lot-form" class="checkbox checkbox-sm" aria-label="Choisir {{ a.user.get_full_name|default:a.user.email }}"{% if a.user_id == request.user.pk %} disabled{% endif %}></td>
 <td><strong>{{ a.user.get_full_name|default:a.user.email }}</strong><br><span class="text-xs opacity-60">{{ a.user.email }}</span></td>
 <td>{{ a.get_role_display }}<br><span class="text-xs opacity-60">{{ a.description }}</span></td>
 <td>{% if a.actif %}Actif{% else %}Accès retiré{% endif %}</td>
@@ -38,7 +49,7 @@
 </td>
 </tr>
 {% empty %}
-<tr><td colspan="4" class="p-4">{% include "ui/etat_vide.html" with message="Aucune personne dans le groupe." %}</td></tr>
+<tr><td colspan="5" class="p-4">{% include "ui/etat_vide.html" with message="Aucune personne dans le groupe." %}</td></tr>
 {% endfor %}
 </tbody></table></div>
 </section>

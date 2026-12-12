@@ -61,6 +61,7 @@ urlpatterns = [
     # --- GROUPE DE GESTION (SUPERADMIN) ---
     path("groupe-gestion/", groupe_gestion_views.groupe, name="bo_groupe_gestion"),
     path("groupe-gestion/ajouter/", groupe_gestion_views.ajouter, name="bo_groupe_gestion_ajouter"),
+    path("groupe-gestion/lot/", groupe_gestion_views.modifier_plusieurs, name="bo_groupe_gestion_lot"),
     path("groupe-gestion/<int:acces_id>/", groupe_gestion_views.modifier, name="bo_groupe_gestion_modifier"),
 
     # --- MISSIONS & COLLABORATIONS ---
