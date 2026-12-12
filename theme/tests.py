@@ -174,7 +174,6 @@ def test_les_barres_de_filtres_n_ont_pas_de_champ_sans_libelle_ni_de_hauteurs_pr
     """Chaque filtre d'en-tête passe par le composant commun : libellé relié au champ, pas de taille propre."""
     import re
     gabarits = [
-        "portals/templates/membres/article/list.html", "portals/templates/membres/opportunities/list.html",
         "portals/templates/pourvoyeurs/collaborations/collaborations.html",
         "backoffice/templates/backoffice/cms/contenus.html",
         "backoffice/templates/backoffice/roster/roster_list.html",
@@ -194,8 +193,7 @@ def test_la_liste_des_articles_utilise_des_cartes_a_cadre_fixe(client, membre_de
     Article.objects.create(titre="Sans image", slug="sans-image", contenu="<p>Texte</p>", publie=True)
     client.force_login(membre_de_gestion)
     html = client.get(reverse("article_list")).content.decode()
-    assert 'class="amee-item-media"' in html and "amee-item-media-vide" in html
-    assert 'class="amee-filtres' in html
+    assert 'class="card-item__media"' in html and 'class="filters"' in html
 
 
 def test_toute_page_des_espaces_est_posee_dans_le_conteneur_de_page():

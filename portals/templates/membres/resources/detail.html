@@ -1,0 +1,26 @@
+{% extends base_template %}
+{% block title %}{{ ressource.titre }}{% endblock %}
+{% block content %}
+<div class="ds" style="background:transparent">
+<div class="page page--read">
+  <a class="back" href="{% url 'resources_list' %}"><i data-lucide="arrow-left" class="ic"></i>Ressources</a>
+  <div class="page-head"><div>
+    <div class="card-item__meta" style="margin-bottom:8px"><span class="badge badge--neutral">{{ ressource.get_categorie_display }}</span><span>Publiée le {{ ressource.cree_le|date:"d/m/Y" }}</span></div>
+    <h1>{{ ressource.titre }}</h1>
+  </div></div>
+
+  <section class="panel" aria-labelledby="r-desc">
+    <div class="panel__head"><h2 id="r-desc">À propos de ce document</h2></div>
+    {% if ressource.description %}<div class="prose-ds">{{ ressource.description|linebreaks }}</div>{% else %}<p class="absent" style="margin:0">Aucune description n'a été ajoutée à ce document.</p>{% endif %}
+  </section>
+
+  <section class="panel" aria-labelledby="r-fichier">
+    <div class="panel__head"><h2 id="r-fichier">Le fichier</h2></div>
+    <div class="doc-line">
+      <span>{% if ressource.extension %}Document {{ ressource.extension }}{% else %}Document{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %}</span>
+      <a class="btn btn--primary" href="{% url 'resource_download' ressource.id %}"><i data-lucide="download" class="ic"></i>Télécharger</a>
+    </div>
+  </section>
+</div>
+</div>
+{% endblock %}

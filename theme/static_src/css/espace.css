@@ -533,3 +533,33 @@
   .ds .msg-layout--cadre .thread__body{max-height:60vh}
   .ds .composer__hint{display:none}
 }
+
+/* Cartes de contenu (actualités, ressources, opportunités) : toute la carte est cliquable par le lien du titre */
+.ds .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;margin-top:16px}
+.ds .card-item{position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);transition:border-color .12s}
+.ds .card-item:hover{border-color:var(--border-strong)}
+.ds .card-item:focus-within{outline:2px solid var(--focus);outline-offset:2px}
+.ds .card-item__media{aspect-ratio:16/9;background:var(--bg-inset);display:flex;align-items:center;justify-content:center;color:var(--ink-muted)}
+.ds .card-item__media img{width:100%;height:100%;object-fit:cover}
+.ds .card-item__body{display:flex;flex:1;flex-direction:column;gap:8px;padding:16px}
+.ds .card-item__meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
+.ds .card-item h2{font:600 17px/24px var(--font-sans)}
+.ds .card-item h2 a{color:var(--ink);text-decoration:none}
+.ds .card-item h2 a::after{content:"";position:absolute;inset:0}
+.ds .card-item h2 a:focus-visible{outline:none}
+.ds .card-item__text{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0;color:var(--ink-muted);font:400 15px/22px var(--font-sans)}
+.ds .card-item__more{display:inline-flex;align-items:center;gap:4px;margin-top:auto;padding-top:4px;color:var(--brand-text);font:500 15px/22px var(--font-sans)}
+
+/* Fiche de contenu (détail d'une actualité, d'une ressource ou d'une opportunité) */
+.ds .prose-ds{font:400 16px/26px var(--font-sans);color:var(--ink)}
+.ds .prose-ds p{margin:0 0 16px}
+.ds .doc-line{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* Carte de consultant : lecture rapide pour décider d'en savoir plus */
+.ds .chips{display:flex;flex-wrap:wrap;gap:6px}
+.ds .chip-s{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border:1px solid var(--border-strong);border-radius:var(--radius-pill);background:var(--bg-card);color:var(--ink);font:400 14px/20px var(--font-sans)}
+.ds .expert-card .expert__name::after{content:"";position:absolute;inset:0}
+.ds .expert-card{position:relative}
+.ds .expert-card .item-card__foot .btn{position:relative;z-index:1}
+.ds .expert-facts{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0;color:var(--ink-muted);font:400 14px/20px var(--font-sans)}
+.ds .filters select.select{height:40px}

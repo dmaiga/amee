@@ -1,65 +1,39 @@
-{% extends "base_espace.html" %}
+{% extends base_template %}
 {% block title %}Opportunités{% endblock %}
-
 {% block content %}
-<div class="amee-page">
+<div class="ds" style="background:transparent">
+<div class="page">
+  <div class="page-head"><div><h1>Opportunités professionnelles</h1><p class="lead">Offres d'emploi, stages et appels d'offres partagés par le réseau AMEE.</p></div></div>
 
-<header class="amee-page-header">
-  <div>
-    <h1>Opportunités professionnelles</h1>
-    <p>Découvrez les opportunités du réseau AMEE.</p>
-  </div>
-  {% include "membres/_affichage.html" with section="opportunites" %}
-</header>
+  <form class="filters" role="search" aria-label="Filtrer les opportunités" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="filtre-statut">Statut</label>
+        <select id="filtre-statut" name="statut" class="select"><option value="">Toutes</option><option value="actives"{% if selected_statut == "actives" %} selected{% endif %}>Actives</option><option value="expirees"{% if selected_statut == "expirees" %} selected{% endif %}>Expirées</option></select></div>
+      <div class="field"><label for="filtre-type">Type</label>
+        <select id="filtre-type" name="type" class="select"><option value="">Tous les types</option>{% for code, label in type_choices %}<option value="{{ code }}"{% if selected_type == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{% url 'opportunities_list' %}">Réinitialiser</a></div>
+  </form>
 
-<form method="get" class="amee-filtres">
-  <div class="amee-filtre">
-    <label for="filtre-statut">Statut</label>
-    <select id="filtre-statut" name="statut" class="select select-bordered">
-      <option value="">Toutes</option>
-      <option value="actives"{% if selected_statut == "actives" %} selected{% endif %}>Actives</option>
-      <option value="expirees"{% if selected_statut == "expirees" %} selected{% endif %}>Expirées</option>
-    </select>
-  </div>
-  <div class="amee-filtre">
-    <label for="filtre-type">Type</label>
-    <select id="filtre-type" name="type" class="select select-bordered">
-      <option value="">Tous les types</option>
-      {% for code, label in type_choices %}
-      <option value="{{ code }}"{% if selected_type == code %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Filtrer</button>
-  </div>
-</form>
-
-<div data-affichage-conteneur class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-{% for o in opportunities %}
-  <article class="amee-item-card amee-item-sans-media affichage-item">
-    <div class="amee-item-corps">
-      <div class="amee-item-meta">
-        <span class="badge badge-sm badge-outline">{{ o.get_type_display }}</span>
-        {% if o.est_expire %}<span class="amee-etat amee-etat-erreur">Expirée</span>{% else %}<span class="amee-etat amee-etat-publie">Active</span>{% endif %}
+  {% if opportunities %}
+  <div class="cards">
+    {% for o in opportunities %}
+    <article class="card-item">
+      <div class="card-item__body">
+        <div class="card-item__meta"><span class="badge badge--neutral">{{ o.get_type_display }}</span>{% if o.est_expire %}<span class="badge badge--danger">Expirée</span>{% else %}<span class="badge badge--success">Active</span>{% endif %}</div>
+        <h2><a href="{% url 'opportunity_detail' o.id %}">{{ o.titre }}</a></h2>
+        <p class="card-item__text">{{ o.description|truncatewords:25 }}</p>
+        {% if o.date_limite %}<p class="card-item__meta" style="margin:0">Clôture : {{ o.date_limite|date:"d/m/Y" }}{% if not o.est_expire %} · dans {{ o.date_limite|timeuntil }}{% endif %}</p>{% endif %}
+        <span class="card-item__more">Voir le détail<i data-lucide="arrow-right" class="ic"></i></span>
       </div>
-      <h2 class="amee-item-titre">{{ o.titre }}</h2>
-      <p class="amee-item-extrait affichage-description">{{ o.description|truncatewords:25 }}</p>
-      {% if o.date_limite %}
-      <p class="text-xs text-base-content/60">Clôture : {{ o.date_limite|date:"d M Y" }}{% if not o.est_expire %} · <span class="font-semibold text-warning">dans {{ o.date_limite|timeuntil }}</span>{% endif %}</p>
-      {% endif %}
-    </div>
-    <div class="amee-item-actions">
-      <a href="{% url 'opportunity_detail' o.id %}" class="btn btn-primary btn-sm">Voir le détail</a>
-    </div>
-  </article>
-{% empty %}
-  <div class="col-span-full">
-    {% include "ui/etat_vide.html" with message="Aucune opportunité ne correspond pour le moment." %}
+    </article>
+    {% endfor %}
   </div>
-{% endfor %}
+  {% elif selected_type or selected_statut %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune opportunité ne correspond</h3><p>Retirez un filtre pour voir toutes les opportunités.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'opportunities_list' %}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="briefcase" class="ic"></i></span><h3>Aucune opportunité pour le moment</h3><p>Les offres partagées par le réseau apparaîtront ici.</p></div>
+  {% endif %}
 </div>
-
 </div>
-{% include "membres/_affichage.html" with section="opportunites" script=True %}
 {% endblock %}

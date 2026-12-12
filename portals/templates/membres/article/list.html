@@ -1,65 +1,37 @@
 {% extends base_template %}
-
 {% block title %}Actualités AMEE{% endblock %}
-
 {% block content %}
-<div class="amee-page">
+<div class="ds" style="background:transparent">
+<div class="page">
+  <div class="page-head"><div><h1>Actualités et publications</h1><p class="lead">Restez informé des actualités du réseau AMEE.</p></div></div>
 
-<header class="amee-page-header">
-  <div>
-    <h1>Actualités &amp; Publications</h1>
-    <p>Restez informé des actualités du réseau AMEE.</p>
-  </div>
-  {% include "membres/_affichage.html" with section="articles" %}
-</header>
-
-<form method="get" class="amee-filtres">
-  <div class="amee-filtre">
-    <label for="filtre-type">Thème</label>
-    <select id="filtre-type" name="type" class="select select-bordered">
-      <option value="">Tous les thèmes</option>
-      {% for code, label in type_choices %}
-      <option value="{{ code }}"{% if selected_type == code %} selected{% endif %}>{{ label }}</option>
-      {% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Filtrer</button>
-  </div>
-</form>
-
-<div data-affichage-conteneur class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-{% for e in articles %}
-  <article class="amee-item-card affichage-item">
-    <div class="amee-item-media">
-      {% if e.image %}<img src="{{ e.image.url }}" alt="" loading="lazy">
-      {% else %}<div class="amee-item-media-vide" aria-hidden="true"><i class="fa-regular fa-newspaper text-3xl"></i></div>{% endif %}
+  <form class="filters" role="search" aria-label="Filtrer les publications" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="filtre-type">Thème</label>
+        <select id="filtre-type" name="type" class="select"><option value="">Tous les thèmes</option>{% for code, label in type_choices %}<option value="{{ code }}"{% if selected_type == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
     </div>
-    <div class="amee-item-corps">
-      <div class="amee-item-meta">
-        <span class="badge badge-sm badge-outline">{{ e.get_type_display }}</span>
-        <span>{{ e.date_publication|date:"d M Y" }}</span>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{% url 'article_list' %}">Réinitialiser</a></div>
+  </form>
+
+  {% if articles %}
+  <div class="cards">
+    {% for e in articles %}
+    <article class="card-item">
+      <div class="card-item__media">{% if e.image %}<img src="{{ e.image.url }}" alt="" loading="lazy">{% else %}<i data-lucide="newspaper" class="ic" aria-hidden="true"></i>{% endif %}</div>
+      <div class="card-item__body">
+        <div class="card-item__meta"><span class="badge badge--neutral">{{ e.get_type_display }}</span><span>{{ e.date_publication|date:"d/m/Y" }}</span></div>
+        <h2><a href="{% url 'article_detail' e.slug %}">{{ e.titre }}</a></h2>
+        <p class="card-item__text">{{ e.contenu|striptags|truncatewords:25 }}</p>
+        <span class="card-item__more">Lire<i data-lucide="arrow-right" class="ic"></i></span>
       </div>
-      <h2 class="amee-item-titre">{{ e.titre }}</h2>
-      <p class="amee-item-extrait affichage-description">{{ e.contenu|striptags|truncatewords:25 }}</p>
-    </div>
-    <div class="amee-item-actions">
-      <span class="mr-auto text-xs text-base-content/60">{{ e.lectures }} lecture{{ e.lectures|pluralize }}</span>
-      <a href="{% url 'article_detail' e.slug %}" class="btn btn-primary btn-sm">Lire</a>
-    </div>
-  </article>
-{% empty %}
-  <div class="col-span-full">
-    {% if selected_type %}
-      {% url 'article_list' as retour %}
-      {% include "ui/etat_vide.html" with message="Aucune publication pour ce thème." action_url=retour action_libelle="Voir toutes les publications" %}
-    {% else %}
-      {% include "ui/etat_vide.html" with message="Aucune publication disponible pour le moment." %}
-    {% endif %}
+    </article>
+    {% endfor %}
   </div>
-{% endfor %}
+  {% elif selected_type %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune publication pour ce thème</h3><p>Choisissez un autre thème pour voir les publications.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'article_list' %}">Voir toutes les publications</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="newspaper" class="ic"></i></span><h3>Aucune publication pour le moment</h3><p>Les actualités du réseau apparaîtront ici.</p></div>
+  {% endif %}
 </div>
-
 </div>
-{% include "membres/_affichage.html" with section="articles" script=True %}
 {% endblock %}

@@ -127,4 +127,12 @@
 </dialog>
 {% endif %}{% endif %}
 {% endif %}
+<script>
+(function () {
+    // « Inviter » depuis la liste ouvre directement la fenêtre d'invitation.
+    if (new URLSearchParams(window.location.search).get("inviter") !== "1") return;
+    var ouvrir = document.querySelector('[data-dialog-open="dlg-inviter"]');
+    if (ouvrir) window.addEventListener("load", function () { ouvrir.click(); });
+})();
+</script>
 {% endblock %}

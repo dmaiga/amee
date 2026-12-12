@@ -10,11 +10,6 @@
     </div>
   </div>
 
-  <div class="tabs" role="tablist">
-    <a class="tab" role="tab" aria-selected="true" href="{% url 'pourvoyeur_experts' %}">Annuaire</a>
-    <a class="tab" role="tab" aria-selected="false" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a>
-  </div>
-
   <form class="filters" role="search" aria-label="Filtrer les consultants" method="get">
     {% if request.GET.mission %}<input type="hidden" name="mission" value="{{ request.GET.mission }}">{% endif %}
     <div class="filters__grid">
@@ -37,36 +32,30 @@
   {% if experts %}
   <div class="expert-grid">
     {% for expert in experts %}
-    <article class="item-card">
+    <article class="item-card expert-card">
       <div class="item-card__top">
         <div class="person">
           {% if expert.user.photo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{% if expert.user.photo_miniature %}{{ expert.user.photo_miniature.url }}{% else %}{{ expert.user.photo.url }}{% endif %}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}</span>{% endif %}
           <div>
             <a class="expert__name" href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}">{{ expert.user.get_full_name }}</a>
-            <span class="person__sub">{% if expert.niveau_seniorite %}{{ expert.get_niveau_seniorite_display }}{% endif %}{% if expert.annees_experience_ees %}{% if expert.niveau_seniorite %}, {% endif %}{{ expert.annees_experience_ees }} an{{ expert.annees_experience_ees|pluralize }} d'expérience{% endif %}</span>
+            <span class="person__sub availability{% if not expert.est_disponible %} availability--off{% endif %}">{% if expert.est_disponible %}Disponible{% else %}Indisponible{% endif %}</span>
           </div>
         </div>
       </div>
-      <div style="min-height:24px">
+      {% if expert.recommande_amee or expert.acces_contact %}<div class="chips">
         {% if expert.recommande_amee %}<span class="badge badge--recommended">Recommandé par l'AMEE</span>{% endif %}
         {% if expert.acces_contact %}<span class="badge badge--success">En relation</span>{% endif %}
-      </div>
+      </div>{% endif %}
       <p class="expert__title">{{ expert.titre_professionnel|default:"Titre non renseigné" }}</p>
-      <p class="availability">{% if expert.est_disponible %}Disponible{% else %}Indisponible{% endif %}{% if expert.statut_professionnel %}, {{ expert.get_statut_professionnel_display|lower }}{% endif %}</p>
-      <dl>
-        <dt>Secteurs</dt><dd>{{ expert.secteurs_pour_pourvoyeurs|join:", "|default:"Non renseigné"|truncatechars:50 }}</dd>
-        <dt>Zones</dt><dd>{{ expert.zones_pour_pourvoyeurs|join:", "|default:"Non renseigné"|truncatechars:50 }}</dd>
-        <dt>Langues</dt><dd>{{ expert.langues|default:"Non renseigné"|truncatechars:40 }}</dd>
-      </dl>
+      <p class="expert-facts">
+        {% if expert.niveau_seniorite %}<span>{{ expert.get_niveau_seniorite_display }}</span>{% endif %}
+        {% if expert.annees_experience_ees %}<span>{{ expert.annees_experience_ees }} an{{ expert.annees_experience_ees|pluralize }} d'expérience</span>{% endif %}
+        {% if expert.langues %}<span>{{ expert.langues|truncatechars:40 }}</span>{% endif %}
+      </p>
+      {% if expert.secteurs_pour_pourvoyeurs %}<div class="chips">{% for secteur in expert.secteurs_pour_pourvoyeurs|slice:":3" %}<span class="chip-s">{{ secteur }}</span>{% endfor %}{% if expert.secteurs_pour_pourvoyeurs|length > 3 %}<span class="chip-s">+{{ expert.secteurs_pour_pourvoyeurs|length|add:"-3" }}</span>{% endif %}</div>{% endif %}
       <div class="item-card__foot">
-        <a class="btn btn--primary" href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}#inviter"><i data-lucide="send" class="ic"></i>Inviter</a>
-        <span class="act-wrap" data-menu>
-          <button type="button" class="btn btn--ghost btn--sm" aria-haspopup="menu" aria-expanded="false" aria-label="Actions pour {{ expert.user.get_full_name }}">Actions<i data-lucide="chevron-down" class="ic"></i></button>
-          <div class="act-menu" role="menu" hidden>
-            <a role="menuitem" href="{% url 'pourvoyeur_expert_detail' expert.id %}">Voir le profil</a>
-            {% if expert.acces_contact %}<a role="menuitem" href="{% url 'messagerie_fil' expert.user_id %}">Écrire</a>{% endif %}
-          </div>
-        </span>
+        {% if compte_pourvoyeur_restreint %}<span class="reason">Invitation indisponible : {{ raison_compte_restreint }}</span>
+        {% else %}<a class="btn btn--primary btn--sm" href="{% url 'pourvoyeur_expert_detail' expert.id %}?{% if request.GET.mission %}mission={{ request.GET.mission|urlencode }}&amp;{% endif %}inviter=1"><i data-lucide="send" class="ic"></i>Inviter</a>{% endif %}
       </div>
     </article>
     {% endfor %}

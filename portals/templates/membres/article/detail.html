@@ -1,119 +1,43 @@
 {% extends base_template %}
-
 {% block title %}{{ article.titre }}{% endblock %}
-
 {% block content %}
-<div class="amee-page">
+<div class="ds" style="background:transparent">
+<div class="page page--read">
+  <a class="back" href="{% url 'article_list' %}"><i data-lucide="arrow-left" class="ic"></i>Actualités et publications</a>
+  <div class="page-head"><div>
+    <div class="card-item__meta" style="margin-bottom:8px"><span class="badge badge--neutral">{{ article.get_type_display }}</span><span>Publié le {{ article.date_publication|date:"d/m/Y" }}</span></div>
+    <h1>{{ article.titre }}</h1>
+  </div></div>
 
-    <nav class="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-slate-400">
-        <a href="{% url 'article_list' %}" class="hover:text-primary transition-colors">Espace</a>
-        <i class="fa-solid fa-chevron-right text-[8px]"></i>
-        <span class="text-slate-900">Actualité</span>
-    </nav>
+  <div class="layout-2">
+    <div>
+      <section class="panel"><div class="prose-ds">{{ article.contenu|linebreaks }}</div></section>
 
-    <div class="space-y-4">
-        <div class="flex flex-wrap gap-2">
-            <span class="badge badge-primary badge-sm font-bold uppercase tracking-tighter">
-                {{ article.get_type_display }}
-            </span>
-            {% if article.date_publication > timezone.now|add:"-48h" %}
-                <span class="badge badge-secondary badge-sm font-bold">NOUVEAU</span>
-            {% endif %}
-        </div>
+      {% if article.documents.all %}
+      <section class="panel" aria-labelledby="a-docs"><div class="panel__head"><h2 id="a-docs">Documents à télécharger</h2></div>
+        <ul class="plain">{% for doc in article.documents.all %}<li class="doc-line"><span>{{ doc.libelle }} <span class="absent">{{ doc.extension }}</span></span><a class="btn btn--secondary btn--sm" href="{{ doc.fichier.url }}" download><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
 
-        <h1 class="text-3xl md:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
-            {{ article.titre }}
-        </h1>
-
-        <div class="flex items-center gap-4 text-xs text-slate-500 font-medium border-b border-slate-100 pb-6">
-            <div class="flex items-center gap-1.5">
-                <i class="fa-regular fa-calendar"></i>
-                {{ article.date_publication|date:"d F Y" }}
-            </div>
-            <div class="flex items-center gap-1.5">
-                <i class="fa-regular fa-eye"></i>
-                {{ article.lectures }} vue{{ article.lectures|pluralize }}
-            </div>
-        </div>
+      {% if article.lien_externe %}
+      <section class="panel"><div class="doc-line"><span><strong>Ressource complémentaire disponible</strong></span><a class="btn btn--primary" href="{{ article.lien_externe }}" target="_blank" rel="noopener">Consulter le lien externe<i data-lucide="external-link" class="ic"></i></a></div></section>
+      {% endif %}
     </div>
 
-    {% if article.image %}
-    <button type="button" class="lg:hidden block w-full rounded-xl border border-slate-100 bg-slate-50 overflow-hidden cursor-zoom-in" data-lightbox="{{ article.image.url }}" aria-label="Agrandir l'image">
-        <img src="{{ article.image.url }}" alt="{{ article.titre }}" class="w-full max-h-48 object-contain">
-    </button>
-    {% endif %}
-
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-10">
-        
-        <div class="lg:col-span-8">
-            <div class="prose prose-slate prose-headings:text-slate-900 prose-p:text-slate-600 prose-p:leading-relaxed max-w-none">
-                {{ article.contenu|linebreaks }}
-            </div>
-
-            {% if article.documents.all %}
-            <div class="mt-10 p-6 bg-slate-50 rounded-2xl border border-slate-100">
-                <h2 class="font-bold text-sm text-slate-700 mb-3">Documents à télécharger</h2>
-                <ul class="space-y-2">
-                    {% for doc in article.documents.all %}
-                    <li><a href="{{ doc.fichier.url }}" download class="text-primary font-medium text-sm"><i class="fa-solid fa-file-arrow-down mr-2"></i>{{ doc.libelle }}</a> <span class="text-xs text-slate-400">{{ doc.extension }}</span></li>
-                    {% endfor %}
-                </ul>
-            </div>
-            {% endif %}
-
-            {% if article.lien_externe %}
-            <div class="mt-10 p-6 bg-slate-50 rounded-2xl border border-slate-100 flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3 text-slate-700">
-                    <i class="fa-solid fa-link text-primary"></i>
-                    <span class="font-bold text-sm">Ressource complémentaire disponible</span>
-                </div>
-                <a href="{{ article.lien_externe }}" 
-                   target="_blank" 
-                   class="btn btn-primary shadow-md btn-sm md:btn-md normal-case">
-                   Consulter le lien externe
-                   <i class="fa-solid fa-arrow-up-right-from-square ml-2 text-xs"></i>
-                </a>
-            </div>
-            {% endif %}
-        </div>
-
-        <div class="hidden lg:block lg:col-span-4 space-y-6">
-            <div class="sticky top-6">
-                {% if article.image %}
-                <button type="button" class="relative block w-full mb-6 rounded-xl border border-slate-100 bg-slate-50 overflow-hidden cursor-zoom-in" data-lightbox="{{ article.image.url }}" aria-label="Agrandir l'image">
-                    <img src="{{ article.image.url }}" alt="{{ article.titre }}" class="w-full max-h-72 object-contain">
-                    <span class="absolute right-2 bottom-2 rounded bg-black/65 px-2 py-0.5 text-xs text-white">Cliquer pour agrandir</span>
-                </button>
-                {% endif %}
-                    
-                    
-                    <div class="pt-4 border-t border-slate-100">
-                         <p class="text-[11px] text-slate-400 leading-relaxed font-medium italic">
-                            Publié par AMEE. Ce contenu est réservé aux membres du réseau.
-                         </p>
-                    </div>
-                 </div>
-        </div>
-
+    <div>
+      {% if article.image %}
+      <button type="button" class="panel" style="display:block;width:100%;padding:8px;cursor:zoom-in" data-lightbox="{{ article.image.url }}" aria-label="Agrandir l'image"><img src="{{ article.image.url }}" alt="{{ article.titre }}" style="display:block;width:100%;max-height:320px;object-fit:contain"></button>
+      {% endif %}
+      <p class="help" style="color:var(--ink-muted)">Publié par l'AMEE. Ce contenu est réservé aux membres du réseau.</p>
     </div>
-
-    <div class="mt-12 text-center border-t border-slate-100 pt-10">
-        <a href="{% if request.user.role == 'POURVOYEUR' %}{% url 'pourvoyeur-dashboard' %}{% else %}{% url 'portal_dashboard' %}{% endif %}" class="btn btn-ghost btn-sm text-slate-500">
-            <i class="fa-solid fa-arrow-left mr-2"></i>
-            Retour au tableau de bord
-        </a>
-    </div>
-
+  </div>
+</div>
 </div>
 
-<style>
-    /* Correction pour l'interlignage du contenu généré par linebreaks */
-    .prose p { margin-bottom: 1.5em; }
-</style>
 {% if article.image %}
-<dialog id="lightbox" class="rounded-xl p-2 max-w-5xl w-[calc(100%-2rem)] bg-base-100" aria-label="Image agrandie">
-    <div class="flex justify-end pb-2"><button type="button" class="btn btn-sm btn-ghost" id="lightbox-close" aria-label="Fermer l'image">Fermer ×</button></div>
-    <img id="lightbox-image" src="" alt="" class="mx-auto max-h-[80vh] object-contain">
+<dialog id="lightbox" class="ds dialog" aria-label="Image agrandie">
+  <div class="dialog__head"><h2>Image</h2><button type="button" class="icon-btn" id="lightbox-close" aria-label="Fermer l'image"><i data-lucide="x"></i></button></div>
+  <div class="dialog__body"><img id="lightbox-image" src="" alt="" style="max-width:100%;max-height:75vh;object-fit:contain;margin:auto"></div>
 </dialog>
 <script>
 (function () {

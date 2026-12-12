@@ -1,14 +1,9 @@
 {% extends "base_pourvoyeur.html" %}
 {% load messagerie_tags %}
-{% block title %}Trouver un consultant{% endblock %}
+{% block title %}Mes mises en relation{% endblock %}
 {% block content %}
 <div class="page">
-  <div class="page-head"><div><h1>Trouver un consultant</h1><p class="lead">Choisissez qui inviter à répondre à un appel à mission.</p></div></div>
-  <div class="tabs" role="tablist">
-    <a class="tab" role="tab" aria-selected="false" href="{% url 'pourvoyeur_experts' %}">Annuaire</a>
-    <a class="tab" role="tab" aria-selected="true" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a>
-  </div>
-
+  <div class="page-head"><div><h1>Mes mises en relation</h1><p class="lead">Une mise en relation vous donne accès aux coordonnées d'un consultant, et vous permet de lui écrire, quand il l'accepte. Retrouvez ici vos demandes et ses réponses.</p></div></div>
   <form class="filters" role="search" aria-label="Filtrer les mises en relation" method="get">
     <div class="filters__grid">
       <div class="field"><label for="r-st">Statut</label><select id="r-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>

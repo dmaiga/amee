@@ -1,39 +1,25 @@
 {% extends base_template %}
 {% block title %}Ressources AMEE{% endblock %}
 {% block content %}
-<div class="amee-page">
-
-<header class="amee-page-header">
-  <div>
-    <h1>Ressources AMEE</h1>
-    <p>Documents et outils à télécharger.</p>
-  </div>
-  {% include "membres/_affichage.html" with section="ressources" %}
-</header>
-
-<div data-affichage-conteneur class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-{% for r in ressources %}
-  <article class="amee-item-card amee-item-sans-media affichage-item">
-    <div class="amee-item-corps">
-      <div class="amee-item-meta">
-        <span class="badge badge-sm badge-outline">{{ r.get_categorie_display }}</span>
-        <span>{{ r.cree_le|date:"d M Y" }}</span>
+<div class="ds" style="background:transparent">
+<div class="page">
+  <div class="page-head"><div><h1>Ressources</h1><p class="lead">Guides, textes réglementaires et études de cas publiés par l'AMEE.</p></div></div>
+  {% if ressources %}
+  <div class="cards">
+    {% for r in ressources %}
+    <article class="card-item">
+      <div class="card-item__body">
+        <div class="card-item__meta"><span class="badge badge--neutral">{{ r.get_categorie_display }}</span>{% if r.extension %}<span>{{ r.extension }}</span>{% endif %}<span>{{ r.cree_le|date:"d/m/Y" }}</span></div>
+        <h2><a href="{% url 'resource_detail' r.id %}">{{ r.titre }}</a></h2>
+        <p class="card-item__text">{{ r.description|default:"Aucune description." }}</p>
+        <span class="card-item__more">Voir la ressource<i data-lucide="arrow-right" class="ic"></i></span>
       </div>
-      <h2 class="amee-item-titre">{{ r.titre }}</h2>
-      <p class="amee-item-extrait affichage-description">{{ r.description|default:"Aucune description." }}</p>
-    </div>
-    <div class="amee-item-actions">
-      <span class="mr-auto text-xs text-base-content/60">{{ r.telechargements }} téléchargement{{ r.telechargements|pluralize }}</span>
-      <a href="{% url 'resource_download' r.id %}" class="btn btn-primary btn-sm">Télécharger</a>
-    </div>
-  </article>
-{% empty %}
-  <div class="col-span-full">
-    {% include "ui/etat_vide.html" with message="Aucune ressource disponible pour le moment." %}
+    </article>
+    {% endfor %}
   </div>
-{% endfor %}
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="folder-open" class="ic"></i></span><h3>Aucune ressource pour le moment</h3><p>Les documents publiés par l'AMEE apparaîtront ici.</p></div>
+  {% endif %}
 </div>
-
 </div>
-{% include "membres/_affichage.html" with section="ressources" script=True %}
 {% endblock %}

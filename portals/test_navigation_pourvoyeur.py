@@ -38,7 +38,7 @@ def test_le_suivi_separe_invitation_mission_candidature_et_mise_en_relation(clie
     assert "demande de contact" not in tableau.lower() and "collaboration" not in tableau.lower()
 
     annuaire = client.get(reverse("pourvoyeur_experts")).content.decode()
-    assert "Annuaire" in annuaire and "Mes mises en relation" in annuaire
+    assert "Trouver un consultant" in annuaire and "Mes mises en relation" in annuaire
     relations = client.get(reverse("pourvoyeur_mises_en_relation")).content.decode()
     assert "En attente du consultant" in relations
     invitations = client.get(reverse("pourvoyeur_invitations")).content.decode()

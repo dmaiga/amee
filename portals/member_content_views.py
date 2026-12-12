@@ -31,17 +31,34 @@ def resources_list(request):
         },
     )
 
+def _ressource_accessible(request, pk):
+    """Ressource visible, ou `None` si elle est réservée aux membres et que la personne n'est pas membre actif."""
+    resource = get_object_or_404(Resource.objects.visibles(), pk=pk)
+    if resource.reserve_aux_membres:
+        membership = getattr(request.user, "membership", None)
+        if not membership or not membership.est_membre_actif:
+            return None
+    return resource
+
+
+@login_required
+@portal_access_required("contenus")
+def resource_detail(request, pk):
+    resource = _ressource_accessible(request, pk)
+    if resource is None:
+        return redirect("resources_list")
+    return render(request, "membres/resources/detail.html", {
+        "ressource": resource, "base_template": gabarit_espace(request.user),
+    })
+
+
 @login_required
 @portal_access_required("contenus")
 def resource_download(request, pk):
 
-    resource = get_object_or_404(Resource.objects.visibles(), pk=pk)
-
-    # sécurité : ressource réservée
-    if resource.reserve_aux_membres:
-        membership = getattr(request.user, "membership", None)
-        if not membership or not membership.est_membre_actif:
-            return redirect("resources_list")
+    resource = _ressource_accessible(request, pk)
+    if resource is None:
+        return redirect("resources_list")
 
     # incrémentation atomique (important)
     Resource.objects.filter(pk=resource.pk).update(
@@ -148,6 +165,7 @@ def opportunities_list(request):
         "selected_type": selected_type,
         "selected_statut": statut,
         "type_choices": Opportunity.TYPE_CHOICES,
+        "base_template": gabarit_espace(request.user),
     }
 
     return render(
@@ -170,6 +188,7 @@ def opportunity_detail(request, pk):
         "membres/opportunities/detail.html",
         {
             "opportunity": opportunity,
+            "base_template": gabarit_espace(request.user),
         }
     )
 

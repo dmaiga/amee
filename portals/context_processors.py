@@ -56,8 +56,8 @@ def portal_state(request):
 _MENU_POURVOYEUR = (
     ("pourvoyeur-dashboard", "tableau"),
     ("pourvoyeur_mission", "appels"), ("mission_", "appels"), ("application_", "appels"), ("detail_postulation", "appels"),
+    ("pourvoyeur_mises_en_relation", "relations"),
     ("pourvoyeur_expert", "consultants"), ("pourvoyeur_demander_contact", "consultants"),
-    ("pourvoyeur_mises_en_relation", "consultants"),
     ("pourvoyeur_invitations", "invitations"), ("relancer_consultant", "invitations"),
     ("pourvoyeur_missions_confirmees", "missions"), ("pourvoyeur_collaborations", "missions"),
     ("pourvoyeur_feedback", "retours"),

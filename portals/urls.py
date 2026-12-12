@@ -23,7 +23,7 @@ from portals.member_dashboard_views import (
 )
 from portals.member_content_views import (
     article_detail, article_list, opportunity_detail, opportunities_list,
-    resource_download, resources_list,
+    resource_detail, resource_download, resources_list,
 )
 from portals.roster_views import (
     roster_accepter_reglement, roster_catalog_proposal, roster_cv, roster_dashboard,
@@ -119,6 +119,7 @@ urlpatterns = [
     path("espace/membership/",membership_detail, name="membership_detail",),
 
     path("espace/resources/",resources_list, name="resources_list",),
+    path("espace/resources/<int:pk>/", resource_detail, name="resource_detail"),
     path( "espace/resources/<int:pk>/download/",resource_download, name="resource_download"),
     
     path("espace/articles/", article_list, name="article_list"),
