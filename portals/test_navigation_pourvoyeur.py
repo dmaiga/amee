@@ -30,7 +30,7 @@ def test_le_suivi_separe_invitation_mission_candidature_et_mise_en_relation(clie
 
     tableau = client.get(reverse("pourvoyeur-dashboard")).content.decode()
     assert "candidature" in tableau and "Missions" in tableau and "Retours d’expérience" in tableau
-    assert "À traiter maintenant" in tableau and "Appels à mission récents" in tableau
+    assert "À traiter" in tableau and "Appels récents" in tableau
     assert "Étude eau" in tableau and reverse("pourvoyeur_mission_detail", args=[appel.pk]) in tableau
     menu = tableau[tableau.index('id="app-sidebar"'):]
     assert menu.index("Besoin") < menu.index("Suivi") < menu.index("Échanges") < menu.index("Aide")

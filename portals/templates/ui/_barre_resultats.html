@@ -1,0 +1,21 @@
+{% comment %}
+Ligne de résultat d'une liste : nombre, filtres actifs retirables, tri.
+Paramètres : nombre, libelle (ex. "appels à mission"), puces, reinitialiser (adresse), tris (liste de (valeur, libellé)), tri (valeur courante).
+{% endcomment %}
+<div class="resultbar">
+  <div class="resultbar__left">
+    <span class="resultbar__count" role="status">{{ nombre }} {{ libelle }}</span>
+    {% for p in puces %}<span class="chip">{{ p.libelle }} : {{ p.valeur }}<a href="{{ p.retirer }}" class="chip__x" aria-label="Retirer le filtre {{ p.libelle }} : {{ p.valeur }}"><i data-lucide="x" class="ic"></i></a></span>{% endfor %}
+    {% if puces|length > 1 %}<a class="btn btn--ghost btn--sm" href="{{ reinitialiser }}">Tout réinitialiser</a>{% endif %}
+  </div>
+  {% if tris %}
+  <form method="get" class="sort" action="">
+    {% for cle, valeur in request.GET.items %}{% if cle != "tri" and cle != "page" %}<input type="hidden" name="{{ cle }}" value="{{ valeur }}">{% endif %}{% endfor %}
+    <label for="tri-liste">Trier par</label>
+    <select id="tri-liste" name="tri" class="select" onchange="this.form.submit()">
+      {% for valeur, libelle_tri in tris %}<option value="{{ valeur }}"{% if valeur == tri %} selected{% endif %}>{{ libelle_tri }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn btn--secondary btn--sm" type="submit">Trier</button></noscript>
+  </form>
+  {% endif %}
+</div>

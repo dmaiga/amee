@@ -202,22 +202,12 @@ class PourvoyeurMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
     access_level = "pourvoyeur"
     template_name = "pourvoyeurs/missions/liste_missions.html"
     context_object_name = "missions"
+    STATUTS = {"ouvert": "ACTIVE", "cloture": "TERMINEE", "brouillon": "BROUILLON", "annule": "ANNULEE"}
+    LIBELLES_STATUT = {"ouvert": "Ouvert", "cloture": "Clôturé", "brouillon": "Brouillon", "annule": "Annulé"}
+    TYPES = {"public": "PUBLIQUE", "prive": "PRIVEE"}
+    TRIS = {"recent": "-cree_le", "ancien": "cree_le", "titre": "titre"}
 
-    def get_queryset(self):
-
-        since = timezone.now() - timedelta(hours=24)
-
-        recent_applications = MissionApplication.objects.filter(
-            mission=OuterRef("pk"),
-            cree_le__gte=since
-        )
-
-        recent_responses = ContactRequest.objects.filter(
-            mission=OuterRef("pk"),
-            statut="MISSION_CONFIRME",
-            cree_le__gte=since
-        )
-
+    def _de_base(self):
         return (
             Mission.objects
             .filter(pourvoyeur=self.request.user)
@@ -225,28 +215,48 @@ class PourvoyeurMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
                 nb_contacts=Count("contacts", distinct=True),
                 nb_applications=Count("applications", distinct=True),
                 nb_candidatures_attente=Count("applications", filter=Q(applications__statut="EN_ATTENTE"), distinct=True),
-                has_new_application=Exists(recent_applications),
-                has_new_response=Exists(recent_responses),
             )
-            .order_by("-cree_le")
         )
+
+    def get_queryset(self):
+        from portals.listes import choix
+        requete = self.request
+        queryset = self._de_base()
+        q = requete.GET.get("q", "").strip()
+        if q:
+            queryset = queryset.filter(titre__icontains=q)
+        statut = choix(requete, "statut", self.STATUTS)
+        if statut:
+            queryset = queryset.filter(statut=self.STATUTS[statut])
+        type_ = choix(requete, "type", self.TYPES)
+        if type_:
+            queryset = queryset.filter(type_publication=self.TYPES[type_])
+        domaine = requete.GET.get("domaine", "").strip()
+        if domaine:
+            queryset = queryset.filter(domaine=domaine)
+        return queryset.order_by(self.TRIS[choix(requete, "tri", self.TRIS, "recent")])
 
     def get_context_data(self, **kwargs):
+        from portals.listes import adresse_sans, choix, puces
 
         context = super().get_context_data(**kwargs)
-
-        missions = context["missions"]
-
-        context["today"] = timezone.now().date()
-
-        context["total_applications"] = sum(
-            mission.nb_applications for mission in missions
-        )
-
-        context["missions_actives"] = missions.filter(
-            statut="ACTIVE"
-        ).count()
-
+        requete = self.request
+        tous = self._de_base()
+        context["total"] = tous.count()
+        context["a_traiter"] = MissionApplication.objects.filter(
+            mission__pourvoyeur=requete.user, mission__statut="ACTIVE", statut="EN_ATTENTE").count()
+        context["domaines"] = list(
+            Mission.objects.filter(pourvoyeur=requete.user).order_by("domaine").values_list("domaine", flat=True).distinct())
+        context["statuts"] = self.LIBELLES_STATUT
+        context["tri"] = choix(requete, "tri", self.TRIS, "recent")
+        context["puces"] = puces(requete, [
+            ("q", "Recherche", None),
+            ("statut", "Statut", lambda v: self.LIBELLES_STATUT.get(v)),
+            ("type", "Type", lambda v: {"public": "Public", "prive": "Privé"}.get(v)),
+            ("domaine", "Domaine", None),
+        ])
+        context["reinitialiser"] = requete.path
+        context["adresse_a_traiter"] = requete.path
         return context
 
 class PourvoyeurMissionDetailView(PortalAccessMixin,LoginRequiredMixin, DetailView):

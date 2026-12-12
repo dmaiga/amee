@@ -1,67 +1,140 @@
 {% extends "base_pourvoyeur.html" %}
 {% block title %}Tableau de bord{% endblock %}
 {% block content %}
-<div class="amee-page pourvoyeur-accueil">
-  <header class="pourvoyeur-hero">
-    <div class="pourvoyeur-hero-contenu">
-      <p class="pourvoyeur-hero-repere">Espace pourvoyeur d’emploi</p>
+<div class="page">
+  <div class="page-head">
+    <div>
       <h1>Tableau de bord</h1>
-      <p class="pourvoyeur-hero-intro">Bienvenue, {{ request.user.pourvoyeur_profile.nom_entreprise|default:"partenaire" }}. Retrouvez vos besoins, les réponses des consultants et les missions à suivre.</p>
-      <div class="pourvoyeur-hero-actions">
-        {% if compte_pourvoyeur_restreint %}
-          <button class="btn btn-primary" disabled title="{{ raison_compte_restreint }}">Publier un appel à mission</button>
-        {% else %}
-          <a class="btn btn-primary" href="{% url 'pourvoyeur_mission_create' %}"><i data-lucide="plus" aria-hidden="true"></i>Publier un appel à mission</a>
-        {% endif %}
-        <a class="btn btn-ghost pourvoyeur-hero-lien" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant <i data-lucide="arrow-up-right" aria-hidden="true"></i></a>
-      </div>
+      <p class="lead">Ce qui attend votre décision aujourd'hui.</p>
     </div>
-    <div class="pourvoyeur-hero-symbole" aria-hidden="true"><i data-lucide="briefcase-business"></i></div>
-  </header>
+    <div class="page-head__actions">
+      {% if compte_pourvoyeur_restreint %}
+        <button type="button" class="btn btn--primary" disabled aria-disabled="true"><i data-lucide="plus" class="ic"></i>Publier un appel à mission</button>
+      {% else %}
+        <a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}"><i data-lucide="plus" class="ic"></i>Publier un appel à mission</a>
+      {% endif %}
+    </div>
+  </div>
 
   {% if compte_pourvoyeur_restreint %}
-    <div class="alert alert-warning" role="alert"><i data-lucide="info" aria-hidden="true"></i><span>{{ raison_compte_restreint }}</span></div>
+  <div class="banner banner--warning" role="status"><i data-lucide="info" class="ic"></i><p><strong>Compte restreint.</strong> {{ raison_compte_restreint }}</p></div>
   {% endif %}
 
-  <section aria-label="Vue d’ensemble" class="pourvoyeur-indicateurs">
-    <a class="pourvoyeur-indicateur" href="{% url 'pourvoyeur_missions' %}"><span class="pourvoyeur-indicateur-icone"><i data-lucide="file-text" aria-hidden="true"></i></span><span class="pourvoyeur-indicateur-chiffre">{{ appels_ouverts }}</span><span class="pourvoyeur-indicateur-libelle">Appel{{ appels_ouverts|pluralize }} ouvert{{ appels_ouverts|pluralize }}</span></a>
-    <a class="pourvoyeur-indicateur" href="{% url 'pourvoyeur_missions' %}"><span class="pourvoyeur-indicateur-icone"><i data-lucide="users-round" aria-hidden="true"></i></span><span class="pourvoyeur-indicateur-chiffre">{{ candidatures_a_traiter }}</span><span class="pourvoyeur-indicateur-libelle">Candidature{{ candidatures_a_traiter|pluralize }} à examiner</span></a>
-    <a class="pourvoyeur-indicateur" href="{% url 'pourvoyeur_missions_confirmees' %}"><span class="pourvoyeur-indicateur-icone"><i data-lucide="workflow" aria-hidden="true"></i></span><span class="pourvoyeur-indicateur-chiffre">{{ missions_en_cours }}</span><span class="pourvoyeur-indicateur-libelle">Mission{{ missions_en_cours|pluralize }} en cours</span></a>
-    <a class="pourvoyeur-indicateur" href="{% url 'pourvoyeur_feedback_list' %}"><span class="pourvoyeur-indicateur-icone"><i data-lucide="star" aria-hidden="true"></i></span><span class="pourvoyeur-indicateur-chiffre">{{ feedbacks_en_attente }}</span><span class="pourvoyeur-indicateur-libelle">Retour{{ feedbacks_en_attente|pluralize }} à donner</span></a>
+  <section aria-labelledby="d-taches">
+    <h2 class="section-title" id="d-taches" style="margin-top:8px">À traiter</h2>
+    <div class="grid-3">
+      {% if candidatures_a_traiter %}
+      <a class="task" href="{% url 'pourvoyeur_missions' %}">
+        <span class="task__n">{{ candidatures_a_traiter }}</span>
+        <span class="task__label">Candidature{{ candidatures_a_traiter|pluralize }} à examiner</span>
+        <span class="task__sub">Sur vos appels à mission ouverts.</span>
+        <span class="task__go">Examiner les candidatures<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if reponses_invitations %}
+      <a class="task" href="{% url 'pourvoyeur_invitations' %}">
+        <span class="task__n">{{ reponses_invitations }}</span>
+        <span class="task__label">Réponse{{ reponses_invitations|pluralize }} à une invitation</span>
+        <span class="task__sub">Un consultant a répondu, vous ne l'avez pas encore consultée.</span>
+        <span class="task__go">Voir {{ reponses_invitations|pluralize:"la réponse,les réponses" }}<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if reponses_mises_en_relation %}
+      <a class="task" href="{% url 'pourvoyeur_mises_en_relation' %}">
+        <span class="task__n">{{ reponses_mises_en_relation }}</span>
+        <span class="task__label">Réponse{{ reponses_mises_en_relation|pluralize }} à une mise en relation</span>
+        <span class="task__sub">Un consultant a répondu à votre demande.</span>
+        <span class="task__go">Voir {{ reponses_mises_en_relation|pluralize:"la réponse,les réponses" }}<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if feedbacks_en_attente %}
+      <a class="task" href="{% url 'pourvoyeur_feedback_list' %}">
+        <span class="task__n">{{ feedbacks_en_attente }}</span>
+        <span class="task__label">Retour{{ feedbacks_en_attente|pluralize }} d'expérience à donner</span>
+        <span class="task__sub">Missions terminées sans retour de votre part.</span>
+        <span class="task__go">Donner mon retour<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if not candidatures_a_traiter and not reponses_invitations and not reponses_mises_en_relation and not feedbacks_en_attente %}
+      <div class="task task--zero">
+        <span class="task__label">Rien à traiter</span>
+        <span class="task__zero">Aucune candidature, réponse ni retour n'attend votre décision.</span>
+      </div>
+      {% endif %}
+    </div>
   </section>
 
-  <div class="pourvoyeur-colonnes">
-    <div class="pourvoyeur-colonne-principale">
-      <section class="amee-section" aria-labelledby="actions-titre">
-        <div class="amee-section-entete"><div><p class="pourvoyeur-section-repere">Vos priorités</p><h2 id="actions-titre" class="amee-section-titre">À traiter maintenant</h2></div></div>
-        {% if candidatures_a_traiter or reponses_invitations or reponses_mises_en_relation or feedbacks_en_attente or demandes_directes_en_attente %}
-          <div class="pourvoyeur-actions-liste">
-            {% if candidatures_a_traiter %}<a class="pourvoyeur-action" href="{% url 'pourvoyeur_missions' %}"><span class="pourvoyeur-action-icone pourvoyeur-action-icone--attention"><i data-lucide="user-round-check" aria-hidden="true"></i></span><span class="pourvoyeur-action-texte"><strong>Examiner les candidatures</strong><small>{{ candidatures_a_traiter }} candidature{{ candidatures_a_traiter|pluralize }} à examiner sur vos appels.</small></span><i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}
-            {% if reponses_invitations %}<a class="pourvoyeur-action" href="{% url 'pourvoyeur_invitations' %}"><span class="pourvoyeur-action-icone"><i data-lucide="mail-open" aria-hidden="true"></i></span><span class="pourvoyeur-action-texte"><strong>Consulter les réponses aux invitations</strong><small>{{ reponses_invitations }} nouvelle{{ reponses_invitations|pluralize }} réponse{{ reponses_invitations|pluralize }} à consulter.</small></span><i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}
-            {% if reponses_mises_en_relation %}<a class="pourvoyeur-action" href="{% url 'pourvoyeur_mises_en_relation' %}"><span class="pourvoyeur-action-icone"><i data-lucide="handshake" aria-hidden="true"></i></span><span class="pourvoyeur-action-texte"><strong>Consulter les réponses aux mises en relation</strong><small>{{ reponses_mises_en_relation }} nouvelle{{ reponses_mises_en_relation|pluralize }} réponse{{ reponses_mises_en_relation|pluralize }} à consulter.</small></span><i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}
-            {% if demandes_directes_en_attente %}<a class="pourvoyeur-action" href="{% url 'pourvoyeur_mises_en_relation' %}"><span class="pourvoyeur-action-icone"><i data-lucide="handshake" aria-hidden="true"></i></span><span class="pourvoyeur-action-texte"><strong>Suivre les mises en relation</strong><small>{{ demandes_directes_en_attente }} demande{{ demandes_directes_en_attente|pluralize }} en attente d’une réponse.</small></span><i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}
-            {% if feedbacks_en_attente %}<a class="pourvoyeur-action" href="{% url 'pourvoyeur_feedback_list' %}"><span class="pourvoyeur-action-icone"><i data-lucide="star" aria-hidden="true"></i></span><span class="pourvoyeur-action-texte"><strong>Donner un retour d’expérience</strong><small>{{ feedbacks_en_attente }} mission{{ feedbacks_en_attente|pluralize }} terminée{{ feedbacks_en_attente|pluralize }} sans retour.</small></span><i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}
-          </div>
-        {% else %}
-          <div class="pourvoyeur-repos"><span class="pourvoyeur-repos-icone"><i data-lucide="circle-check" aria-hidden="true"></i></span><div><strong>Vous êtes à jour</strong><p>Aucune réponse ni candidature ne demande de décision pour le moment.</p></div></div>
-        {% endif %}
-      </section>
-
-      <section class="amee-section" aria-labelledby="appels-titre">
-        <div class="amee-section-entete"><div><p class="pourvoyeur-section-repere">Vos besoins</p><h2 id="appels-titre" class="amee-section-titre">Appels à mission récents</h2></div><a class="pourvoyeur-section-lien" href="{% url 'pourvoyeur_missions' %}">Tous les appels <i data-lucide="arrow-right" aria-hidden="true"></i></a></div>
-        {% if appels_recents %}<div class="pourvoyeur-dossiers">
-          {% for appel in appels_recents %}<a class="pourvoyeur-dossier" href="{% url 'pourvoyeur_mission_detail' appel.pk %}"><span class="pourvoyeur-dossier-texte"><strong>{{ appel.titre }}</strong><small>{{ appel.domaine }} · {{ appel.cree_le|date:"d M Y" }}</small></span><span class="pourvoyeur-dossier-meta"><span class="badge {% if appel.statut == 'ACTIVE' %}badge-success badge-outline{% else %}badge-ghost{% endif %}">{{ appel.get_statut_display }}</span><small>{{ appel.nb_candidatures }} candidature{{ appel.nb_candidatures|pluralize }}{% if appel.nb_candidatures_a_examiner %} · {{ appel.nb_candidatures_a_examiner }} à examiner{% endif %}</small></span><i data-lucide="chevron-right" aria-hidden="true"></i></a>{% endfor %}
-        </div>{% else %}<div class="pourvoyeur-repos"><span class="pourvoyeur-repos-icone"><i data-lucide="file-plus-2" aria-hidden="true"></i></span><div><strong>Votre premier appel commence ici</strong><p>Décrivez votre besoin pour recevoir des candidatures ou inviter un consultant.</p>{% if not compte_pourvoyeur_restreint %}<a class="pourvoyeur-section-lien" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission <i data-lucide="arrow-right" aria-hidden="true"></i></a>{% endif %}</div></div>{% endif %}
-      </section>
-    </div>
-
-    <aside class="pourvoyeur-colonne-secondaire" aria-label="Suivi des missions et recherche">
-      <section class="amee-section" aria-labelledby="missions-titre"><div class="amee-section-entete"><div><p class="pourvoyeur-section-repere">En cours</p><h2 id="missions-titre" class="amee-section-titre">Missions à suivre</h2></div></div>
-        {% if missions_recentes %}<div class="pourvoyeur-missions-liste">{% for suivi in missions_recentes %}<a href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}"><strong>{{ suivi.mission.titre }}</strong><span>Avec {{ suivi.consultant.get_full_name }}</span><i data-lucide="arrow-up-right" aria-hidden="true"></i></a>{% endfor %}</div>{% else %}<p class="pourvoyeur-texte-vide">Les missions confirmées apparaîtront ici après l’accord d’un consultant.</p>{% endif %}
-        <a class="pourvoyeur-section-lien pourvoyeur-lien-bas" href="{% url 'pourvoyeur_missions_confirmees' %}">Voir toutes les missions <i data-lucide="arrow-right" aria-hidden="true"></i></a>
-      </section>
-      <section class="pourvoyeur-decouverte"><span class="pourvoyeur-decouverte-icone"><i data-lucide="search" aria-hidden="true"></i></span><h2>Le bon profil pour votre besoin</h2><p>Parcourez les domaines d’expertise et invitez un consultant depuis sa fiche.</p><a href="{% url 'pourvoyeur_experts' %}">Explorer l’annuaire <i data-lucide="arrow-up-right" aria-hidden="true"></i></a></section>
-    </aside>
+  <div class="section-row">
+    <h2>Appels récents</h2>
+    <a href="{% url 'pourvoyeur_missions' %}">Voir tous les appels</a>
   </div>
+  {% if appels_recents %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Appels récents</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Statut</th><th scope="col">Candidatures</th><th scope="col">Publié le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for appel in appels_recents %}
+        <tr>
+          <td><a class="person__name" href="{% url 'pourvoyeur_mission_detail' appel.pk %}">{{ appel.titre }}</a><span class="cell-sub">{{ appel.domaine }}{% if appel.localisation %}, {{ appel.localisation }}{% endif %}</span></td>
+          <td>{% include "pourvoyeurs/_statut_appel.html" %}</td>
+          <td>{{ appel.nb_candidatures }}{% if appel.nb_candidatures_a_examiner %} <span class="cell-sub">dont {{ appel.nb_candidatures_a_examiner }} à examiner</span>{% endif %}</td>
+          <td>{{ appel.cree_le|date:"d/m/Y" }}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_mission_detail' appel.pk %}">{% if appel.nb_candidatures_a_examiner %}Examiner les candidatures{% else %}Ouvrir{% endif %}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow stack">
+    {% for appel in appels_recents %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'pourvoyeur_mission_detail' appel.pk %}">{{ appel.titre }}</a>{% include "pourvoyeurs/_statut_appel.html" %}</div>
+      <dl><dt>Candidatures</dt><dd>{{ appel.nb_candidatures }}{% if appel.nb_candidatures_a_examiner %}, dont {{ appel.nb_candidatures_a_examiner }} à examiner{% endif %}</dd><dt>Publié le</dt><dd>{{ appel.cree_le|date:"d/m/Y" }}</dd></dl>
+      <div class="item-card__foot"><a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_mission_detail' appel.pk %}">{% if appel.nb_candidatures_a_examiner %}Examiner les candidatures{% else %}Ouvrir{% endif %}</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty__icon"><i data-lucide="file-plus-2" class="ic"></i></span>
+    <h3>Vous n'avez pas encore publié d'appel à mission</h3>
+    <p>Décrivez votre besoin pour recevoir des candidatures, ou invitez directement un consultant depuis son profil.</p>
+    <div class="empty__actions">
+      {% if not compte_pourvoyeur_restreint %}<a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission</a>{% endif %}
+      <a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="section-row">
+    <h2>Missions à suivre</h2>
+    <a href="{% url 'pourvoyeur_missions_confirmees' %}">Voir toutes les missions</a>
+  </div>
+  {% if missions_recentes %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Missions à suivre</caption>
+      <thead><tr><th scope="col">Mission</th><th scope="col">Statut</th><th scope="col">Confirmée le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for suivi in missions_recentes %}
+        <tr>
+          <td><a class="person__name" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">{{ suivi.mission.titre }}</a><span class="cell-sub">{{ suivi.consultant.get_full_name }}</span></td>
+          <td><span class="badge badge--info">En cours</span></td>
+          <td>{{ suivi.cree_le|date:"d/m/Y" }}</td>
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'pourvoyeur_mission_detail' suivi.mission_id %}">Suivre</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty__icon"><i data-lucide="clipboard-check" class="ic"></i></span>
+    <h3>Aucune mission en cours</h3>
+    <p>Une mission apparaît ici dès qu'un consultant accepte votre invitation. Invitez un consultant depuis un appel à mission ou son profil.</p>
+    <div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div>
+  </div>
+  {% endif %}
 </div>
 {% endblock %}

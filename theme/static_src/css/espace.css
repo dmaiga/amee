@@ -466,3 +466,17 @@
   .ds .main{padding-bottom:24px}
 }
 @media (prefers-reduced-motion:no-preference){.ds .sidebar{transition:transform .15s ease}}
+
+/* Neutralise les réglages daisyUI qui s'ajoutent aux boutons et badges du système */
+.ds .btn{height:auto;box-shadow:none;text-transform:none;animation:none;--tw-shadow:0 0 #0000}
+.ds .btn:active{transform:none}
+.ds .badge{border-width:0}
+.ds .chip a.chip__x{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--radius-pill);color:var(--ink);text-decoration:none}
+.ds .chip a.chip__x:hover{background:var(--bg-inset)}
+.ds .todo-wrap{margin-bottom:16px}
+.ds .filters .field{min-width:0}
+.ds .btn--ghost.is-danger{color:var(--danger)}
+
+/* le champ de la liste déroulante garde son chevron malgré `background` de .input */
+.ds .combo .combo__input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231C2923' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:20px;padding-right:36px}
+.ds .list td.col-actions{white-space:nowrap}

@@ -1,0 +1,1 @@
+{% if appel.statut == 'ACTIVE' %}<span class="badge badge--success">Ouvert</span>{% elif appel.statut == 'BROUILLON' %}<span class="badge badge--neutral">Brouillon</span>{% elif appel.statut == 'TERMINEE' %}<span class="badge badge--neutral">Clôturé</span>{% else %}<span class="badge badge--neutral">Annulé</span>{% endif %}
