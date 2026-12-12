@@ -31,7 +31,7 @@
         <td><a class="person__name" href="{% url 'bo_membre_detail' contact.consultant.id %}">{{ contact.consultant.get_full_name|default:contact.consultant.email }}</a><span class="cell-sub">{{ contact.consultant.email }}</span></td>
         <td>{% if contact.statut == "MISSION_TERMINEE" %}<span class="badge badge--success">Terminée</span>{% elif contact.statut == "MISSION_CONFIRME" %}<span class="badge badge--info">En cours</span>{% else %}<span class="badge badge--neutral">{{ contact.get_statut_display }}</span>{% endif %}</td>
         <td>
-          {% if contact.feedback %}<strong aria-label="Note {{ contact.feedback.note }} sur 5">{{ contact.feedback.note }}/5</strong><span class="cell-sub"><a href="{% url 'bo_feedback_detail' contact.feedback.id %}">Voir le commentaire</a></span>
+          {% if contact.feedback %}<strong aria-label="Note {{ contact.feedback.note }} sur 5">{{ contact.feedback.note }}/5</strong><span class="cell-sub"><button type="button" class="btn btn--ghost btn--sm" style="padding:0" data-dialog-open="dlg-fb-{{ contact.feedback.id }}">Lire le commentaire</button></span>
           {% elif contact.statut == "MISSION_TERMINEE" %}{% if contact.suivi_envoye %}<span class="cell-sub">Relance envoyée</span>{% else %}<a class="btn btn--secondary btn--sm" href="{% url 'bo_demander_feedback' contact.id %}">Relancer le pourvoyeur</a>{% endif %}
           {% else %}<span class="absent">—</span>{% endif %}
         </td>
@@ -39,9 +39,7 @@
           {% for incident in contact.incidents.all %}
           <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;{% if not forloop.first %}margin-top:8px{% endif %}">
             <span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span><span class="cell-sub" style="display:inline">{{ incident.cible.get_role_display }}</span>
-            <a class="btn btn--secondary btn--sm" href="{% url 'bo_incident_detail' incident.id %}">Dossier</a>
-            {% if incident.statut == "OUVERT" %}<a class="btn btn--primary btn--sm" href="{% url 'bo_affecter_incident' incident.id %}">Affecter un enquêteur</a>
-            {% elif incident.statut == "ENQUETE" and incident.enqueteur == request.user %}<a class="btn btn--primary btn--sm" href="{% url 'bo_statuer_incident' incident.id %}">Statuer</a>{% endif %}
+            <a class="btn btn--secondary btn--sm" href="{% url 'bo_incident_detail' incident.id %}">Ouvrir le dossier</a>
           </div>
           {% empty %}<span class="absent">Aucun</span>{% endfor %}
         </td>
@@ -51,6 +49,14 @@
       {% endfor %}
       </tbody></table></div>
   </section>
+
+  {% for contact in contacts %}{% if contact.feedback %}
+  <dialog class="dialog" id="dlg-fb-{{ contact.feedback.id }}" aria-labelledby="dlg-fb-{{ contact.feedback.id }}-t">
+    <div class="dialog__head"><h2 id="dlg-fb-{{ contact.feedback.id }}-t">Feedback sur {{ contact.consultant.get_full_name|default:contact.consultant.email }}</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body"><p class="cell-sub" style="margin:0 0 8px">Note {{ contact.feedback.note }}/5 · par {{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}</p><p style="white-space:pre-line;margin:0">{{ contact.feedback.commentaire|default:"Aucun commentaire." }}</p></div>
+    <div class="dialog__foot"><button type="button" class="btn btn--secondary" data-dialog-close>Fermer</button></div>
+  </dialog>
+  {% endif %}{% endfor %}
 
   <section aria-labelledby="md-r">
     <h2 class="section-title" id="md-r" style="margin-top:0">Candidatures retenues (appel public)</h2>

@@ -67,7 +67,6 @@ urlpatterns = [
     # --- MISSIONS & COLLABORATIONS ---
     path("missions/", missions_list, name="bo_missions"),
     path("demandes-contact/", web_views.demandes_contact_list, name="bo_demandes_contact"),
-    path("signalements/", web_views.signalements_list, name="bo_signalements"),
     path("missions/<int:mission_id>/", mission_detail, name="bo_mission_detail"),
     path("contacts/<int:contact_id>/demander-feedback/",demander_feedback,name="bo_demander_feedback"),
     # ---  ---

@@ -1,75 +1,103 @@
 {% extends "backoffice/base.html" %}
-{% block title %}Dossier d'incident #{{ incident.pk }}{% endblock %}
+{% block title %}Dossier de signalement{% endblock %}
 {% block content %}
-
-<div class="amee-page">
-
-<a href="{% url 'bo_incidents' %}" class="link link-hover text-sm">Retour aux signalements</a>
-
-<div class="amee-page-header">
-    <div>
-        <h1>Incident #{{ incident.pk }} · {{ incident.contact_request.mission.titre }}</h1>
-        <p class="text-sm opacity-70">Ouvert le {{ incident.cree_le|date:"d/m/Y H:i" }}</p>
+<div class="page">
+  <a class="back" href="{% url 'bo_incidents' %}"><i data-lucide="arrow-left" class="ic"></i>Retour aux signalements</a>
+  <div class="fiche">
+    <div class="fiche__body">
+      <h1>{{ incident.contact_request.mission.titre }}</h1>
+      <div class="meta">
+        <span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span>
+        <span>Dossier n° {{ incident.pk }} · ouvert le {{ incident.cree_le|date:"d/m/Y H:i" }}</span>
+        <a href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">Voir l'appel à mission</a>
+      </div>
     </div>
-    <span class="badge {{ incident.badge_class }} badge-lg">{{ incident.get_statut_display }}</span>
-</div>
-
-<div class="grid md:grid-cols-2 gap-4">
-    <div class="card bg-base-100 border border-base-300"><div class="card-body space-y-1">
-        <h2 class="font-semibold">Signalé par</h2>
-        {% if incident.signalement %}
-            <p>{{ incident.signalement.auteur.get_full_name|default:incident.signalement.auteur.email|default:"Compte supprimé" }}
-               {% if incident.signalement.auteur %}<span class="text-xs opacity-60">({{ incident.signalement.auteur.get_role_display }})</span>{% endif %}</p>
-        {% else %}
-            <p>{{ incident.contact_request.pourvoyeur.email }} <span class="text-xs opacity-60">(ancien formulaire de feedback)</span></p>
-        {% endif %}
-    </div></div>
-    <div class="card bg-base-100 border border-base-300"><div class="card-body space-y-1">
-        <h2 class="font-semibold">Personne visée</h2>
-        <p>{{ incident.cible.get_full_name|default:incident.cible.email }} <span class="text-xs opacity-60">({{ incident.cible.get_role_display }})</span></p>
-        <p class="text-xs opacity-60">Situation qualité : {{ incident.cible.get_statut_qualite_display }}</p>
-    </div></div>
-</div>
-
-<div class="card bg-base-100 border border-base-300"><div class="card-body space-y-2">
-    <h2 class="font-semibold">Déclaration</h2>
-    {% if incident.signalement %}
-        <p class="text-sm"><b>Catégorie :</b> {{ incident.signalement.get_categorie_display }}</p>
-        <p class="text-sm whitespace-pre-line">{{ incident.signalement.description }}</p>
-    {% elif incident.feedback %}
-        <p class="text-sm whitespace-pre-line">{{ incident.feedback.description_incident|default:"Aucune description." }}</p>
-    {% endif %}
-    <p class="text-xs opacity-60">La personne visée ne voit ni ce texte ni l'identité de l'auteur; elle n'est informée que d'une éventuelle sanction.</p>
-</div></div>
-
-<div class="card bg-base-100 border border-base-300"><div class="card-body space-y-2">
-    <h2 class="font-semibold">Instruction</h2>
-    <p class="text-sm"><b>Enquêteur :</b> {{ incident.enqueteur_display }}</p>
-    {% if incident.rapport_enquete %}<p class="text-sm whitespace-pre-line"><b>Rapport :</b> {{ incident.rapport_enquete }}</p>{% endif %}
-    {% if sanction %}<p class="text-sm"><b>Sanction :</b> {{ sanction.get_niveau_display }}{% if sanction.duree_mois %} ({{ sanction.duree_mois }} mois){% endif %}</p>{% endif %}
-    <div class="flex gap-2">
-        {% if peut_affecter %}<a href="{% url 'bo_affecter_incident' incident.pk %}" class="btn btn-warning btn-sm">Affecter un enquêteur</a>{% endif %}
-        {% if peut_statuer %}<a href="{% url 'bo_statuer_incident' incident.pk %}" class="btn btn-error btn-sm">Statuer</a>{% endif %}
-        <a href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}" class="btn btn-outline btn-sm">Voir la mission</a>
+    <div class="page-head__actions">
+      {% if peut_affecter %}<button type="button" class="btn btn--primary" data-dialog-open="dlg-affecter">Affecter un enquêteur</button>{% endif %}
+      {% if peut_statuer %}<button type="button" class="btn btn--primary" data-dialog-open="dlg-statuer">Statuer</button>{% endif %}
     </div>
-</div></div>
+  </div>
 
-<div class="card bg-base-100 border border-base-300"><div class="card-body space-y-2">
-    <h2 class="font-semibold">Journal des actions</h2>
-    <table class="table table-compact">
-        <thead><tr><th>Date</th><th>Action</th><th>Par</th><th>Détail</th></tr></thead>
-        <tbody>
-        {% for ligne in incident.journal.all %}
-        <tr>
-            <td class="whitespace-nowrap">{{ ligne.cree_le|date:"d/m/Y H:i" }}</td>
-            <td>{{ ligne.get_action_display }}</td>
-            <td>{% if ligne.acteur %}{{ ligne.acteur.get_full_name|default:ligne.acteur.email }}{% else %}Système{% endif %}</td>
-            <td class="text-sm opacity-80">{{ ligne.detail|default:"" }}</td>
-        </tr>
-        {% empty %}<tr><td colspan="4" class="opacity-60">Aucune action enregistrée.</td></tr>{% endfor %}
-        </tbody>
-    </table>
-</div></div>
+  {% if incident.statut == "ENQUETE" and not peut_statuer %}<div class="banner banner--info"><i data-lucide="info" class="ic"></i><p>Seul l'enquêteur affecté, {{ incident.enqueteur_display }}, peut statuer sur ce dossier.</p></div>{% endif %}
 
+  <ol class="stepper" aria-label="Avancement du dossier">
+    <li class="is-done"><span class="stepper__n">1</span>Signalé</li>
+    <li class="{% if incident.statut == 'OUVERT' %}is-current{% else %}is-done{% endif %}"><span class="stepper__n">2</span>Enquêteur affecté</li>
+    <li class="{% if incident.statut == 'ENQUETE' or incident.statut == 'ANALYSE' %}is-current{% elif incident.statut == 'CLOTURE' %}is-done{% endif %}"><span class="stepper__n">3</span>Enquête</li>
+    <li class="{% if incident.statut == 'CLOTURE' %}is-done{% endif %}"><span class="stepper__n">4</span>Décision</li>
+  </ol>
+
+  <div class="layout-2">
+  <div>
+    <section class="panel" aria-labelledby="i-sig"><div class="panel__head"><h2 id="i-sig">1. Le signalement</h2></div>
+      <dl class="kv">
+        <dt>Signalé par</dt><dd>{% if incident.signalement %}{{ incident.signalement.auteur.get_full_name|default:incident.signalement.auteur.email|default:"Compte supprimé" }}{% if incident.signalement.auteur %} <span class="cell-sub" style="display:inline">({{ incident.signalement.auteur.get_role_display }})</span>{% endif %}{% else %}{{ incident.contact_request.pourvoyeur.email }} <span class="cell-sub" style="display:inline">(ancien formulaire de feedback)</span>{% endif %}</dd>
+        <dt>Personne visée</dt><dd>{{ incident.cible.get_full_name|default:incident.cible.email }} <span class="cell-sub" style="display:inline">({{ incident.cible.get_role_display }} · qualité : {{ incident.cible.get_statut_qualite_display }})</span></dd>
+        {% if incident.signalement %}<dt>Catégorie</dt><dd>{{ incident.signalement.get_categorie_display }}</dd>{% endif %}
+        <dt>Faits rapportés</dt><dd style="white-space:pre-line">{% if incident.signalement %}{{ incident.signalement.description }}{% else %}{{ incident.feedback.description_incident|default:"Aucune description." }}{% endif %}</dd>
+      </dl>
+      <p class="cell-sub" style="margin:12px 0 0">La personne visée ne voit ni ce texte ni l'identité de l'auteur ; elle n'est informée que d'une éventuelle sanction.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="i-enq"><div class="panel__head"><h2 id="i-enq">2. L'enquête</h2>
+      {% if peut_affecter %}<button type="button" class="btn btn--secondary btn--sm" data-dialog-open="dlg-affecter">Affecter</button>{% endif %}</div>
+      <dl class="kv">
+        <dt>Enquêteur</dt><dd>{% if incident.enqueteur %}{{ incident.enqueteur_display }}{% else %}<span class="absent">Pas encore affecté</span>{% endif %}</dd>
+        <dt>Rapport</dt><dd style="white-space:pre-line">{% if incident.rapport_enquete %}{{ incident.rapport_enquete }}{% else %}<span class="absent">Aucun rapport pour le moment.</span>{% endif %}</dd>
+      </dl>
+    </section>
+
+    <section class="panel" aria-labelledby="i-dec"><div class="panel__head"><h2 id="i-dec">3. La décision</h2>
+      {% if peut_statuer %}<button type="button" class="btn btn--primary btn--sm" data-dialog-open="dlg-statuer">Statuer</button>{% endif %}</div>
+      {% if incident.statut == "CLOTURE" %}
+      <dl class="kv">
+        <dt>Décision</dt><dd>{% if sanction %}Incident confirmé : <strong>{{ sanction.get_niveau_display }}</strong>{% if sanction.duree_mois %} ({{ sanction.duree_mois }} mois){% endif %}{% else %}Sans suite{% endif %}</dd>
+        <dt>Clôturé le</dt><dd>{{ incident.date_cloture|date:"d/m/Y H:i"|default:"—" }}</dd>
+      </dl>
+      {% if sanction %}<p style="margin:12px 0 0"><a href="{% url 'bo_sanctions' %}">Suivre la sanction</a></p>{% endif %}
+      {% else %}<p class="absent" style="margin:0">En attente de la décision de l'enquêteur.</p>{% endif %}
+    </section>
+  </div>
+
+  <aside>
+    <section class="panel" aria-labelledby="i-jr"><div class="panel__head"><h2 id="i-jr" style="font-size:17px">Historique</h2></div>
+      <ul class="plain">
+      {% for ligne in incident.journal.all %}
+        <li><strong>{{ ligne.get_action_display }}</strong><span>{{ ligne.cree_le|date:"d/m/Y H:i" }} · {% if ligne.acteur %}{{ ligne.acteur.get_full_name|default:ligne.acteur.email }}{% else %}Système{% endif %}{% if ligne.detail %} · {{ ligne.detail }}{% endif %}</span></li>
+      {% empty %}<li class="absent">Aucune action enregistrée.</li>{% endfor %}
+      </ul></section>
+  </aside>
+  </div>
 </div>
+
+{% if peut_affecter %}
+<dialog class="dialog" id="dlg-affecter" aria-labelledby="dlg-aff-t">
+  <form method="post" action="{% url 'bo_affecter_incident' incident.pk %}">{% csrf_token %}
+    <div class="dialog__head"><h2 id="dlg-aff-t">Affecter un enquêteur</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body"><p>L'enquêteur doit avoir accès à la gestion. Il est le seul à pouvoir statuer sur ce dossier.</p>
+      <div class="field"><label for="aff-enq">Enquêteur <span class="req" aria-hidden="true">*</span></label>
+        <select id="aff-enq" name="enqueteur" class="select js-searchable" required><option value="">Choisir une personne</option>{% for u in enqueteurs %}<option value="{{ u.pk }}">{{ u.get_full_name|default:u.email }} — {{ u.email }}</option>{% endfor %}</select></div></div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Affecter</button></div>
+  </form>
+</dialog>
+{% endif %}
+
+{% if peut_statuer %}
+<dialog class="dialog" id="dlg-statuer" aria-labelledby="dlg-st-t">
+  <form method="post" action="{% url 'bo_statuer_incident' incident.pk %}">{% csrf_token %}
+    <div class="dialog__head"><h2 id="dlg-st-t">Statuer sur le signalement</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body">
+      <div class="banner banner--info"><i data-lucide="scale" class="ic"></i><p>Si le signalement est confirmé : sanction de <strong>niveau {{ form_statuer.niveau_prevu }}</strong>.
+        {% if form_statuer.niveau_prevu == 1 %}Avertissement et mise sous surveillance.{% elif form_statuer.niveau_prevu == 2 %}Suspension de 1 à 3 mois.{% else %}Suspension jusqu'à l'examen par le Conseil.{% endif %}</p></div>
+      <div class="field"><label for="st-dec">Décision <span class="req" aria-hidden="true">*</span></label>
+        <select id="st-dec" name="decision" class="select" required>{% for v, l in form_statuer.fields.decision.choices %}<option value="{{ v }}">{{ l }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="st-rap">Rapport d'enquête <span class="opt">(obligatoire si le signalement est confirmé)</span></label>
+        <textarea id="st-rap" name="rapport_enquete" rows="5" class="input">{{ incident.rapport_enquete }}</textarea></div>
+      {% if form_statuer.niveau_prevu == 2 %}<div class="field"><label for="st-dur">Durée de la suspension <span class="opt">(si confirmé)</span></label>
+        <select id="st-dur" name="duree_mois" class="select"><option value="">—</option><option value="1">1 mois</option><option value="2">2 mois</option><option value="3">3 mois</option></select></div>{% endif %}
+    </div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Clôturer le dossier</button></div>
+  </form>
+</dialog>
+{% endif %}
 {% endblock %}

@@ -227,7 +227,10 @@ class AffecterIncidentForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        enqueteurs = User.objects.all()
+        from tickets.services import membres_bureau
+
+        # Un enquêteur doit avoir accès à la gestion.
+        enqueteurs = membres_bureau()
 
         self.fields["enqueteur"].queryset = enqueteurs
 

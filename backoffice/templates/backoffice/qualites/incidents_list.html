@@ -1,42 +1,41 @@
 {% extends "backoffice/base.html" %}
-{% block title %}Incidents{% endblock %}
+{% block title %}Signalements{% endblock %}
 {% block content %}
 <div class="page">
-  <div class="page-head"><div><h1>Signalements et incidents</h1><p class="lead">Les problèmes signalés pendant une mission, de l'ouverture à la décision du Bureau.</p></div></div>
-  {% if bo_open_incidents and statut_filtre != "OUVERT" %}<a class="todo" href="?statut=OUVERT"><strong>À traiter ({{ bo_open_incidents }})</strong><span>Nouveau{{ bo_open_incidents|pluralize:",x" }} signalement{{ bo_open_incidents|pluralize }}</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
+  <div class="page-head"><div><h1>Signalements</h1><p class="lead">Les problèmes signalés pendant une mission, de l'ouverture à la décision du Bureau. Par défaut, seuls les dossiers qui demandent une action sont affichés.</p></div></div>
 
-  {% if total %}
-  <form class="filters" role="search" aria-label="Filtrer les incidents" method="get">
-    <div class="filters__grid"><div class="field"><label for="i-st">Statut</label><select id="i-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for code, label in statuts %}<option value="{{ code }}"{% if statut_filtre == code %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div></div>
+  <form class="filters" role="search" aria-label="Filtrer les signalements" method="get">
+    <div class="filters__grid"><div class="field"><label for="i-st">Afficher</label><select id="i-st" class="select" name="statut">
+      <option value="ACTIFS"{% if statut_filtre == "ACTIFS" %} selected{% endif %}>À traiter (non clos)</option>
+      {% for code, label in statuts %}<option value="{{ code }}"{% if statut_filtre == code %} selected{% endif %}>{{ label }}</option>{% endfor %}
+      <option value="TOUS"{% if statut_filtre == "TOUS" %} selected{% endif %}>Tous, clos compris</option></select></div></div>
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
   </form>
-  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"incident,incidents" %}
-  {% endif %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"dossier,dossiers" %}
 
   {% if incidents %}
   <div class="table-wrap">
     <table class="list">
-      <caption class="sr-only">Signalements et incidents</caption>
-      <thead><tr><th scope="col">Mission</th><th scope="col">Signalé par</th><th scope="col">Personne visée</th><th scope="col">Catégorie</th><th scope="col">Enquêteur</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <caption class="sr-only">Signalements</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Mission</th><th scope="col">Personne visée</th><th scope="col">Catégorie</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>
       {% for incident in incidents %}
         <tr>
-          <td><a class="person__name" href="{% url 'bo_incident_detail' incident.pk %}">{{ incident.contact_request.mission.titre }}</a></td>
-          <td>{% if incident.signalement.auteur %}{{ incident.signalement.auteur.email }}{% else %}{{ incident.contact_request.pourvoyeur.email }}{% endif %}</td>
-          <td>{{ incident.cible.email }}<span class="cell-sub">{{ incident.cible.get_role_display }}</span></td>
-          <td>{% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}</td>
-          <td>{{ incident.enqueteur_display }}</td>
-          <td><span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span></td>
-          <td class="col-actions"><a class="btn {% if incident.statut == 'OUVERT' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{% url 'bo_incident_detail' incident.pk %}">{% if incident.statut == 'OUVERT' %}Ouvrir le dossier{% else %}Dossier{% endif %}</a> <a class="btn btn--ghost btn--sm" href="{% url 'bo_mission_detail' incident.contact_request.mission.id %}">Voir l'appel</a></td>
+          <td>{{ incident.cree_le|date:"d/m/Y" }}</td>
+          <td style="white-space:normal;min-width:200px"><a class="person__name" href="{% url 'bo_incident_detail' incident.pk %}">{{ incident.contact_request.mission.titre }}</a><span class="cell-sub">Signalé par {% if incident.signalement.auteur %}{{ incident.signalement.auteur.get_full_name|default:incident.signalement.auteur.email }}{% else %}{{ incident.contact_request.pourvoyeur.get_full_name|default:incident.contact_request.pourvoyeur.email }}{% endif %}</span></td>
+          <td style="white-space:normal">{{ incident.cible.get_full_name|default:incident.cible.email }}<span class="cell-sub">{{ incident.cible.get_role_display }}</span></td>
+          <td style="white-space:normal">{% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}</td>
+          <td><span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span>{% if incident.enqueteur %}<span class="cell-sub">{{ incident.enqueteur_display }}</span>{% endif %}</td>
+          <td class="col-actions"><a class="btn {% if incident.statut == 'OUVERT' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{% url 'bo_incident_detail' incident.pk %}">{% if incident.statut == 'OUVERT' %}Traiter{% else %}Ouvrir{% endif %}</a></td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
   {% elif puces %}
-  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun incident ne correspond à ce filtre</h3><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser le filtre</a></div></div>
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun dossier pour ce filtre</h3><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Revenir aux dossiers à traiter</a></div></div>
   {% else %}
-  <div class="empty"><span class="empty__icon"><i data-lucide="shield-check" class="ic"></i></span><h3>Aucun incident actif</h3><p>Un incident apparaît ici dès qu'il est signalé, avec sa gravité.</p></div>
+  <div class="empty"><span class="empty__icon"><i data-lucide="shield-check" class="ic"></i></span><h3>Rien à traiter</h3><p>Un signalement apparaît ici dès qu'il est déposé. Les dossiers clos se retrouvent avec « Tous, clos compris ».</p></div>
   {% endif %}
   {% include "ui/_pagination.html" %}
 </div>

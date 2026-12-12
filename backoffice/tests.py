@@ -110,20 +110,6 @@ def test_renvoi_acces_membre_echec_visible_sans_nouveau_compte(client):
 
 
 @pytest.mark.django_db
-def test_signalements_est_une_page_a_part_reservee_a_la_gestion(client):
-    bureau = User.objects.create_user(email="bureau@example.test", password="secret", role="BUREAU")
-    pourvoyeur = User.objects.create_user(email="client@example.test", password="secret", role="POURVOYEUR")
-    url = reverse("bo_signalements")
-    client.force_login(pourvoyeur)
-    assert client.get(url).status_code == 403
-    client.force_login(bureau)
-    reponse = client.get(url)
-    assert reponse.status_code == 200
-    assert "Signalements" in reponse.content.decode()
-    assert "incidents" not in client.get(reverse("bo_demandes_contact")).context
-
-
-@pytest.mark.django_db
 def test_modifier_un_bureau_corrige_la_date_d_affiliation_et_suspend_au_besoin(client):
     from datetime import date
     from organizations.models import Organization

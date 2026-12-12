@@ -30,20 +30,23 @@ def incidents_list(request):
     )
     from portals.listes import pagine, puces
 
-    statut = request.GET.get("statut", "")
+    # On vient pour agir : par défaut, seuls les dossiers non clos ; « TOUS » et chaque statut restent accessibles.
+    statut = request.GET.get("statut", "ACTIFS")
     total = incidents.count()
     if statut in dict(IncidentReview.STATUTS):
         incidents = incidents.filter(statut=statut)
-    else:
-        statut = ""
+    elif statut != "TOUS":
+        statut = "ACTIFS"
+        incidents = incidents.exclude(statut="CLOTURE")
     page = pagine(request, incidents)
+    libelles = {"TOUS": "Tous les statuts", **dict(IncidentReview.STATUTS)}
 
     return render(
         request,
         "backoffice/qualites/incidents_list.html",
         {"incidents": list(page), "page_obj": page, "total": total, "statuts": IncidentReview.STATUTS,
          "statut_filtre": statut,
-         "puces": puces(request, [("statut", "Statut", lambda v: dict(IncidentReview.STATUTS).get(v))]),
+         "puces": puces(request, [("statut", "Statut", lambda v: libelles.get(v) if v != "ACTIFS" else None)]),
          "reinitialiser": request.path}
     )
 
@@ -57,8 +60,13 @@ def incident_detail(request, incident_id):
         ).prefetch_related("journal__acteur"),
         pk=incident_id,
     )
+    from tickets.services import membres_bureau
+
+    peut_statuer = incident.statut == "ENQUETE" and incident.enqueteur_id == request.user.pk
     return render(request, "backoffice/qualites/incident_detail.html", {
         "incident": incident,
+        "enqueteurs": membres_bureau(),
+        "form_statuer": StatuerIncidentForm(instance=incident) if peut_statuer else None,
         "sanction": getattr(incident, "sanction", None),
         "peut_affecter": incident.statut == "OUVERT",
         "peut_statuer": incident.statut == "ENQUETE" and incident.enqueteur_id == request.user.pk,
@@ -91,10 +99,7 @@ def affecter_incident(request, incident_id):
 
     if incident.enqueteur:
         messages.warning(request, "Incident déjà affecté.")
-        return redirect(
-            "bo_mission_detail",
-            mission_id=incident.contact_request.mission.id
-        )
+        return redirect("bo_incident_detail", incident_id=incident.pk)
 
     if request.method == "POST":
         form = AffecterIncidentForm(request.POST, instance=incident)
@@ -106,11 +111,8 @@ def affecter_incident(request, incident_id):
             transition_status(incident, "ENQUETE", actor=request.user, reason="Enquêteur affecté")
             incident.journaliser(request.user, "AFFECTATION", incident.enqueteur_display)
 
-            messages.success(request, "Incident affecté.")
-            return redirect(
-                "bo_mission_detail",
-                mission_id=incident.contact_request.mission.id
-            )
+            messages.success(request, "Enquêteur affecté.")
+            return redirect("bo_incident_detail", incident_id=incident.pk)
     else:
         form = AffecterIncidentForm(instance=incident)
 
@@ -128,10 +130,7 @@ def statuer_incident(request, incident_id):
     # sécurité enquêteur
     if incident.enqueteur != request.user:
         messages.error(request, "Vous n'êtes pas l'enquêteur assigné.")
-        return redirect(
-            "bo_mission_detail",
-            mission_id=incident.contact_request.mission.id
-        )
+        return redirect("bo_incident_detail", incident_id=incident.pk)
 
     if request.method == "POST":
         form = StatuerIncidentForm(request.POST, instance=incident)
@@ -158,10 +157,7 @@ def statuer_incident(request, incident_id):
                 incident.journaliser(request.user, "CLOTURE_SANS_SUITE", incident.rapport_enquete[:500])
 
             messages.success(request, "Incident clôturé.")
-            return redirect(
-                "bo_mission_detail",
-                mission_id=incident.contact_request.mission.id
-            )
+            return redirect("bo_incident_detail", incident_id=incident.pk)
     else:
         form = StatuerIncidentForm(instance=incident)
 

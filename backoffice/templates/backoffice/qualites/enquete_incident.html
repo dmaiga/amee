@@ -1,46 +1,19 @@
 {% extends "backoffice/base.html" %}
+{% load ds_forms %}
+{% block title %}Rapport d'enquête{% endblock %}
 {% block content %}
-
-<div class="amee-page amee-page-etroite">
-<h4 class="amee-page-title">Rapport d'enquête</h4>
-
-<div class="alert alert-info text-sm">
-<div>
-<p class="font-bold">Sanction applicable si l'incident est confirmé : niveau {{ form.niveau_prevu }}</p>
-<p>
-{% if form.niveau_prevu == 1 %}Première sanction sur 12 mois : avertissement et mise sous surveillance (la personne visée garde l'accès à son compte; la médiation se tient hors de la plateforme).
-{% elif form.niveau_prevu == 2 %}Deuxième sanction sur 12 mois : suspension de 1 à 3 mois avec date de fin.
-{% else %}Troisième sanction sur 12 mois ou plus : suspension jusqu'à l'examen par le Conseil, qui peut décider du bannissement.{% endif %}
-</p>
+<div class="page page--form">
+  <a class="back" href="{% url 'bo_incident_detail' incident.pk %}"><i data-lucide="arrow-left" class="ic"></i>Retour au dossier</a>
+  <div class="page-head"><div><h1>Statuer sur le signalement</h1></div></div>
+  {% resume_erreurs form "La décision n'a pas pu être enregistrée" %}
+  <div class="banner banner--info"><i data-lucide="scale" class="ic"></i><p>Si le signalement est confirmé : sanction de niveau {{ form.niveau_prevu }}.</p></div>
+  <form method="post" novalidate>{% csrf_token %}
+    <section class="panel"><div class="vstack">
+      {% champ form.decision %}
+      {% champ form.rapport_enquete %}
+      {% if form.niveau_prevu == 2 %}{% champ form.duree_mois %}{% endif %}
+    </div></section>
+    <div class="form-actions"><button class="btn btn--primary" type="submit">Clôturer le dossier</button></div>
+  </form>
 </div>
-</div>
-
-<div class="amee-section"><form method="post" class="space-y-4">
-    {% csrf_token %}
-    {% if form.errors %}<div class="alert alert-error text-sm">Certains champs sont à corriger.</div>{% endif %}
-
-    <div>
-        {{ form.rapport_enquete.label_tag }}
-        {{ form.rapport_enquete }}
-        {% for e in form.rapport_enquete.errors %}<span class="text-xs text-error">{{ e }}</span>{% endfor %}
-    </div>
-
-    <div>
-        {{ form.decision.label_tag }}
-        {{ form.decision }}
-    </div>
-
-    {% if form.niveau_prevu == 2 %}
-    <div>
-        {{ form.duree_mois.label_tag }}
-        {{ form.duree_mois }}
-        <span class="text-xs opacity-60">{{ form.duree_mois.help_text }}</span>
-        {% for e in form.duree_mois.errors %}<span class="text-xs text-error block">{{ e }}</span>{% endfor %}
-    </div>
-    {% endif %}
-
-    <button class="btn btn-primary">Clôturer l'incident</button>
-</form></div>
-</div>
-
 {% endblock %}

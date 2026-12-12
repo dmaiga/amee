@@ -51,23 +51,6 @@ def demandes_contact_list(request):
 
 
 @area_required("bureau")
-def signalements_list(request):
-    """Signalements d'incident déposés par les pourvoyeurs et les consultants (instruits dans le suivi qualité)."""
-    incidents = (
-        IncidentReview.objects.select_related("contact_request__mission", "cible", "signalement")
-        .order_by("-cree_le")
-    )
-    statut_incident = request.GET.get("statut_incident", "")
-    if statut_incident in dict(IncidentReview.STATUTS):
-        incidents = incidents.filter(statut=statut_incident)
-    incidents = incidents[:200]
-    return render(request, "backoffice/qualites/signalements_list.html", {
-        "incidents": incidents,
-        "statuts_incident": IncidentReview.STATUTS,
-        "statut_incident_filtre": statut_incident,
-    })
-
-@area_required("bureau")
 def missions_list(request):
 
     # Missions ciblées (via ContactRequest)

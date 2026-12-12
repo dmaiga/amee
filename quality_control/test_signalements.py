@@ -185,7 +185,7 @@ def test_dossier_d_incident_reserve_au_bureau(client, consultant, pourvoyeur, bu
     url = reverse("bo_incident_detail", args=[incident.pk])
     client.force_login(bureau)
     page = html.unescape(client.get(url).content.decode())
-    assert TEXTE in page and "Journal des actions" in page and "Signalement reçu" in page
+    assert TEXTE in page and "Historique" in page and "Signalement reçu" in page
     client.force_login(pourvoyeur)
     assert client.get(url).status_code == 403
     client.force_login(consultant)

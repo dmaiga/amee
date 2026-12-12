@@ -104,7 +104,7 @@ _MENU_GESTION = (
     ("suspendre_pourvoyeur", "pourvoyeurs"), ("bo_renvoyer_acces_pourvoyeur", "pourvoyeurs"),
     ("bo_referentiel", "parametres"), ("bo_roster", "roster"),
     ("bo_missions", "missions"), ("bo_mission_detail", "missions"), ("bo_demander_feedback", "missions"),
-    ("bo_demandes_contact", "demandes"), ("bo_signalements", "signalements"), ("bo_ticket", "tickets"),
+    ("bo_demandes_contact", "demandes"), ("bo_ticket", "tickets"),
     ("bo_incident", "incidents"), ("bo_affecter_incident", "incidents"), ("bo_statuer_incident", "incidents"),
     ("bo_feedback_detail", "incidents"), ("bo_sanction", "sanctions"),
     ("mandat_", "mandats"), ("boardmembership_", "mandats"), ("boardrole_", "fonctions"),

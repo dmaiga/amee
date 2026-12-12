@@ -7,39 +7,53 @@
   <div class="table-wrap">
     <table class="list">
       <caption class="sr-only">Sanctions</caption>
-      <thead><tr><th scope="col">Date</th><th scope="col">Personne sanctionnée</th><th scope="col">Niveau</th><th scope="col">Situation</th><th scope="col">Suivi</th></tr></thead>
+      <thead><tr><th scope="col">Date</th><th scope="col">Personne sanctionnée</th><th scope="col">Niveau</th><th scope="col">Décision de l'enquêteur</th><th scope="col">Situation</th><th scope="col"><span class="sr-only">Suivi</span></th></tr></thead>
       <tbody>
       {% for s in sanctions %}
         <tr>
           <td>{{ s.cree_le|date:"d/m/Y" }}</td>
           <td><span class="person__name">{{ s.cible.get_full_name|default:s.cible.email }}</span><span class="cell-sub">{{ s.cible.get_role_display }} · {{ s.cible.get_statut_qualite_display }}</span></td>
           <td><span class="badge {% if s.niveau == 1 %}badge--warning{% else %}badge--danger{% endif %}">{{ s.get_niveau_display }}</span></td>
+          <td style="white-space:normal;min-width:220px">{{ s.incident.rapport_enquete|default:s.commentaire_interne|truncatechars:140 }}<span class="cell-sub"><a href="{% url 'bo_incident_detail' s.incident_id %}">Voir le dossier</a></span></td>
           <td style="white-space:normal">
           {% if s.niveau == 1 %}{% if s.mediation_le %}Médiation le {{ s.mediation_le|date:"d/m/Y" }}{% else %}Médiation à tenir{% endif %}
           {% elif s.niveau == 2 %}{% if s.levee_le %}Suspension levée le {{ s.levee_le|date:"d/m/Y" }}{% else %}Suspendu {{ s.duree_mois }} mois, jusqu'au {{ s.date_fin|date:"d/m/Y" }}{% endif %}
           {% else %}{% if s.decision_conseil %}Conseil du {{ s.date_conseil|date:"d/m/Y" }} : {{ s.get_decision_conseil_display }}{% else %}En attente de l'examen du Conseil{% endif %}{% endif %}
           </td>
-          <td style="white-space:normal">
-          {% if s.niveau == 1 %}
-          <form method="post" action="{% url 'bo_sanction_action' s.pk %}" class="vstack" style="gap:8px">{% csrf_token %}<input type="hidden" name="action" value="mediation">
-            <input type="date" name="date" value="{{ s.mediation_le|date:'Y-m-d'|default:aujourdhui|date:'Y-m-d' }}" class="input" aria-label="Date de la médiation">
-            <input type="text" name="commentaire" value="{{ s.mediation_commentaire }}" placeholder="Ce qui a été convenu, formation proposée…" class="input" aria-label="Compte rendu de la médiation" required>
-            <div><button class="btn btn--secondary btn--sm" type="submit">Enregistrer</button></div></form>
-          {% elif s.niveau == 2 and not s.levee_le %}
-          <form method="post" action="{% url 'bo_sanction_action' s.pk %}">{% csrf_token %}<input type="hidden" name="action" value="lever"><button class="btn btn--secondary btn--sm" type="submit" onclick="return confirm('Lever cette suspension maintenant ?')">Lever la suspension</button></form>
-          {% elif s.niveau == 3 and not s.decision_conseil %}
-          <form method="post" action="{% url 'bo_sanction_action' s.pk %}" class="vstack" style="gap:8px">{% csrf_token %}<input type="hidden" name="action" value="conseil">
-            <select name="decision" class="select" aria-label="Décision du Conseil" required>{% for valeur, libelle in decisions_conseil %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}</select>
-            <input type="date" name="date" value="{{ aujourdhui|date:'Y-m-d' }}" class="input" aria-label="Date de la décision">
-            <input type="text" name="commentaire" placeholder="Décision du Conseil (obligatoire)" class="input" aria-label="Commentaire de la décision" required>
-            <div><button class="btn btn--primary btn--sm" type="submit">Enregistrer</button></div></form>
-          {% elif s.niveau == 3 %}<span>{{ s.commentaire_conseil }}</span>{% endif %}
-          </td>
+          <td class="col-actions">{% if s.niveau == 1 or s.niveau == 2 and not s.levee_le or s.niveau == 3 and not s.decision_conseil %}<button type="button" class="btn btn--secondary btn--sm" data-dialog-open="dlg-s-{{ s.pk }}">{% if s.niveau == 1 %}Enregistrer la médiation{% elif s.niveau == 2 %}Lever la suspension{% else %}Décision du Conseil{% endif %}</button>{% elif s.niveau == 3 %}<span class="cell-sub" style="margin:0">{{ s.commentaire_conseil }}</span>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
+  {% for s in sanctions %}{% if s.niveau == 1 or s.niveau == 2 and not s.levee_le or s.niveau == 3 and not s.decision_conseil %}
+  <dialog class="dialog" id="dlg-s-{{ s.pk }}" aria-labelledby="dlg-s-{{ s.pk }}-t">
+    <div class="dialog__head"><h2 id="dlg-s-{{ s.pk }}-t">{{ s.cible.get_full_name|default:s.cible.email }} · {{ s.get_niveau_display }}</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    {% if s.niveau == 1 %}
+    <form method="post" action="{% url 'bo_sanction_action' s.pk %}">{% csrf_token %}<input type="hidden" name="action" value="mediation">
+      <div class="dialog__body">
+        <div class="field"><label for="sm-d-{{ s.pk }}">Date de la médiation</label><input id="sm-d-{{ s.pk }}" type="date" name="date" value="{{ s.mediation_le|date:'Y-m-d'|default:aujourdhui|date:'Y-m-d' }}" class="input"></div>
+        <div class="field"><label for="sm-c-{{ s.pk }}">Compte rendu <span class="req" aria-hidden="true">*</span></label><textarea id="sm-c-{{ s.pk }}" name="commentaire" rows="3" class="input" required placeholder="Ce qui a été convenu, formation proposée…">{{ s.mediation_commentaire }}</textarea></div>
+      </div>
+      <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+    </form>
+    {% elif s.niveau == 2 %}
+    <form method="post" action="{% url 'bo_sanction_action' s.pk %}">{% csrf_token %}<input type="hidden" name="action" value="lever">
+      <div class="dialog__body"><p>Suspendu {{ s.duree_mois }} mois, jusqu'au {{ s.date_fin|date:"d/m/Y" }}. Lever la suspension rend le compte de nouveau visible.</p></div>
+      <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Lever la suspension</button></div>
+    </form>
+    {% else %}
+    <form method="post" action="{% url 'bo_sanction_action' s.pk %}">{% csrf_token %}<input type="hidden" name="action" value="conseil">
+      <div class="dialog__body">
+        <div class="field"><label for="sc-d-{{ s.pk }}">Décision du Conseil <span class="req" aria-hidden="true">*</span></label><select id="sc-d-{{ s.pk }}" name="decision" class="select" required>{% for valeur, libelle in decisions_conseil %}<option value="{{ valeur }}">{{ libelle }}</option>{% endfor %}</select></div>
+        <div class="field"><label for="sc-t-{{ s.pk }}">Date de la décision</label><input id="sc-t-{{ s.pk }}" type="date" name="date" value="{{ aujourdhui|date:'Y-m-d' }}" class="input"></div>
+        <div class="field"><label for="sc-c-{{ s.pk }}">Commentaire <span class="req" aria-hidden="true">*</span></label><input id="sc-c-{{ s.pk }}" type="text" name="commentaire" class="input" required></div>
+      </div>
+      <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+    </form>
+    {% endif %}
+  </dialog>
+  {% endif %}{% endfor %}
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="shield-ban" class="ic"></i></span><h3>Aucune sanction enregistrée</h3><p>Une sanction apparaît ici quand une enquête confirme un incident.</p></div>
   {% endif %}
