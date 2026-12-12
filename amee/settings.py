@@ -120,6 +120,7 @@ TEMPLATES = [
                 'django.contrib.messages.context_processors.messages',
                 'portals.context_processors.pourvoyeur_notifications',
                 "portals.context_processors.portal_state",
+                "portals.context_processors.menu_membre",
                 'portals.context_processors.cms_notifications',
                 "portals.context_processors.consultant_notifications",
                 'portals.context_processors.notifications',

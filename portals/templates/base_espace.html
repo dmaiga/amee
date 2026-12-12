@@ -1,245 +1,132 @@
-{% load static theme_static %}
-<!DOCTYPE html>
+{% load static theme_static %}<!DOCTYPE html>
 <html lang="fr" data-theme="amee">
 <head>
-    {% include "web_public/components/favicon.html" %}
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AMEE | {% block title %}{% endblock %}</title>
-
-    <link rel="stylesheet" href="{% static_v 'theme/css/app.css' %}">
-    <link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
-
-    <style>
-        body { font-size: 14px; }
-        
-        .main-content { background: #f8fafc; }
-
-        /* Styles pour les liens de navigation */
-        .nav-link {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            padding: 9px 12px;
-            border-radius: 8px;
-            color: #64748b;
-            transition: all 0.2s;
-            margin-bottom: 2px;
-            font-size: 13px;
-            font-weight: 500;
-        }
-
-        .member-sidebar { width: 15.5rem; }
-        .member-sidebar .nav-link i { width: 18px; font-size: 14px; }
-        .member-sidebar .nav-section { font-size: 10px; letter-spacing: .09em; margin-bottom: 8px; }
-
-        .nav-link:hover {
-            background-color: #f1f5f9;
-            color: #0f172a;
-        }
-
-        /* Classe pour le lien actif */
-        .nav-link-active {
-            background: #0f172a !important;
-            color: #ffffff !important;
-            font-weight: 500;
-        }
-    </style>
+{% include "web_public/components/favicon.html" %}
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AMEE | {% block title %}{% endblock %}</title>
+<link rel="stylesheet" href="{% static_v 'theme/css/app.css' %}">
+<link rel="stylesheet" href="{% static 'theme/vendor/fontawesome/css/all.min.css' %}">
+<script src="{% static 'theme/vendor/lucide/lucide.min.js' %}"></script>
+<script>
+  // Barre latérale réduite : choix mémorisé dans le navigateur (appliqué avant l'affichage).
+  try { if (localStorage.getItem("amee-nav-reduite") === "1") document.documentElement.classList.add("nav-reduite"); } catch (e) {}
+</script>
 </head>
 
-<body class="min-h-screen">
-<div class="drawer lg:drawer-open">
-    <input id="drawer-toggle" type="checkbox" class="drawer-toggle"/>
+<body class="ds">
+<a class="skip" href="#contenu">Aller au contenu</a>
 
-    <div class="drawer-content flex flex-col main-content">
-        <header class="navbar bg-white border-b border-slate-200 px-4 h-16 sticky top-0 z-30">
-            <div class="flex-1 lg:hidden">
-                <label for="drawer-toggle" class="btn btn-ghost btn-square"><i class="fa-solid fa-bars"></i></label>
-            </div>
-            <div class="hidden lg:block flex-1"></div>
-            <div class="flex-none gap-3 flex items-center">
-                <div class="dropdown dropdown-end">
-                    <button class="btn btn-ghost btn-circle btn-sm">
-                        <div class="indicator">
-                            <i class="fa-regular fa-bell text-lg text-slate-600"></i>
-       {% if unread_notifications > 0 %}
-<span class="badge badge-primary badge-xs indicator-item">
-    {{ unread_notifications }}
-</span>
-{% endif %}
-                        </div>
-                    </button>
-                    <div class="dropdown-content mt-3 card card-compact w-72 bg-white border border-slate-200 shadow-xl z-[100]">
-                        <div class="card-body">
-                            <h3 class="font-bold text-sm border-b pb-2">Notifications</h3>
-                            <div class="max-h-60 overflow-y-auto">
-                                {% for notif in notifications %}
-                                <a href="{% url 'notification_redirect' notif.id %}" class="block py-2 text-xs hover:text-primary border-b last:border-0">{{ notif.message }}</a>
-                                {% empty %}
-                                <p class="text-xs text-center opacity-50 py-3">Aucune notification</p>
-                                {% endfor %}
-                            </div>
-                        </div>
-                    </div>
-                </div>
+<header class="app-header">
+  <button type="button" class="icon-btn" id="nav-toggle" aria-label="Ouvrir ou réduire le menu" aria-controls="app-sidebar" aria-expanded="false"><i data-lucide="panel-left"></i></button>
+  <a class="brand" href="{% url 'portal_dashboard' %}"><span class="brand__mark" aria-hidden="true">A</span>AMEE</a>
+  <span class="header__sep"></span>
+  <span class="header__space">{% if situation == "CONSULTANT" %}Espace consultant{% else %}Espace membre{% endif %}</span>
+  <span class="header__spacer"></span>
 
-                <div class="dropdown dropdown-end">
-                    <label tabindex="0" class="btn btn-ghost btn-circle avatar">
-                        <div class="w-8 rounded-lg bg-slate-100">
-                            {% if request.user.photo %}<img src="{{ request.user.photo.url }}">
-                            {% else %}<div class="flex items-center justify-center h-full"><i class="fa-solid fa-user text-slate-400"></i></div>{% endif %}
-                        </div>
-                    </label>
-                    <ul tabindex="0" class="mt-3 p-2 shadow-xl menu menu-sm dropdown-content bg-white border rounded-lg w-52 z-[100]">
-                        <li class="menu-title text-xs opacity-50">Mon compte</li>
-                        <li><a href="{% url 'member_profile' %}"><i class="fa-solid fa-user"></i> Profil</a></li>
-                        <li><a href="{% url 'logout' %}" class="text-error"><i class="fa-solid fa-power-off"></i> Déconnexion</a></li>
-                    </ul>
-                </div>
-            </div>
-        </header>
-
-        <main class="p-4 md:p-8">
-            {% if messages %}
-            <div class="toast toast-top toast-end z-50">
-                {% for message in messages %}
-                <div class="alert bg-slate-900 text-white shadow auto-dismiss">{{ message }}</div>
-                {% endfor %}
-            </div>
-            {% endif %}
-            <div class="max-w-6xl mx-auto">{% block content %}{% endblock %}</div>
-        </main>
+  <div class="act-wrap" data-menu>
+    <button type="button" class="icon-btn" aria-haspopup="menu" aria-expanded="false" aria-label="Notifications{% if unread_notifications > 0 %}, {{ unread_notifications }} non lue{{ unread_notifications|pluralize }}{% endif %}">
+      <i data-lucide="bell"></i>{% if unread_notifications > 0 %}<span class="count count--sm" aria-hidden="true">{{ unread_notifications }}</span>{% endif %}
+    </button>
+    <div class="notif-panel" role="menu" hidden aria-label="Notifications">
+      {% for notif in notifications %}<a role="menuitem" href="{% url 'notification_redirect' notif.id %}">{{ notif.message }}</a>
+      {% empty %}<p class="absent" style="padding:8px 12px">Aucune notification pour le moment.</p>{% endfor %}
     </div>
+  </div>
 
-    <div class="drawer-side z-40">
-        <label for="drawer-toggle" class="drawer-overlay"></label>
-        <aside class="member-sidebar bg-white border-r flex flex-col h-full">
-            <div class="h-16 flex items-center px-5 border-b">
-                <a href="{% url 'portal_dashboard' %}" class="flex items-center" aria-label="AMEE, accueil">
-                    <img src="{% static 'images/logo/logo_amee.jpeg' %}" alt="AMEE" class="h-10 w-auto">
-                </a>
-            </div>
-            {% if espaces %}<div class="px-4 pt-4">{% include "_bascule_espace.html" %}</div>{% endif %}
-
-            <div class="flex-1 overflow-y-auto p-4">
-                <nav class="space-y-6" aria-label="Menu principal" data-situation="{{ situation|default:'' }}">
-                    {% if situation == "CANDIDAT" %}
-                    {# Candidat à l'adhésion : son dossier, son profil, les articles et ressources, l'assistance. #}
-                    <div>
-                        <a href="{% url 'adhesion_dossier' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
-                        <a href="{% url 'member_profile' %}" class="nav-link"><i class="fa-solid fa-user w-5 text-center"></i> Mon profil</a>
-                    </div>
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Communauté</p>
-                        <a href="{% url 'article_list' %}" class="nav-link"><i class="fa-solid fa-calendar w-5 text-center"></i> Articles</a>
-                        <a href="{% url 'resources_list' %}" class="nav-link"><i class="fa-solid fa-folder w-5 text-center"></i> Ressources</a>
-                    </div>
-                    {% else %}
-                    <div>
-                        <a href="{% url 'portal_dashboard' %}" class="nav-link"><i class="fa-solid fa-grip-vertical w-5 text-center"></i> Accueil</a>
-                        <a href="{% url 'member_profile' %}" class="nav-link"><i class="fa-solid fa-user w-5 text-center"></i> Mon profil</a>
-                    </div>
-
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Communauté</p>
-                        <a href="{% url 'article_list' %}" class="nav-link">
-                            <i class="fa-solid fa-calendar w-5 text-center"></i> Articles
-                            {% if cms_new_events %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_events }}</span>{% endif %}
-                        </a>
-                        <a href="{% url 'opportunities_list' %}" class="nav-link">
-                            <i class="fa-solid fa-briefcase w-5 text-center"></i> Opportunités
-                            {% if cms_new_opportunities %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_opportunities }}</span>{% endif %}
-                        </a>
-                        <a href="{% url 'resources_list' %}" class="nav-link">
-                            <i class="fa-solid fa-folder w-5 text-center"></i> Ressources
-                            {% if cms_new_resources %}<span class="badge badge-primary badge-sm ml-auto">{{ cms_new_resources }}</span>{% endif %}
-                        </a>
-                        {% if situation != "CONSULTANT" %}
-                        {# Lecture seule : le membre voit ce que lui apporterait le roster, sans pouvoir candidater. #}
-                        <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
-                        {% endif %}
-                    </div>
-
-                    {% if situation == "CONSULTANT" %}
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon activité</p>
-                        <a href="{% url 'consultant_mission_list' %}" class="nav-link"><i class="fa-solid fa-briefcase w-5 text-center"></i> Appels à mission</a>
-                        <a href="{% url 'sollicitations_list' %}" class="nav-link">
-                            <i class="fa-solid fa-envelope w-5 text-center"></i> Invitations
-                            {% if notif_consultant_invitations %}<span class="badge badge-error badge-sm ml-auto">{{ notif_consultant_invitations }}</span>{% endif %}
-                        </a>
-                        <a href="{% url 'consultant_missions' %}" class="nav-link">
-                            <i class="fa-solid fa-handshake w-5 text-center"></i> Mes missions
-                            {% if notif_consultant_missions %}<span class="badge badge-success badge-sm ml-auto">{{ notif_consultant_missions }}</span>{% endif %}
-                        </a>
-                    </div>
-
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Mon réseau</p>
-                        <a href="{% url 'reseau_consultants' %}" class="nav-link">
-                            <i class="fa-solid fa-users w-5 text-center"></i> Réseau
-                        </a>
-                        <a href="{% url 'mises_en_contact' %}" class="nav-link">
-                            <i class="fa-solid fa-address-book w-5 text-center"></i> Mises en relation
-                            {% if notif_mises_en_contact %}<span class="badge badge-error badge-sm ml-auto">{{ notif_mises_en_contact }}</span>{% endif %}
-                        </a>
-                        {% if messagerie_non_lus is not None %}<a href="{% url 'messagerie_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-comments w-5 text-center"></i> Messagerie
-                            <span class="badge badge-error badge-sm ml-auto" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %}>{{ messagerie_non_lus }}</span>
-                        </a>{% endif %}
-                    </div>
-                    {% endif %}
-                    {% endif %}
-
-                    <div>
-                        <p class="nav-section text-xs font-bold opacity-40 uppercase px-3 mb-3 tracking-wider">Aide</p>
-                        <a href="{% url 'ticket_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-life-ring w-5 text-center"></i> Assistance
-                            {% if assistance_non_lus %}<span class="badge badge-error badge-sm ml-auto" data-assistance-badge>{{ assistance_non_lus }}</span>{% endif %}
-                        </a>
-                        {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a href="{% url 'signalement_liste' %}" class="nav-link">
-                            <i class="fa-solid fa-flag w-5 text-center"></i> Mes signalements
-                        </a>{% endif %}
-                        <a href="{% url 'acceuil' %}" class="nav-link">
-                            <i class="fa-solid fa-globe w-5 text-center"></i> Site public
-                        </a>
-                    </div>
-                </nav>
-            </div>
-
-            <div class="p-4 border-t bg-slate-50/50">
-                <div class="flex items-center gap-3">
-                    <div class="avatar placeholder">
-                        <div class="bg-slate-900 text-white rounded-md w-9">
-                            <span class="text-xs">{{ request.user.email|slice:":1"|upper }}</span>
-                        </div>
-                    </div>
-                    <div class="overflow-hidden">
-                        <p class="text-xs font-bold truncate">{{ request.user.get_full_name|default:request.user.email }}</p>
-                        <p class="text-[10px] uppercase opacity-50">{{ portal_badge_label }}</p>
-                    </div>
-                </div>
-            </div>
-        </aside>
+  <div class="act-wrap" data-menu>
+    <button type="button" class="account" aria-haspopup="menu" aria-expanded="false" aria-label="Compte : {{ request.user.get_full_name|default:request.user.email }}">
+      <span class="avatar" aria-hidden="true">{{ request.user.first_name|slice:":1"|upper }}{{ request.user.last_name|slice:":1"|upper }}</span>
+      <span class="account__txt"><strong>{{ request.user.get_full_name|default:request.user.email }}</strong><small>{{ portal_badge_label|default:"Membre AMEE" }}</small></span>
+      <i data-lucide="chevron-down"></i>
+    </button>
+    <div class="act-menu" role="menu" hidden>
+      <a role="menuitem" href="{% url 'member_profile' %}"><i data-lucide="user" class="ic"></i>Mon profil</a>
+      <a role="menuitem" href="{% url 'acceuil' %}"><i data-lucide="globe" class="ic"></i>Site public</a>
+      <hr>
+      <a role="menuitem" class="is-danger" href="{% url 'logout' %}"><i data-lucide="log-out" class="ic"></i>Déconnexion</a>
     </div>
+  </div>
+</header>
+
+<div class="scrim" id="nav-scrim"></div>
+<div class="app">
+  <nav class="sidebar" id="app-sidebar" aria-label="Navigation principale" data-situation="{{ situation|default:'' }}">
+    {% if espaces %}<div style="padding:4px 4px 8px">{% include "_bascule_espace.html" %}</div>{% endif %}
+
+    {% if situation == "CANDIDAT" %}
+    <a class="nav-item{% if menu_actif == 'tableau' %} is-active{% endif %}" href="{% url 'adhesion_dossier' %}" title="Accueil"{% if menu_actif == 'tableau' %} aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="ic"></i><span class="nav-label">Accueil</span></a>
+    <div class="nav-group">Profil</div>
+    <a class="nav-item{% if menu_actif == 'profil' %} is-active{% endif %}" href="{% url 'member_profile' %}" title="Mon profil"{% if menu_actif == 'profil' %} aria-current="page"{% endif %}><i data-lucide="user" class="ic"></i><span class="nav-label">Mon profil</span></a>
+    <div class="nav-group">Communauté</div>
+    <a class="nav-item{% if menu_actif == 'actualites' %} is-active{% endif %}" href="{% url 'article_list' %}" title="Actualités"><i data-lucide="newspaper" class="ic"></i><span class="nav-label">Actualités</span></a>
+    <a class="nav-item{% if menu_actif == 'ressources' %} is-active{% endif %}" href="{% url 'resources_list' %}" title="Ressources"><i data-lucide="folder-open" class="ic"></i><span class="nav-label">Ressources</span></a>
+    <div class="nav-group">Échanges</div>
+    <a class="nav-item{% if menu_actif == 'assistance' %} is-active{% endif %}" href="{% url 'ticket_liste' %}" title="Assistance"{% if menu_actif == 'assistance' %} aria-current="page"{% endif %}><i data-lucide="life-buoy" class="ic"></i><span class="nav-label">Assistance</span>{% if assistance_non_lus %}<span class="count" data-assistance-badge aria-label="{{ assistance_non_lus }} réponses">{{ assistance_non_lus }}</span>{% endif %}</a>
+    {% else %}
+    <a class="nav-item{% if menu_actif == 'tableau' %} is-active{% endif %}" href="{% url 'portal_dashboard' %}" title="Tableau de bord"{% if menu_actif == 'tableau' %} aria-current="page"{% endif %}><i data-lucide="layout-dashboard" class="ic"></i><span class="nav-label">Tableau de bord</span></a>
+
+    <div class="nav-group">Opportunités</div>
+    <a class="nav-item{% if menu_actif == 'appels' %} is-active{% endif %}" href="{% url 'consultant_mission_list' %}" title="Appels à mission"{% if menu_actif == 'appels' %} aria-current="page"{% endif %}><i data-lucide="briefcase" class="ic"></i><span class="nav-label">Appels à mission</span></a>
+    <a class="nav-item{% if menu_actif == 'opportunites' %} is-active{% endif %}" href="{% url 'opportunities_list' %}" title="Opportunités professionnelles"{% if menu_actif == 'opportunites' %} aria-current="page"{% endif %}><i data-lucide="megaphone" class="ic"></i><span class="nav-label">Opportunités</span>{% if cms_new_opportunities %}<span class="count" aria-label="{{ cms_new_opportunities }} nouvelles">{{ cms_new_opportunities }}</span>{% endif %}</a>
+
+    {% if situation == "CONSULTANT" %}
+    <div class="nav-group">Suivi</div>
+    <a class="nav-item{% if menu_actif == 'invitations' %} is-active{% endif %}" href="{% url 'sollicitations_list' %}" title="Invitations"{% if menu_actif == 'invitations' %} aria-current="page"{% endif %}><i data-lucide="mail" class="ic"></i><span class="nav-label">Invitations</span>{% if notif_consultant_invitations %}<span class="count" aria-label="{{ notif_consultant_invitations }} à traiter">{{ notif_consultant_invitations }}</span>{% endif %}</a>
+    <a class="nav-item{% if menu_actif == 'missions' %} is-active{% endif %}" href="{% url 'consultant_missions' %}" title="Missions"{% if menu_actif == 'missions' %} aria-current="page"{% endif %}><i data-lucide="clipboard-check" class="ic"></i><span class="nav-label">Missions</span></a>
+
+    <div class="nav-group">Réseau</div>
+    <a class="nav-item{% if menu_actif == 'reseau' %} is-active{% endif %}" href="{% url 'reseau_consultants' %}" title="Réseau"{% if menu_actif == 'reseau' %} aria-current="page"{% endif %}><i data-lucide="users" class="ic"></i><span class="nav-label">Réseau</span></a>
+    <a class="nav-item{% if menu_actif == 'relations' %} is-active{% endif %}" href="{% url 'mises_en_contact' %}" title="Mises en relation"{% if menu_actif == 'relations' %} aria-current="page"{% endif %}><i data-lucide="handshake" class="ic"></i><span class="nav-label">Mises en relation</span>{% if notif_mises_en_contact %}<span class="count" aria-label="{{ notif_mises_en_contact }} à traiter">{{ notif_mises_en_contact }}</span>{% endif %}</a>
+    {% endif %}
+
+    <div class="nav-group">Échanges</div>
+    {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a class="nav-item{% if menu_actif == 'messagerie' %} is-active{% endif %}" href="{% url 'messagerie_liste' %}" title="Messagerie"{% if menu_actif == 'messagerie' %} aria-current="page"{% endif %}><i data-lucide="message-circle" class="ic"></i><span class="nav-label">Messagerie</span><span class="count" data-messagerie-badge{% if not messagerie_non_lus %} hidden{% endif %} aria-label="{{ messagerie_non_lus }} non lus">{{ messagerie_non_lus }}</span></a>{% endif %}
+    <a class="nav-item{% if menu_actif == 'assistance' %} is-active{% endif %}" href="{% url 'ticket_liste' %}" title="Assistance"{% if menu_actif == 'assistance' %} aria-current="page"{% endif %}><i data-lucide="life-buoy" class="ic"></i><span class="nav-label">Assistance</span>{% if assistance_non_lus %}<span class="count" data-assistance-badge aria-label="{{ assistance_non_lus }} réponses">{{ assistance_non_lus }}</span>{% endif %}</a>
+
+    <div class="nav-group">Profil</div>
+    <a class="nav-item{% if menu_actif == 'profil' %} is-active{% endif %}" href="{% url 'member_profile' %}" title="Mon profil"{% if menu_actif == 'profil' %} aria-current="page"{% endif %}><i data-lucide="user" class="ic"></i><span class="nav-label">Mon profil</span></a>
+
+    <div class="nav-group">Aide</div>
+    <a class="nav-item{% if menu_actif == 'actualites' %} is-active{% endif %}" href="{% url 'article_list' %}" title="Actualités"{% if menu_actif == 'actualites' %} aria-current="page"{% endif %}><i data-lucide="newspaper" class="ic"></i><span class="nav-label">Actualités</span>{% if cms_new_events %}<span class="count" aria-label="{{ cms_new_events }} nouvelles">{{ cms_new_events }}</span>{% endif %}</a>
+    <a class="nav-item{% if menu_actif == 'ressources' %} is-active{% endif %}" href="{% url 'resources_list' %}" title="Ressources"{% if menu_actif == 'ressources' %} aria-current="page"{% endif %}><i data-lucide="folder-open" class="ic"></i><span class="nav-label">Ressources</span></a>
+    {% if situation == "CONSULTANT" and messagerie_non_lus is not None %}<a class="nav-item{% if menu_actif == 'signalements' %} is-active{% endif %}" href="{% url 'signalement_liste' %}" title="Mes signalements"{% if menu_actif == 'signalements' %} aria-current="page"{% endif %}><i data-lucide="flag" class="ic"></i><span class="nav-label">Mes signalements</span></a>{% endif %}
+    {% endif %}
+
+    <div class="sidebar__foot"><span>{{ request.user.email }}</span><a class="nav-item" href="{% url 'acceuil' %}" title="Site public"><i data-lucide="globe" class="ic"></i><span class="nav-label">Site public</span></a></div>
+  </nav>
+
+  <main class="main" id="contenu">
+    {% if messages %}<div class="page" style="padding-bottom:0">{% for message in messages %}<div class="flash{% if message.tags == 'success' %} flash--success{% elif message.tags == 'error' %} flash--error{% elif message.tags == 'warning' %} flash--warning{% endif %}" role="status"><span>{{ message }}</span></div>{% endfor %}</div>{% endif %}
+    {% block content %}{% endblock %}
+  </main>
 </div>
 
 <script>
-    // Suppression auto des messages
-    document.querySelectorAll('.auto-dismiss').forEach(el => {
-        setTimeout(() => el.remove(), 4000);
-    });
-
-    // Gestion automatique de la classe active
-    const currentUrl = window.location.href;
-    document.querySelectorAll('.nav-link').forEach(link => {
-        if (link.href === currentUrl) {
-            link.classList.add('nav-link-active');
-        }
-    });
+lucide.createIcons();
+(function () {
+  var body = document.body, side = document.getElementById("app-sidebar"), btn = document.getElementById("nav-toggle");
+  var petit = window.matchMedia("(max-width: 1023px)");
+  function reduite() { return document.documentElement.classList.contains("nav-reduite"); }
+  function appliquer() { side.classList.toggle("sidebar--collapsed", !petit.matches && reduite()); }
+  appliquer(); petit.addEventListener("change", appliquer);
+  btn.addEventListener("click", function () {
+    if (petit.matches) {
+      var ouvert = body.classList.toggle("nav-open"); btn.setAttribute("aria-expanded", ouvert ? "true" : "false");
+    } else {
+      document.documentElement.classList.toggle("nav-reduite");
+      try { localStorage.setItem("amee-nav-reduite", reduite() ? "1" : "0"); } catch (e) {}
+      appliquer(); btn.setAttribute("aria-expanded", reduite() ? "false" : "true");
+    }
+  });
+  document.getElementById("nav-scrim").addEventListener("click", function () { body.classList.remove("nav-open"); btn.setAttribute("aria-expanded", "false"); btn.focus(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && body.classList.contains("nav-open")) { body.classList.remove("nav-open"); btn.setAttribute("aria-expanded", "false"); btn.focus(); } });
+})();
 </script>
 <script src="{% static_v 'web_public/js/amee-forms.js' %}" defer></script>
 {% if messagerie_non_lus is not None %}<script src="{% static_v 'messagerie/js/messagerie.js' %}" data-etat-url="{% url 'messagerie_api_etat' %}" defer></script>{% endif %}
 <script src="{% static_v 'theme/js/searchable_select.js' %}" defer></script>
+<script src="{% static_v 'theme/js/menu_actions.js' %}" defer></script>
+<script src="{% static_v 'theme/js/dialogue.js' %}" defer></script>
 </body>
 </html>

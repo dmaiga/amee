@@ -80,7 +80,7 @@ def _menu(client, user):
     page = client.get(reverse("ticket_liste"))
     assert page.status_code == 200
     html = page.content.decode()
-    return html[html.index('aria-label="Menu principal"'):html.index("</nav>", html.index('aria-label="Menu principal"'))]
+    return html[html.index('aria-label="Navigation principale"'):html.index("</nav>", html.index('aria-label="Navigation principale"'))]
 
 
 @pytest.mark.parametrize("fixture,attendue", [
@@ -101,7 +101,7 @@ def test_le_menu_montre_exactement_les_entrees_de_la_situation(client, request, 
 
 def test_un_consultant_voit_les_blocs_dans_l_ordre_du_travail(client, consultant):
     menu = _menu(client, consultant)
-    ordre = [menu.index(titre) for titre in ("Communauté", "Mon activité", "Mon réseau", "Aide")]
+    ordre = [menu.index(titre) for titre in ("Opportunités", "Suivi", "Réseau", "Échanges", "Profil", "Aide")]
     assert ordre == sorted(ordre)
     assert menu.index(reverse("consultant_mission_list")) < menu.index(reverse("sollicitations_list")) < menu.index(reverse("consultant_missions"))
     assert menu.count(f'href="{reverse("consultant_mission_list")}"') == 1

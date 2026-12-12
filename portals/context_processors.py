@@ -79,6 +79,33 @@ def _menu_pourvoyeur_actif(request):
     return ""
 
 
+_MENU_MEMBRE = (
+    ("portal_dashboard", "tableau"), ("adhesion_dossier", "tableau"),
+    ("consultant_missions", "missions"), ("collaboration_mission", "missions"),
+    ("consultant_mission", "appels"),
+    ("opportunit", "opportunites"),
+    ("sollicitation", "invitations"), ("consultant_sollicitation", "invitations"),
+    ("reseau_", "reseau"), ("bloques_membre", "reseau"),
+    ("mises_en_contact", "relations"), ("mise_en_contact", "relations"),
+    ("messagerie_", "messagerie"), ("signalement_", "signalements"), ("ticket_", "assistance"),
+    ("article_", "actualites"), ("resource", "ressources"),
+    ("member_profile", "profil"), ("edit_profile", "profil"), ("profil_", "profil"), ("roster_", "profil"),
+    ("membership_", "profil"),
+)
+
+
+def menu_membre(request):
+    """Entrée du menu de l'espace membre-consultant à surligner, d'après le nom de l'URL."""
+    user = request.user
+    if not user.is_authenticated or user.role == "POURVOYEUR":
+        return {}
+    nom = getattr(getattr(request, "resolver_match", None), "url_name", "") or ""
+    for prefixe, entree in _MENU_MEMBRE:
+        if nom.startswith(prefixe):
+            return {"menu_actif": entree}
+    return {"menu_actif": ""}
+
+
 def pourvoyeur_notifications(request):
 
     if not request.user.is_authenticated:

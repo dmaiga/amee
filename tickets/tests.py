@@ -307,7 +307,7 @@ def test_bascule_d_espace_pour_un_consultant_du_bureau(client, consultant_du_bur
     perso = client.get(reverse("portal_dashboard")).content.decode()
     assert "data-bascule-espace" in perso and reverse("bo_dashboard") in perso
     assert "Espace Bureau" not in perso and "Espace<br>membre-consultant" not in perso
-    assert "images/logo/logo_amee.jpeg" in perso
+    assert "brand__mark" in perso  # le logo officiel remplacera le carré « A » provisoire (TODO, lot 27)
     gestion = client.get(reverse("bo_dashboard")).content.decode()
     assert "data-bascule-espace" in gestion and reverse("portal_dashboard") in gestion
 
