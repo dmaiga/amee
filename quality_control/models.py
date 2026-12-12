@@ -113,6 +113,13 @@ class IncidentReview(models.Model):
         return JournalIncident.objects.create(incident=self, acteur=acteur, action=action, detail=detail)
 
     @property
+    def badge_ds(self):
+        """Classe de badge du système des espaces connectés."""
+        return {
+            "OUVERT": "badge--warning", "ENQUETE": "badge--info", "ANALYSE": "badge--info", "CLOTURE": "badge--success",
+        }.get(self.statut, "badge--neutral")
+
+    @property
     def badge_class(self):
         return {
             "OUVERT": "badge-warning",

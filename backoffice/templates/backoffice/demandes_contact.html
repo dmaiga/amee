@@ -1,84 +1,77 @@
 {% extends "backoffice/base.html" %}
+{% block title %}Demandes et signalements{% endblock %}
 {% block content %}
-<div class="amee-page">
-<header class="amee-page-header">
-  <p class="text-sm font-semibold uppercase tracking-wider text-primary">Suivi qualité</p>
-  <h1>Mises en relation et signalements</h1>
-  <p class="mt-1 text-sm opacity-65">Les demandes de mise en relation et les incidents signalés suivent des parcours distincts.</p>
-</header>
+<div class="page">
+  <div class="page-head"><div><h1>Demandes et signalements</h1><p class="lead">Les demandes de mise en relation et les incidents signalés suivent des parcours distincts.</p></div></div>
 
-{% if demandeurs_a_surveiller %}
-<section class="card bg-warning/10 border border-warning shadow-sm mb-8">
-  <div class="card-body">
-    <h2 class="card-title">Pourvoyeurs à surveiller</h2>
-    <p class="text-sm opacity-65">Plafond de demandes en attente par demandeur&nbsp;: {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une demande excessive avant d’atteindre le plafond.</p>
-    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
-      <thead><tr><th>Pourvoyeur</th><th>Email</th><th>Demandes en attente</th><th></th></tr></thead>
-      <tbody>{% for p in demandeurs_a_surveiller %}<tr class="{% if p.nb_en_attente >= plafond_demandes %}text-error font-semibold{% endif %}">
-        <td>{{ p.demandeur__first_name }} {{ p.demandeur__last_name }} (#{{ p.demandeur_id }})</td>
+  {% if demandeurs_a_surveiller %}
+  <section class="panel" aria-labelledby="dc-surv">
+    <div class="panel__head"><h2 id="dc-surv">Pourvoyeurs à surveiller</h2></div>
+    <div class="banner banner--warning"><i data-lucide="alert-triangle" class="ic"></i><p>Plafond de demandes en attente par demandeur : {{ plafond_demandes }}. Signalés dès {{ seuil_alerte }} demandes en attente simultanées, pour repérer une demande excessive avant d’atteindre le plafond.</p></div>
+    <div class="table-wrap"><table class="list"><caption class="sr-only">Pourvoyeurs à surveiller</caption>
+      <thead><tr><th scope="col">Pourvoyeur</th><th scope="col">E-mail</th><th scope="col">Demandes en attente</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for p in demandeurs_a_surveiller %}<tr>
+        <td><span class="person__name">{{ p.demandeur__first_name }} {{ p.demandeur__last_name }}</span><span class="cell-sub">#{{ p.demandeur_id }}</span></td>
         <td>{{ p.demandeur__email }}</td>
-        <td>{{ p.nb_en_attente }} / {{ plafond_demandes }}</td>
-        <td><a class="btn btn-xs btn-outline" href="{% url 'bo_demandes_contact' %}?demandeur={{ p.demandeur_id }}&statut=EN_ATTENTE">Voir ses demandes</a></td>
+        <td>{% if p.nb_en_attente >= plafond_demandes %}<span class="badge badge--danger">{{ p.nb_en_attente }} / {{ plafond_demandes }}</span>{% else %}<span class="badge badge--warning">{{ p.nb_en_attente }} / {{ plafond_demandes }}</span>{% endif %}</td>
+        <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'bo_demandes_contact' %}?demandeur={{ p.demandeur_id }}&statut=EN_ATTENTE">Voir ses demandes</a></td>
       </tr>{% endfor %}</tbody>
     </table></div>
-  </div>
-</section>
-{% endif %}
+  </section>
+  {% endif %}
 
-<section class="card bg-base-100 border border-base-300 shadow-sm mb-8">
-  <div class="card-body">
-    <div><h2 class="card-title">Demandes de mise en relation</h2><p class="text-sm opacity-65">Le consultant répond; une acceptation donne accès aux coordonnées selon son choix.</p></div>
-    <form method="get" action="{% url 'bo_demandes_contact' %}#signalements" class="amee-filtres">
-  {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}{% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
-  <div class="amee-filtre">
-    <label for="f-inc">Statut du signalement</label>
-    <select id="f-inc" name="statut_incident" class="select select-bordered">
-      <option value="">Tous</option>
-      {% for valeur, libelle in statuts_incident %}<option value="{{ valeur }}"{% if statut_incident_filtre == valeur %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Filtrer</button>
-    <a class="btn btn-ghost" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
-    <a class="btn btn-outline" href="{% url 'bo_incidents' %}">Suivi qualité complet</a>
-  </div>
-</form>
-    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
-      <thead><tr><th>Date</th><th>Pourvoyeur</th><th>Consultant</th><th>Statut</th><th>Mission</th><th>Message</th><th>Étape</th></tr></thead>
+  <h2 class="section-title" style="margin-top:8px">Demandes de mise en relation</h2>
+  <p class="lead" style="margin:0 0 12px">Le consultant répond ; une acceptation donne accès aux coordonnées selon son choix.</p>
+  <form class="filters" role="search" aria-label="Filtrer les demandes" method="get">
+    {% if statut_incident_filtre %}<input type="hidden" name="statut_incident" value="{{ statut_incident_filtre }}">{% endif %}
+    {% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
+    <div class="filters__grid"><div class="field"><label for="dc-st">Statut de la demande</label><select id="dc-st" name="statut" class="select"><option value="">Tous les statuts</option>{% for valeur, libelle in statuts %}<option value="{{ valeur }}"{% if statut_filtre == valeur %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div></div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{% url 'bo_demandes_contact' %}">Réinitialiser</a></div>
+  </form>
+  {% if demandes %}
+  <div class="table-wrap">
+    <table class="list"><caption class="sr-only">Demandes de mise en relation</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Pourvoyeur</th><th scope="col">Consultant</th><th scope="col">Statut</th><th scope="col">Mission</th><th scope="col">Message</th></tr></thead>
       <tbody>{% for demande in demandes %}<tr>
         <td>{{ demande.cree_le|date:"d/m/Y H:i" }}</td>
-        <td>{{ demande.demandeur }} (#{{ demande.demandeur_id }})</td>
+        <td>{{ demande.demandeur }}<span class="cell-sub">#{{ demande.demandeur_id }}</span></td>
         <td>{{ demande.destinataire }}</td>
-        <td>{{ demande.get_statut_display }}</td>
-        <td>{% if demande.mission_id %}<a class="link link-hover" href="{% url 'bo_mission_detail' demande.mission_id %}">{{ demande.mission.titre }}</a>{% else %}Prise de contact{% endif %}</td>
-        <td>{{ demande.message|default:"—"|truncatechars:100 }}</td>
-        <td>{% if demande.statut == "EN_ATTENTE" %}Attente du consultant{% elif demande.statut == "ACCEPTEE" %}Accès accordé{% else %}Demande close{% endif %}</td>
-      </tr>{% empty %}<tr><td colspan="7" class="p-4">{% include "ui/etat_vide.html" with message="Aucune demande ne correspond à ces critères." %}</td></tr>{% endfor %}</tbody>
-    </table></div>
+        <td>{% if demande.statut == "EN_ATTENTE" %}<span class="badge badge--warning">En attente du consultant</span>{% elif demande.statut == "ACCEPTEE" %}<span class="badge badge--success">Accès accordé</span>{% else %}<span class="badge badge--neutral">{{ demande.get_statut_display }}</span>{% endif %}</td>
+        <td>{% if demande.mission_id %}<a href="{% url 'bo_mission_detail' demande.mission_id %}">{{ demande.mission.titre }}</a>{% else %}<span class="absent">Prise de contact</span>{% endif %}</td>
+        <td style="white-space:normal">{{ demande.message|default:"—"|truncatechars:100 }}</td>
+      </tr>{% endfor %}</tbody>
+    </table>
   </div>
-</section>
+  {% elif statut_filtre or demandeur_filtre %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune demande ne correspond à ces filtres</h3><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'bo_demandes_contact' %}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Aucune demande de mise en relation</h3><p>Les demandes des pourvoyeurs aux consultants apparaissent ici.</p></div>
+  {% endif %}
 
-<section id="signalements" class="card bg-base-100 border border-base-300 shadow-sm">
-  <div class="card-body">
-    <div><h2 class="card-title">Signalements d’incident</h2><p class="text-sm opacity-65">Les signalements viennent des pourvoyeurs et des consultants d’une mission; ils sont instruits dans le suivi qualité.</p></div>
-    <form method="get" action="{% url 'bo_demandes_contact' %}#signalements" class="flex flex-wrap items-end gap-3">
-      {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}{% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
-      <label class="form-control"><span class="label-text text-xs">Statut du signalement</span><select name="statut_incident" class="select select-bordered select-sm"><option value="">Tous</option>{% for valeur, libelle in statuts_incident %}<option value="{{ valeur }}" {% if statut_incident_filtre == valeur %}selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></label>
-      <button class="btn btn-primary btn-sm">Filtrer les signalements</button>
-      <a class="btn btn-ghost btn-sm" href="{% url 'bo_demandes_contact' %}#signalements">Effacer</a>
-      <a class="btn btn-outline btn-sm" href="{% url 'bo_incidents' %}">Ouvrir le suivi qualité complet</a>
-    </form>
-    <div class="overflow-x-auto"><table class="table table-zebra table-compact">
-      <thead><tr><th>Date</th><th>Mission</th><th>Personne visée</th><th>Catégorie</th><th>Statut</th><th>Suite</th></tr></thead>
+  <h2 class="section-title" id="signalements">Signalements d'incident</h2>
+  <p class="lead" style="margin:0 0 12px">Les signalements viennent des pourvoyeurs et des consultants d’une mission; ils sont instruits dans le suivi qualité.</p>
+  <form class="filters" role="search" aria-label="Filtrer les signalements" method="get" action="{% url 'bo_demandes_contact' %}#signalements">
+    {% if statut_filtre %}<input type="hidden" name="statut" value="{{ statut_filtre }}">{% endif %}
+    {% if demandeur_filtre %}<input type="hidden" name="demandeur" value="{{ demandeur_filtre }}">{% endif %}
+    <div class="filters__grid"><div class="field"><label for="f-inc">Statut du signalement</label><select id="f-inc" name="statut_incident" class="select"><option value="">Tous</option>{% for valeur, libelle in statuts_incident %}<option value="{{ valeur }}"{% if statut_incident_filtre == valeur %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div></div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{% url 'bo_demandes_contact' %}#signalements">Réinitialiser</a><a class="btn btn--secondary" href="{% url 'bo_incidents' %}">Suivi qualité complet</a></div>
+  </form>
+  {% if incidents %}
+  <div class="table-wrap">
+    <table class="list"><caption class="sr-only">Signalements d'incident</caption>
+      <thead><tr><th scope="col">Date</th><th scope="col">Mission</th><th scope="col">Personne visée</th><th scope="col">Catégorie</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
       <tbody>{% for incident in incidents %}<tr>
         <td>{{ incident.cree_le|date:"d/m/Y H:i" }}</td>
-        <td><a class="link link-hover" href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">{{ incident.contact_request.mission.titre }}</a></td>
-        <td>{{ incident.cible }}</td><td>{% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}</td>
-        <td><span class="badge {{ incident.badge_class }}">{{ incident.get_statut_display }}</span></td>
-        <td><a class="btn btn-xs btn-outline" href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">Examiner le dossier</a></td>
-      </tr>{% empty %}<tr><td colspan="6" class="p-4">{% include "ui/etat_vide.html" with message="Aucun signalement ne correspond à ces critères." %}</td></tr>{% endfor %}</tbody>
-    </table></div>
+        <td><a href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">{{ incident.contact_request.mission.titre }}</a></td>
+        <td>{{ incident.cible }}</td>
+        <td>{% if incident.signalement %}{{ incident.signalement.get_categorie_display }}{% else %}Ancien feedback{% endif %}</td>
+        <td><span class="badge {{ incident.badge_ds }}">{{ incident.get_statut_display }}</span></td>
+        <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'bo_mission_detail' incident.contact_request.mission_id %}">Examiner le dossier</a></td>
+      </tr>{% endfor %}</tbody>
+    </table>
   </div>
-</section>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="shield-check" class="ic"></i></span><h3>Aucun signalement ne correspond</h3><p>Un signalement apparaît ici dès qu'une personne en dépose un.</p></div>
+  {% endif %}
 </div>
 {% endblock %}

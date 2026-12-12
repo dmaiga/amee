@@ -28,14 +28,23 @@ def incidents_list(request):
         )
         .order_by("-cree_le")
     )
+    from portals.listes import pagine, puces
+
     statut = request.GET.get("statut", "")
+    total = incidents.count()
     if statut in dict(IncidentReview.STATUTS):
         incidents = incidents.filter(statut=statut)
+    else:
+        statut = ""
+    page = pagine(request, incidents)
 
     return render(
         request,
         "backoffice/qualites/incidents_list.html",
-        {"incidents": incidents, "statuts": IncidentReview.STATUTS, "statut_filtre": statut}
+        {"incidents": list(page), "page_obj": page, "total": total, "statuts": IncidentReview.STATUTS,
+         "statut_filtre": statut,
+         "puces": puces(request, [("statut", "Statut", lambda v: dict(IncidentReview.STATUTS).get(v))]),
+         "reinitialiser": request.path}
     )
 
 @area_required("bureau")
