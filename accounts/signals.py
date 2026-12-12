@@ -37,3 +37,14 @@ def supprimer_fichiers_du_compte(sender, instance, **kwargs):
             fichier = getattr(instance, field.attname)
             if fichier:
                 fichier.storage.delete(fichier.name)
+
+
+@receiver(post_save, sender=User)
+def acces_gestion_depuis_role(sender, instance, **kwargs):
+    """Passerelle : un compte dont le rôle est SUPERADMIN, BUREAU ou COMPTA reçoit son accès de gestion
+    s'il n'en a jamais eu (comptes créés par `createsuperuser`, les seeds ou l'ancien usage du rôle).
+    Un accès retiré (`actif=False`) n'est jamais recréé."""
+    if instance.role not in ("SUPERADMIN", "BUREAU", "COMPTA"):
+        return
+    from accounts.models import AccesGestion
+    AccesGestion.objects.get_or_create(user=instance, defaults={"role": instance.role})

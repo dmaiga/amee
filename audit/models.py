@@ -10,6 +10,7 @@ class AuditEvent(models.Model):
         ("TRESORERIE", "Trésorerie"),
         ("ADHESION", "Adhésion"),
         ("ROSTER", "Roster consultant"),
+        ("GESTION", "Groupe de gestion"),
     )
 
     domaine = models.CharField(max_length=16, choices=DOMAINE_CHOICES)

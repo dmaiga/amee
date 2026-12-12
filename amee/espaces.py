@@ -6,7 +6,7 @@ on se trouve (déterminé par l'URL), jamais du rôle. Le droit d'entrer dans la
 """
 from django.urls import reverse
 
-from amee.access import has_area_access
+from amee.access import has_area_access, role_gestion
 
 MEMBRE = "membre"
 POURVOYEUR = "pourvoyeur"
@@ -30,8 +30,7 @@ GABARITS = {
 
 
 def acces_gestion(user):
-    """La personne peut-elle entrer dans le backoffice ? Seul point à modifier quand l'accès de gestion
-    sera porté par un groupe dédié (lot 21)."""
+    """La personne peut-elle entrer dans le backoffice ? Oui si elle a un rôle dans le groupe de gestion."""
     return has_area_access(user, "bureau")
 
 
@@ -102,10 +101,12 @@ def contexte_espaces(request):
     if not user.is_authenticated:
         return {}
     disponibles = espaces_disponibles(user)
+    role = role_gestion(user) if GESTION in disponibles else None
     if len(disponibles) < 2:
-        return {"espaces": [], "espace_actif": disponibles[0] if disponibles else None, "situation": situation(user)}
+        return {"role_gestion": role, "espaces": [], "espace_actif": disponibles[0] if disponibles else None, "situation": situation(user)}
     actif = GESTION if espace_de_la_page(request.path) == GESTION else disponibles[0]
     return {
+        "role_gestion": role,
         "espace_actif": actif,
         "situation": situation(user),
         "espaces": [

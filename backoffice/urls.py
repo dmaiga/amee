@@ -2,7 +2,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 from django.shortcuts import redirect
 from tickets import views as ticket_views
-from . import messages_recus_views, newsletter_views, cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
+from . import groupe_gestion_views, messages_recus_views, newsletter_views, cms_views, referentiel_views, courrier_views, gallery_views, member_views, organization_views, treasury_views, web_views
 from .web_views import demander_feedback, mission_detail, missions_list
 from .quality_views import affecter_incident, feedback_detail, incident_detail, incidents_list, sanction_action, sanctions_list, statuer_incident
 
@@ -57,6 +57,11 @@ urlpatterns = [
     path("roster/<int:profil_id>/demander-verification/", member_views.roster_demander_verification, name="bo_roster_demander_verification"),
     path("roster/<int:profil_id>/eligibilite/", member_views.roster_eligibilite, name="bo_roster_eligibilite"),
     path("roster/<int:profil_id>/recommander/", member_views.roster_recommander, name="bo_roster_recommander"),
+
+    # --- GROUPE DE GESTION (SUPERADMIN) ---
+    path("groupe-gestion/", groupe_gestion_views.groupe, name="bo_groupe_gestion"),
+    path("groupe-gestion/ajouter/", groupe_gestion_views.ajouter, name="bo_groupe_gestion_ajouter"),
+    path("groupe-gestion/<int:acces_id>/", groupe_gestion_views.modifier, name="bo_groupe_gestion_modifier"),
 
     # --- MISSIONS & COLLABORATIONS ---
     path("missions/", missions_list, name="bo_missions"),

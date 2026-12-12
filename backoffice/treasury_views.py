@@ -12,7 +12,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 from django.views.decorators.http import require_POST
 
-from amee.access import area_required, has_area_access, superadmin_required
+from amee.access import area_required, has_area_access, role_gestion, superadmin_required
 from accounts.models import User
 from backoffice.forms import CotisationOrganisationForm
 from cms.models import Article
@@ -107,7 +107,7 @@ def dashboard(request):
 
     communications = Article.objects.visibles().order_by("-date_publication")[:4]
     activite_recente = Notification.objects.filter(user=request.user).order_by("-created_at")[:5]
-    peut_voir_finance = request.user.is_superuser or request.user.role in {"COMPTA", "SUPERADMIN"}
+    peut_voir_finance = role_gestion(request.user) in {"COMPTA", "SUPERADMIN"}
 
     context = {
         "today": today,
@@ -612,7 +612,7 @@ def transaction_detail(request, transaction_id):
 
     from audit.models import AuditEvent
     audit_events = AuditEvent.objects.none()
-    if request.user.is_superuser or request.user.role == "SUPERADMIN":
+    if role_gestion(request.user) == "SUPERADMIN":
         audit_events = AuditEvent.objects.filter(
             domaine="TRESORERIE",
             objet_type="tresorerie.transaction",

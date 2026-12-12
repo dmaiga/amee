@@ -1,4 +1,5 @@
 # accounts/models.py
+from django.conf import settings
 from django.db import models
 from amee.fields import SecureImageField
 from django.contrib.auth.models import AbstractUser, BaseUserManager
@@ -257,3 +258,39 @@ class Tentative(models.Model):
 
     class Meta:
         indexes = [models.Index(fields=["kind", "cle", "cree_le"])]
+
+
+class AccesGestion(models.Model):
+    """Accès à la gestion (backoffice), distinct de l'identité (`User.role`) et du mandat du Bureau.
+
+    Une personne du groupe garde son identité de consultant ou de membre ; seul ce rôle décide de ce qu'elle
+    peut gérer. Révoquer = `actif=False` (la ligne reste, pour la trace et pour ne pas être recréée).
+    """
+
+    ROLES = (
+        ("SUPERADMIN", "Administrateur système"),
+        ("BUREAU", "Bureau"),
+        ("COMPTA", "Comptabilité"),
+    )
+    DESCRIPTIONS = {
+        "SUPERADMIN": "Gère les comptes, les rôles et l'accès technique. Consulte l'audit.",
+        "BUREAU": "Décide des adhésions et du roster, publie les contenus.",
+        "COMPTA": "Enregistre et vérifie les paiements et cotisations.",
+    }
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="acces_gestion")
+    role = models.CharField(max_length=12, choices=ROLES)
+    actif = models.BooleanField(default=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+    modifie_le = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "accès à la gestion"
+        verbose_name_plural = "accès à la gestion"
+
+    def __str__(self):
+        return f"{self.user} : {self.get_role_display()}{'' if self.actif else ' (retiré)'}"
+
+    @property
+    def description(self):
+        return self.DESCRIPTIONS.get(self.role, "")

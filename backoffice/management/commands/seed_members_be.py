@@ -6,31 +6,13 @@ from tresorerie.services import TresorerieService, generate_member_id
 from roster.models import ConsultantProfile, generer_id_consultant
 from django.utils import timezone
 
+from backoffice.seed_adresses import MEMBRES_BUREAU
+
 
 User = get_user_model()
 
 
-MEMBRES = [
-    ("Samballa Mady DIAKITE", "sm.diakite@amee.com"),
-    ("Fousseyni T. TRAORE", "f.traore@amee.com"),
-    ("Mamadou GABA", "m.gaba@amee.com"),
-    ("N'Faly KONE", "n.kone@amee.com"),
-    ("Soumaïla Seydou YALCOUYE", "s.yalcouye@amee.com"),
-    ("Mme Mafing KONE", "m.kone@amee.com"),
-    ("Ahmadou H. DICKO", "a.dicko@amee.com"),
-    ("Sidiki DIAKITE", "s.diakite@amee.com"),
-    ("Saran Niakoro DEMBELE", "s.dembele@amee.com"),
-    ("Ibrahima CAMARA", "i.camara@amee.com"),
-    ("Mme Assa CAMARA", "a.camara@amee.com"),
-    ("Issa M. SIDIBE", "i.sidibe@amee.com"),
-    ("Coumba dite Astan SANGARE", "c.sangare@amee.com"),
-    ("Habiboulaye D. MAIGA", "h.maiga@amee.com"),
-    ("Elisée SAYE", "e.saye@amee.com"),
-    ("Lassana TRAORE", "l.traore@amee.com"),
-    ("Hawa SIDIBE", "h.sidibe@amee.com"),
-    ("Modibo DEMBELE", "m.dembele@amee.com"),
-    ("Mme Assitan PLEA", "a.plea@amee.com"),
-]
+MEMBRES = [(nom, email) for nom, email, _fonction in MEMBRES_BUREAU]
 
 
 class Command(BaseCommand):

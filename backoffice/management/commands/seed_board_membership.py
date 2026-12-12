@@ -1,31 +1,12 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
+from backoffice.seed_adresses import MEMBRES_BUREAU
 from cms.models import BoardMembership, BoardRole, Mandat
 
 User = get_user_model()
 
 
-MAPPING = [
-    ("sm.diakite@amee.com", "Président"),
-    ("f.traore@amee.com", "Secrétaire général"),
-    ("m.gaba@amee.com", "Secrétaire général adjoint"),
-    ("n.kone@amee.com", "Secrétaire à l’Organisation et à la Mobilisation"),
-    ("s.yalcouye@amee.com", "Premier Secrétaire à l’Organisation et à la Mobilisation"),
-    ("m.kone@amee.com", "Deuxième Secrétaire à l’Organisation et à la Mobilisation"),
-    ("a.dicko@amee.com", "Secrétaire à la Formation et au Partenariat"),
-    ("s.diakite@amee.com", "Premier Secrétaire à la Formation et au Partenariat"),
-    ("s.dembele@amee.com", "Secrétaire adjoint à la Formation et au Partenariat"),
-    ("i.camara@amee.com", "Secrétaire à l’Information et à la Communication"),
-    ("a.camara@amee.com", "Secrétaire Adjoint à l’Information et à la Communication"),
-    ("i.sidibe@amee.com", "Secrétaire aux métiers de l’environnement"),
-    ("c.sangare@amee.com", "Premier Secrétaire aux métiers de l’environnement"),
-    ("h.maiga@amee.com", "Deuxième Secrétaire aux métiers de l’environnement"),
-    ("e.saye@amee.com", "Secrétaire aux conflits"),
-    ("l.traore@amee.com", "Trésorier"),
-    ("h.sidibe@amee.com", "Trésorier Adjoint"),
-    ("m.dembele@amee.com", "1er Commissaire aux comptes"),
-    ("a.plea@amee.com", "2ème Commissaire aux comptes"),
-]
+MAPPING = [(email, fonction) for _nom, email, fonction in MEMBRES_BUREAU]
 
 
 class Command(BaseCommand):

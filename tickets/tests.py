@@ -90,10 +90,13 @@ def test_un_membre_du_bureau_ne_peut_pas_etre_destinataire_d_un_ticket_utilisate
         services.ouvrir_par_bureau(bureau, "x", "AUTRE", "x", utilisateur=bureau2)
 
 
-def test_les_membres_du_mandat_en_cours_font_partie_du_bureau(consultant):
+def test_les_membres_du_groupe_de_gestion_font_partie_du_bureau(consultant):
+    from accounts.models import AccesGestion
     mandat = Mandat.objects.create(nom="2026", date_debut=timezone.now().date(), date_fin=timezone.now().date() + timedelta(days=365))
     role = BoardRole.objects.create(titre="Secrétaire")
     BoardMembership.objects.create(membership=consultant.membership, mandat=mandat, role=role)
+    assert consultant not in services.membres_bureau()  # un siège seul n'ouvre pas la gestion
+    AccesGestion.objects.create(user=consultant, role="BUREAU")
     assert consultant in services.membres_bureau()
     assert services.est_bureau(consultant)
     # son accès de gestion ne lui retire pas l'assistance de son espace personnel
@@ -217,6 +220,8 @@ def consultant_du_bureau(consultant):
     mandat = Mandat.objects.create(nom="2026", date_debut=timezone.now().date(), date_fin=timezone.now().date() + timedelta(days=365))
     role = BoardRole.objects.create(titre="Secrétaire")
     BoardMembership.objects.create(membership=consultant.membership, mandat=mandat, role=role)
+    from accounts.models import AccesGestion
+    AccesGestion.objects.create(user=consultant, role="BUREAU")
     return consultant
 
 

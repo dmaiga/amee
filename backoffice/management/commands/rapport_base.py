@@ -35,7 +35,7 @@ class Command(BaseCommand):
                 "backoffice, ou désactiver le compte ; aucun e-mail ne doit lui être envoyé d'ici là"
             )
 
-        if not User.objects.filter(role="SUPERADMIN", is_active=True).exists() and not User.objects.filter(is_superuser=True, is_active=True).exists():
+        if not User.objects.filter(acces_gestion__role="SUPERADMIN", acces_gestion__actif=True, is_active=True).exists() and not User.objects.filter(is_superuser=True, is_active=True).exists():
             problemes.append("aucun compte SUPERADMIN actif (python manage.py createsuperuser)")
         if User.objects.filter(role="CLIENT").exists():
             problemes.append("des comptes ont encore l'ancien rôle CLIENT (reprise_donnees_importees --appliquer)")

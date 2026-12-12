@@ -34,15 +34,9 @@ def peut_ouvrir_comme_utilisateur(user):
 
 
 def membres_bureau():
-    """Comptes qui ont accès aux écrans du Bureau: rôles du Bureau et membres du mandat en cours."""
-    aujourd_hui = timezone.now().date()
-    siege = Q(
-        membership__boardmembership__mandat__actif=True,
-        membership__statut="VALIDE",
-        membership__date_expiration__gte=aujourd_hui,
-    )
+    """Comptes du groupe de gestion (accès aux écrans de gestion)."""
     return (
-        User.objects.filter(Q(role__in=ROLES_BUREAU) | siege, is_active=True, is_active_account=True)
+        User.objects.filter(acces_gestion__actif=True, is_active=True, is_active_account=True)
         .distinct()
         .order_by("last_name", "first_name", "email")
     )

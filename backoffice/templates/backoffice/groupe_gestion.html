@@ -1,0 +1,55 @@
+{% extends "backoffice/base.html" %}
+{% block title %}Groupe de gestion{% endblock %}
+{% block content %}
+<div class="amee-page">
+<div class="amee-page-header">
+<h1>Groupe de gestion</h1>
+<p class="text-sm opacity-70">Les personnes qui peuvent entrer dans la gestion. Une personne garde son identité de consultant ou de membre : ce groupe décide seulement de ce qu'elle peut gérer. Chaque changement est enregistré dans le journal d'audit.</p>
+</div>
+
+<section class="amee-section" aria-labelledby="roles-titre">
+<h2 id="roles-titre" class="amee-section-titre">Les trois rôles</h2>
+<ul class="space-y-1 text-sm">
+{% for code, libelle, description in roles %}<li><strong>{{ libelle }}</strong> : {{ description }}</li>{% endfor %}
+</ul>
+</section>
+
+<section class="amee-section" aria-labelledby="membres-titre">
+<h2 id="membres-titre" class="amee-section-titre">Personnes du groupe</h2>
+<div class="overflow-x-auto"><table class="table table-zebra table-compact">
+<thead><tr><th>Personne</th><th>Rôle</th><th>État</th><th>Action</th></tr></thead>
+<tbody>
+{% for a in acces %}
+<tr>
+<td><strong>{{ a.user.get_full_name|default:a.user.email }}</strong><br><span class="text-xs opacity-60">{{ a.user.email }}</span></td>
+<td>{{ a.get_role_display }}<br><span class="text-xs opacity-60">{{ a.description }}</span></td>
+<td>{% if a.actif %}Actif{% else %}Accès retiré{% endif %}</td>
+<td>
+{% if a.user_id == request.user.pk %}<span class="text-xs opacity-60">Votre accès</span>
+{% else %}
+<form method="post" action="{% url 'bo_groupe_gestion_modifier' a.pk %}" class="flex gap-2 flex-wrap items-center">{% csrf_token %}
+<label class="sr-only" for="role-{{ a.pk }}">Rôle de {{ a.user.get_full_name|default:a.user.email }}</label>
+<select id="role-{{ a.pk }}" name="role" class="select select-bordered select-sm">{% for code, libelle, description in roles %}<option value="{{ code }}"{% if a.role == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
+<button name="action" value="role" class="btn btn-sm btn-outline">Changer le rôle</button>
+{% if a.actif %}<button name="action" value="retirer" class="btn btn-sm btn-ghost text-error" onclick="return confirm('Retirer l\'accès à la gestion ?')">Retirer l'accès</button>
+{% else %}<button name="action" value="retablir" class="btn btn-sm btn-ghost">Rétablir</button>{% endif %}
+</form>
+{% endif %}
+</td>
+</tr>
+{% empty %}
+<tr><td colspan="4" class="p-4">{% include "ui/etat_vide.html" with message="Aucune personne dans le groupe." %}</td></tr>
+{% endfor %}
+</tbody></table></div>
+</section>
+
+<section class="amee-section" aria-labelledby="ajout-titre">
+<h2 id="ajout-titre" class="amee-section-titre">Ajouter une personne</h2>
+<form method="post" action="{% url 'bo_groupe_gestion_ajouter' %}" class="amee-filtres">{% csrf_token %}
+<div class="amee-filtre amee-filtre-large"><label for="ajout-email">Adresse e-mail du compte</label><input id="ajout-email" name="email" type="email" required class="input input-bordered" placeholder="La personne doit déjà avoir un compte"></div>
+<div class="amee-filtre"><label for="ajout-role">Rôle</label><select id="ajout-role" name="role" class="select select-bordered" required><option value="">Choisir un rôle</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select></div>
+<div class="amee-filtre-action"><button class="btn btn-primary">Ajouter au groupe</button></div>
+</form>
+</section>
+</div>
+{% endblock %}

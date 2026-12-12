@@ -141,9 +141,13 @@ def test_sans_aucun_mandat_ou_sans_adhesion_active_pas_d_acces():
 
 
 @pytest.mark.django_db
-def test_un_membre_du_bureau_en_mandat_accede_au_backoffice_et_aux_parametres(client):
+def test_un_siege_au_bureau_n_ouvre_pas_la_gestion_sans_acces_du_groupe(client):
+    from accounts.models import AccesGestion
     _, (membre,) = _bureau_de("M1", date(2024, 1, 1), date(2025, 12, 31), equipe=("Secrétaire",))
     client.force_login(membre)
+    assert client.get(reverse("bo_dashboard")).status_code == 403
+    AccesGestion.objects.create(user=membre, role="BUREAU")
+    assert membre.role != "BUREAU"  # l'identité ne change pas
     assert client.get(reverse("bo_dashboard")).status_code == 200
     assert client.get(reverse("bo_parametres")).status_code == 200
     assert client.get(reverse("bo_courrier")).status_code == 200

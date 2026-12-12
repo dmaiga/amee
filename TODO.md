@@ -60,14 +60,17 @@ Décisions de livraison (2026-12-11) : le bouton « Écrire » est un composant 
 
 Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). Dépend de 13. Migration de données.
 
-- [ ] Accès de gestion séparé de `role` et du mandat du Bureau ; `acces_gestion(user)` en dépend.
-- [ ] Trois rôles de gestion (SUPERADMIN, BUREAU, COMPTA) avec description courte affichée.
-- [ ] Un SUPERADMIN du groupe ajoute ou change le rôle des autres ; chaque changement est journalisé.
-- [ ] Migration des comptes de gestion actuels.
-- [ ] Commande `seed_groupe_gestion` créant les quatre personnes (un SUPERADMIN, deux BUREAU, un COMPTA) ; adresses dans le seed seulement, mot de passe jamais en dur.
+- [x] Accès de gestion séparé de `role` et du mandat du Bureau ; `acces_gestion(user)` en dépend.
+- [x] Trois rôles de gestion (SUPERADMIN, BUREAU, COMPTA) avec description courte affichée.
+- [x] Un SUPERADMIN du groupe ajoute ou change le rôle des autres ; chaque changement est journalisé.
+- [x] Migration des comptes de gestion actuels.
+- [x] Commande `seed_groupe_gestion` créant les quatre personnes (un SUPERADMIN, deux BUREAU, un COMPTA) ; adresses dans le seed seulement, mot de passe jamais en dur.
   - **À respecter** : les adresses des membres du Bureau actuellement dans les seeds ne sont pas leurs vraies adresses (voir lot 24). Ce seed lit les adresses depuis **une seule constante partagée** avec `seed_members_be` et `seed_board_membership`, pour que le remplacement du lot 24 se fasse en un seul endroit. Les seeds retrouvent les personnes par leur adresse : un changement d'adresse doit rester cohérent entre les trois.
-- [ ] Mettre à jour `backoffice/management/README.md`.
-- [ ] Tests : une personne du groupe garde son espace consultant ; un consultant ordinaire ne voit jamais la gestion.
+- [x] Mettre à jour `backoffice/management/README.md`.
+- [x] Tests : une personne du groupe garde son espace consultant ; un consultant ordinaire ne voit jamais la gestion.
+
+Décisions de livraison (2026-12-11) : l'accès de gestion est la table `accounts.AccesGestion` (une ligne par personne, rôle SUPERADMIN, BUREAU ou COMPTA, `actif`) ; `amee.access.role_gestion(user)` en est l'unique source (un superutilisateur système vaut SUPERADMIN). Le siège au Bureau ne donne plus l'accès à la gestion : la migration 0010 a accordé BUREAU aux membres du mandat en cours et recopié les rôles existants, sans toucher à `User.role`. Passerelle : un compte créé avec le rôle SUPERADMIN, BUREAU ou COMPTA reçoit sa ligne automatiquement (`createsuperuser`, seeds) ; un accès retiré (`actif=False`) n'est jamais recréé. Page « Groupe de gestion » réservée au SUPERADMIN : ajout par adresse d'un compte existant, changement de rôle, retrait, rétablissement, trace dans l'audit (domaine « Groupe de gestion ») ; on ne modifie pas son propre accès ni le dernier SUPERADMIN. L'assistance du Bureau (`tickets.membres_bureau`) suit le groupe. Le seed `seed_groupe_gestion` lit `backoffice/seed_adresses.py`, constante désormais partagée avec `seed_members_be` et `seed_board_membership` (lot 24 : un seul endroit à changer). **À confirmer par le Bureau** : l'attribution de départ (Président SUPERADMIN, Secrétaire général et adjoint BUREAU, Trésorier COMPTA). **Sur le serveur** : lancer `migrate`, puis vérifier la page Groupe de gestion.
+
 
 ## Lot 22 — Profil privé et visibilité
 
