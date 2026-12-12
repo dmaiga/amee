@@ -1,108 +1,108 @@
 {% extends "base_espace.html" %}
 {% load messagerie_tags %}
-
 {% block title %}Mises en relation{% endblock %}
-
 {% block content %}
-<div class="amee-page amee-page-etroite">
+{% comment %}Nom affiché du demandeur : un consultant anonyme reste « Consultant du roster » tant que la relation n'est pas acceptée.{% endcomment %}
+<div class="page">
+  <div class="page-head"><div><h1>Mises en relation</h1><p class="lead">Des pourvoyeurs d'emploi ou d'autres consultants souhaitent entrer en contact avec vous. Rien n'est partagé tant que vous n'avez pas accepté.</p></div></div>
 
-<div class="amee-page-header">
-    <h1>Mises en relation</h1>
-    <p class="text-sm opacity-70 mt-1">Des pourvoyeurs d'emploi ou d'autres consultants souhaitent entrer en contact avec vous. Rien n'est partagé tant que vous n'avez pas accepté.</p>
-</div>
-
-<section class="space-y-3" aria-labelledby="attente-titre">
-    <h2 class="font-bold" id="attente-titre">En attente de votre réponse ({{ en_attente|length }})</h2>
-    {% for d in en_attente %}
-    <div class="card bg-base-100 shadow border border-base-300">
-        <div class="card-body space-y-2">
-            <div class="flex justify-between gap-3 flex-wrap">
-                <p class="font-bold">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
-                <span class="text-xs opacity-60">{{ d.cree_le|date:"d/m/Y" }}</span>
-            </div>
-            {% if d.demandeur.role == "CONSULTANT" %}<p class="text-sm opacity-70">{{ d.demandeur.profil_roster.titre_professionnel }}</p>{% elif d.demandeur.pourvoyeur_profile.secteur_activite_affiche %}<p class="text-sm opacity-70">{{ d.demandeur.pourvoyeur_profile.secteur_activite_affiche }}</p>{% endif %}
-            {% if d.mission %}<p class="text-sm">À propos de l'appel à mission : <strong>{{ d.mission.titre }}</strong></p>{% endif %}
-            {% if d.message %}<blockquote class="text-sm border-l-4 border-base-300 pl-3 italic">{{ d.message|linebreaksbr }}</blockquote>{% endif %}
-            <div class="flex gap-2 flex-wrap pt-2">
-                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('accepter-{{ d.pk }}').showModal()">Accepter</button>
-                <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
-                    {% csrf_token %}
-                    <button name="action" value="refuser" class="btn btn-outline btn-sm">Refuser</button>
-                </form>
-                <form method="post" action="{% url 'bloquer_utilisateur' d.demandeur_id %}">
-                    {% csrf_token %}
-                    <input type="hidden" name="retour" value="mises_en_contact">
-                    <button class="btn btn-ghost btn-sm text-error" onclick="return confirm('Bloquer cet utilisateur ? La demande sera refusée et il ne pourra plus vous écrire.')">Bloquer</button>
-                </form>
-            </div>
-        </div>
-    </div>
-
-    <dialog id="accepter-{{ d.pk }}" class="modal">
-        <div class="modal-box space-y-4">
-            <h3 class="font-bold text-lg">Accepter la mise en relation ?</h3>
-            {% if d.demandeur.role == "CONSULTANT" %}
-            <p class="text-sm">En acceptant, vous serez <strong>en relation</strong> avec ce consultant : vos identités seront visibles l'une pour l'autre dans le réseau. <strong>Aucune coordonnée, aucun CV</strong> n'est partagé.</p>
-            <p class="text-sm">Vous pouvez retirer la relation à tout moment depuis cette page.</p>
-            {% else %}
-            <p class="text-sm">En acceptant, <strong>{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"ce pourvoyeur d'emploi" }}</strong> pourra voir :</p>
-            <ul class="list-disc ml-5 text-sm space-y-1">
-                <li>votre nom et votre prénom ;</li>
-                <li>votre photo ;</li>
-                <li>votre email et votre numéro de téléphone ;</li>
-                <li>votre profil LinkedIn ;</li>
-                <li>votre CV public, qu'il pourra télécharger.</li>
-            </ul>
-            <p class="text-sm">Il ne verra <strong>jamais</strong> votre CV d'évaluation, vos diplômes ni vos attestations.</p>
-            <p class="text-sm">Cet accès reste actif <strong>jusqu'à ce que vous le retiriez</strong>, à tout moment, depuis cette page. Retirer l'accès l'empêche de consulter à nouveau vos informations, mais ne supprime pas ce qu'il a déjà pu copier.</p>
-            {% endif %}
-            <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}" class="modal-action">
-                {% csrf_token %}
-                <button type="button" class="btn btn-ghost btn-sm" onclick="this.closest('dialog').close()">Annuler</button>
-                <button name="action" value="accepter" class="btn btn-primary btn-sm">J'ai compris, j'accepte</button>
-            </form>
-        </div>
-        <form method="dialog" class="modal-backdrop"><button>Fermer</button></form>
-    </dialog>
-    {% empty %}
-    <p class="text-sm opacity-60">Aucune demande en attente.</p>
-    {% endfor %}
-</section>
-
-<section class="space-y-3" aria-labelledby="acces-titre">
-    <h2 class="font-bold" id="acces-titre">Accès accordés ({{ acceptees|length }})</h2>
-    {% for d in acceptees %}
-    <div class="card bg-base-100 border border-base-300">
-        <div class="card-body flex-row items-center justify-between gap-3 flex-wrap">
-            <div>
-                <p class="font-bold">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</p>
-                <p class="text-xs opacity-60">Accès depuis le {{ d.repondu_le|date:"d/m/Y" }}</p>
-            </div>
-            <div class="flex gap-2 items-center">
-            {% bouton_ecrire d.demandeur classe="btn btn-primary btn-sm" %}
-            <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
-                {% csrf_token %}
-                <button name="action" value="retirer" class="btn btn-outline btn-error btn-sm"
-                        onclick="return confirm('Retirer l\'accès ou la relation avec cet utilisateur ?')">{% if d.demandeur.role == "CONSULTANT" %}Retirer la relation{% else %}Retirer l'accès{% endif %}</button>
-            </form>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <p class="text-sm opacity-60">Aucun pourvoyeur d'emploi n'a accès à vos informations.</p>
-    {% endfor %}
-</section>
-
-{% if historique %}
-<section class="amee-section"><section class="space-y-2" aria-labelledby="histo-titre">
-    <h2 class="font-bold" id="histo-titre">Historique</h2>
-    <ul class="text-sm space-y-1">
-        {% for d in historique %}
-        <li class="opacity-70">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %} : {{ d.get_statut_display|lower }} le {{ d.repondu_le|date:"d/m/Y" }}</li>
+  <section aria-labelledby="attente-titre">
+    <h2 class="section-title" id="attente-titre" style="margin-top:8px">En attente de votre réponse ({{ en_attente|length }})</h2>
+    {% if en_attente %}
+    <div class="table-wrap only-wide">
+      <table class="list">
+        <caption class="sr-only">Demandes en attente de votre réponse</caption>
+        <thead><tr><th scope="col">De la part de</th><th scope="col">À propos de</th><th scope="col">Reçue le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for d in en_attente %}
+          <tr>
+            <td><span class="person__name">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</span>
+              <span class="cell-sub">{% if d.demandeur.role == "CONSULTANT" %}{{ d.demandeur.profil_roster.titre_professionnel }}{% else %}{{ d.demandeur.pourvoyeur_profile.secteur_activite_affiche }}{% endif %}</span></td>
+            <td>{% if d.mission %}{{ d.mission.titre }}{% else %}<span class="absent">Sans appel particulier</span>{% endif %}{% if d.message %}<span class="cell-sub" style="white-space:normal">« {{ d.message|truncatechars:140 }} »</span>{% endif %}</td>
+            <td>{{ d.cree_le|date:"d/m/Y" }}</td>
+            <td class="col-actions">
+              <button type="button" class="btn btn--primary btn--sm" data-dialog-open="accepter-{{ d.pk }}">Accepter</button>
+              <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}" style="display:inline">{% csrf_token %}<button name="action" value="refuser" class="btn btn--secondary btn--sm" type="submit">Refuser</button></form>
+              <form method="post" action="{% url 'bloquer_utilisateur' d.demandeur_id %}" style="display:inline">{% csrf_token %}<input type="hidden" name="retour" value="mises_en_contact"><button class="btn btn--ghost btn--sm is-danger" type="submit" onclick="return confirm('Bloquer cet utilisateur ? La demande sera refusée et il ne pourra plus vous écrire.')">Bloquer</button></form>
+            </td>
+          </tr>
         {% endfor %}
-    </ul>
-</section></section>
-{% endif %}
+        </tbody>
+      </table>
+    </div>
+    <div class="only-narrow vstack">
+      {% for d in en_attente %}
+      <article class="item-card">
+        <div class="item-card__top"><span class="person__name">{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</span><span class="badge badge--warning">En attente</span></div>
+        <dl><dt>Reçue le</dt><dd>{{ d.cree_le|date:"d/m/Y" }}</dd>{% if d.mission %}<dt>À propos de</dt><dd>{{ d.mission.titre }}</dd>{% endif %}{% if d.message %}<dt>Message</dt><dd>{{ d.message|truncatechars:140 }}</dd>{% endif %}</dl>
+        <div class="item-card__foot"><button type="button" class="btn btn--primary btn--sm" data-dialog-open="accepter-{{ d.pk }}">Accepter</button>
+          <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">{% csrf_token %}<button name="action" value="refuser" class="btn btn--secondary btn--sm" type="submit">Refuser</button></form></div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Aucune demande en attente</h3><p>Quand un pourvoyeur ou un consultant demande à entrer en relation avec vous, sa demande apparaît ici.</p></div>
+    {% endif %}
+  </section>
 
+  <section aria-labelledby="acces-titre">
+    <h2 class="section-title" id="acces-titre">Accès accordés ({{ acceptees|length }})</h2>
+    {% if acceptees %}
+    <div class="table-wrap">
+      <table class="list">
+        <caption class="sr-only">Accès accordés</caption>
+        <thead><tr><th scope="col">Personne en relation</th><th scope="col">Depuis le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+        <tbody>
+        {% for d in acceptees %}
+          <tr>
+            <td><span class="person__name">{% if d.demandeur.role == "CONSULTANT" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</span></td>
+            <td>{{ d.repondu_le|date:"d/m/Y" }}</td>
+            <td class="col-actions">{% bouton_ecrire d.demandeur classe="btn btn--secondary btn--sm" %}
+              <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}" style="display:inline">{% csrf_token %}<button name="action" value="retirer" class="btn btn--ghost btn--sm is-danger" type="submit" onclick="return confirm('Retirer l\'accès ou la relation avec cet utilisateur ?')">{% if d.demandeur.role == "CONSULTANT" %}Retirer la relation{% else %}Retirer l'accès{% endif %}</button></form></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty"><span class="empty__icon"><i data-lucide="lock" class="ic"></i></span><h3>Personne n'a accès à vos informations</h3><p>Les coordonnées et le CV ne sont partagés qu'avec les personnes dont vous avez accepté la demande.</p></div>
+    {% endif %}
+  </section>
+
+  {% if historique %}
+  <section aria-labelledby="histo-titre">
+    <h2 class="section-title" id="histo-titre">Historique</h2>
+    <div class="table-wrap">
+      <table class="list">
+        <caption class="sr-only">Historique des demandes</caption>
+        <thead><tr><th scope="col">Personne</th><th scope="col">Résultat</th><th scope="col">Le</th></tr></thead>
+        <tbody>{% for d in historique %}
+          <tr><td>{% if d.demandeur.role == "CONSULTANT" %}{% if d.statut == "ACCEPTEE" %}{{ d.demandeur.get_full_name }}{% else %}{{ d.demandeur.profil_roster.id_consultant|default:"Consultant du roster" }}{% endif %}{% else %}{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% endif %}</td><td><span class="badge badge--neutral">{{ d.get_statut_display }}</span></td><td>{{ d.repondu_le|date:"d/m/Y" }}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
 </div>
+
+{% for d in en_attente %}
+<dialog class="dialog" id="accepter-{{ d.pk }}" aria-labelledby="accepter-{{ d.pk }}-t">
+  <form method="post" action="{% url 'mise_en_contact_repondre' d.pk %}">
+    {% csrf_token %}
+    <div class="dialog__head"><h2 id="accepter-{{ d.pk }}-t">Accepter la mise en relation ?</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body" style="max-height:65vh;overflow-y:auto">
+      {% if d.demandeur.role == "CONSULTANT" %}
+      <p>En acceptant, vous serez <strong>en relation</strong> avec ce consultant : vos identités seront visibles l'une pour l'autre dans le réseau. <strong>Aucune coordonnée, aucun CV</strong> n'est partagé.</p>
+      <p>Vous pouvez retirer la relation à tout moment depuis cette page.</p>
+      {% else %}
+      <p>En acceptant, <strong>{{ d.demandeur.pourvoyeur_profile.nom_entreprise|default:"ce pourvoyeur d'emploi" }}</strong> pourra voir :</p>
+      <ul style="margin:0;padding-left:20px;list-style:disc"><li>votre nom et votre prénom ;</li><li>votre photo ;</li><li>votre e-mail et votre numéro de téléphone ;</li><li>votre profil LinkedIn ;</li><li>votre CV public, qu'il pourra télécharger.</li></ul>
+      <p>Il ne verra <strong>jamais</strong> votre CV d'évaluation, vos diplômes ni vos attestations.</p>
+      <p>Cet accès reste actif <strong>jusqu'à ce que vous le retiriez</strong>, à tout moment, depuis cette page. Retirer l'accès l'empêche de consulter à nouveau vos informations, mais ne supprime pas ce qu'il a déjà pu copier.</p>
+      {% endif %}
+    </div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button name="action" value="accepter" class="btn btn--primary" type="submit">J'ai compris, j'accepte</button></div>
+  </form>
+</dialog>
+{% endfor %}
 {% endblock %}

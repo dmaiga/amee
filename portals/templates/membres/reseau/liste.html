@@ -1,72 +1,44 @@
 {% extends "base_espace.html" %}
 {% load messagerie_tags %}
-
-{% block title %}Réseau de consultants{% endblock %}
-
+{% block title %}Réseau{% endblock %}
 {% block content %}
-<div class="amee-page">
-
-<div class="amee-page-header">
-    <div>
-        <h1>Réseau de consultants</h1>
-        <p class="text-sm opacity-70 mt-1">Entrez en relation avec d'autres consultants du roster. Un consultant qui n'a pas choisi de montrer son identité reste anonyme jusqu'à l'acceptation de votre demande. Aucune coordonnée n'est partagée.</p>
-    </div>
-    <a href="{% url 'bloques_membre' %}" class="btn btn-ghost btn-sm">Utilisateurs bloqués</a>
-</div>
-
-<form method="get" class="amee-filtres">
-  <div class="amee-filtre amee-filtre-large">
-    <label for="f-q">Recherche</label>
-    <input id="f-q" type="search" name="q" value="{{ recherche }}" placeholder="Titre, domaine…" class="input input-bordered">
+<div class="page">
+  <div class="page-head">
+    <div><h1>Réseau</h1><p class="lead">Entrez en relation avec d'autres consultants du roster. Un consultant qui n'a pas choisi de montrer son identité reste anonyme jusqu'à l'acceptation de votre demande. Aucune coordonnée n'est partagée.</p></div>
+    <div class="page-head__actions"><a class="btn btn--ghost" href="{% url 'bloques_membre' %}">Utilisateurs bloqués</a></div>
   </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Rechercher</button>
-  </div>
-</form>
 
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+  <form class="filters" role="search" aria-label="Rechercher un consultant" method="get">
+    <div class="filters__grid"><div class="field"><label for="f-q">Recherche</label><input id="f-q" class="input" type="search" name="q" value="{{ recherche }}" placeholder="Nom, titre ou domaine"></div></div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{% url 'reseau_consultants' %}">Réinitialiser</a></div>
+  </form>
+
+  {% if profils %}
+  <div class="expert-grid">
     {% for p in profils %}
-    <div class="card bg-base-100 border border-base-300">
-        <div class="card-body space-y-2">
-            <p class="font-bold">{{ p.user.get_full_name }}</p>
-            <p class="text-sm">{{ p.titre_professionnel|default:"—" }}</p>
-            <p class="text-xs opacity-60">{{ p.get_niveau_seniorite_display|default:"" }}</p>
-            {% if p.domaines_expertise %}<p class="text-xs opacity-70 line-clamp-2">{{ p.domaines_expertise }}</p>{% endif %}
-
-            <div class="pt-2 flex flex-wrap gap-2 items-center">
-                {% if p.relation == "ACCEPTEE" %}
-                    <span class="badge badge-success">En relation</span>
-                    {% bouton_ecrire p.user classe="btn btn-primary btn-xs" %}
-                {% elif p.relation == "ENVOYEE" %}
-                    <span class="badge badge-warning badge-outline">Demande envoyée</span>
-                {% elif p.relation == "RECUE" %}
-                    <a href="{% url 'mises_en_contact' %}" class="btn btn-primary btn-xs">Répondre à sa demande</a>
-                {% else %}
-                    <form method="post" action="{% url 'reseau_demander' p.pk %}">
-                        {% csrf_token %}
-                        <button class="btn btn-primary btn-xs">Demander une mise en relation</button>
-                    </form>
-                {% endif %}
-                <form method="post" action="{% url 'bloquer_utilisateur' p.user_id %}" class="ml-auto">
-                    {% csrf_token %}
-                    <input type="hidden" name="retour" value="reseau">
-                    <button class="btn btn-ghost btn-xs text-error" onclick="return confirm('Bloquer ce consultant ? Vous ne vous verrez plus et aucune demande ne sera possible.')">Bloquer</button>
-                </form>
-            </div>
-        </div>
-    </div>
-    {% empty %}
-    <p class="text-sm opacity-60 col-span-full">Aucun autre consultant à afficher pour le moment.</p>
+    <article class="item-card">
+      <div class="item-card__top"><div class="person">
+        {% if p.user.photo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{% if p.user.photo_miniature %}{{ p.user.photo_miniature.url }}{% else %}{{ p.user.photo.url }}{% endif %}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ p.user.first_name|slice:":1" }}{{ p.user.last_name|slice:":1" }}</span>{% endif %}
+        <div><span class="expert__name">{{ p.user.get_full_name }}</span>{% if p.get_niveau_seniorite_display %}<span class="person__sub">{{ p.get_niveau_seniorite_display }}</span>{% endif %}</div>
+      </div></div>
+      {% if p.relation == "ACCEPTEE" %}<div class="chips"><span class="badge badge--success">En relation</span></div>{% elif p.relation == "ENVOYEE" %}<div class="chips"><span class="badge badge--warning">Demande envoyée</span></div>{% elif p.relation == "RECUE" %}<div class="chips"><span class="badge badge--info">Demande reçue</span></div>{% endif %}
+      <p class="expert__title">{{ p.titre_professionnel|default:"Titre non renseigné" }}</p>
+      {% if p.domaines_expertise %}<p class="card-item__text">{{ p.domaines_expertise }}</p>{% endif %}
+      <div class="item-card__foot">
+        {% if p.relation == "ACCEPTEE" %}{% bouton_ecrire p.user classe="btn btn--primary btn--sm" %}
+        {% elif p.relation == "ENVOYEE" %}<button type="button" class="btn btn--secondary btn--sm" disabled>Demande envoyée</button>
+        {% elif p.relation == "RECUE" %}<a href="{% url 'mises_en_contact' %}" class="btn btn--primary btn--sm">Répondre à sa demande</a>
+        {% else %}<form method="post" action="{% url 'reseau_demander' p.pk %}" style="flex:1">{% csrf_token %}<button class="btn btn--primary btn--sm" style="width:100%" type="submit">Demander une mise en relation</button></form>{% endif %}
+        <form method="post" action="{% url 'bloquer_utilisateur' p.user_id %}">{% csrf_token %}<input type="hidden" name="retour" value="reseau"><button class="btn btn--ghost btn--sm is-danger" type="submit" onclick="return confirm('Bloquer ce consultant ? Vous ne vous verrez plus et aucune demande ne sera possible.')">Bloquer</button></form>
+      </div>
+    </article>
     {% endfor %}
-</div>
-
-{% if is_paginated %}
-<div class="flex gap-2 text-sm">
-    {% if page_obj.has_previous %}<a class="btn btn-sm btn-ghost" href="?page={{ page_obj.previous_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}">Précédent</a>{% endif %}
-    <span class="self-center opacity-60">Page {{ page_obj.number }} / {{ paginator.num_pages }}</span>
-    {% if page_obj.has_next %}<a class="btn btn-sm btn-ghost" href="?page={{ page_obj.next_page_number }}{% if recherche %}&q={{ recherche|urlencode }}{% endif %}">Suivant</a>{% endif %}
-</div>
-{% endif %}
-
+  </div>
+  {% elif recherche %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun consultant ne correspond à cette recherche</h3><p>Essayez un autre mot, ou retirez la recherche.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'reseau_consultants' %}">Réinitialiser</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="users" class="ic"></i></span><h3>Aucun autre consultant à afficher pour le moment</h3><p>Les consultants validés et visibles du roster apparaîtront ici.</p></div>
+  {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}
