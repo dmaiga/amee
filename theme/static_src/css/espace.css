@@ -601,3 +601,8 @@
 .ds-compat .card{border-radius:var(--radius-lg)}
 .ds-compat .table th{font-weight:500;color:var(--ink-muted)}
 .ds-compat main .max-w-6xl,.ds-compat main .max-w-5xl,.ds-compat main .max-w-4xl{margin-inline:auto}
+.ds-compat .amee-page{max-width:var(--content-max);margin-inline:auto;padding:24px 32px;display:flex;flex-direction:column;gap:16px}
+.ds-compat .amee-page-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px}
+.ds-compat .amee-page-title,.ds-compat .amee-page-header h1{font:600 28px/36px var(--font-sans)}
+@media (max-width:1023px){.ds-compat .amee-page{padding:16px}}
+.ds-compat .btn svg,.ds-compat .btn-square svg{width:18px;height:18px;flex:none}
