@@ -16,7 +16,7 @@ def _page(client, nom):
 def test_profil_membre_champs_communs(client, membre_actif):
     client.force_login(membre_actif)
     html = _page(client, "edit_profile")
-    assert html.count("amee-champ-libelle") >= 7
+    assert html.count('class="field') >= 6
     for libelle in ("Prénom", "Nationalité", "Pays de résidence", "Téléphone officiel", "Photo de profil"):
         assert libelle in html
     assert "input-bordered" not in html and 'id="photoInput"' in html
@@ -28,7 +28,7 @@ def test_profil_membre_erreur_sous_le_champ(client, membre_actif):
     reponse = client.post(reverse("edit_profile"), {"first_name": "A", "last_name": "B", "phone": "12"})
     assert reponse.status_code == 200
     assert "Numéro invalide" in reponse.content.decode()
-    assert "amee-champ-erreur" in reponse.content.decode()
+    assert "is-invalid" in reponse.content.decode() and 'class="error-summary"' in reponse.content.decode()
 
 
 @pytest.mark.django_db

@@ -1,76 +1,63 @@
 {% extends "base_espace.html" %}
+{% load ds_forms %}
 {% block title %}Modifier mon profil{% endblock %}
-
 {% block content %}
-<div class="amee-page amee-page-etroite">
+<div class="page page--form">
+  <a class="back" href="{% url 'member_profile' %}"><i data-lucide="arrow-left" class="ic"></i>Mon profil</a>
+  <div class="page-head"><div><h1>Modifier mon profil</h1><p class="lead">Ces informations alimentent votre profil et vos coordonnées.</p></div></div>
 
-  <header class="amee-page-header">
-    <div><h1>Modifier mon profil</h1></div>
-  </header>
+  {% resume_erreurs form "Vos modifications n'ont pas été enregistrées" %}
 
-  <form method="post" data-draft="profil-{{ request.user.pk }}" data-draft-files="none" enctype="multipart/form-data" novalidate>
+  <form class="form" method="post" data-draft="profil-{{ request.user.pk }}" data-draft-files="none" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
-    {% if form.errors %}<div class="amee-erreurs-formulaire" role="alert">Certains champs sont à corriger.</div>{% endif %}
-
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Photo</h2></div>
-      <div class="flex items-center gap-6">
-        <img id="photoPreview" alt="Aperçu de la photo"
-             src="{% if user.photo %}{{ user.photo.url }}{% else %}/static/img/avatar-placeholder.png{% endif %}"
-             class="w-24 h-24 rounded-full object-cover border shadow-sm">
-        <div class="flex-1">{{ form.photo.as_field_group }}</div>
+    <section class="panel">
+      <div class="panel__head"><h2>Photo</h2></div>
+      <div class="field">
+        <label for="{{ form.photo.id_for_label }}">{{ form.photo.label }}</label>
+        <div class="file-row">
+          {% if user.photo %}<img id="photoPreview" alt="Aperçu de la photo" src="{{ user.photo.url }}" class="avatar avatar--lg" style="object-fit:cover">{% else %}<span class="logo-slot" id="photoSlot" aria-hidden="true">{{ user.first_name|slice:":1" }}{{ user.last_name|slice:":1" }}</span><img id="photoPreview" alt="Aperçu de la photo" class="avatar avatar--lg" style="object-fit:cover" hidden>{% endif %}
+          {{ form.photo }}
+        </div>
+        {% if form.photo.help_text %}<div class="help">{{ form.photo.help_text|safe }}</div>{% endif %}
+        {% if form.photo.errors %}<div class="error"><i data-lucide="alert-circle" class="ic"></i>{{ form.photo.errors.0 }}</div>{% endif %}
       </div>
     </section>
 
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Identité</h2></div>
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.first_name.as_field_group }}
-        {{ form.last_name.as_field_group }}
-        {{ form.nationalite.as_field_group }}
-        {{ form.pays_residence.as_field_group }}
+    <section class="panel">
+      <div class="panel__head"><h2>Identité</h2></div>
+      <div class="form-grid">
+        {% champ form.first_name %}
+        {% champ form.last_name %}
+        {% champ form.nationalite %}
+        {% champ form.pays_residence %}
       </div>
     </section>
 
-    <section class="amee-section">
-      <div class="amee-section-entete"><h2 class="amee-section-titre">Téléphones</h2></div>
-      <div class="grid gap-x-4 sm:grid-cols-2">
-        {{ form.phone.as_field_group }}
-        {{ form.secondary_phone.as_field_group }}
+    <section class="panel">
+      <div class="panel__head"><h2>Téléphones</h2></div>
+      <div class="form-grid">
+        {% champ form.phone %}
+        {% champ form.secondary_phone %}
       </div>
     </section>
 
-    {% url 'member_profile' as retour %}
-    {% include "ui/barre_actions.html" with libelle="Enregistrer les modifications" annuler_url=retour %}
+    <div class="form-actions"><a class="btn btn--ghost" href="{% url 'member_profile' %}">Annuler</a><button class="btn btn--primary" type="submit">Enregistrer les modifications</button></div>
   </form>
-
 </div>
 
 <script>
-
-const input = document.getElementById("photoInput");
-const preview = document.getElementById("photoPreview");
-
-if (input) {
-
-input.addEventListener("change", function(event){
-
-const file = event.target.files[0];
-
-if(!file) return;
-
-const reader = new FileReader();
-
-reader.onload = function(e){
-preview.src = e.target.result;
-};
-
-reader.readAsDataURL(file);
-
-});
-
-}
-
+(function () {
+  var input = document.getElementById("{{ form.photo.id_for_label }}");
+  var preview = document.getElementById("photoPreview");
+  var slot = document.getElementById("photoSlot");
+  if (!input || !preview) return;
+  input.addEventListener("change", function (event) {
+    var file = event.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function (e) { preview.src = e.target.result; preview.hidden = false; if (slot) slot.hidden = true; };
+    reader.readAsDataURL(file);
+  });
+})();
 </script>
-
 {% endblock %}

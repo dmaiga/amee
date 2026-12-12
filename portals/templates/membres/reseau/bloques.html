@@ -1,29 +1,22 @@
 {% extends "base_espace.html" %}
-
 {% block title %}Utilisateurs bloqués{% endblock %}
-
 {% block content %}
-<div class="amee-page amee-page-etroite">
-    <div class="amee-page-header">
-        <h1>Utilisateurs bloqués</h1>
-        <p class="text-sm opacity-70 mt-1">Une personne bloquée ne peut plus vous écrire et vous ne vous voyez plus. Elle n'est pas prévenue.</p>
-    </div>
-    {% for b in bloques %}
-    <div class="card bg-base-100 border border-base-300">
-        <div class="card-body flex-row items-center justify-between gap-3 flex-wrap">
-            <div>
-                <p class="font-bold">{{ b.libelle }}</p>
-                <p class="text-xs opacity-60">Bloqué le {{ b.date|date:"d/m/Y" }}</p>
-            </div>
-            <form method="post" action="{% url 'debloquer_utilisateur' b.user.pk %}">
-                {% csrf_token %}
-                <button class="btn btn-outline btn-sm">Débloquer</button>
-            </form>
-        </div>
-    </div>
-    {% empty %}
-    <div class="amee-etat-vide"><p class="text-sm opacity-60">Vous n'avez bloqué personne.</p></div>
-    {% endfor %}
-    <a href="{% url 'reseau_consultants' %}" class="btn btn-ghost btn-sm">Retour au réseau</a>
+<div class="page page--form">
+  <a class="back" href="{% url 'reseau_consultants' %}"><i data-lucide="arrow-left" class="ic"></i>Réseau</a>
+  <div class="page-head"><div><h1>Utilisateurs bloqués</h1><p class="lead">Une personne bloquée ne peut plus vous écrire et vous ne vous voyez plus. Elle n'est pas prévenue.</p></div></div>
+  {% if bloques %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Utilisateurs bloqués</caption>
+      <thead><tr><th scope="col">Personne</th><th scope="col">Bloquée le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>{% for b in bloques %}
+        <tr><td><span class="person__name">{{ b.libelle }}</span></td><td>{{ b.date|date:"d/m/Y" }}</td>
+          <td class="col-actions"><form method="post" action="{% url 'debloquer_utilisateur' b.user.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn--secondary btn--sm" type="submit">Débloquer</button></form></td></tr>
+      {% endfor %}</tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="user-x" class="ic"></i></span><h3>Vous n'avez bloqué personne</h3><p>Vous pouvez bloquer un consultant depuis le réseau.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'reseau_consultants' %}">Voir le réseau</a></div></div>
+  {% endif %}
 </div>
 {% endblock %}
