@@ -181,3 +181,18 @@ def test_un_compte_de_gestion_sans_acces_ni_espace_ne_boucle_pas(client):
     page = client.get(reverse("login"))
     assert page.status_code == 200 and "Contactez l&#x27;association" in page.content.decode()
     assert "_auth_user_id" not in client.session  # déconnecté
+
+
+def test_retirer_la_gestion_laisse_l_espace_membre(client):
+    from datetime import date
+
+    from memberships.models import Membership
+
+    u = _user("garde@test.ml", "BUREAU")
+    Membership.objects.create(user=u, statut="VALIDE", date_expiration=date(2099, 1, 1))
+    AccesGestion.objects.filter(user=u).update(actif=False)
+    client.force_login(u)
+    assert client.get(reverse("bo_dashboard")).status_code == 403
+    reponse = client.get(reverse("login"))
+    assert reponse.status_code == 302 and reponse.url == reverse("portal_dashboard")
+    assert client.get(reverse("portal_dashboard")).status_code == 200

@@ -306,6 +306,12 @@ def redirect_user_by_role(user):
     if user.role in ["CONSULTANT", "MEMBER"]:
         return redirect("portal_dashboard")
 
+    # Une personne du groupe de gestion (ancien rôle BUREAU, COMPTA ou SUPERADMIN) dont l'accès à la gestion
+    # est retiré garde son espace personnel, tant que son adhésion est active.
+    adhesion = getattr(user, "membership", None)
+    if adhesion is not None and adhesion.est_membre_actif:
+        return redirect("portal_dashboard")
+
     # 2 bis. Le candidat à l'adhésion va dans son espace limité
     if user.role == "VISITEUR":
         return redirect("adhesion_dossier")
