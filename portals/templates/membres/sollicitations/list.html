@@ -1,148 +1,53 @@
 {% extends "base_espace.html" %}
-{% block title %}Invitations reçues{% endblock %}
-
+{% block title %}Invitations{% endblock %}
 {% block content %}
+<div class="page">
+  <div class="page-head"><div><h1>Invitations</h1><p class="lead">Une invitation est une proposition d'un pourvoyeur d'emploi pour que vous répondiez à l'un de ses appels à mission. Acceptez pour démarrer la mission, ou déclinez.</p></div></div>
+  {% if a_traiter and statut != "ENVOYE" %}<a class="todo" href="?statut=ENVOYE"><strong>À traiter ({{ a_traiter }})</strong><span>Invitation{{ a_traiter|pluralize }} à répondre</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
 
-<div class="amee-page">
+  {% if total %}
+  <form class="filters" role="search" aria-label="Filtrer les invitations" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="i-st">Statut</label><select id="i-st" class="select" name="statut"><option value="">Tous les statuts</option>{% for cle, libelle in statuts.items %}<option value="{{ cle }}"{% if statut == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="i-or">Organisation</label><select id="i-or" class="select js-searchable" name="organisation"><option value="">Toutes les organisations</option>{% for pk, nom in organisations %}<option value="{{ pk }}"{% if request.GET.organisation == pk|stringformat:"s" %} selected{% endif %}>{{ nom }}</option>{% endfor %}</select></div>
+    </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"invitation,invitations" %}
+  {% endif %}
 
-<!-- HEADER -->
-<div class="amee-page-header">
-<h1>
-Invitations reçues
-</h1>
-<p class="text-sm text-slate-500">
-Invitations professionnelles adressées directement à votre profil.
-</p>
+  {% if sollicitations %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Invitations</caption>
+      <thead><tr><th scope="col">Organisation</th><th scope="col">Appel à mission</th><th scope="col">Reçue le</th><th scope="col">Statut</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for contact in sollicitations %}
+        <tr>
+          <td><a class="person__name" href="{% url 'consultant_sollicitation_detail' contact.id %}">{{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</a></td>
+          <td>{{ contact.mission.titre }}</td>
+          <td>{{ contact.cree_le|date:"d/m/Y" }}</td>
+          <td>{% include "membres/sollicitations/_statut.html" %}</td>
+          <td class="col-actions"><a class="btn {% if contact.statut == 'ENVOYE' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{% url 'consultant_sollicitation_detail' contact.id %}">{% if contact.statut == 'ENVOYE' %}Répondre{% else %}Voir{% endif %}</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow vstack">
+    {% for contact in sollicitations %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'consultant_sollicitation_detail' contact.id %}">{{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Pourvoyeur d'emploi" }}</a>{% include "membres/sollicitations/_statut.html" %}</div>
+      <dl><dt>Appel</dt><dd>{{ contact.mission.titre }}</dd><dt>Reçue le</dt><dd>{{ contact.cree_le|date:"d/m/Y" }}</dd></dl>
+      <div class="item-card__foot"><a class="btn {% if contact.statut == 'ENVOYE' %}btn--primary{% else %}btn--secondary{% endif %} btn--sm" href="{% url 'consultant_sollicitation_detail' contact.id %}">{% if contact.statut == 'ENVOYE' %}Répondre{% else %}Voir{% endif %}</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucune invitation ne correspond à ces filtres</h3><p>Retirez un filtre pour voir toutes vos invitations.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="mail" class="ic"></i></span><h3>Vous n'avez reçu aucune invitation</h3><p>Quand un pourvoyeur vous invite à l'un de ses appels, l'invitation apparaît ici. Gardez votre profil à jour et visible pour être trouvé.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'consultant_mission_list' %}">Voir les appels à mission</a></div></div>
+  {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
-
-
-{% if sollicitations %}
-
-<!-- GRID MOBILE FIRST -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-
-{% for contact in sollicitations %}
-
-<div class="bg-white border border-slate-200 rounded-2xl p-5 hover:shadow-lg transition-all duration-200 flex flex-col justify-between">
-
-<div class="space-y-4">
-
-<!-- HEADER CARD -->
-<div class="flex justify-between items-start gap-3">
-
-<div>
-<h2 class="text-base font-semibold text-slate-900 line-clamp-2">
-{{ contact.mission.titre }}
-</h2>
-
-<p class="text-xs text-slate-500 mt-1">
-Proposé par :
-{{ contact.pourvoyeur.get_full_name|default:contact.pourvoyeur.email }}
-</p>
-</div>
-
-<!-- BADGE STATUT -->
-{% if contact.statut == "ENVOYE" %}
-<span class="text-[11px] px-3 py-1 rounded-full bg-amber-50 text-amber-600 font-semibold">
-Décision requise
-</span>
-
-{% elif contact.statut == "MISSION_CONFIRME" %}
-<span class="text-[11px] px-3 py-1 rounded-full bg-emerald-50 text-emerald-600 font-semibold">
-Mission confirmée
-</span>
-
-{% elif contact.statut == "MISSION_TERMINEE" %}
-<span class="text-[11px] px-3 py-1 rounded-full bg-slate-100 text-slate-600 font-semibold">
-Mission terminée
-</span>
-
-{% elif contact.statut == "REFUSE" %}
-<span class="text-[11px] px-3 py-1 rounded-full bg-red-50 text-red-600 font-semibold">
-Invitation déclinée
-</span>
-
-{% elif contact.statut == "SANS_SUITE" %}
-<span class="text-[11px] px-3 py-1 rounded-full bg-slate-200 text-slate-600 font-semibold">
-Clôturée
-</span>
-{% endif %}
-
-</div>
-
-
-<!-- DESCRIPTION -->
-<p class="text-sm text-slate-600 line-clamp-3">
-{{ contact.mission.description|truncatewords:25 }}
-</p>
-
-
-<!-- META -->
-<div class="grid grid-cols-3 gap-2 text-xs text-center">
-
-<div class="bg-slate-100 p-2 rounded-lg">
-<div class="opacity-60">Durée</div>
-<div class="font-semibold">
-{{ contact.duree_estimee_jours|default:"—" }} j
-</div>
-</div>
-
-<div class="bg-slate-100 p-2 rounded-lg">
-<div class="opacity-60">Budget</div>
-<div class="font-semibold">
-{{ contact.mission.budget_estime|default:"—" }}
-</div>
-</div>
-
-<div class="bg-slate-100 p-2 rounded-lg">
-<div class="opacity-60">Lieu</div>
-<div class="font-semibold">
-{{ contact.mission.localisation|default:"Remote" }}
-</div>
-</div>
-
-</div>
-
-</div>
-
-
-<!-- FOOTER -->
-<div class="flex justify-between items-center mt-6 pt-4 border-t">
-
-<span class="text-xs text-slate-400">
-Reçue le {{ contact.cree_le|date:"d M Y" }}
-</span>
-
-<a href="{% url 'consultant_sollicitation_detail' contact.id %}"
-class="btn btn-sm
-{% if contact.statut == 'ENVOYE' %}
-btn-primary
-{% else %}
-btn-outline
-{% endif %}">
-{% if contact.statut == 'ENVOYE' %}
-Examiner
-{% else %}
-Voir détail
-{% endif %}
-</a>
-
-</div>
-
-</div>
-
-{% endfor %}
-
-</div>
-
-{% else %}
-
-<div class="amee-etat-vide">
-Aucune invitation reçue pour le moment.
-</div>
-
-{% endif %}
-
-</div>
-
 {% endblock %}

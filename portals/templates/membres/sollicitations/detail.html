@@ -1,135 +1,69 @@
 {% extends "base_espace.html" %}
 {% load messagerie_tags %}
-
-{% block title %}Détail Invitation - {{ contact.mission.titre }}{% endblock %}
-
+{% block title %}Invitation : {{ contact.mission.titre }}{% endblock %}
 {% block content %}
-<div class="amee-page">
+{% with profil=contact.pourvoyeur.pourvoyeur_profile %}
+<div class="page page--read">
+  <a class="back" href="{% url 'sollicitations_list' %}"><i data-lucide="arrow-left" class="ic"></i>Invitations</a>
 
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <a href="{% url 'sollicitations_list' %}" class="text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-primary flex items-center gap-2">
-            <i class="fa-solid fa-arrow-left"></i> Retour aux invitations
-        </a>
-        <div class="flex items-center gap-2">
-            <span class="text-[10px] font-bold text-slate-400 uppercase">Statut actuel :</span>
-            <span class="badge {% if contact.statut == 'ENVOYE' %}badge-warning{% elif contact.statut == 'MISSION_CONFIRME' %}badge-success text-white{% else %}badge-ghost{% endif %} font-bold px-4">
-                {{ contact.get_statut_display }}
-            </span>
-        </div>
+  <section class="fiche">
+    {% if profil.logo %}<img class="avatar avatar--xl" style="object-fit:cover" src="{{ profil.logo.url }}" alt="">{% else %}<span class="avatar avatar--xl" aria-hidden="true">{{ profil.nom_entreprise|slice:":2"|upper }}</span>{% endif %}
+    <div class="fiche__body">
+      <h1>{{ profil.nom_entreprise|default:"Pourvoyeur d'emploi" }}</h1>
+      {% if profil.secteur_activite_affiche %}<p class="lead">{{ profil.secteur_activite_affiche }}</p>{% endif %}
+      <div class="meta">{% if profil.est_verifie %}<span class="badge badge--success">Compte vérifié</span>{% endif %}{% include "membres/sollicitations/_statut.html" %}</div>
+    </div>
+    <div class="fiche__cta">
+      {% if contact.statut == "ENVOYE" %}
+        <form method="post">{% csrf_token %}<button class="btn btn--primary" name="action" value="accept" type="submit"><i data-lucide="check" class="ic"></i>Accepter l'invitation</button></form>
+        <form method="post" onsubmit="return confirm('Décliner cette invitation ?')">{% csrf_token %}<button class="btn btn--secondary" name="action" value="refuse" type="submit">Décliner</button></form>
+      {% endif %}
+      {% bouton_ecrire contact.pourvoyeur classe="btn btn--secondary" %}
+    </div>
+  </section>
+
+  {% if contact.statut == "ENVOYE" %}<p class="help" style="margin:-4px 0 16px;color:var(--ink-muted)">En acceptant, la mission démarre et vos coordonnées sont partagées avec le pourvoyeur d'emploi.</p>{% endif %}
+
+  <div class="layout-2">
+    <div>
+      <section class="panel" aria-labelledby="s-inv">
+        <div class="panel__head"><h2 id="s-inv">Invitation</h2></div>
+        <dl class="kv">
+          <dt>Appel à mission</dt><dd>{% if contact.mission.type_publication == "PRIVEE" or contact.mission.statut == "ACTIVE" %}<a href="{% url 'consultant_mission_detail' contact.mission.id %}">{{ contact.mission.titre }}</a>{% else %}{{ contact.mission.titre }}{% endif %}</dd>
+          <dt>Reçue le</dt><dd>{{ contact.cree_le|date:"d/m/Y" }}</dd>
+          <dt>Date limite</dt><dd>{% if contact.mission.date_fin %}{{ contact.mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">Sans date limite</span>{% endif %}</dd>
+          <dt>Budget indicatif</dt><dd>{% if contact.mission.budget_estime %}{{ contact.mission.budget_estime|floatformat:"0g" }} {{ contact.mission.devise }}{% else %}<span class="absent">À négocier</span>{% endif %}</dd>
+          <dt>Durée estimée</dt><dd>{% if contact.mission.duree_estimee_jours %}{{ contact.mission.duree_estimee_jours }} jour{{ contact.mission.duree_estimee_jours|pluralize }}{% else %}<span class="absent">Non précisée</span>{% endif %}</dd>
+          <dt>Lieu</dt><dd>{{ contact.mission.localisation|default:"Non renseigné" }}</dd>
+          {% if contact.message %}<dt>Message</dt><dd>{{ contact.message|linebreaksbr }}</dd>{% endif %}
+        </dl>
+      </section>
+
+      <section class="panel" aria-labelledby="s-desc">
+        <div class="panel__head"><h2 id="s-desc">Détails de l'appel à mission</h2></div>
+        <div class="prose-ds">{{ contact.mission.description|linebreaks }}</div>
+        {% if contact.mission.objectifs %}<h3 style="margin:8px 0">Objectifs</h3><div class="prose-ds">{{ contact.mission.objectifs|linebreaks }}</div>{% endif %}
+      </section>
     </div>
 
-    <header class="space-y-4">
-        <h1 class="text-2xl md:text-3xl font-black text-slate-900 leading-tight">
-            {{ contact.mission.titre }}
-        </h1>
-        <div class="flex flex-wrap gap-3">
-            <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
-                <i class="fa-solid fa-tag opacity-50"></i> {{ contact.mission.domaine }}
-            </span>
-            <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full text-xs font-bold flex items-center gap-2">
-                <i class="fa-solid fa-building opacity-50"></i> {{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:"Institution AMEE" }}
-            </span>
-            {% bouton_ecrire contact.pourvoyeur classe="btn btn-outline btn-xs" %}
-        </div>
-    </header>
+    <div>
+      {% if contact.mission.documents.all %}
+      <section class="panel" aria-labelledby="s-docs">
+        <div class="panel__head"><h2 id="s-docs">Documents joints</h2></div>
+        <ul class="plain">{% for doc in contact.mission.documents.all %}<li class="doc-line"><span>{{ doc.nom }}<span class="cell-sub">{{ doc.get_type_document_display }}</span></span><a class="btn btn--ghost btn--sm" href="{{ doc.fichier.url }}" target="_blank" rel="noopener"><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
 
-    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
-        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-            <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Durée</p>
-            <p class="text-lg font-bold text-slate-900">{{ contact.mission.duree_estimee_jours|default:"—" }} <span class="text-sm font-medium">jours</span></p>
-        </div>
-        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm">
-            <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Budget</p>
-            <p class="text-lg font-bold text-emerald-600">{{ contact.mission.budget_estime|default:"À négocier" }}</p>
-        </div>
-        <div class="bg-white border border-slate-200 p-4 rounded-2xl shadow-sm col-span-2 md:col-span-1">
-            <p class="text-[10px] font-bold text-slate-400 uppercase mb-1">Lieu</p>
-            <p class="text-sm font-bold text-slate-900 truncate">
-                <i class="fa-solid fa-location-dot text-slate-400 mr-1"></i>
-                {{ contact.mission.localisation|default:"Remote / Flexible" }}
-            </p>
-        </div>
+      <section class="panel" aria-labelledby="s-contact">
+        <div class="panel__head"><h2 id="s-contact">Contact</h2></div>
+        {% if contact.statut == "MISSION_CONFIRME" or contact.statut == "MISSION_TERMINEE" %}
+        <p style="margin:0">Vous êtes en relation avec cette organisation : vous pouvez lui écrire depuis la messagerie.</p>
+        {% else %}
+        <div class="lock"><i data-lucide="lock" class="ic"></i><div><p><strong>Échanges verrouillés.</strong> Vous pourrez écrire à cette organisation après avoir accepté l'invitation.</p></div></div>
+        {% endif %}
+      </section>
     </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        
-        <div class="lg:col-span-2 space-y-8">
-            <section class="prose prose-slate max-w-none bg-white p-6 md:p-8 rounded-2xl border border-slate-100 shadow-sm">
-                <h3 class="text-lg font-bold text-slate-900 mt-0">Détails de l'appel à mission</h3>
-                <div class="text-slate-600 leading-relaxed">
-                    {{ contact.mission.description|linebreaks }}
-                </div>
-
-                {% if contact.mission.objectifs %}
-                <h4 class="text-sm font-bold text-slate-900 uppercase tracking-wide border-t pt-6">Objectifs</h4>
-                <div class="text-slate-600 italic">{{ contact.mission.objectifs|linebreaks }}</div>
-                {% endif %}
-            </section>
-
-            {% if contact.message %}
-            <section class="bg-amber-50 border border-amber-100 p-6 rounded-2xl">
-                <h3 class="text-sm font-bold text-amber-800 flex items-center gap-2 mb-3">
-                    <i class="fa-solid fa-comment-dots"></i> Note du pourvoyeur d'emploi
-                </h3>
-                <p class="text-sm text-amber-900 italic leading-relaxed">"{{ contact.message }}"</p>
-            </section>
-            {% endif %}
-        </div>
-
-        <div class="space-y-6">
-            
-            {% if contact.statut == "ENVOYE" %}
-            <div class="bg-slate-900 rounded-2xl p-6 shadow-xl sticky top-6">
-                <h3 class="text-white font-bold mb-4">Votre réponse</h3>
-                <form method="post" class="space-y-3">
-                    {% csrf_token %}
-                    <button name="action" value="accept" class="btn btn-primary btn-block normal-case">
-                        Accepter l'invitation
-                    </button>
-                    <button name="action" value="refuse" class="btn btn-outline btn-error btn-block btn-sm normal-case border-slate-700">
-                        Décliner l'invitation
-                    </button>
-                </form>
-                <p class="text-[10px] text-slate-500 mt-4 text-center italic">
-                    En acceptant, la mission démarre et vos coordonnées sont partagées avec le pourvoyeur d'emploi.
-                </p>
-            </div>
-            {% else %}
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 text-center">
-                <div class="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-3">
-                    <i class="fa-solid fa-circle-check text-slate-300 text-xl"></i>
-                </div>
-                <p class="text-sm font-bold text-slate-800">Dossier traité</p>
-                <p class="text-xs text-slate-500 mt-1">Le statut est : {{ contact.get_statut_display }}</p>
-            </div>
-            {% endif %}
-
-            {% if contact.mission.documents.all %}
-            <div class="space-y-3">
-                <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest px-2">Documents joints</h3>
-                <div class="bg-white border border-slate-200 rounded-2xl divide-y divide-slate-100 overflow-hidden">
-                    {% for doc in contact.mission.documents.all %}
-                    <a href="{{ doc.fichier.url }}" target="_blank" class="flex items-center justify-between p-4 hover:bg-slate-50 transition-colors group">
-                        <div class="flex items-center gap-3 overflow-hidden">
-                            <i class="fa-solid fa-file-pdf text-rose-500 group-hover:scale-110 transition-transform"></i>
-                            <div class="overflow-hidden">
-                                <p class="text-xs font-bold text-slate-800 truncate">{{ doc.nom }}</p>
-                                <p class="text-[10px] text-slate-400 uppercase">{{ doc.get_type_document_display }}</p>
-                            </div>
-                        </div>
-                        <i class="fa-solid fa-download text-slate-300 text-xs"></i>
-                    </a>
-                    {% endfor %}
-                </div>
-            </div>
-            {% endif %}
-
-        </div>
-    </div>
+  </div>
 </div>
-
-<style>
- 
-    .prose p { margin-bottom: 1rem; }
-</style>
+{% endwith %}
 {% endblock %}

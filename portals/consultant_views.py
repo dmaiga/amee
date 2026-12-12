@@ -13,32 +13,45 @@ from missions.models import MissionApplication
 from portals.models import Notification
 
 
+STATUTS_INVITATION = {"ENVOYE": "Attend votre réponse", "MISSION_CONFIRME": "Acceptée", "MISSION_TERMINEE": "Mission terminée",
+                      "REFUSE": "Déclinée", "SANS_SUITE": "Appel clôturé"}
+
+
 @login_required
 @portal_access_required("consultant")
 def sollicitations_list(request):
+    from portals.listes import choix, pagine, puces
 
-    sollicitations = (
-        ContactRequest.objects
-        .filter(
-            consultant=request.user,
-            initie_par="POURVOYEUR"
-        )
-        .select_related("mission", "pourvoyeur")
-        .annotate(
-            priority=Case(
-                When(statut="ENVOYE", then=Value(0)),  # décision requise en premier
-                default=Value(1),
-                output_field=IntegerField()
-            )
-        )
-        .order_by("priority", "-cree_le")
-    )
+    base = ContactRequest.objects.filter(consultant=request.user, initie_par="POURVOYEUR").select_related(
+        "mission", "pourvoyeur__pourvoyeur_profile")
+    sollicitations = base
+    statut = choix(request, "statut", STATUTS_INVITATION)
+    if statut:
+        sollicitations = sollicitations.filter(statut=statut)
+    organisation = request.GET.get("organisation", "")
+    if organisation.isdecimal():
+        sollicitations = sollicitations.filter(pourvoyeur_id=organisation)
+    tris = [("recent", "Réception la plus récente"), ("ancien", "Réception la plus ancienne")]
+    tri = choix(request, "tri", dict(tris), "recent")
+    sollicitations = sollicitations.order_by("cree_le" if tri == "ancien" else "-cree_le")
 
-    return render(
-        request,
-        "membres/sollicitations/list.html",
-        {"sollicitations": sollicitations}
-    )
+    organisations = sorted({(c.pourvoyeur_id, _nom_organisation(c.pourvoyeur)) for c in base}, key=lambda x: x[1].lower())
+    noms = {str(pk): nom for pk, nom in organisations}
+    page = pagine(request, sollicitations)
+    return render(request, "membres/sollicitations/list.html", {
+        "sollicitations": list(page), "page_obj": page, "total": base.count(),
+        "a_traiter": base.filter(statut="ENVOYE").count(),
+        "statuts": STATUTS_INVITATION, "statut": statut, "organisations": organisations, "tris": tris, "tri": tri,
+        "puces": puces(request, [("statut", "Statut", lambda v: STATUTS_INVITATION.get(v)),
+                                 ("organisation", "Organisation", lambda v: noms.get(v))]),
+        "reinitialiser": request.path,
+    })
+
+
+def _nom_organisation(pourvoyeur):
+    profil = getattr(pourvoyeur, "pourvoyeur_profile", None)
+    return (profil.nom_entreprise if profil else "") or pourvoyeur.get_full_name() or "Pourvoyeur d'emploi"
+
 
 @login_required
 @portal_access_required("consultant")
