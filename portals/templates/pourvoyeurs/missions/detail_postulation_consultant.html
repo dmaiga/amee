@@ -1,172 +1,87 @@
 {% extends "base_pourvoyeur.html" %}
+{% load messagerie_tags %}
 {% block title %}Candidature - {{ consultant.get_full_name }}{% endblock %}
-
 {% block content %}
-<div class="amee-page">
-    <div class="flex items-center justify-between">
-        <a href="{% url 'pourvoyeur_mission_detail' mission.id %}" class="btn btn-ghost btn-sm gap-2">
-            <i data-lucide="arrow-left" class="w-4 h-4"></i>
-            Retour à l'appel à mission
-        </a>
-        <div class="flex gap-2">
-            {% if application.statut == "EN_ATTENTE" %}
-                <form method="post" action="{% url 'application_update_status' application.id 'retenu' %}">{% csrf_token %}<button class="btn btn-success btn-sm">Retenir et inviter</button></form>
-                <form method="post" action="{% url 'application_update_status' application.id 'refuse' %}">{% csrf_token %}<button class="btn btn-error btn-sm">Refuser</button></form>
-            {% else %}
-                <span class="badge badge-lg font-bold uppercase p-4">
-                    {{ application.get_statut_display }}
-                </span>
-            {% endif %}
-        </div>
+<div class="page page--read">
+  <a class="back" href="{% url 'pourvoyeur_mission_detail' mission.id %}"><i data-lucide="arrow-left" class="ic"></i>{{ mission.titre }}</a>
+
+  <section class="fiche">
+    {% if consultant.photo %}<img class="avatar avatar--xl" style="object-fit:cover" src="{{ consultant.photo.url }}" alt="">{% else %}<span class="avatar avatar--xl" aria-hidden="true">{{ consultant.first_name|slice:":1" }}{{ consultant.last_name|slice:":1" }}</span>{% endif %}
+    <div class="fiche__body">
+      <div class="vis"><span class="vis__tag vis__tag--open"><i data-lucide="check" class="ic"></i>Candidature reçue le {{ application.cree_le|date:"d/m/Y" }}</span></div>
+      <h1>{{ consultant.get_full_name }}</h1>
+      <p class="lead">{{ consultant.profil_roster.titre_professionnel|default:"Titre non renseigné" }}</p>
+      <div class="meta">
+        {% if consultant.profil_roster.recommande_amee %}<span class="badge badge--recommended">Recommandé par l'AMEE</span>{% endif %}
+        {% if consultant.profil_roster.niveau_seniorite %}<span>{{ consultant.profil_roster.get_niveau_seniorite_display }}</span>{% endif %}
+        {% if application.statut == "EN_ATTENTE" %}<span class="badge badge--warning">En attente de décision</span>{% elif application.statut == "RETENU" %}<span class="badge badge--success">Retenu</span>{% elif application.statut == "REFUSE" %}<span class="badge badge--danger">Refusé</span>{% else %}<span class="badge badge--neutral">Appel clôturé sans décision</span>{% endif %}
+      </div>
+    </div>
+    <div class="fiche__cta">
+      {% if application.statut == "EN_ATTENTE" %}
+        {% if compte_pourvoyeur_restreint %}
+          <span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="ap-raison">Retenir et inviter</button><span class="reason" id="ap-raison">{{ raison_compte_restreint }}</span></span>
+        {% else %}
+          <form method="post" action="{% url 'application_update_status' application.id 'retenu' %}">{% csrf_token %}<button class="btn btn--primary" type="submit">Retenir et inviter</button></form>
+          <form method="post" action="{% url 'application_update_status' application.id 'refuse' %}" onsubmit="return confirm('Refuser cette candidature ?')">{% csrf_token %}<button class="btn btn--secondary" type="submit">Refuser</button></form>
+        {% endif %}
+      {% endif %}
+      {% bouton_ecrire consultant classe="btn btn--secondary" %}
+    </div>
+  </section>
+
+  <div class="layout-2">
+    <div>
+      <section class="panel" aria-labelledby="c-motiv">
+        <div class="panel__head"><h2 id="c-motiv">Note de motivation</h2></div>
+        {% if application.message %}<div style="font:400 16px/24px var(--font-sans)">{{ application.message|linebreaks }}</div>{% else %}<p class="absent" style="margin:0">Aucune note jointe à cette candidature.</p>{% endif %}
+      </section>
+
+      <section class="panel" aria-labelledby="c-profil">
+        <div class="panel__head"><h2 id="c-profil">Profil consultant</h2></div>
+        {% if consultant.profil_roster.resume_public %}<div style="margin-bottom:12px">{{ consultant.profil_roster.resume_public|linebreaks }}</div>{% endif %}
+        <dl class="kv">
+          <dt>Expertises</dt><dd>{{ consultant.profil_roster.domaines_expertise|default:"Non renseigné" }}</dd>
+          <dt>Zones</dt><dd>{{ consultant.profil_roster.zones_pour_pourvoyeurs|join:", "|default:"Non renseigné" }}</dd>
+          <dt>Diplôme</dt><dd>{% with p=consultant.profil_roster %}{% if p.diplome_principal_intitule %}{{ p.diplome_principal_intitule }}{% if p.annee_diplome_principal %} ({{ p.annee_diplome_principal }}){% endif %}{% else %}<span class="absent">Non renseigné</span>{% endif %}{% endwith %}</dd>
+          <dt>Ancienneté</dt><dd>{% if consultant.profil_roster.annees_experience_ees is not None %}{{ consultant.profil_roster.annees_experience_ees }} an{{ consultant.profil_roster.annees_experience_ees|pluralize }}{% else %}<span class="absent">Non renseignée</span>{% endif %}</dd>
+        </dl>
+      </section>
+
+      <section class="panel" aria-labelledby="c-cert">
+        <div class="panel__head"><h2 id="c-cert">Certifications et expériences vérifiées</h2></div>
+        <h3 style="margin-bottom:8px">Certifications</h3>
+        <ul class="plain" style="margin-bottom:16px">
+          {% for certification in consultant.profil_roster.certifications_pour_pourvoyeurs %}<li><strong>{{ certification.intitule }}</strong><span>{% if certification.organisme %}{{ certification.organisme }}{% endif %}{% if certification.date_obtention %} · {{ certification.date_obtention|date:"Y" }}{% endif %}</span></li>
+          {% empty %}<li><span>Aucune certification vérifiée et partagée.</span></li>{% endfor %}
+        </ul>
+        <h3 style="margin-bottom:8px">Expériences</h3>
+        <ul class="plain">
+          {% for experience in consultant.profil_roster.experiences_pour_pourvoyeurs %}<li><strong>{{ experience.titre_role }}</strong><span>{% if experience.date_debut %}Depuis {{ experience.date_debut|date:"Y" }}{% endif %}</span>{% if experience.resume_partageable %}<p style="margin:4px 0 0">{{ experience.resume_partageable|linebreaksbr }}</p>{% endif %}</li>
+          {% empty %}<li><span>Aucune expérience vérifiée et partagée.</span></li>{% endfor %}
+        </ul>
+      </section>
     </div>
 
-    <div class="card bg-base-100 shadow border border-base-200 overflow-hidden">
-        <div class="card-body p-0">
-            <div class="p-8 bg-gradient-to-r from-primary/5 to-transparent flex flex-col md:flex-row gap-6 items-center">
-                <div class="avatar">
-                    <div class="w-24 h-24 rounded-2xl ring ring-primary ring-offset-base-100 ring-offset-2">
-                        {% if consultant.photo %}
-                            <img src="{{ consultant.photo.url }}" />
-                        {% else %}
-                            <div class="bg-neutral text-neutral-content flex items-center justify-center text-3xl">
-                                {{ consultant.first_name|slice:":1" }}
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-                <div class="text-center md:text-left space-y-1">
-                    <h1 class="text-3xl font-extrabold">{{ consultant.get_full_name }}</h1>
-                    <p class="text-xl text-primary font-medium">{{ consultant.profil_roster.titre_professionnel }}</p>
-                    <div class="flex flex-wrap justify-center md:justify-start gap-4 mt-2 text-sm opacity-70">
-                        <span class="flex items-center gap-1"><i data-lucide="mail" class="w-4 h-4"></i> {{ consultant.email }}</span>
-                        {% if consultant.profil_roster.niveau_seniorite %}
-                            <span class="flex items-center gap-1"><i data-lucide="award" class="w-4 h-4"></i> {{ consultant.profil_roster.get_niveau_seniorite_display }}</span>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div>
+      <section class="panel" aria-labelledby="c-pieces">
+        <div class="panel__head"><h2 id="c-pieces">Pièces de la candidature</h2></div>
+        <ul class="plain">
+          {% if application.proposition_technique %}<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Offre technique</span><a class="btn btn--ghost btn--sm" href="{{ application.proposition_technique.url }}"><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endif %}
+          {% if application.proposition_financiere %}<li style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Offre financière</span><a class="btn btn--ghost btn--sm" href="{{ application.proposition_financiere.url }}"><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endif %}
+          {% if not application.proposition_technique and not application.proposition_financiere %}<li><span>Aucune pièce jointe.</span></li>{% endif %}
+        </ul>
+      </section>
+      <section class="panel" aria-labelledby="c-cv">
+        <div class="panel__head"><h2 id="c-cv">Coordonnées et CV</h2></div>
+        <dl class="kv" style="grid-template-columns:110px 1fr">
+          <dt>E-mail</dt><dd>{{ consultant.email }}</dd>
+          {% if consultant.profil_roster.cv_public %}<dt>CV</dt><dd><a href="{{ consultant.profil_roster.cv_public.url }}" target="_blank" rel="noopener">Consulter le CV</a></dd>{% endif %}
+          {% if consultant.profil_roster.lien_linkedin %}<dt>LinkedIn</dt><dd><a href="{{ consultant.profil_roster.lien_linkedin }}" target="_blank" rel="noopener">Profil LinkedIn</a></dd>{% endif %}
+        </dl>
+        <p class="help" style="margin:8px 0 0;color:var(--ink-muted)">Une candidature reçue vaut accord de contact pour cet appel.</p>
+      </section>
     </div>
-
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        <div class="lg:col-span-2 space-y-6">
-            
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body">
-                    <h3 class="card-title text-lg mb-4">À propos du consultant</h3>
-                    <div class="prose max-w-none opacity-80">
-                        {{ consultant.profil_roster.resume_public|linebreaks }}
-                    </div>
-
-                    <h3 class="card-title text-lg mt-8 mb-4 text-secondary">Domaines d'expertise</h3>
-                    <div class="flex flex-wrap gap-2">
-                        
-                            <span >{{ consultant.profil_roster.domaines_expertise|default:"-" }}</span>
- 
-                    </div>
-                    <h3 class="card-title text-lg mt-8 mb-4 ">Expérience Géo </h3>
-                    <div class="flex flex-wrap gap-2">
-                        
-                            <span>{{ consultant.profil_roster.zones_pour_pourvoyeurs|join:", "|default:"Non renseignée" }}</span>
- 
-                    </div>
-                </div>
-            </div>
-
-            <div class="grid md:grid-cols-2 gap-6">
-                <div class="card bg-base-100 shadow border border-base-200">
-                    <div class="card-body">
-                        <h3 class="font-bold flex items-center gap-2 mb-3">
-                            <i data-lucide="globe" class="w-4 h-4 text-primary"></i> Certifications
-                        </h3>
-                        <ul class="space-y-2 text-sm opacity-80">
-                            {% for certification in consultant.profil_roster.certifications_pour_pourvoyeurs %}
-                            <li><strong>{{ certification.intitule }}</strong>{% if certification.organisme %} — {{ certification.organisme }}{% endif %}{% if certification.date_obtention %} · {{ certification.date_obtention|date:"Y" }}{% endif %}</li>
-                            {% empty %}<li>Aucune certification vérifiée et partagée.</li>{% endfor %}
-                        </ul>
-                    </div>
-                </div>
-                <div class="card bg-base-100 shadow border border-base-200">
-                    <div class="card-body">
-                        <h3 class="font-bold flex items-center gap-2 mb-3">
-                            <i data-lucide="scroll-text" class="w-4 h-4 text-primary"></i> Expériences vérifiées
-                        </h3>
-                        <ul class="space-y-2 text-sm opacity-80">
-                            {% for experience in consultant.profil_roster.experiences_pour_pourvoyeurs %}
-                            <li><strong>{{ experience.titre_role }}</strong>{% if experience.date_debut %} · depuis {{ experience.date_debut|date:"Y" }}{% endif %}<p>{{ experience.resume_partageable|linebreaksbr }}</p></li>
-                            {% empty %}<li>Aucune expérience vérifiée et partagée.</li>{% endfor %}
-                        </ul>
-                    </div>
-                </div>
-            </div>
-
-            <div class="card bg-primary/5 border border-primary/20">
-                <div class="card-body">
-                    <h3 class="card-title text-lg flex items-center gap-2">
-                        <i data-lucide="message-square" class="w-5 h-5"></i>
-                        Note de motivation pour cet appel à mission
-                    </h3>
-                    <div class="bg-base-100 p-6 rounded-xl mt-4 italic shadow-inner">
-                        {{ application.message|linebreaks }}
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="space-y-6">
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body">
-                    <h3 class="font-bold mb-4">Pièces jointes (Offre)</h3>
-                    <div class="space-y-3">
-                        {% if application.proposition_technique %}
-                            <a href="{{ application.proposition_technique.url }}" class="btn btn-outline btn-block justify-between">
-                                Offre Technique <i data-lucide="download" class="w-4 h-4"></i>
-                            </a>
-                        {% endif %}
-                        {% if application.proposition_financiere %}
-                            <a href="{{ application.proposition_financiere.url }}" class="btn btn-outline btn-block justify-between">
-                                Offre Financière <i data-lucide="download" class="w-4 h-4"></i>
-                            </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-
-            <div class="card bg-base-100 shadow border border-base-200">
-                <div class="card-body">
-                    <h3 class="font-bold mb-4">Profil & CV</h3>
-                    <div class="space-y-4">
-                        {% if consultant.profil_roster.cv_public %}
-                            <a href="{{ consultant.profil_roster.cv_public.url }}" class="flex items-center gap-3 p-3 rounded-lg hover:bg-base-200 border border-base-200 transition-all">
-                                <div class="bg-error/10 p-2 rounded text-error"><i data-lucide="file-text"></i></div>
-                                <span class="text-sm font-medium">Curriculum Vitae</span>
-                            </a>
-                        {% endif %}
-                        
-                        {% if consultant.profil_roster.lien_linkedin %}
-                            <a href="{{ consultant.profil_roster.lien_linkedin }}" target="_blank" class="flex items-center gap-3 p-3 rounded-lg hover:bg-base-200 border border-base-200 transition-all">
-                                <div class="bg-blue-600/10 p-2 rounded text-blue-600"><i data-lucide="linkedin"></i></div>
-                                <span class="text-sm font-medium">Profil LinkedIn</span>
-                            </a>
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-
-            <div class="card bg-base-200/50">
-                <div class="card-body p-5">
-                    <div class="flex items-center gap-2 text-xs font-bold uppercase opacity-50 mb-2">
-                        <i data-lucide="info" class="w-4 h-4"></i> Infos académiques
-                    </div>
-                    <p class="text-sm"><strong>Diplôme :</strong> {% with p=consultant.profil_roster %}{% if p.diplome_principal_intitule %}{{ p.diplome_principal_intitule }}{% if p.annee_diplome_principal %} ({{ p.annee_diplome_principal }}){% endif %}{% else %}Non renseigné{% endif %}{% endwith %}</p>
-                    <p class="text-sm mt-1"><strong>Expérience en évaluations environnementales :</strong> {% if consultant.profil_roster.annees_experience_ees is not None %}{{ consultant.profil_roster.annees_experience_ees }} an{{ consultant.profil_roster.annees_experience_ees|pluralize }}{% else %}Non renseignée{% endif %}</p>
-                </div>
-            </div>
-        </div>
-    </div>
+  </div>
 </div>
-
-<script>
-    lucide.createIcons();
-</script>
 {% endblock %}
