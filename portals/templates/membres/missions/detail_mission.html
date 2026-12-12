@@ -1,263 +1,116 @@
 {% extends "base_espace.html" %}
-
+{% load ds_forms %}
 {% block title %}Appel à mission : {{ mission.titre }}{% endblock %}
-
 {% block content %}
-<div class="amee-page">
+<div class="page page--read">
+  <a class="back" href="{% url 'consultant_mission_list' %}"><i data-lucide="arrow-left" class="ic"></i>Appels à mission</a>
+  <div class="page-head">
+    <div><h1>{{ mission.titre }}</h1></div>
+    <div class="page-head__actions">
+      {% if not application and mission.statut == "ACTIVE" and est_consultant_valide %}
+        {% if compte_pourvoyeur_restreint or compte_restreint_membre %}<span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="cand-raison">Candidater</button><span class="reason" id="cand-raison">Votre compte est restreint : vous ne pouvez pas candidater pour le moment.</span></span>
+        {% else %}<button type="button" class="btn btn--primary" data-dialog-open="dlg-candidature"><i data-lucide="send" class="ic"></i>Candidater</button>{% endif %}
+      {% elif not application and mission.statut != "ACTIVE" %}
+        <span class="act-block"><button type="button" class="btn btn--primary" disabled aria-describedby="cand-raison">Candidater</button><span class="reason" id="cand-raison">Cet appel est clôturé : les candidatures ne sont plus ouvertes.</span></span>
+      {% endif %}
+    </div>
+  </div>
 
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <a href="{% url 'consultant_mission_list' %}" class="text-xs font-bold uppercase tracking-widest text-slate-400 hover:text-primary flex items-center gap-2">
-            <i class="fa-solid fa-arrow-left"></i> Retour aux appels à mission
-        </a>
-        <div class="flex items-center gap-2">
-            {% if mission.statut == "ACTIVE" %}
-                <span class="badge badge-success text-white font-bold px-4">Appel ouvert</span>
-            {% else %}
-                <span class="badge badge-ghost font-bold px-4">Clôturée</span>
-            {% endif %}
+  <div class="meta" style="margin:-8px 0 16px">
+    {% if mission.statut == "ACTIVE" %}<span class="badge badge--success">Ouvert</span>{% else %}<span class="badge badge--neutral">Clôturé</span>{% endif %}
+    {% if mission.type_publication == "PRIVEE" %}<span class="badge badge--info">Réservé à vous</span>{% else %}<span class="badge badge--neutral">Public</span>{% endif %}
+    <span>Publié le {{ mission.publie_le|default:mission.cree_le|date:"d/m/Y" }}</span>
+  </div>
+
+  <div class="layout-2">
+    <div>
+      <section class="panel" aria-labelledby="m-resume">
+        <div class="panel__head"><h2 id="m-resume">Résumé</h2></div>
+        <div class="grid-2" style="gap:0 24px">
+          <dl class="kv">
+            <dt>Domaine</dt><dd>{{ mission.domaine|default:"Non renseigné" }}</dd>
+            <dt>Lieu</dt><dd>{{ mission.localisation|default:"Non renseigné" }}</dd>
+            <dt>Niveau demandé</dt><dd>{% if mission.niveau_experience_requis %}{{ mission.get_niveau_experience_requis_display }}{% else %}<span class="absent">Aucun niveau exigé</span>{% endif %}</dd>
+            <dt>Mode de travail</dt><dd>{% if mission.mode_travail %}{{ mission.get_mode_travail_display }}{% else %}<span class="absent">Non précisé</span>{% endif %}</dd>
+          </dl>
+          <dl class="kv">
+            <dt>Date limite</dt><dd>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">Sans date limite</span>{% endif %}</dd>
+            <dt>Budget indicatif</dt><dd>{% if mission.budget_estime %}{{ mission.budget_estime|floatformat:"0g" }} {{ mission.devise }}{% else %}<span class="absent">Non communiqué</span>{% endif %}</dd>
+            <dt>Durée estimée</dt><dd>{% if mission.duree_estimee_jours %}{{ mission.duree_estimee_jours }} jour{{ mission.duree_estimee_jours|pluralize }}{% else %}<span class="absent">Non précisée</span>{% endif %}</dd>
+          </dl>
         </div>
+      </section>
+
+      <section class="panel" aria-labelledby="m-desc">
+        <div class="panel__head"><h2 id="m-desc">Description</h2></div>
+        <div class="prose-ds">{{ mission.description|linebreaks }}</div>
+        {% if mission.objectifs %}<h3 style="margin:8px 0">Objectifs attendus</h3><div class="prose-ds">{{ mission.objectifs|linebreaks }}</div>{% endif %}
+        {% if mission.livrables_attendus %}<h3 style="margin:8px 0">Livrables</h3><div class="prose-ds">{{ mission.livrables_attendus|linebreaks }}</div>{% endif %}
+      </section>
+
+      {% if mission.documents.all %}
+      <section class="panel" aria-labelledby="m-docs">
+        <div class="panel__head"><h2 id="m-docs">Documents de référence</h2></div>
+        <ul class="plain">{% for doc in mission.documents.all %}<li class="doc-line"><span>{{ doc.nom }}</span><a class="btn btn--secondary btn--sm" href="{{ doc.fichier.url }}" target="_blank" rel="noopener"><i data-lucide="download" class="ic"></i>Télécharger</a></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
     </div>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        
-        <div class="lg:col-span-8 space-y-6">
-            
-            <div class="bg-white border border-slate-200 rounded-2xl p-6 md:p-8 shadow-sm space-y-8">
-                <header class="space-y-4">
-                    <h1 class="text-2xl md:text-3xl font-black text-slate-900 leading-tight">
-                        {{ mission.titre }}
-                    </h1>
-                    <div class="flex flex-wrap gap-2 text-xs">
-                        <span class="bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-bold uppercase">
-                            <i class="fa-solid fa-tag mr-1.5 opacity-60"></i>{{ mission.domaine }}
-                        </span>
-                        <span class="bg-blue-50 text-blue-600 px-3 py-1 rounded-full font-bold">
-                            <i class="fa-regular fa-calendar-check mr-1.5 opacity-60"></i>Limite : {{ mission.date_fin|date:"d M Y" }}
-                        </span>
-                    </div>
-                </header>
-
-                <div class="grid grid-cols-2 gap-4 py-6 border-y border-slate-50">
-                    <div>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Budget Estimé</p>
-                        <p class="font-bold text-slate-900">{{ mission.budget_estime|default:"Non communiqué" }}</p>
-                    </div>
-                    <div>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Durée prévue</p>
-                        <p class="font-bold text-slate-900">{{ mission.duree_estimee_jours|default:"—" }} jours</p>
-                    </div>
-                </div>
-
-                <article class="prose prose-slate max-w-none">
-                    <h3 class="text-slate-900 font-bold">Description du besoin</h3>
-                    <div class="text-slate-600 leading-relaxed">
-                        {{ mission.description|linebreaks }}
-                    </div>
-
-                    {% if mission.objectifs %}
-                        <h4 class="text-slate-900 font-bold border-t pt-6">Objectifs attendus</h4>
-                        <div class="text-slate-600 italic">{{ mission.objectifs|linebreaks }}</div>
-                    {% endif %}
-
-                    {% if mission.livrables_attendus %}
-                        <h4 class="text-slate-900 font-bold border-t pt-6">Livrables</h4>
-                        <p class="text-slate-600">{{ mission.livrables_attendus|linebreaks }}</p>
-                    {% endif %}
-                </article>
-
-                {% if mission.documents.all %}
-                <div class="space-y-3 pt-6">
-                    <h3 class="text-xs font-bold text-slate-400 uppercase tracking-widest">Documents de référence</h3>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        {% for doc in mission.documents.all %}
-                        <a href="{{ doc.fichier.url }}" target="_blank" class="flex items-center justify-between p-3 bg-slate-50 border border-slate-100 rounded-xl hover:bg-slate-100 transition-colors group">
-                            <div class="flex items-center gap-3 overflow-hidden">
-                                <i class="fa-solid fa-file-pdf text-rose-500"></i>
-                                <span class="text-xs font-bold text-slate-700 truncate">{{ doc.nom }}</span>
-                            </div>
-                            <i class="fa-solid fa-download text-slate-300 group-hover:text-primary transition-colors"></i>
-                        </a>
-                        {% endfor %}
-                    </div>
-                </div>
-                {% endif %}
-            </div>
+    <div>
+      <section class="panel" aria-labelledby="m-org">
+        <div class="panel__head"><h2 id="m-org">Organisation</h2></div>
+        {% with profil=mission.pourvoyeur.pourvoyeur_profile %}
+        <div class="person" style="margin-bottom:12px">
+          {% if profil.logo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{{ profil.logo.url }}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ profil.nom_entreprise|slice:":2"|upper }}</span>{% endif %}
+          <div><span class="person__name">{{ profil.nom_entreprise|default:"Pourvoyeur d'emploi" }}</span>{% if profil.secteur_activite_affiche %}<span class="person__sub">{{ profil.secteur_activite_affiche }}</span>{% endif %}</div>
         </div>
+        {% if profil.est_verifie %}<span class="badge badge--success">Compte vérifié</span>{% endif %}
+        {% endwith %}
+      </section>
 
-<div class="lg:col-span-4 space-y-6">
-    
-    {% if application %}
-        <div class="bg-white border border-blue-100 rounded-2xl p-6 shadow-sm ring-1 ring-blue-50">
-            <h3 class="text-sm font-bold text-slate-900 uppercase tracking-wide mb-4 flex items-center gap-2">
-                <i class="fa-solid fa-paper-plane text-blue-500"></i> Ma Candidature
-            </h3>
-            
-            <div class="p-4 rounded-xl {% if application.statut == 'EN_ATTENTE' %}bg-blue-50/50 text-blue-800{% elif application.statut == 'RETENU' %}bg-emerald-50 text-emerald-800{% else %}bg-slate-50 text-slate-600{% endif %} mb-4 text-xs border border-current/10">
-                <p class="font-bold mb-1">Statut : {{ application.get_statut_display }}</p>
-                <p class="opacity-80">
-                {% if application.statut == "EN_ATTENTE" %}
-                    En attente de décision du pourvoyeur d'emploi.
-                {% elif application.statut == "RETENU" %}
-                    {% if contact_request.statut == "ENVOYE" %}Votre candidature est retenue. Une invitation attend votre réponse; vos coordonnées seront partagées si vous l’acceptez.
-                    {% elif contact_request.statut == "MISSION_CONFIRME" %}Vous avez accepté l’invitation. La mission est en cours et les coordonnées sont partagées.
-                    {% elif contact_request.statut == "MISSION_TERMINEE" %}La mission est terminée.
-                    {% elif contact_request %}L’invitation liée à cette candidature est close : {{ contact_request.get_statut_display }}.
-                    {% elif mission.statut == "TERMINEE" %}L'appel à mission est clôturé; aucune invitation n’est en cours.{% else %}Votre candidature est retenue. La prochaine étape est l’envoi d’une invitation par le pourvoyeur.{% endif %}
-                {% elif application.statut == "REFUSE" %}
-                    Votre candidature n’a pas été retenue pour cet appel à mission.
-                {% endif %}
-                </p>
-            </div>
-            {% if contact_request and contact_request.statut == "ENVOYE" %}<a href="{% url 'consultant_sollicitation_detail' contact_request.id %}" class="btn btn-primary btn-sm w-full">Répondre à l’invitation</a>
-            {% elif contact_request and contact_request.statut == "MISSION_CONFIRME" or contact_request and contact_request.statut == "MISSION_TERMINEE" %}<a href="{% url 'collaboration_mission_detail' contact_request.id %}" class="btn btn-outline btn-sm w-full">Suivre la mission</a>{% endif %}
-
-            <p class="text-[10px] text-slate-400 italic">Envoyé le {{ application.cree_le|date:"d/m/Y" }}</p>
-        </div>
-
-{% elif mission.statut == "ACTIVE" %}
-
-    {% if est_consultant_valide %}
-
-        <!-- ======================================= -->
-        <!-- FORMULAIRE POSTULATION (Consultant OK) -->
-        <!-- ======================================= -->
-
-        <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm sticky top-6">
-            <h3 class="text-slate-900 font-bold mb-2">
-                Prêt à postuler ?
-            </h3>
-            <p class="text-xs text-slate-500 mb-6 leading-relaxed">
-                Soumettez votre proposition pour cet appel à mission.
-            </p>
-            
-            <button id="btn-apply"
-                    class="btn btn-primary btn-block normal-case shadow-md">
-                <i class="fa-solid fa-pen-to-square mr-2"></i>
-                Rédiger ma proposition
-            </button>
-
-            <div id="apply-form"
-                 class="hidden mt-6 pt-6 border-t border-slate-100 animate-in fade-in slide-in-from-top-4 duration-300">
-                <form method="post" enctype="multipart/form-data" class="space-y-5">
-                    {% csrf_token %}
-{% if form.errors %}
-<div class="alert alert-error">
-    {{ form.errors }}
-</div>
-{% endif %}
-                    <div class="form-control">
-                        <label class="label pt-0">
-                            <span class="label-text text-slate-600 text-xs font-bold uppercase">
-                                Note de motivation
-                            </span>
-                        </label>
-                        {{ form.message }}
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text text-slate-600 text-xs font-bold uppercase">
-                                Offre Technique
-                            </span>
-                        </label>
-                        {{ form.proposition_technique }}
-                    </div>
-
-                    <div class="form-control">
-                        <label class="label">
-                            <span class="label-text text-slate-600 text-xs font-bold uppercase">
-                                Offre Financière
-                            </span>
-                        </label>
-                        {{ form.proposition_financiere }}
-                    </div>
-
-                    <button type="submit"
-                            class="btn btn-primary btn-block shadow-lg mt-4">
-                        Envoyer le dossier
-                    </button>
-
-                    <p class="text-[10px] text-center text-slate-400">
-                        <i class="fa-solid fa-lock mr-1"></i>
-                        Transmission sécurisée via AMEE
-                    </p>
-                </form>
-            </div>
-        </div>
-
-    {% else %}
-
-        <!-- ======================================= -->
-        <!-- INCITATION À DEVENIR CONSULTANT -->
-        <!-- ======================================= -->
-
-        <div class="bg-gradient-to-br from-primary/5 to-secondary/5 
-                    border border-primary/20 
-                    rounded-2xl p-6 shadow-sm sticky top-6 space-y-4">
-
-            <h3 class="text-slate-900 font-bold">
-                Postuler à cet appel à mission
-            </h3>
-
-            <p class="text-xs text-slate-600 leading-relaxed">
-                Pour soumettre une proposition et recevoir des invitations
-                directes des pourvoyeurs d'emploi, vous devez activer votre profil expert.
-            </p>
-
-            <ul class="text-xs text-slate-600 space-y-1">
-                <li>• Recevez des invitations personnalisées</li>
-                <li>• Augmentez votre visibilité</li>
-                <li>• Accédez aux appels à mission premium</li>
-            </ul>
-
-            <a href="{% url 'roster_profile' %}"
-               class="btn btn-primary btn-sm btn-block normal-case">
-                Devenir consultant
-            </a>
-
-            <p class="text-[10px] text-center text-slate-400">
-                Validation rapide par l’équipe AMEE
-            </p>
-
-        </div>
-
-    {% endif %}
-
-{% endif %}
-</div>
-
-<style>
-    /* Intégration harmonieuse des champs Django avec DaisyUI Light */
-    #apply-form textarea, 
-    #apply-form input[type="file"],
-    #apply-form input[type="text"] {
-        @apply bg-slate-50 border-slate-200 text-slate-800 text-xs rounded-xl p-3 w-full transition-all focus:bg-white focus:border-primary focus:ring-2 focus:ring-primary/10 focus:outline-none;
-    }
-    
-    #apply-form textarea { min-height: 100px; }
-
-    /* Custom style pour l'input file HTML par défaut */
-    #apply-form input[type="file"]::file-selector-button {
-        @apply btn btn-xs btn-ghost normal-case mr-4 bg-slate-200 border-none;
-    }
-</style>
+      {% if application %}
+      <section class="panel" aria-labelledby="m-cand">
+        <div class="panel__head"><h2 id="m-cand">Ma candidature</h2>{% include "membres/missions/_ma_candidature.html" with statut=application.statut %}</div>
+        <p style="margin:0 0 12px">
+          {% if application.statut == "EN_ATTENTE" %}En attente de décision du pourvoyeur d'emploi.
+          {% elif application.statut == "RETENU" %}
+            {% if contact_request.statut == "ENVOYE" %}Votre candidature est retenue. Une invitation attend votre réponse ; vos coordonnées seront partagées si vous l'acceptez.
+            {% elif contact_request.statut == "MISSION_CONFIRME" %}Vous avez accepté l'invitation. La mission est en cours et les coordonnées sont partagées.
+            {% elif contact_request.statut == "MISSION_TERMINEE" %}La mission est terminée.
+            {% elif contact_request %}L'invitation liée à cette candidature est close : {{ contact_request.get_statut_display }}.
+            {% elif mission.statut == "TERMINEE" %}L'appel à mission est clôturé ; aucune invitation n'est en cours.{% else %}Votre candidature est retenue. La prochaine étape est l'envoi d'une invitation par le pourvoyeur.{% endif %}
+          {% elif application.statut == "REFUSE" %}Votre candidature n'a pas été retenue pour cet appel à mission.{% endif %}
+        </p>
+        <p class="help" style="margin:0 0 12px;color:var(--ink-muted)">Envoyée le {{ application.cree_le|date:"d/m/Y" }}.</p>
+        {% if contact_request and contact_request.statut == "ENVOYE" %}<a href="{% url 'consultant_sollicitation_detail' contact_request.id %}" class="btn btn--primary btn--sm">Répondre à l'invitation</a>
+        {% elif contact_request and contact_request.statut == "MISSION_CONFIRME" or contact_request and contact_request.statut == "MISSION_TERMINEE" %}<a href="{% url 'collaboration_mission_detail' contact_request.id %}" class="btn btn--secondary btn--sm">Suivre la mission</a>{% endif %}
+      </section>
+      {% elif mission.statut == "ACTIVE" and not est_consultant_valide %}
+      <section class="panel" aria-labelledby="m-devenir">
+        <div class="panel__head"><h2 id="m-devenir">Postuler à cet appel</h2></div>
+        <p style="margin:0 0 12px">Pour soumettre une proposition et recevoir des invitations directes des pourvoyeurs d'emploi, vous devez être consultant validé par l'AMEE.</p>
+        <a href="{% url 'roster_profile' %}" class="btn btn--primary btn--sm">Devenir consultant</a>
+      </section>
+      {% endif %}
     </div>
+  </div>
 </div>
 
-<script>
-    const btn = document.getElementById("btn-apply");
-    const form = document.getElementById("apply-form");
-
-    if(btn){
-        btn.addEventListener("click", function(){
-            form.classList.toggle("hidden");
-            btn.innerHTML = form.classList.contains("hidden") 
-                ? "Rédiger ma proposition" 
-                : "Masquer le formulaire";
-            btn.classList.toggle("btn-ghost");
-        });
-    }
-</script>
-
-
+{% if not application and mission.statut == "ACTIVE" and est_consultant_valide %}
+<dialog class="dialog" id="dlg-candidature" aria-labelledby="dlg-cand-t" style="width:min(640px,calc(100vw - 32px))">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <div class="dialog__head"><h2 id="dlg-cand-t">Candidater à cet appel</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
+    <div class="dialog__body" style="max-height:70vh;overflow-y:auto">
+      <p>Le pourvoyeur reçoit votre note et vos propositions avec votre profil, puis décide de la suite.</p>
+      {% resume_erreurs form "Votre candidature n'a pas été envoyée" %}
+      {% champ form.message %}
+      {% champ form.proposition_technique %}
+      {% champ form.proposition_financiere %}
+    </div>
+    <div class="dialog__foot"><button type="button" class="btn btn--ghost" data-dialog-close>Annuler</button><button class="btn btn--primary" type="submit">Envoyer ma candidature</button></div>
+  </form>
+</dialog>
+{% if form.errors %}<script>window.addEventListener("load", function () { var d = document.getElementById("dlg-candidature"); if (d && d.showModal) d.showModal(); });</script>{% endif %}
+{% endif %}
 {% endblock %}

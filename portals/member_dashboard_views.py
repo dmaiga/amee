@@ -120,9 +120,55 @@ class ConsultantMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
     access_level = "member"
     template_name = "membres/missions/liste_missions_publiques.html"
     context_object_name = "missions"
+    paginate_by = 25
+    CANDIDATURES = {"aucune": "Pas encore candidatée", "EN_ATTENTE": "En attente", "RETENU": "Retenue", "REFUSE": "Refusée"}
+    TRIS = {"echeance": "Date limite la plus proche", "recent": "Publication la plus récente", "titre": "Titre, A à Z"}
+
+    def _de_base(self):
+        from django.db.models import OuterRef, Subquery
+        ma = MissionApplication.objects.filter(mission=OuterRef("pk"), consultant=self.request.user).values("statut")[:1]
+        return (Mission.objects.visibles_pour(self.request.user)
+                .select_related("pourvoyeur__pourvoyeur_profile").annotate(ma_candidature=Subquery(ma)))
 
     def get_queryset(self):
-        return Mission.objects.visibles_pour(self.request.user)
+        from django.db.models import F
+        from portals.listes import choix
+        requete = self.request
+        qs = self._de_base()
+        q = requete.GET.get("q", "").strip()
+        if q:
+            qs = qs.filter(Q(titre__icontains=q) | Q(localisation__icontains=q)
+                           | Q(pourvoyeur__pourvoyeur_profile__nom_entreprise__icontains=q))
+        domaine = requete.GET.get("domaine", "").strip()
+        if domaine:
+            qs = qs.filter(domaine=domaine)
+        candidature = choix(requete, "candidature", self.CANDIDATURES)
+        if candidature == "aucune":
+            qs = qs.filter(ma_candidature__isnull=True)
+        elif candidature:
+            qs = qs.filter(ma_candidature=candidature)
+        tri = choix(requete, "tri", self.TRIS, "echeance")
+        if tri == "echeance":
+            return qs.order_by(F("date_fin").asc(nulls_last=True), "-cree_le")
+        return qs.order_by("-cree_le" if tri == "recent" else "titre")
+
+    def get_context_data(self, **kwargs):
+        from portals.listes import choix, puces
+        context = super().get_context_data(**kwargs)
+        requete = self.request
+        profil = getattr(requete.user, "profil_roster", None)
+        context["peut_candidater"] = bool(profil and profil.statut == "VALIDE")
+        context["domaines"] = sorted(set(Mission.objects.visibles_pour(requete.user).values_list("domaine", flat=True)))
+        context["total"] = Mission.objects.visibles_pour(requete.user).count()
+        context["candidatures"] = self.CANDIDATURES
+        context["tris"] = list(self.TRIS.items())
+        context["tri"] = choix(requete, "tri", self.TRIS, "echeance")
+        context["puces"] = puces(requete, [
+            ("q", "Recherche", None), ("domaine", "Secteur", None),
+            ("candidature", "Ma candidature", lambda v: self.CANDIDATURES.get(v)),
+        ])
+        context["reinitialiser"] = requete.path
+        return context
 
 class ConsultantMissionDetailView(
     PortalAccessMixin,

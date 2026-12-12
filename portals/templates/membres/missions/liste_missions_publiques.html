@@ -1,103 +1,54 @@
 {% extends "base_espace.html" %}
+{% block title %}Appels à mission{% endblock %}
 {% block content %}
+<div class="page">
+  <div class="page-head"><div><h1>Appels à mission</h1><p class="lead">Trouvez un appel adapté à votre profil{% if peut_candidater %} et candidatez{% endif %}.</p></div></div>
 
-<div class="amee-page">
+  {% if not peut_candidater %}<div class="banner banner--info" role="status"><i data-lucide="info" class="ic"></i><p>Vous consultez les appels en lecture seule. Seul un consultant validé par l'AMEE peut candidater.</p></div>{% endif %}
 
-    <div class="amee-page-header">
-        <div class="space-y-1">
-            <h1>
-                Appels à mission disponibles
-            </h1>
-            <p class="text-sm text-slate-500">
-                {{ missions|length }} opportunité{{ missions|length|pluralize }} correspond{% if missions|length > 1 %}ent{% endif %} à votre expertise.
-            </p>
-        </div>
-        
-        <div class="flex gap-2">
-          
-        </div>
+  <form class="filters" role="search" aria-label="Filtrer les appels à mission" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="a-q">Recherche</label><input id="a-q" class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Titre, lieu ou organisation"></div>
+      <div class="field"><label for="a-se">Secteur</label><select id="a-se" class="select js-searchable" name="domaine"><option value="">Tous les secteurs</option>{% for d in domaines %}<option value="{{ d }}"{% if request.GET.domaine == d %} selected{% endif %}>{{ d }}</option>{% endfor %}</select></div>
+      {% if peut_candidater %}<div class="field"><label for="a-ca">Ma candidature</label><select id="a-ca" class="select" name="candidature"><option value="">Toutes</option>{% for cle, libelle in candidatures.items %}<option value="{{ cle }}"{% if request.GET.candidature == cle %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>{% endif %}
     </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
+  </form>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        
-        {% for mission in missions %}
-        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm hover:shadow-md transition-all duration-300 flex flex-col h-full group">
-            
-            <div class="p-6 flex-grow space-y-4">
-                
-                <div class="flex justify-between items-start">
-                    <span class="text-[10px] px-2 py-1 rounded-md font-black uppercase tracking-wider
-                        {% if mission.statut == 'ACTIVE' %} bg-emerald-50 text-emerald-600 border border-emerald-100
-                        {% else %} bg-slate-100 text-slate-500 border border-slate-200
-                        {% endif %}">
-                        {{ mission.get_statut_display }}
-                    </span>
-                    
-                    {% if mission.date_fin %}
-                    <div class="text-[10px] font-bold text-slate-400 flex items-center gap-1">
-                        <i class="fa-regular fa-clock"></i>
-                        {{ mission.date_fin|date:"d M Y" }}
-                    </div>
-                    {% endif %}
-                </div>
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"appel à mission,appels à mission" %}
 
-                <div>
-                    <h2 class="text-lg font-bold text-slate-900 leading-snug group-hover:text-primary transition-colors line-clamp-2 min-h-[3.5rem]">
-                        {{ mission.titre }}
-                    </h2>
-                    {% if mission.type_publication == "PRIVEE" %}<span class="badge badge-warning badge-outline badge-sm mt-1">Réservé à vous</span>{% endif %}
-                    <p class="text-[11px] font-bold text-primary uppercase tracking-widest mt-2 flex items-center gap-1">
-                        <i class="fa-solid fa-layer-group opacity-60"></i>
-                        {{ mission.domaine|truncatechars:30 }}
-                    </p>
-                </div>
-
-                <p class="text-sm text-slate-500 line-clamp-3 leading-relaxed">
-                    {{ mission.description|striptags }}
-                </p>
-
-                <div class="flex items-center gap-4 pt-2">
-                    <div class="flex flex-col">
-                        <span class="text-[10px] text-slate-400 font-bold uppercase">Budget</span>
-                        <span class="text-sm font-bold text-slate-700">{{ mission.budget_estime|default:"—" }}</span>
-                    </div>
-                    <div class="w-px h-8 bg-slate-100"></div>
-                    <div class="flex flex-col">
-                        <span class="text-[10px] text-slate-400 font-bold uppercase">Durée</span>
-                        <span class="text-sm font-bold text-slate-700">{{ mission.duree_estimee_jours|default:"—" }} j.</span>
-                    </div>
-                </div>
-            </div>
-
-            <div class="px-6 py-4 bg-slate-50/50 border-t border-slate-100 rounded-b-2xl flex items-center justify-between">
-                <span class="text-[11px] text-slate-400 font-medium">
-                    <i class="fa-solid fa-location-dot mr-1"></i>
-                    {{ mission.localisation|default:"Remote"|truncatechars:15 }}
-                </span>
-                
-                <a href="{% url 'consultant_mission_detail' mission.id %}" 
-                   class="btn btn-primary btn-sm normal-case font-bold px-5">
-                    Consulter
-                </a>
-            </div>
-        </div>
-
-        {% empty %}
-        <div class="col-span-full py-20 bg-slate-50 rounded-3xl border-2 border-dashed border-slate-200 text-center">
-            <div class="bg-white w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
-                <i class="fa-solid fa-briefcase text-slate-300 text-2xl"></i>
-            </div>
-            <h3 class="text-slate-900 font-bold">Aucun appel à mission disponible</h3>
-            <p class="text-slate-500 text-sm mt-1">Revenez plus tard ou mettez à jour votre profil.</p>
-        </div>
-        {% endfor %}
-
-    </div>
+  {% if missions %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Appels à mission</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Date limite</th>{% if peut_candidater %}<th scope="col">Ma candidature</th>{% endif %}<th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for mission in missions %}
+        <tr>
+          <td><a class="person__name" href="{% url 'consultant_mission_detail' mission.id %}">{{ mission.titre }}</a>
+            <span class="cell-sub">{{ mission.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% if mission.domaine %}, {{ mission.domaine }}{% endif %}{% if mission.localisation %}, {{ mission.localisation }}{% endif %}{% if mission.type_publication == "PRIVEE" %} · <strong>Réservé à vous</strong>{% endif %}</span></td>
+          <td>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">Sans date limite</span>{% endif %}</td>
+          {% if peut_candidater %}<td>{% include "membres/missions/_ma_candidature.html" with statut=mission.ma_candidature %}</td>{% endif %}
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'consultant_mission_detail' mission.id %}">Voir l'appel</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow vstack">
+    {% for mission in missions %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'consultant_mission_detail' mission.id %}">{{ mission.titre }}</a>{% if peut_candidater %}{% include "membres/missions/_ma_candidature.html" with statut=mission.ma_candidature %}{% endif %}</div>
+      <dl><dt>Organisation</dt><dd>{{ mission.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}</dd><dt>Date limite</dt><dd>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}Sans date limite{% endif %}</dd></dl>
+      <div class="item-card__foot"><a class="btn btn--secondary btn--sm" href="{% url 'consultant_mission_detail' mission.id %}">Voir l'appel</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% elif puces %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun appel ne correspond à ces filtres</h3><p>Retirez un filtre pour voir plus d'appels.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="briefcase" class="ic"></i></span><h3>Aucun appel à mission ouvert pour le moment</h3><p>Les appels publiés par les pourvoyeurs apparaîtront ici dès leur ouverture.</p></div>
+  {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
-
-<style>
-    /* Correction pour l'alignement des cards dans la grille */
-    .grid { align-items: stretch; }
-</style>
-
 {% endblock %}
