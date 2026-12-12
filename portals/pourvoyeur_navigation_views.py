@@ -52,7 +52,9 @@ def _filtrer_contacts(request, base, statuts):
 def invitations(request):
     base = ContactRequest.objects.filter(mission__pourvoyeur=request.user)
     contacts, contexte = _filtrer_contacts(request, base, STATUTS_INVITATION)
-    contacts = list(contacts.select_related("mission", "consultant").order_by("-cree_le"))
+    from portals.listes import pagine
+    page = pagine(request, contacts.select_related("mission", "consultant").order_by("-cree_le"))
+    contacts = list(page)
     maintenant = timezone.now()
     for contact in contacts:
         contact.relance_disponible = (not contact.date_derniere_relance or
@@ -60,6 +62,7 @@ def invitations(request):
         if contact.date_derniere_relance:
             contact.relance_possible_le = contact.date_derniere_relance + timedelta(hours=48)
     contexte["invitations"] = contacts
+    contexte["page_obj"] = page
     contexte["total"] = base.count()
     return render(request, "pourvoyeurs/suivi/invitations.html", contexte)
 
@@ -70,8 +73,10 @@ def missions_confirmees(request):
     base = ContactRequest.objects.filter(
         mission__pourvoyeur=request.user, statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"])
     contacts, contexte = _filtrer_contacts(request, base, STATUTS_MISSION)
-    contacts = list(contacts.select_related("mission", "consultant", "feedback").order_by("-cree_le"))
-    contexte["missions_confirmees"] = contacts
+    from portals.listes import pagine
+    page = pagine(request, contacts.select_related("mission", "consultant", "feedback").order_by("-cree_le"))
+    contexte["missions_confirmees"] = list(page)
+    contexte["page_obj"] = page
     contexte["total"] = base.count()
     contexte["retours_a_donner"] = ContactRequest.objects.filter(
         mission__pourvoyeur=request.user, statut="MISSION_TERMINEE", feedback__isnull=True).count()
@@ -88,9 +93,10 @@ def mises_en_relation_pourvoyeur(request):
     statut = choix(request, "statut", STATUTS_RELATION)
     if statut:
         demandes = demandes.filter(statut=statut)
-    demandes = demandes.select_related("destinataire", "destinataire__profil_roster", "mission").order_by("-cree_le")
+    from portals.listes import pagine
+    page = pagine(request, demandes.select_related("destinataire", "destinataire__profil_roster", "mission").order_by("-cree_le"))
     return render(request, "pourvoyeurs/experts/mises_en_relation.html", {
-        "demandes": demandes, "statut": statut, "statuts": STATUTS_RELATION, "total": base.count(),
+        "demandes": list(page), "page_obj": page, "statut": statut, "statuts": STATUTS_RELATION, "total": base.count(),
         "puces": puces(request, [("statut", "Statut", lambda v: STATUTS_RELATION.get(v))]),
         "reinitialiser": request.path,
     })

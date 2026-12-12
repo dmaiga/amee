@@ -15,7 +15,7 @@
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
   </form>
 
-  {% include "ui/_barre_resultats.html" with nombre=missions_confirmees|length libelle=missions_confirmees|length|pluralize:"mission,missions" tris=None %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"mission,missions" tris=None %}
 
   {% if missions_confirmees %}
   <div class="table-wrap">
@@ -48,5 +48,6 @@
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="clipboard-check" class="ic"></i></span><h3>Aucune mission confirmée pour le moment</h3><p>Une mission commence quand un consultant accepte votre invitation. Suivez vos invitations en attente ou invitez un consultant.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_invitations' %}">Voir les invitations</a><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div></div>
   {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}

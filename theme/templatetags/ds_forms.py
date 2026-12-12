@@ -56,3 +56,14 @@ def resume_erreurs(form, titre):
             champ_lie = form[nom]
             erreurs.append({"ancre": champ_lie.auto_id, "message": liste[0], "libelle": champ_lie.label})
     return {"erreurs": erreurs, "titre": titre}
+
+
+@register.simple_tag(takes_context=True)
+def adresse_page(context, numero):
+    """Adresse de la page courante pour la page `numero`, tous les autres paramètres conservés."""
+    from urllib.parse import urlencode
+
+    requete = context["request"]
+    garde = [(k, v) for k, valeurs in requete.GET.lists() for v in valeurs if k != "page"]
+    garde.append(("page", numero))
+    return requete.path + "?" + urlencode(garde)

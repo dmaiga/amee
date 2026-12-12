@@ -24,6 +24,16 @@ def puces(request, definitions):
     return resultat
 
 
+LIGNES_PAR_PAGE = 25
+
+
+def pagine(request, liste, par_page=LIGNES_PAR_PAGE):
+    """Page demandée (`?page=`) d'une liste ; une page hors limites donne la dernière ou la première."""
+    from django.core.paginator import Paginator
+
+    return Paginator(liste, par_page).get_page(request.GET.get("page"))
+
+
 def choix(request, param, autorises, defaut=""):
     """Valeur du paramètre si elle est dans `autorises`, sinon `defaut` (jamais de valeur libre)."""
     valeur = request.GET.get(param, "").strip()

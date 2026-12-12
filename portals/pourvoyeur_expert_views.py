@@ -29,6 +29,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
     access_level = "pourvoyeur"
     template_name = "pourvoyeurs/experts/liste_experts.html"
     context_object_name = "experts"
+    paginate_by = 25
 
     def get_queryset(self):
 

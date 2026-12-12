@@ -13,7 +13,7 @@
     </div>
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
   </form>
-  {% include "ui/_barre_resultats.html" with nombre=lignes|length libelle=lignes|length|pluralize:"retour,retours" %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"retour,retours" %}
   {% endif %}
 
   {% if lignes %}
@@ -61,5 +61,6 @@
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="star" class="ic"></i></span><h3>Aucune mission terminée pour le moment</h3><p>Quand une mission est terminée, vous pouvez donner votre retour ici.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_missions_confirmees' %}">Voir les missions</a></div></div>
   {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}

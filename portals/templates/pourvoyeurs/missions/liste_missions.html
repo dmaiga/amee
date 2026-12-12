@@ -34,7 +34,7 @@
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ request.path }}">Réinitialiser</a></div>
   </form>
 
-  {% include "ui/_barre_resultats.html" with nombre=missions|length libelle=missions|length|pluralize:"appel à mission,appels à mission" tris=None %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"appel à mission,appels à mission" tris=None %}
   {% if missions %}
   <div class="table-wrap only-wide">
     <table class="list">
@@ -96,5 +96,6 @@
     <div class="empty__actions">{% if not compte_pourvoyeur_restreint %}<a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission</a>{% endif %}<a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div>
   </div>
   {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}

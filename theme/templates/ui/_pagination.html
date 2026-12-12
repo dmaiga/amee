@@ -1,0 +1,11 @@
+{% load ds_forms %}{% comment %}Pagination des listes (25 lignes). Paramètre : page_obj.{% endcomment %}
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<nav class="pager" aria-label="Pagination">
+  <span role="status">{{ page_obj.start_index }} à {{ page_obj.end_index }} sur {{ page_obj.paginator.count }}</span>
+  <div>
+    {% if page_obj.has_previous %}<a class="btn btn--secondary btn--sm" href="{% adresse_page page_obj.previous_page_number %}" rel="prev"><i data-lucide="chevron-left" class="ic"></i>Précédent</a>{% endif %}
+    <span>Page {{ page_obj.number }} sur {{ page_obj.paginator.num_pages }}</span>
+    {% if page_obj.has_next %}<a class="btn btn--secondary btn--sm" href="{% adresse_page page_obj.next_page_number %}" rel="next">Suivant<i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
+  </div>
+</nav>
+{% endif %}

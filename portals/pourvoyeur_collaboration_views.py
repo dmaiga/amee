@@ -413,7 +413,7 @@ def donner_feedback(request, pk, source="contact"):  # la route sans Â« source Â
 @portal_access_required("pourvoyeur")
 def pourvoyeur_feedback_list(request):
     from django.contrib.contenttypes.models import ContentType
-    from portals.listes import choix, puces
+    from portals.listes import choix, pagine, puces
     from workflow.models import StatusTransitionHistory
 
     feedbacks = list(
@@ -461,8 +461,9 @@ def pourvoyeur_feedback_list(request):
     lignes.sort(key=lambda l: l["tri"], reverse=(tri == "recent"))
 
     noms = {str(pk): nom for pk, nom in consultants}
+    page = pagine(request, lignes)
     return render(request, "pourvoyeurs/quality/feedback_list.html", {
-        "lignes": lignes, "total": total, "a_donner_total": len(a_donner),
+        "lignes": list(page), "page_obj": page, "total": total, "a_donner_total": len(a_donner),
         "statuts": statuts, "statut": statut, "consultants": consultants, "tris": tris, "tri": tri,
         "puces": puces(request, [("statut", "Statut", lambda v: statuts.get(v)),
                                  ("consultant", "Consultant", lambda v: noms.get(v))]),

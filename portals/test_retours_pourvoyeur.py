@@ -80,3 +80,18 @@ def test_creation_d_appel_erreur_resumee_avec_lien_vers_le_champ(client, decor):
     html = reponse.content.decode()
     assert reponse.status_code == 200 and 'class="error-summary"' in html and "champs à corriger" in html
     assert 'href="#id_titre"' in html and 'aria-invalid="true"' in html
+
+
+def test_les_listes_du_pourvoyeur_sont_paginees_a_25_lignes(client, decor):
+    pourvoyeur = decor["a_donner"].pourvoyeur
+    for i in range(30):
+        c = _consultant(f"pag{i}@test.ml", "Pag", f"N{i:02d}")
+        m = Mission.objects.create(pourvoyeur=pourvoyeur, titre=f"Appel pagine {i:02d}", description="x", domaine="Eau", statut="ACTIVE")
+        ContactRequest.objects.create(pourvoyeur=pourvoyeur, consultant=c, mission=m, initie_par="POURVOYEUR", statut="ENVOYE")
+    for nom, marque in (("pourvoyeur_invitations", "invitations"), ("pourvoyeur_missions", "appels")):
+        page1 = client.get(reverse(nom) + "?tri=titre").content.decode()
+        assert 'aria-label="Pagination"' in page1 and "Page 1 sur 2" in page1, nom
+        page2 = client.get(reverse(nom) + "?tri=titre&page=2").content.decode()
+        assert "Page 2 sur 2" in page2 and "tri=titre" in page2 and "Précédent" in page2, nom
+    assert client.get(reverse("pourvoyeur_invitations") + "?page=999").status_code == 200
+    assert "Pagination" not in client.get(reverse("pourvoyeur_feedback_list")).content.decode()

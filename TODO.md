@@ -19,7 +19,8 @@ Maquettes de Claude Design livrées le 2026-12-12 ; l'espace pourvoyeur est migr
 
 - [ ] Contrôle visuel dans un navigateur (ordinateur et téléphone), écran par écran, par le responsable du produit ; retours à renvoyer à Claude Design.
 - [x] Pourvoyeur : formulaire de création d'un appel, paramètres du profil, retours d'expérience (liste, formulaire, détail) migrés le 2026-12-12 (rendu des champs : `{% champ %}` et `{% resume_erreurs %}`, `theme/templatetags/ds_forms.py`).
-- [ ] Pourvoyeur : pagination à 25 lignes (aucune liste n'est encore paginée).
+- [x] Pourvoyeur : pagination à 25 lignes (`portals/listes.pagine`, `ui/_pagination.html`, tag `adresse_page`) sur appels, annuaire, invitations, missions, mises en relation et retours ; les autres espaces la reprendront.
+- [x] **Espace pourvoyeur clos le 2026-12-12** (toutes les pages migrées, y compris « Consultants bloqués »). Restes hors maquette, à traiter avec l'espace consultant : le fil de la messagerie (`messagerie/fil.html`, partagé avec le consultant), et deux gabarits sans route à supprimer avec le retrait des anciens composants (`pourvoyeurs/collaborations/collaborations.html` et sa vue `pourvoyeur_collaborations`, `pourvoyeurs/missions/proposer_mission.html`).
 - [ ] Espace consultant : ossature commune, réseau, invitations, mises en relation, « Mon profil » (ce que les autres voient, ce qui est privé, ce qui manque).
 - [ ] Gestion : ossature commune, gabarit de liste sur les pages sans filtre (membres, pourvoyeurs, organisations, appels et missions, sanctions, incidents, mandats, fonctions du Bureau, groupe de gestion, corbeille, file du courrier).
 - [ ] Retirer les anciens composants `amee-*` et les styles du tableau de bord pourvoyeur devenus inutiles une fois les trois espaces migrés.

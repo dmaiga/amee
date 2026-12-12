@@ -15,7 +15,7 @@
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
   </form>
 
-  {% include "ui/_barre_resultats.html" with nombre=invitations|length libelle=invitations|length|pluralize:"invitation,invitations" tris=None %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"invitation,invitations" tris=None %}
 
   {% if invitations %}
   <div class="table-wrap">
@@ -55,5 +55,6 @@
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="send" class="ic"></i></span><h3>Vous n'avez envoyé aucune invitation</h3><p>Invitez un consultant à répondre à l'un de vos appels à mission, depuis son profil ou depuis la liste des candidatures.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div></div>
   {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}

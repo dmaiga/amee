@@ -1,29 +1,27 @@
 {% extends "base_pourvoyeur.html" %}
-
-{% block title %}Utilisateurs bloqués{% endblock %}
-
+{% block title %}Consultants bloqués{% endblock %}
 {% block content %}
-<div class="amee-page amee-page-etroite">
-    <div class="amee-page-header">
-        <h1>Consultants bloqués</h1>
-        <p class="text-sm opacity-70 mt-1">Un consultant bloqué n'apparaît plus dans votre liste d'experts et ne peut plus recevoir de demande de votre part. Il n'est pas prévenu.</p>
-    </div>
-    {% for b in bloques %}
-    <div class="card bg-base-100 border border-base-300">
-        <div class="card-body flex-row items-center justify-between gap-3 flex-wrap">
-            <div>
-                <p class="font-bold">{{ b.libelle }}</p>
-                <p class="text-xs opacity-60">Bloqué le {{ b.date|date:"d/m/Y" }}</p>
-            </div>
-            <form method="post" action="{% url 'debloquer_utilisateur' b.user.pk %}">
-                {% csrf_token %}
-                <button class="btn btn-outline btn-sm">Débloquer</button>
-            </form>
-        </div>
-    </div>
-    {% empty %}
-    <div class="amee-etat-vide"><p class="text-sm opacity-60">Vous n'avez bloqué personne.</p></div>
-    {% endfor %}
-    <a href="{% url 'pourvoyeur_experts' %}" class="btn btn-ghost btn-sm">Retour aux experts</a>
+<div class="page page--form">
+  <a class="back" href="{% url 'pourvoyeur_profile_settings' %}"><i data-lucide="arrow-left" class="ic"></i>Paramètres du profil</a>
+  <div class="page-head"><div><h1>Consultants bloqués</h1><p class="lead">Un consultant bloqué n'apparaît plus dans votre liste de consultants et ne peut plus recevoir de demande de votre part. Il n'est pas prévenu.</p></div></div>
+  {% if bloques %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Consultants bloqués</caption>
+      <thead><tr><th scope="col">Consultant</th><th scope="col">Bloqué le</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for b in bloques %}
+        <tr>
+          <td><span class="person__name">{{ b.libelle }}</span></td>
+          <td>{{ b.date|date:"d/m/Y" }}</td>
+          <td class="col-actions"><form method="post" action="{% url 'debloquer_utilisateur' b.user.pk %}" style="display:inline">{% csrf_token %}<button class="btn btn--secondary btn--sm" type="submit">Débloquer</button></form></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="user-x" class="ic"></i></span><h3>Vous n'avez bloqué personne</h3><p>Vous pouvez bloquer un consultant depuis sa fiche.</p><div class="empty__actions"><a class="btn btn--secondary" href="{% url 'pourvoyeur_experts' %}">Trouver un consultant</a></div></div>
+  {% endif %}
 </div>
 {% endblock %}

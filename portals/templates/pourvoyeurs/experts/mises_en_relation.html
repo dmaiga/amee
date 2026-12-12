@@ -16,7 +16,7 @@
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}">Réinitialiser</a></div>
   </form>
 
-  {% include "ui/_barre_resultats.html" with nombre=demandes|length libelle=demandes|length|pluralize:"mise en relation,mises en relation" tris=None %}
+  {% include "ui/_barre_resultats.html" with nombre=page_obj.paginator.count libelle=page_obj.paginator.count|pluralize:"mise en relation,mises en relation" tris=None %}
 
   {% if demandes %}
   <div class="table-wrap">
@@ -41,5 +41,6 @@
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="handshake" class="ic"></i></span><h3>Vous n'avez fait aucune demande de mise en relation</h3><p>Une mise en relation donne accès aux coordonnées d'un consultant quand il l'accepte. Demandez-la depuis la fiche d'un consultant.</p><div class="empty__actions"><a class="btn btn--primary" href="{% url 'pourvoyeur_experts' %}">Parcourir l'annuaire</a></div></div>
   {% endif %}
+  {% include "ui/_pagination.html" %}
 </div>
 {% endblock %}

@@ -202,6 +202,7 @@ class PourvoyeurMissionListView(PortalAccessMixin, LoginRequiredMixin, ListView)
     access_level = "pourvoyeur"
     template_name = "pourvoyeurs/missions/liste_missions.html"
     context_object_name = "missions"
+    paginate_by = 25
     STATUTS = {"ouvert": "ACTIVE", "cloture": "TERMINEE", "brouillon": "BROUILLON", "annule": "ANNULEE"}
     LIBELLES_STATUT = {"ouvert": "Ouvert", "cloture": "Clôturé", "brouillon": "Brouillon", "annule": "Annulé"}
     TYPES = {"public": "PUBLIQUE", "prive": "PRIVEE"}
