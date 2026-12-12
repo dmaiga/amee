@@ -1,203 +1,175 @@
 {% extends "base_espace.html" %}
-
-{% block title %}Accueil{% endblock %}
+{% block title %}Tableau de bord{% endblock %}
 {% block content %}
-<div class="amee-page">
-    {% include "membres/_visibilite.html" %}
-    <header class="amee-page-header">
-        <div>
-            <h1>Accueil</h1>
-            <p>Votre adhésion, votre parcours consultant et les demandes à traiter.</p>
-        </div>
-    </header>
+<div class="page">
+  <div class="page-head">
+    <div><h1>Tableau de bord</h1><p class="lead">{% if est_consultant_valide %}Ce qui attend votre réponse aujourd'hui.{% else %}Votre adhésion, votre parcours et ce qui vous est ouvert.{% endif %}</p></div>
+    <div class="page-head__actions"><a class="btn btn--primary" href="{% url 'consultant_mission_list' %}">Voir les appels à mission</a></div>
+  </div>
 
-    <section class="grid md:grid-cols-2 gap-4" aria-label="Situation de mon adhésion et de mon profil consultant">
-        <article class="card bg-base-100 border border-base-300 shadow-sm">
-            <div class="card-body p-5">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="card-title text-base">Mon adhésion</h2>
-                    {% if est_membre_actif %}<span class="badge badge-success">À jour</span>
-                    {% elif membership.statut == "EN_ATTENTE" %}<span class="badge badge-warning badge-outline">En examen</span>
-                    {% elif membership.statut == "REFUSE" %}<span class="badge badge-error badge-outline">Refusée</span>
-                    {% else %}<span class="badge badge-warning badge-outline">Inactive</span>{% endif %}
-                </div>
+  {% if request.user.profil_prive %}
+  <div class="banner banner--warning" role="status" id="profil-prive-message"><i data-lucide="eye-off" class="ic"></i>
+    <p><strong>Votre profil est privé.</strong> Vous n'apparaissez plus dans les recherches ni dans l'annuaire, et seules les personnes de votre registre (contacts et conversations déjà ouvertes) peuvent vous écrire. Les pourvoyeurs ne peuvent ni vous voir ni vous inviter à une mission.</p>
+    <form method="post" action="{% url 'profil_visibilite' %}" style="margin-left:auto">{% csrf_token %}<input type="hidden" name="visible" value="1"><button class="btn btn--secondary btn--sm" type="submit">Rendre mon profil visible</button></form>
+  </div>
+  {% endif %}
 
-                {% if est_membre_actif %}
-                    <p class="text-sm">Votre adhésion est valide jusqu’au <strong>{{ membership.date_expiration|date:"d/m/Y" }}</strong>.</p>
-                    {% if membership.jours_restants == 0 %}<p class="text-sm text-warning">Votre adhésion expire aujourd’hui. Consultez votre adhésion pour connaître les modalités de renouvellement.</p>
-                    {% elif membership.jours_restants <= 30 %}<p class="text-sm text-warning">Elle expire dans {{ membership.jours_restants }} jour{{ membership.jours_restants|pluralize }}. Consultez votre adhésion pour connaître les modalités de renouvellement.</p>{% endif %}
-                {% elif membership.statut == "EN_ATTENTE" %}
-                    <p class="text-sm">Votre dossier d’adhésion attend l’examen de l’AMEE. Aucune date de décision n’est annoncée.</p>
-                {% elif membership.statut == "REFUSE" %}
-                    <p class="text-sm">Votre demande d’adhésion a été refusée.{% if membership.motif_refus %} Motif : {{ membership.motif_refus }}{% endif %}</p>
-                {% elif membership.statut == "VALIDE" and membership.date_expiration %}
-                    <p class="text-sm">Votre adhésion a expiré le <strong>{{ membership.date_expiration|date:"d/m/Y" }}</strong>. Les ressources réservées aux membres ne sont pas accessibles.{% if profil_roster.statut == "VALIDE" %} Votre profil consultant n’est plus visible dans le roster.{% endif %}</p>
-                {% else %}
-                    <p class="text-sm">Votre adhésion n’est pas active. Les ressources réservées aux membres ne sont pas accessibles. Consultez votre dossier pour connaître la suite.</p>
-                {% endif %}
-                <div class="card-actions mt-auto">
-                    <a href="{% url 'membership_detail' %}" class="btn btn-sm {% if est_membre_actif %}btn-ghost{% else %}btn-primary{% endif %}">Voir mon adhésion</a>
-                </div>
-            </div>
-        </article>
+  {% if est_consultant_valide %}
+  <section aria-labelledby="d-taches">
+    <h2 class="section-title" id="d-taches" style="margin-top:8px">À traiter</h2>
+    <div class="grid-3">
+      {% if nb_sollicitations_en_attente %}
+      <a class="task" href="{% url 'sollicitations_list' %}">
+        <span class="task__n">{{ nb_sollicitations_en_attente }}</span>
+        <span class="task__label">Invitation{{ nb_sollicitations_en_attente|pluralize }} à répondre</span>
+        <span class="task__sub">{% for contact in sollicitations_recentes|slice:":2" %}{{ contact.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:contact.pourvoyeur.get_full_name|default:"Un pourvoyeur" }}{% if not forloop.last %}, {% endif %}{% endfor %} {% if nb_sollicitations_en_attente == 1 %}vous a invité{% else %}vous ont invité{% endif %} à une mission.</span>
+        <span class="task__go">Répondre aux invitations<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if nb_demandes_directes_en_attente %}
+      <a class="task" href="{% url 'mises_en_contact' %}">
+        <span class="task__n">{{ nb_demandes_directes_en_attente }}</span>
+        <span class="task__label">Demande{{ nb_demandes_directes_en_attente|pluralize }} de mise en relation reçue{{ nb_demandes_directes_en_attente|pluralize }}</span>
+        <span class="task__sub">{% for demande in demandes_directes_recentes|slice:":2" %}{{ demande.demandeur.pourvoyeur_profile.nom_entreprise|default:demande.demandeur.get_full_name|default:"Une personne" }}{% if not forloop.last %}, {% endif %}{% endfor %}.</span>
+        <span class="task__go">{% if nb_demandes_directes_en_attente == 1 %}Répondre à la demande{% else %}Répondre aux demandes{% endif %}<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if messagerie_non_lus %}
+      <a class="task" href="{% url 'messagerie_liste' %}">
+        <span class="task__n">{{ messagerie_non_lus }}</span>
+        <span class="task__label">Message{{ messagerie_non_lus|pluralize }} non lu{{ messagerie_non_lus|pluralize }}</span>
+        <span class="task__sub">Des personnes de votre réseau vous ont écrit.</span>
+        <span class="task__go">Lire les messages<i data-lucide="chevron-right" class="ic"></i></span>
+      </a>
+      {% endif %}
+      {% if not nb_sollicitations_en_attente and not nb_demandes_directes_en_attente and not messagerie_non_lus %}
+      <div class="task task--zero"><span class="task__label">Rien à traiter</span><span class="task__zero">Aucune invitation, demande ni message n'attend votre réponse.</span></div>
+      {% endif %}
+    </div>
+  </section>
+  {% endif %}
 
-        <article class="card bg-base-100 border border-base-300 shadow-sm">
-            <div class="card-body p-5">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="card-title text-base">Mon parcours consultant</h2>
-                    {% if not profil_roster %}<span class="badge badge-ghost">Pas commencé</span>
-                    {% else %}<span class="badge {% if profil_roster.statut == 'VALIDE' %}badge-success{% elif profil_roster.statut == 'REFUSE' %}badge-error badge-outline{% elif profil_roster.statut == 'SOUMIS' %}badge-warning badge-outline{% else %}badge-ghost{% endif %}">{{ profil_roster.get_statut_display }}</span>{% endif %}
-                </div>
-
-                {% if not profil_roster %}
-                    <p class="text-sm">Vous n’avez pas commencé de candidature au roster. Cette démarche est facultative et ouvre la possibilité de devenir consultant AMEE.</p>
-                    <div class="card-actions mt-auto"><a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">Découvrir la candidature</a></div>
-                {% elif profil_roster.statut == "BROUILLON" %}
-                    <p class="text-sm">Votre dossier consultant est en préparation.</p>
-                    <div class="card-actions mt-auto"><a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">Continuer mon dossier</a></div>
-                {% elif profil_roster.statut == "SOUMIS" %}
-                    <p class="text-sm">Votre dossier est en cours de vérification par le Bureau. Vous serez informé lorsqu’une décision sera prise.</p>
-                    {% if profil_roster.motif_reexamen %}<p class="text-sm">Motif transmis par le Bureau : <strong>{{ profil_roster.motif_reexamen }}</strong></p>{% endif %}
-                    {% if profil_roster.eligibilite_decision == "SOUMIS_CONSEIL" %}<p class="text-sm">L’étape actuelle relève du Conseil.</p>{% endif %}
-                    <div class="card-actions mt-auto"><a href="{% url 'roster_dashboard' %}" class="btn btn-ghost btn-sm">Suivre mon dossier</a></div>
-                {% elif profil_roster.statut == "REFUSE" %}
-                    <p class="text-sm">Votre candidature n’a pas été validée.{% if profil_roster.motif_refus %} Motif : {{ profil_roster.motif_refus }}{% endif %}</p>
-                    <div class="card-actions mt-auto"><a href="{% url 'roster_dashboard' %}" class="btn btn-primary btn-sm">Voir les options de suite</a></div>
-                {% elif profil_roster.statut == "VALIDE" %}
-                    <p class="text-sm">L’AMEE a validé votre profil consultant. Cette validation est distincte de l’adhésion et de votre disponibilité.</p>
-                    {% if not est_membre_actif %}
-                        <p class="text-sm text-warning">Votre adhésion inactive empêche actuellement l’affichage de votre profil dans le roster.</p>
-                    {% elif profil_roster.est_disponible and est_consultant_actif %}
-                        <p class="text-sm text-success">Votre profil est visible dans le roster et déclaré disponible.</p>
-                    {% elif not profil_roster.est_disponible %}
-                        <p class="text-sm">Vous avez déclaré ne pas être disponible pour de nouvelles missions.</p>
-                    {% else %}
-                        <p class="text-sm">Votre profil est validé, mais il n’est pas actuellement visible dans le roster. Consultez son état.</p>
-                    {% endif %}
-                    <div class="card-actions mt-auto"><a href="{% url 'roster_dashboard' %}" class="btn btn-ghost btn-sm">Gérer mon profil et ma disponibilité</a></div>
-                {% endif %}
-            </div>
-        </article>
+  <h2 class="section-title">Mon parcours</h2>
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="d-adhesion">
+      <div class="panel__head"><h2 id="d-adhesion">Mon adhésion</h2>
+        {% if est_membre_actif %}<span class="badge badge--success">À jour</span>
+        {% elif membership.statut == "EN_ATTENTE" %}<span class="badge badge--warning">En examen</span>
+        {% elif membership.statut == "REFUSE" %}<span class="badge badge--danger">Refusée</span>
+        {% else %}<span class="badge badge--warning">Inactive</span>{% endif %}
+      </div>
+      {% if est_membre_actif %}
+        <p style="margin:0 0 8px">Votre adhésion est valide jusqu'au <strong>{{ membership.date_expiration|date:"d/m/Y" }}</strong>.</p>
+        {% if membership.jours_restants == 0 %}<p class="banner banner--warning" style="margin:0 0 8px">Votre adhésion expire aujourd'hui. Consultez votre adhésion pour connaître les modalités de renouvellement.</p>
+        {% elif membership.jours_restants <= 30 %}<p class="banner banner--warning" style="margin:0 0 8px">Elle expire dans {{ membership.jours_restants }} jour{{ membership.jours_restants|pluralize }}. Consultez votre adhésion pour connaître les modalités de renouvellement.</p>{% endif %}
+      {% elif membership.statut == "EN_ATTENTE" %}
+        <p style="margin:0 0 8px">Votre dossier d'adhésion attend l'examen de l'AMEE. Aucune date de décision n'est annoncée.</p>
+      {% elif membership.statut == "REFUSE" %}
+        <p style="margin:0 0 8px">Votre demande d'adhésion a été refusée.{% if membership.motif_refus %} Motif : {{ membership.motif_refus }}{% endif %}</p>
+      {% elif membership.statut == "VALIDE" and membership.date_expiration %}
+        <p style="margin:0 0 8px">Votre adhésion a expiré le <strong>{{ membership.date_expiration|date:"d/m/Y" }}</strong>. Les ressources réservées aux membres ne sont pas accessibles.{% if profil_roster.statut == "VALIDE" %} Votre profil consultant n'est plus visible dans le roster.{% endif %}</p>
+      {% else %}
+        <p style="margin:0 0 8px">Votre adhésion n'est pas active. Les ressources réservées aux membres ne sont pas accessibles. Consultez votre dossier pour connaître la suite.</p>
+      {% endif %}
+      <a class="btn {% if est_membre_actif %}btn--secondary{% else %}btn--primary{% endif %} btn--sm" href="{% url 'membership_detail' %}">Voir mon adhésion</a>
     </section>
 
-    {% if est_consultant_valide %}
-    <section class="card bg-base-100 border border-base-300 shadow-sm">
-        <div class="card-body p-4 md:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="card-title text-lg">Réponses à donner</h2>
-                    <p class="text-sm opacity-60">Les demandes de mise en relation et les invitations à une mission ont des décisions distinctes.</p>
-                </div>
-            </div>
-
-            {% if nb_sollicitations_en_attente or nb_demandes_directes_en_attente %}
-                <div class="grid md:grid-cols-2 gap-4 mt-2">
-                    {% if nb_sollicitations_en_attente %}
-                    <div class="rounded-xl border border-base-200 p-4 space-y-3">
-                        <div class="flex items-center justify-between gap-3">
-                            <h3 class="font-semibold">Invitations à une mission</h3>
-                            <span class="badge badge-warning badge-outline">{{ nb_sollicitations_en_attente }} en attente</span>
-                        </div>
-                        {% for contact in sollicitations_recentes %}
-                            <a href="{% url 'consultant_sollicitation_detail' contact.id %}" class="block rounded-lg bg-base-200/50 p-3 hover:bg-base-200">
-                                <span class="block font-medium">{{ contact.mission.titre }}</span>
-                                <span class="block text-xs opacity-70">{{ contact.pourvoyeur.get_full_name|default:"Pourvoyeur d’emploi" }} · reçue {{ contact.cree_le|timesince }}</span>
-                                <span class="block text-xs text-primary mt-1">Examiner et répondre →</span>
-                            </a>
-                        {% endfor %}
-                        {% if nb_sollicitations_en_attente > sollicitations_recentes|length %}
-                            <a href="{% url 'sollicitations_list' %}" class="btn btn-ghost btn-sm">Voir les {{ nb_sollicitations_en_attente }} invitations</a>
-                        {% endif %}
-                    </div>
-
-                    {% endif %}
-                    {% if nb_demandes_directes_en_attente %}
-                    <div class="rounded-xl border border-base-200 p-4 space-y-3">
-                        <div class="flex items-center justify-between gap-3">
-                            <h3 class="font-semibold">Demandes de mise en relation</h3>
-                            <span class="badge badge-warning badge-outline">{{ nb_demandes_directes_en_attente }} en attente</span>
-                        </div>
-                        {% for demande in demandes_directes_recentes %}
-                            <div class="rounded-lg bg-base-200/50 p-3">
-                                <span class="block font-medium">{{ demande.demandeur.get_full_name|default:"Pourvoyeur d’emploi" }}</span>
-                                {% if demande.mission %}<span class="block text-xs opacity-70">À propos de : {{ demande.mission.titre }}</span>{% endif %}
-                                <span class="block text-xs opacity-70">Reçue {{ demande.cree_le|timesince }}</span>
-                            </div>
-                        {% endfor %}
-                        <a href="{% url 'mises_en_contact' %}" class="btn btn-primary btn-sm">Examiner les demandes de mise en relation</a>
-                    </div>
-                    {% endif %}
-                </div>
-            {% else %}
-                <div class="mt-3">{% include "ui/etat_vide.html" with message="Aucune réponse ne vous attend. Les nouvelles invitations et demandes de mise en relation apparaîtront ici." %}</div>
-            {% endif %}
-        </div>
+    <section class="panel" aria-labelledby="d-parcours">
+      <div class="panel__head"><h2 id="d-parcours">Mon parcours consultant</h2>
+        {% if not profil_roster %}<span class="badge badge--neutral">Pas commencé</span>
+        {% elif profil_roster.statut == 'VALIDE' %}<span class="badge badge--success">{{ profil_roster.get_statut_display }}</span>
+        {% elif profil_roster.statut == 'REFUSE' %}<span class="badge badge--danger">{{ profil_roster.get_statut_display }}</span>
+        {% elif profil_roster.statut == 'SOUMIS' %}<span class="badge badge--warning">{{ profil_roster.get_statut_display }}</span>
+        {% else %}<span class="badge badge--neutral">{{ profil_roster.get_statut_display }}</span>{% endif %}
+      </div>
+      {% if not profil_roster %}
+        <p style="margin:0 0 8px">Vous n'avez pas commencé de candidature au roster. Cette démarche est facultative et ouvre la possibilité de devenir consultant AMEE.</p>
+        <a class="btn btn--primary btn--sm" href="{% url 'roster_profile' %}">Découvrir la candidature</a>
+      {% elif profil_roster.statut == "BROUILLON" %}
+        <p style="margin:0 0 8px">Votre dossier consultant est en préparation.</p>
+        <a class="btn btn--primary btn--sm" href="{% url 'roster_profile' %}">Continuer mon dossier</a>
+      {% elif profil_roster.statut == "SOUMIS" %}
+        <p style="margin:0 0 8px">Votre dossier est en cours de vérification par le Bureau. Vous serez informé lorsqu'une décision sera prise.</p>
+        {% if profil_roster.motif_reexamen %}<p style="margin:0 0 8px">Motif transmis par le Bureau : <strong>{{ profil_roster.motif_reexamen }}</strong></p>{% endif %}
+        {% if profil_roster.eligibilite_decision == "SOUMIS_CONSEIL" %}<p style="margin:0 0 8px">L'étape actuelle relève du Conseil.</p>{% endif %}
+        <a class="btn btn--secondary btn--sm" href="{% url 'roster_dashboard' %}">Suivre mon dossier</a>
+      {% elif profil_roster.statut == "REFUSE" %}
+        <p style="margin:0 0 8px">Votre candidature n'a pas été validée.{% if profil_roster.motif_refus %} Motif : {{ profil_roster.motif_refus }}{% endif %}</p>
+        <a class="btn btn--primary btn--sm" href="{% url 'roster_dashboard' %}">Voir les options de suite</a>
+      {% elif profil_roster.statut == "VALIDE" %}
+        <p style="margin:0 0 8px">L'AMEE a validé votre profil consultant. Cette validation est distincte de l'adhésion et de votre disponibilité.</p>
+        {% if not est_membre_actif %}
+          <p style="margin:0 0 8px;color:var(--warning)">Votre adhésion inactive empêche actuellement l'affichage de votre profil dans le roster.</p>
+        {% elif profil_roster.est_disponible and est_consultant_actif %}
+          <p style="margin:0 0 8px;color:var(--success)">Votre profil est visible dans le roster et déclaré disponible.</p>
+        {% elif not profil_roster.est_disponible %}
+          <p style="margin:0 0 8px">Vous avez déclaré ne pas être disponible pour de nouvelles missions.</p>
+        {% else %}
+          <p style="margin:0 0 8px">Votre profil est validé, mais il n'est pas actuellement visible dans le roster. Consultez son état.</p>
+        {% endif %}
+        <a class="btn btn--secondary btn--sm" href="{% url 'roster_dashboard' %}">Gérer mon profil et ma disponibilité</a>
+      {% endif %}
     </section>
+  </div>
+
+  <div class="section-row"><h2>Appels à mission pour vous</h2><a href="{% url 'consultant_mission_list' %}">Voir tous les appels</a></div>
+  {% if missions_publiques %}
+  <div class="table-wrap only-wide">
+    <table class="list">
+      <caption class="sr-only">Appels à mission pour vous</caption>
+      <thead><tr><th scope="col">Appel à mission</th><th scope="col">Date limite</th>{% if est_consultant_valide %}<th scope="col">Ma candidature</th>{% endif %}<th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody>
+      {% for mission in missions_publiques %}
+        <tr>
+          <td><a class="person__name" href="{% url 'consultant_mission_detail' mission.id %}">{{ mission.titre }}</a><span class="cell-sub">{{ mission.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}{% if mission.domaine %}, {{ mission.domaine }}{% endif %}{% if mission.localisation %}, {{ mission.localisation }}{% endif %}</span></td>
+          <td>{% if mission.date_fin %}{{ mission.date_fin|date:"d/m/Y" }}{% else %}<span class="absent">Sans date limite</span>{% endif %}</td>
+          {% if est_consultant_valide %}<td>{% if mission.ma_candidature == "EN_ATTENTE" %}<span class="badge badge--warning">En attente</span>{% elif mission.ma_candidature == "RETENU" %}<span class="badge badge--success">Retenue</span>{% elif mission.ma_candidature == "REFUSE" %}<span class="badge badge--danger">Refusée</span>{% elif mission.ma_candidature %}<span class="badge badge--neutral">Clôturée</span>{% else %}<span class="badge badge--neutral">Pas encore candidatée</span>{% endif %}</td>{% endif %}
+          <td class="col-actions"><a class="btn btn--secondary btn--sm" href="{% url 'consultant_mission_detail' mission.id %}">Voir l'appel</a></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <div class="only-narrow vstack">
+    {% for mission in missions_publiques %}
+    <article class="item-card">
+      <div class="item-card__top"><a class="person__name" href="{% url 'consultant_mission_detail' mission.id %}">{{ mission.titre }}</a></div>
+      <dl><dt>Pourvoyeur</dt><dd>{{ mission.pourvoyeur.pourvoyeur_profile.nom_entreprise|default:"Pourvoyeur d'emploi" }}</dd>{% if mission.date_fin %}<dt>Date limite</dt><dd>{{ mission.date_fin|date:"d/m/Y" }}</dd>{% endif %}</dl>
+      <div class="item-card__foot"><a class="btn btn--secondary btn--sm" href="{% url 'consultant_mission_detail' mission.id %}">Voir l'appel</a></div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="briefcase" class="ic"></i></span><h3>Aucun appel à mission ouvert pour le moment</h3><p>Les appels publiés par les pourvoyeurs apparaîtront ici dès leur ouverture.</p></div>
+  {% endif %}
+
+  {% if opportunites or derniere_ressources or articles %}
+  <h2 class="section-title">À découvrir</h2>
+  <div class="grid-3">
+    {% if opportunites %}
+    <section class="panel" aria-labelledby="d-opp"><div class="panel__head"><h2 id="d-opp" style="font-size:17px">Opportunités</h2></div>
+      <ul class="plain">{% for opp in opportunites %}<li><a href="{% url 'opportunity_detail' opp.pk %}">{{ opp.titre }}</a>{% if opp.date_limite %}<span class="cell-sub">Date limite : {{ opp.date_limite|date:"d/m/Y" }}</span>{% endif %}</li>{% endfor %}</ul>
+      <p style="margin:12px 0 0"><a href="{% url 'opportunities_list' %}">Toutes les opportunités</a></p></section>
     {% endif %}
-
-    <section class="amee-section">
-        <div class="amee-section-entete">
-            <div>
-                <h2 class="amee-section-titre">Appels à mission ouverts aux candidatures</h2>
-                <p class="text-sm opacity-60">Parcourez les appels et ouvrez le détail avant de postuler.</p>
-            </div>
-            <a href="{% url 'consultant_mission_list' %}" class="btn btn-ghost btn-sm">Tous les appels à mission</a>
-        </div>
-        <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-3">
-            {% for mission in missions_publiques|slice:":3" %}
-                <article class="card bg-base-100 border border-base-200 shadow-sm">
-                    <div class="card-body p-4">
-                        <div class="text-xs opacity-60">{{ mission.domaine|default:"Mission AMEE" }}{% if mission.date_fin %} · Jusqu’au {{ mission.date_fin|date:"d/m/Y" }}{% endif %}</div>
-                        <h3 class="font-semibold">{{ mission.titre }}</h3>
-                        <a href="{% url 'consultant_mission_detail' mission.id %}" class="btn btn-outline btn-sm mt-auto">Voir l'appel à mission</a>
-                    </div>
-                </article>
-            {% empty %}
-                <div class="md:col-span-2 xl:col-span-3">{% include "ui/etat_vide.html" with message="Aucun appel à mission ouvert pour le moment." %}</div>
-            {% endfor %}
-        </div>
-    </section>
-
-    {% if opportunites or derniere_ressources or articles %}
-    <section class="amee-section">
-        <div class="amee-section-entete">
-            <div>
-            <h2 class="amee-section-titre">À découvrir</h2>
-            <p class="text-sm opacity-60">Opportunités, ressources et actualités récentes.</p>
-            </div>
-        </div>
-        <div class="grid md:grid-cols-3 gap-4">
-            {% if opportunites %}
-            <div class="card bg-base-100 border border-base-200">
-                <div class="card-body p-4">
-                    <h3 class="font-semibold">Opportunités</h3>
-                    {% for opp in opportunites %}
-                        <a href="{% url 'opportunity_detail' opp.pk %}" class="border-t border-base-200 pt-2 text-sm hover:text-primary">{{ opp.titre }}{% if opp.date_limite %}<span class="block text-xs opacity-60">Date limite : {{ opp.date_limite|date:"d/m/Y" }}</span>{% endif %}</a>
-                    {% endfor %}
-                    <a href="{% url 'opportunities_list' %}" class="btn btn-ghost btn-xs mt-auto">Toutes les opportunités</a>
-                </div>
-            </div>
-            {% endif %}
-            {% if derniere_ressources %}
-            <div class="card bg-base-100 border border-base-200">
-                <div class="card-body p-4">
-                    <h3 class="font-semibold">Ressources récentes</h3>
-                    {% for res in derniere_ressources %}<a href="{% url 'resources_list' %}" class="border-t border-base-200 pt-2 text-sm hover:text-primary">{{ res.titre }}</a>{% endfor %}
-                    <a href="{% url 'resources_list' %}" class="btn btn-ghost btn-xs mt-auto">Bibliothèque complète</a>
-                </div>
-            </div>
-            {% endif %}
-            {% if articles %}
-            <div class="card bg-base-100 border border-base-200">
-                <div class="card-body p-4">
-                    <h3 class="font-semibold">Actualités AMEE</h3>
-                    {% for article in articles %}<a href="{% url 'article_detail' article.slug %}" class="border-t border-base-200 pt-2 text-sm hover:text-primary">{{ article.titre }}<span class="block text-xs opacity-60">{{ article.date_publication|date:"d/m/Y" }}</span></a>{% endfor %}
-                    <a href="{% url 'article_list' %}" class="btn btn-ghost btn-xs mt-auto">Toutes les actualités</a>
-                </div>
-            </div>
-            {% endif %}
-        </div>
-    </section>
+    {% if derniere_ressources %}
+    <section class="panel" aria-labelledby="d-res"><div class="panel__head"><h2 id="d-res" style="font-size:17px">Ressources récentes</h2></div>
+      <ul class="plain">{% for res in derniere_ressources %}<li><a href="{% url 'resource_detail' res.pk %}">{{ res.titre }}</a></li>{% endfor %}</ul>
+      <p style="margin:12px 0 0"><a href="{% url 'resources_list' %}">Toutes les ressources</a></p></section>
     {% endif %}
+    {% if articles %}
+    <section class="panel" aria-labelledby="d-art"><div class="panel__head"><h2 id="d-art" style="font-size:17px">Actualités AMEE</h2></div>
+      <ul class="plain">{% for article in articles %}<li><a href="{% url 'article_detail' article.slug %}">{{ article.titre }}</a><span class="cell-sub">{{ article.date_publication|date:"d/m/Y" }}</span></li>{% endfor %}</ul>
+      <p style="margin:12px 0 0"><a href="{% url 'article_list' %}">Toutes les actualités</a></p></section>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% if not request.user.profil_prive %}
+  <section class="panel" style="margin-top:24px" aria-labelledby="visibilite-titre">
+    <div class="panel__head"><h2 id="visibilite-titre">Visibilité dans le réseau</h2></div>
+    <p style="margin:0 0 12px">Votre nom, votre prénom, votre photo et votre titre sont visibles des autres membres et, pour un consultant, des pourvoyeurs connectés. Votre e-mail, votre téléphone et votre CV ne sont partagés qu'après une mise en relation que vous acceptez.</p>
+    <form method="post" action="{% url 'profil_visibilite' %}">{% csrf_token %}<input type="hidden" name="visible" value="0"><button class="btn btn--secondary btn--sm" type="submit" onclick="return confirm('Passer en profil privé ? Vous disparaîtrez des recherches et de l\'annuaire.')">Passer en profil privé</button></form>
+  </section>
+  {% endif %}
 </div>
 {% endblock %}

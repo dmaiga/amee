@@ -71,7 +71,12 @@ def portal_dashboard(request):
     # missions publiques
     # -------------------------
 
-    missions_publiques = Mission.objects.visibles_pour(user).filter(statut="ACTIVE")[:5]
+    missions_publiques = list(Mission.objects.visibles_pour(user).filter(statut="ACTIVE").select_related("pourvoyeur__pourvoyeur_profile")[:5])
+    from missions.models import MissionApplication
+    candidatures = dict(MissionApplication.objects.filter(
+        consultant=user, mission__in=missions_publiques).values_list("mission_id", "statut"))
+    for mission in missions_publiques:
+        mission.ma_candidature = candidatures.get(mission.pk)
 
     # -------------------------
     # CMS

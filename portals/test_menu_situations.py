@@ -170,9 +170,9 @@ def test_un_membre_ne_peut_pas_candidater_meme_en_postant_directement(client, me
 def test_l_accueil_d_un_membre_ne_propose_pas_de_reponses_a_donner(client, membre, consultant):
     client.force_login(membre)
     page = client.get(reverse("portal_dashboard")).content.decode()
-    assert "Réponses à donner" not in page and "membre-consultant" not in page
+    assert 'id="d-taches"' not in page and "membre-consultant" not in page
     client.force_login(consultant)
-    assert "Réponses à donner" in client.get(reverse("portal_dashboard")).content.decode()
+    assert 'id="d-taches"' in client.get(reverse("portal_dashboard")).content.decode()
 
 
 # ---------- Le candidat à l'adhésion dans l'espace ----------
