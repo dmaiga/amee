@@ -120,3 +120,18 @@ La revue visuelle devra couvrir au minimum : connexion et récupération d'accè
 - **Ouvert jusqu'à la preuve visuelle :** valider les tailles, les états, la navigation latérale et les règles de formulaire après examen des écrans sur téléphone et ordinateur.
 
 Voir aussi la [charte du site public](charte-graphique-site-public.md).
+
+## Système de composants des espaces connectés (2026-12-12)
+
+Issu des maquettes de Claude Design (temps 1 et 2), implémenté d'abord dans l'**espace pourvoyeur**. Il remplace, pour les pages migrées, le crème et les composants `amee-*` par un fond neutre et un jeu de composants commun.
+
+- **Où est le code.** Jetons et composants : [theme/static_src/css/espace.css](../../theme/static_src/css/espace.css), limités au conteneur `.ds` (classe du `<body>` des gabarits migrés). Gabarit de base : `portals/templates/base_pourvoyeur.html`. Scripts : `menu_actions.js` (menu « Actions » complet au clavier) et `searchable_select.js` (liste déroulante recherchable, motif combobox), dans `theme/static_src/js/`. Aides de liste : `portals/listes.py` et `portals/templates/ui/_barre_resultats.html`.
+- **Fonds.** `bg-page` `#F5F7F8` (page), `bg-card` blanc (ce qu'on lit), `bg-inset` `#EDF1F2` (en retrait, survol), `bg-selected` `#E8F3E8` (choisi). Plus aucun fond crème ; `base-200` et `base-300` du thème daisyUI suivent.
+- **Couleur.** Le vert dit « agir » ; l'accent `#B04A1E` dit « Recommandé par l'AMEE » et rien d'autre ; l'état n'est jamais porté par la couleur seule (toujours un mot dans un badge).
+- **Pastille de compteur.** Une seule couleur (vert profond) : « cela attend ma décision ». Appels à mission (candidatures à examiner), Invitations (réponses non consultées), Messagerie (non lus), rien d'autre.
+- **Mesures.** Entrée de barre latérale 36 px (44 px au toucher), ligne de tableau 56 px (48 px sur une ligne), texte 16 px pour les phrases et champs, 15 px pour l'interface dense, 14 px au plus bas.
+- **Page de travail.** Chaque page de liste suit : titre et but en une phrase, bouton principal, raccourci « À traiter (n) » seulement s'il y a une file, zone de filtres (libellé au-dessus, « Afficher les résultats » et « Réinitialiser »), ligne de résultat (nombre, filtres actifs retirables, tri), tableau (cartes sur téléphone), états vides à trois cas (jamais rien eu, filtres trop stricts, rien à traiter). Les filtres vivent dans l'adresse de la page, sans recherche en direct.
+- **Une action visible par ligne**, le reste dans un menu « Actions » avec libellé.
+- **Noms à ne pas reprendre de daisyUI** : le menu s'appelle `.act-menu` (et non `.menu`) et la pile verticale `.vstack` (et non `.stack`, qui estompe ses enfants).
+- **Barre latérale réduite** : choix mémorisé dans le navigateur (`localStorage`).
+- **Reste à migrer** : espaces gestion et consultant, formulaires de l'espace pourvoyeur (créer un appel, paramètres du profil, retours d'expérience), pagination à 25 lignes, logo officiel (carré « A » provisoire).

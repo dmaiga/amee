@@ -13,6 +13,17 @@ Aucun lot de développement n'est ouvert : il reste les contrôles, l'exploitati
 - **Vocabulaire** : le test `amee/test_vocabulaire.py` doit rester vert ; adapter ses listes quand un libellé change volontairement.
 - **Pages** : `amee/test_pages_sans_erreur.py` balaie les pages ; toute nouvelle page y est couverte.
 
+## Lot 27 — Système de composants des espaces connectés
+
+Maquettes de Claude Design livrées le 2026-12-12 ; l'espace pourvoyeur est migré (ossature, tableau de bord, appels à mission et leur fiche, candidatures, annuaire, fiche consultant, mises en relation, invitations, missions, messagerie). Description : [charte-espaces-connectes.md](docs/charte-ui/charte-espaces-connectes.md), brief des maquettes : [brief-claude-design-profils.md](docs/charte-ui/brief-claude-design-profils.md).
+
+- [ ] Contrôle visuel dans un navigateur (ordinateur et téléphone), écran par écran, par le responsable du produit ; retours à renvoyer à Claude Design.
+- [ ] Pourvoyeur : formulaire de création d'un appel, paramètres du profil, retours d'expérience (liste et formulaire), pagination à 25 lignes.
+- [ ] Espace consultant : ossature commune, réseau, invitations, mises en relation, « Mon profil » (ce que les autres voient, ce qui est privé, ce qui manque).
+- [ ] Gestion : ossature commune, gabarit de liste sur les pages sans filtre (membres, pourvoyeurs, organisations, appels et missions, sanctions, incidents, mandats, fonctions du Bureau, groupe de gestion, corbeille, file du courrier).
+- [ ] Retirer les anciens composants `amee-*` et les styles du tableau de bord pourvoyeur devenus inutiles une fois les trois espaces migrés.
+- [ ] Remplacer le carré « A » provisoire par le logo officiel.
+
 ## À faire sur le serveur après les lots 18 à 24
 
 - [ ] `python manage.py migrate` (groupe de gestion, profil privé, consentements), puis ouvrir la page « Groupe de gestion » pour vérifier les accès recopiés.
