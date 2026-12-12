@@ -94,7 +94,7 @@ def test_annuaire_selectionne_un_consultant_visible_sans_exposer_les_profils_ano
     client.force_login(pourvoyeur)
 
     html = client.get(reverse("pourvoyeur_experts")).content.decode()
-    assert 'name="consultant" class="select select-bordered js-searchable"' in html
+    assert 'class="select js-searchable" name="consultant"' in html
     assert f'<option value="{profils[0].pk}"' in html
     assert f'<option value="{profils[1].pk}"' not in html
     assert "Afficher les résultats" in html and "Réinitialiser" in html

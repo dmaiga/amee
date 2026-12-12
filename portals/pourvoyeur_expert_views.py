@@ -93,6 +93,18 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
                 secteurs_structures__secteur__code=secteur,
             ).distinct()
 
+        zone = self.request.GET.get("zone", "").strip()
+        if zone:
+            queryset = queryset.filter(
+                zones_structurees__partage_pourvoyeur=True, zones_structurees__zone__code=zone).distinct()
+
+        niveau = self.request.GET.get("niveau", "").strip()
+        if niveau in dict(ConsultantProfile._meta.get_field("niveau_seniorite").choices):
+            queryset = queryset.filter(niveau_seniorite=niveau)
+
+        if self.request.GET.get("recommandes") == "1":
+            queryset = queryset.filter(recommande_amee=True)
+
         localisation = self.request.GET.get("localisation")
 
         if localisation:
@@ -106,10 +118,41 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
                 | Q(zones_structurees__isnull=True, experience_geographique__icontains=localisation)
             ).distinct()
 
+        tri = self.request.GET.get("tri", "")
+        if tri == "experience":
+            queryset = queryset.order_by("-annees_experience_ees", "-date_validation")
+        elif tri == "nom":
+            queryset = queryset.order_by("user__last_name", "user__first_name")
+        elif tri == "recommandes" or not tri:
+            queryset = queryset.order_by("-recommande_amee", "-deja_collabore", "-date_validation")
         return queryset
 
     def get_context_data(self, **kwargs):
+        from portals.listes import puces
+        from roster.models import ZoneGeographique
+
         context = super().get_context_data(**kwargs)
+        requete = self.request
+        context["zones_catalogue"] = ZoneGeographique.objects.filter(est_actif=True).order_by("ordre", "libelle")
+        context["niveaux"] = ConsultantProfile._meta.get_field("niveau_seniorite").choices
+        context["tris"] = (("recommandes", "Recommandés d'abord"), ("experience", "Plus d'expérience"), ("nom", "Nom, A à Z"))
+        context["tri"] = requete.GET.get("tri") or "recommandes"
+        context["total_visibles"] = ConsultantProfile.visibles().exclude(
+            user_id__in=utilisateurs_bloques_ids(requete.user)).count()
+        secteurs = {t.code: t.libelle for t in SecteurActivite.objects.filter(est_actif=True)}
+        zones = {z.code: z.libelle for z in context["zones_catalogue"]}
+        consultants = {str(p.pk): p.user.get_full_name() for p in ConsultantProfile.visibles().select_related("user")}
+        niveaux = dict(context["niveaux"])
+        context["puces"] = puces(requete, [
+            ("q", "Mot-clé", None),
+            ("consultant", "Consultant", lambda v: consultants.get(v)),
+            ("secteur", "Secteur", lambda v: secteurs.get(v)),
+            ("zone", "Zone", lambda v: zones.get(v)),
+            ("niveau", "Niveau", lambda v: niveaux.get(v)),
+            ("recommandes", "Recommandés", lambda v: "Seulement" if v == "1" else None),
+        ])
+        context["reinitialiser"] = requete.path
+        context["total_visibles_texte"] = str(context["total_visibles"])
         context["secteurs_catalogue"] = SecteurActivite.objects.filter(est_actif=True).order_by("ordre", "libelle")
         context["consultants_choix"] = (ConsultantProfile.visibles().select_related("user")
             .exclude(user_id__in=utilisateurs_bloques_ids(self.request.user))

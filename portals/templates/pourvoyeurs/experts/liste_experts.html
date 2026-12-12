@@ -1,218 +1,90 @@
 {% extends "base_pourvoyeur.html" %}
 {% load messagerie_tags %}
-
 {% block title %}Trouver un consultant{% endblock %}
-
 {% block content %}
-
-<div class="amee-page">
-
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-            <h1 class="text-3xl font-extrabold tracking-tight">Trouver un consultant</h1>
-            <p class="opacity-60">Accédez aux meilleurs consultants certifiés du réseau AMEE.</p>
-        </div>
-        
-        {% if selected_mission %}
-        <div class="alert alert-info bg-primary/10 border-primary/20 text-primary-content shadow-sm flex gap-4 py-2 px-4">
-            <i data-lucide="info" class="w-5 h-5 text-primary"></i>
-            <span class="text-sm font-medium">Vous cherchez pour l'appel à mission : <strong>{{ selected_mission.titre }}</strong></span>
-        </div>
-        {% endif %}
+<div class="page">
+  <div class="page-head">
+    <div>
+      <h1>Trouver un consultant</h1>
+      <p class="lead">Choisissez qui inviter à répondre à un appel à mission.</p>
     </div>
+  </div>
 
-    <div role="tablist" class="tabs tabs-bordered"><a role="tab" aria-current="page" class="tab tab-active" href="{% url 'pourvoyeur_experts' %}">Annuaire</a><a role="tab" class="tab" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a></div>
+  <div class="tabs" role="tablist">
+    <a class="tab" role="tab" aria-selected="true" href="{% url 'pourvoyeur_experts' %}">Annuaire</a>
+    <a class="tab" role="tab" aria-selected="false" href="{% url 'pourvoyeur_mises_en_relation' %}">Mes mises en relation</a>
+  </div>
 
-    <div class="card bg-base-100 shadow-sm border border-base-200">
-        <div class="card-body p-4">
-            <form method="get" class="amee-filtres">
-  {% if request.GET.mission %}<input type="hidden" name="mission" value="{{ request.GET.mission }}">{% endif %}
-  <div class="amee-filtre amee-filtre-large">
-    <label for="f-q">Compétence ou mot-clé</label>
-    <input id="f-q" type="search" name="q" value="{{ request.GET.q }}" placeholder="Ex. étude d’impact" class="input input-bordered">
-  </div>
-  <div class="amee-filtre">
-    <label for="f-consultant">Consultant</label>
-    <select id="f-consultant" name="consultant" class="select select-bordered js-searchable">
-      <option value="">Tous les consultants</option>
-      {% for profil in consultants_choix %}<option value="{{ profil.pk }}"{% if request.GET.consultant == profil.pk|stringformat:"s" %} selected{% endif %}>{{ profil.user.get_full_name }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre">
-    <label for="f-loc">Localisation</label>
-    <input id="f-loc" type="text" name="localisation" value="{{ request.GET.localisation }}" placeholder="Ville ou pays" class="input input-bordered">
-  </div>
-  <div class="amee-filtre">
-    <label for="f-sec">Secteur d'activité</label>
-    <select id="f-sec" name="secteur" class="select select-bordered js-searchable">
-      <option value="">Tous les secteurs</option>
-      {% for terme in secteurs_catalogue %}<option value="{{ terme.code }}"{% if request.GET.secteur == terme.code %} selected{% endif %}>{{ terme.libelle }}</option>{% endfor %}
-    </select>
-  </div>
-  <div class="amee-filtre">
-    <label for="f-filtre">Experts</label>
-    <select id="f-filtre" name="filtre" class="select select-bordered">
-      <option value="">Tous les experts</option>
-      <option value="connus"{% if request.GET.filtre == "connus" %} selected{% endif %}>Déjà collaboré</option>
-      <option value="nouveaux"{% if request.GET.filtre == "nouveaux" %} selected{% endif %}>Nouveaux experts</option>
-      <option value="recommandes"{% if request.GET.filtre == "recommandes" %} selected{% endif %}>Recommandés par l'AMEE</option>
-    </select>
-  </div>
-  <div class="amee-filtre-action">
-    <button type="submit" class="btn btn-primary">Afficher les résultats</button>
-  </div>
-  <div class="amee-filtre-action">
-    <a href="{% url 'pourvoyeur_experts' %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}" class="btn btn-ghost">Réinitialiser</a>
-  </div>
-</form>
-        </div>
+  <form class="filters" role="search" aria-label="Filtrer les consultants" method="get">
+    {% if request.GET.mission %}<input type="hidden" name="mission" value="{{ request.GET.mission }}">{% endif %}
+    <div class="filters__grid">
+      <div class="field"><label for="c-q">Compétence ou mot-clé</label><input id="c-q" class="input" type="search" name="q" value="{{ request.GET.q }}" placeholder="Ex. étude d'impact"></div>
+      <div class="field"><label for="f-consultant">Consultant</label>
+        <select id="f-consultant" class="select js-searchable" name="consultant"><option value="">Tous les consultants</option>{% for profil in consultants_choix %}<option value="{{ profil.pk }}"{% if request.GET.consultant == profil.pk|stringformat:"s" %} selected{% endif %}>{{ profil.user.get_full_name }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-sec">Secteur</label>
+        <select id="f-sec" class="select js-searchable" name="secteur"><option value="">Tous les secteurs</option>{% for terme in secteurs_catalogue %}<option value="{{ terme.code }}"{% if request.GET.secteur == terme.code %} selected{% endif %}>{{ terme.libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-zone">Zone</label>
+        <select id="f-zone" class="select js-searchable" name="zone"><option value="">Toutes les zones</option>{% for z in zones_catalogue %}<option value="{{ z.code }}"{% if request.GET.zone == z.code %} selected{% endif %}>{{ z.libelle }}</option>{% endfor %}</select></div>
+      <div class="field"><label for="f-niveau">Niveau</label>
+        <select id="f-niveau" class="select" name="niveau"><option value="">Tous les niveaux</option>{% for valeur, libelle in niveaux %}{% if valeur %}<option value="{{ valeur }}"{% if request.GET.niveau == valeur %} selected{% endif %}>{{ libelle }}</option>{% endif %}{% endfor %}</select></div>
+      <div class="field field--check"><label><input type="checkbox" name="recommandes" value="1"{% if request.GET.recommandes == "1" %} checked{% endif %}> Recommandés seulement</label></div>
     </div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ reinitialiser }}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}">Réinitialiser</a></div>
+  </form>
 
-    {% if filtres_actifs %}
-    <p class="text-sm opacity-70">{{ nombre_experts }} résultat{{ nombre_experts|pluralize }} selon :
-        {% if request.GET.q %}<span class="badge badge-ghost">Texte : {{ request.GET.q }}</span>{% endif %}
-        {% if request.GET.consultant %}<span class="badge badge-ghost">Consultant sélectionné</span>{% endif %}
-        {% if secteur_selectionne %}<span class="badge badge-ghost">Secteur : {{ secteur_selectionne.libelle }}</span>{% endif %}
-        {% if request.GET.localisation %}<span class="badge badge-ghost">Localisation : {{ request.GET.localisation }}</span>{% endif %}
-        Les termes libres « Autre » sont aussi recherchés.
-    </p>
-    {% else %}
-    <p class="text-sm opacity-60">{{ nombre_experts }} consultant{{ nombre_experts|pluralize }} visible{{ nombre_experts|pluralize }}. Les filtres portent sur les informations partagées dans leur profil.</p>
-    {% endif %}
+  {% include "ui/_barre_resultats.html" with nombre=nombre_experts libelle="consultants sur "|add:total_visibles_texte tris=tris %}
 
-
-
-
-    <!-- ================= LISTE ================= -->
-    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-
+  {% if experts %}
+  <div class="expert-grid">
     {% for expert in experts %}
-    <div class="card bg-base-100 border border-base-200 hover:shadow-xl transition-all duration-300 group">
-        
-        <div class="card-body p-6">
-
-            <!-- HEADER -->
-            <div class="flex gap-4 items-start mb-4">
-<div class="avatar">
-
-{% if expert.user.photo %}
-    <img src="{% if expert.user.photo_miniature %}{{ expert.user.photo_miniature.url }}{% else %}{{ expert.user.photo.url }}{% endif %}"
-         class="w-16 h-16 rounded-xl object-cover border-2 border-base-300">
-{% else %}
-    <div class="bg-base-200 text-base-content rounded-xl w-16 h-16 border-2 border-base-300 flex items-center justify-center">
-        <span class="text-xl font-bold">
-            {{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}
-        </span>
-    </div>
-{% endif %}
-
-</div>
-                <div class="flex-1">
-                    <h2 class="font-bold text-lg">
-                        {{ expert.user.get_full_name }}
-                    </h2>
-
-                    <!-- ✅ CORRIGÉ -->
-                    <p class="text-sm font-semibold text-primary/80">
-                        {{ expert.titre_professionnel }}
-                    </p>
-
-                    <p class="text-[10px] uppercase opacity-40 mt-1">
-                        {{ expert.annees_experience_ees }} ans d'expérience
-                    </p>
-                </div>
-
-                {% if expert.niveau_seniorite %}
-                <div class="badge badge-outline text-[10px] font-bold">
-                    {{ expert.get_niveau_seniorite_display }}
-                </div>
-                {% endif %}
-            </div>
-
-            <!-- BADGES -->
-            <div class="flex flex-wrap gap-2 mb-4">
-
-                {% if expert.recommande_amee %}
-                <div class="badge badge-success text-[10px] font-bold py-3 text-white">
-                    ⭐ RECOMMANDÉ AMEE
-                </div>
-                {% endif %}
-
-
-<div class="badge badge-outline text-[10px] font-bold py-3">
-    Disponible : {{ expert.get_statut_professionnel_display }}
-</div>
-            </div>
-
-            <!-- DESCRIPTION -->
-            <p class="text-sm opacity-70 line-clamp-3 min-h-[4.5rem]">
-                {{ expert.resume_public|default:"Aucune description disponible."|truncatewords:15 }}
-            </p>
-
-<p class="text-xs opacity-60 mt-2">
-    <span class="font-semibold opacity-50">Secteurs :</span>
-    {{ expert.secteurs_pour_pourvoyeurs|join:", "|truncatechars:60 }}
-</p>
-            <!-- INFOS RAPIDES -->
-<!-- INFOS RAPIDES -->
-<div class="grid grid-cols-1 gap-3 mt-6 py-4 border-t border-b rounded-lg px-3 text-[12px] bg-base-50/40">
-
-    <!-- LANGUES -->
-    <div class="flex items-start gap-2">
-        <span class="opacity-50 font-semibold w-28 shrink-0">
-            Langues :
-        </span>
-        <span class="font-medium">
-            {{ expert.langues|default:"Non renseigné" }}
-        </span>
-    </div>
-
-    <!-- ZONES D'INTERVENTION -->
-    <div class="flex items-start gap-2">
-        <span class="opacity-50 font-semibold w-28 shrink-0">
-            Zones d’intervention :
-        </span>
-        <span class="font-medium">
-            {{ expert.zones_pour_pourvoyeurs|join:", "|default:"—" }}
-        </span>
-    </div>
-
-    <!-- DISPONIBILITÉ -->
-    <div class="flex items-start gap-2">
-        <span class="opacity-50 font-semibold w-28 shrink-0">
-            Disponibilité :
-        </span>
-        <span class="font-medium">
-            {{ expert.get_statut_professionnel_display|default:"Non précisé" }}
-        </span>
-    </div>
-
-</div>
-
-            <!-- ACTION -->
-            <div class="card-actions justify-between items-center mt-6">
-                <a href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission }}{% endif %}"
-                   class="btn btn-primary btn-sm px-6">
-                    Voir le profil
-                </a>
-                {% bouton_ecrire expert.user classe="btn btn-outline btn-sm" %}
-            </div>
-
+    <article class="item-card">
+      <div class="item-card__top">
+        <div class="person">
+          {% if expert.user.photo %}<img class="avatar avatar--lg" style="object-fit:cover" src="{% if expert.user.photo_miniature %}{{ expert.user.photo_miniature.url }}{% else %}{{ expert.user.photo.url }}{% endif %}" alt="">{% else %}<span class="avatar avatar--lg" aria-hidden="true">{{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}</span>{% endif %}
+          <div>
+            <a class="expert__name" href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}">{{ expert.user.get_full_name }}</a>
+            <span class="person__sub">{% if expert.niveau_seniorite %}{{ expert.get_niveau_seniorite_display }}{% endif %}{% if expert.annees_experience_ees %}{% if expert.niveau_seniorite %}, {% endif %}{{ expert.annees_experience_ees }} an{{ expert.annees_experience_ees|pluralize }} d'expérience{% endif %}</span>
+          </div>
         </div>
-    </div>
-
-    {% empty %}
-    <div class="col-span-full text-center py-16">
-        Aucun expert trouvé
-    </div>
+      </div>
+      <div style="min-height:24px">
+        {% if expert.recommande_amee %}<span class="badge badge--recommended">Recommandé par l'AMEE</span>{% endif %}
+        {% if expert.acces_contact %}<span class="badge badge--success">En relation</span>{% endif %}
+      </div>
+      <p class="expert__title">{{ expert.titre_professionnel|default:"Titre non renseigné" }}</p>
+      <p class="availability">{% if expert.est_disponible %}Disponible{% else %}Indisponible{% endif %}{% if expert.statut_professionnel %}, {{ expert.get_statut_professionnel_display|lower }}{% endif %}</p>
+      <dl>
+        <dt>Secteurs</dt><dd>{{ expert.secteurs_pour_pourvoyeurs|join:", "|default:"Non renseigné"|truncatechars:50 }}</dd>
+        <dt>Zones</dt><dd>{{ expert.zones_pour_pourvoyeurs|join:", "|default:"Non renseigné"|truncatechars:50 }}</dd>
+        <dt>Langues</dt><dd>{{ expert.langues|default:"Non renseigné"|truncatechars:40 }}</dd>
+      </dl>
+      <div class="item-card__foot">
+        <a class="btn btn--primary" href="{% url 'pourvoyeur_expert_detail' expert.id %}{% if request.GET.mission %}?mission={{ request.GET.mission|urlencode }}{% endif %}#inviter"><i data-lucide="send" class="ic"></i>Inviter</a>
+        <span class="act-wrap" data-menu>
+          <button type="button" class="btn btn--ghost btn--sm" aria-haspopup="menu" aria-expanded="false" aria-label="Actions pour {{ expert.user.get_full_name }}">Actions<i data-lucide="chevron-down" class="ic"></i></button>
+          <div class="act-menu" role="menu" hidden>
+            <a role="menuitem" href="{% url 'pourvoyeur_expert_detail' expert.id %}">Voir le profil</a>
+            {% if expert.acces_contact %}<a role="menuitem" href="{% url 'messagerie_fil' expert.user_id %}">Écrire</a>{% endif %}
+          </div>
+        </span>
+      </div>
+    </article>
     {% endfor %}
-
-    </div>
-
+  </div>
+  {% elif puces %}
+  <div class="empty">
+    <span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span>
+    <h3>Aucun consultant ne correspond à ces filtres</h3>
+    <p>Élargissez la recherche : retirez un secteur, une zone ou le niveau pour voir plus de profils.</p>
+    <div class="empty__actions"><a class="btn btn--secondary" href="{{ reinitialiser }}">Réinitialiser les filtres</a></div>
+  </div>
+  {% else %}
+  <div class="empty">
+    <span class="empty__icon"><i data-lucide="users" class="ic"></i></span>
+    <h3>Aucun consultant visible pour le moment</h3>
+    <p>Les consultants validés par l'AMEE et en profil visible apparaissent ici. Revenez bientôt, ou publiez un appel à mission pour recevoir des candidatures.</p>
+    <div class="empty__actions"><a class="btn btn--primary" href="{% url 'pourvoyeur_mission_create' %}">Publier un appel à mission</a></div>
+  </div>
+  {% endif %}
 </div>
-
-<script>
-    lucide.createIcons();
-</script>
-
 {% endblock %}
