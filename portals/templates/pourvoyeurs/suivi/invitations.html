@@ -3,7 +3,7 @@
 {% block title %}Invitations{% endblock %}
 {% block content %}
 <div class="page">
-  <div class="page-head"><div><h1>Invitations</h1><p class="lead">Suivez les réponses des consultants à vos invitations.</p></div></div>
+  <div class="page-head"><div><h1>Invitations</h1><p class="lead">Une invitation propose à un consultant de répondre à l'un de vos appels à mission. Retrouvez ici celles que vous avez envoyées, voyez si le consultant a accepté ou décliné, et relancez-le s'il n'a pas répondu.</p></div></div>
   {% if notif_invitations %}<a class="todo" href="{{ request.path }}"><strong>À traiter ({{ notif_invitations }})</strong><span>Réponse{{ notif_invitations|pluralize }} non consultée{{ notif_invitations|pluralize }}</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
 
   <form class="filters" role="search" aria-label="Filtrer les invitations" method="get">

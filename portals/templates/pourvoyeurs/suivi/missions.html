@@ -3,7 +3,7 @@
 {% block title %}Missions{% endblock %}
 {% block content %}
 <div class="page">
-  <div class="page-head"><div><h1>Missions</h1><p class="lead">Suivez les missions confirmées avec les consultants.</p></div></div>
+  <div class="page-head"><div><h1>Missions</h1><p class="lead">Une mission existe dès qu'un consultant a accepté de travailler pour vous. Suivez ici son avancement, écrivez au consultant, puis donnez votre retour d'expérience quand la mission est terminée.</p></div></div>
   {% if retours_a_donner %}<a class="todo" href="{% url 'pourvoyeur_feedback_list' %}"><strong>À traiter ({{ retours_a_donner }})</strong><span>Retour{{ retours_a_donner|pluralize }} d'expérience à donner</span><i data-lucide="chevron-right" class="ic"></i></a>{% endif %}
 
   <form class="filters" role="search" aria-label="Filtrer les missions" method="get">
