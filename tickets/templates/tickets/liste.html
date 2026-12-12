@@ -1,62 +1,50 @@
 {% extends base_template %}
-
 {% block title %}{% if bureau %}Tickets{% else %}Assistance{% endif %}{% endblock %}
-
 {% block content %}
-<div class="max-w-5xl mx-auto space-y-6 pb-20">
+<div class="ds" style="background:transparent">
+<div class="page">
+  <div class="page-head">
+    <div><h1>{% if bureau %}Tickets d'assistance{% else %}Assistance{% endif %}</h1>
+      <p class="lead">{% if bureau %}Échanges avec les utilisateurs et tickets internes au Bureau.{% else %}Écrivez au Bureau de l'AMEE : une question, un problème, une demande concernant votre compte ou votre espace.{% endif %}</p></div>
+    <div class="page-head__actions"><a href="{% url urls.nouveau %}" class="btn btn--primary"><i data-lucide="plus" class="ic"></i>Nouveau ticket</a></div>
+  </div>
 
-<div class="flex flex-wrap items-end justify-between gap-3">
-    <div>
-        <h1 class="text-2xl font-bold">{% if bureau %}Tickets d'assistance{% else %}Assistance{% endif %}</h1>
-        <p class="text-sm opacity-70 mt-1">{% if bureau %}Échanges avec les utilisateurs et tickets internes au Bureau.{% else %}Écrivez au Bureau de l'AMEE : une question, un problème, une demande concernant votre compte.{% endif %}</p>
+  <form class="filters" role="search" aria-label="Filtrer les tickets" method="get">
+    <div class="filters__grid">
+      <div class="field"><label for="t-st">Statut</label><select id="t-st" name="statut" class="select"><option value="">Tous les statuts</option>{% for code, libelle in statuts %}<option value="{{ code }}"{% if statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      {% if bureau %}<div class="field"><label for="t-po">Portée</label><select id="t-po" name="portee" class="select"><option value="">Tous les tickets</option><option value="assignes"{% if portee == "assignes" %} selected{% endif %}>Qui me sont assignés</option><option value="non_assignes"{% if portee == "non_assignes" %} selected{% endif %}>Non assignés</option><option value="internes"{% if portee == "internes" %} selected{% endif %}>Internes au Bureau</option></select></div>{% endif %}
     </div>
-    <a href="{% url urls.nouveau %}" class="btn btn-primary btn-sm">Nouveau ticket</a>
-</div>
+    <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ request.path }}">Réinitialiser</a></div>
+  </form>
 
-<form method="get" class="flex flex-wrap gap-2">
-    <select name="statut" class="select select-bordered select-sm" onchange="this.form.submit()">
-        <option value="">Tous les statuts</option>
-        {% for code, libelle in statuts %}<option value="{{ code }}"{% if statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}
-    </select>
-    {% if bureau %}
-    <select name="portee" class="select select-bordered select-sm" onchange="this.form.submit()">
-        <option value="">Tous les tickets</option>
-        <option value="assignes"{% if portee == "assignes" %} selected{% endif %}>Qui me sont assignés</option>
-        <option value="non_assignes"{% if portee == "non_assignes" %} selected{% endif %}>Non assignés</option>
-        <option value="internes"{% if portee == "internes" %} selected{% endif %}>Internes au Bureau</option>
-    </select>
-    {% endif %}
-</form>
-
-<div class="overflow-x-auto">
-<table class="table table-zebra w-full text-sm">
-    <thead><tr class="bg-base-200"><th>N°</th><th>Sujet</th>{% if bureau %}<th>Utilisateur</th><th>Assigné à</th>{% endif %}<th>Statut</th><th>Dernière activité</th></tr></thead>
-    <tbody>
-    {% for t in page %}
+  {% if page.object_list %}
+  <div class="table-wrap">
+    <table class="list">
+      <caption class="sr-only">Tickets</caption>
+      <thead><tr><th scope="col">N°</th><th scope="col">Sujet</th>{% if bureau %}<th scope="col">Utilisateur</th><th scope="col">Assigné à</th>{% endif %}<th scope="col">Statut</th><th scope="col">Dernière activité</th></tr></thead>
+      <tbody>
+      {% for t in page %}
         <tr>
-            <td>#{{ t.pk }}</td>
-            <td><a class="link link-primary font-medium" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.pk in non_lus %} <span class="badge badge-error badge-sm">Nouvelle réponse</span>{% endif %}{% if t.interne %} <span class="badge badge-ghost badge-sm">Interne</span>{% endif %}<div class="text-xs opacity-60">{{ t.get_categorie_display }}</div></td>
-            {% if bureau %}
-            <td>{% if t.interne %}—{% else %}{{ t.utilisateur.get_full_name|default:t.utilisateur.email }}{% endif %}</td>
-            <td>{% if t.assigne_a %}{{ t.assigne_a.get_full_name|default:t.assigne_a.email }}{% else %}—{% endif %}</td>
-            {% endif %}
-            <td><span class="badge {% if t.statut == 'RESOLU' %}badge-success{% elif t.statut == 'EN_COURS' %}badge-info{% else %}badge-warning{% endif %} badge-outline">{{ t.get_statut_display }}</span></td>
-            <td class="opacity-70">{{ t.mis_a_jour_le|timesince }}</td>
+          <td>#{{ t.pk }}</td>
+          <td><a class="person__name" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.pk in non_lus %} <span class="badge badge--danger">Nouvelle réponse</span>{% endif %}</td>
+          {% if bureau %}<td>{% if t.interne %}<span class="absent">Interne</span>{% else %}{{ t.utilisateur.get_full_name|default:t.utilisateur.email }}{% endif %}</td><td>{% if t.assigne_a %}{{ t.assigne_a.get_full_name|default:t.assigne_a.email }}{% else %}<span class="absent">Personne</span>{% endif %}</td>{% endif %}
+          <td><span class="badge {% if t.statut == 'RESOLU' %}badge--success{% elif t.statut == 'EN_COURS' %}badge--info{% else %}badge--warning{% endif %}">{{ t.get_statut_display }}</span></td>
+          <td>{{ t.mis_a_jour_le|timesince }}</td>
         </tr>
-    {% empty %}
-        <tr><td colspan="6" class="text-center py-8 opacity-60">Aucun ticket.</td></tr>
-    {% endfor %}
-    </tbody>
-</table>
-</div>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% elif statut or portee %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun ticket ne correspond à ces filtres</h3><p>Retirez un filtre pour voir tous les tickets.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ request.path }}">Réinitialiser les filtres</a></div></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="life-buoy" class="ic"></i></span><h3>Aucun ticket</h3><p>{% if bureau %}Aucun ticket pour le moment.{% else %}Vous n'avez écrit à l'assistance sur aucun sujet. Ouvrez un ticket pour une question ou un problème.{% endif %}</p><div class="empty__actions"><a class="btn btn--primary" href="{% url urls.nouveau %}">Nouveau ticket</a></div></div>
+  {% endif %}
 
-{% if page.has_other_pages %}
-<div class="flex gap-2 text-sm">
-    {% if page.has_previous %}<a class="btn btn-sm btn-ghost" href="?page={{ page.previous_page_number }}&statut={{ statut }}&portee={{ portee }}">Précédent</a>{% endif %}
-    <span class="self-center opacity-60">Page {{ page.number }} / {{ page.paginator.num_pages }}</span>
-    {% if page.has_next %}<a class="btn btn-sm btn-ghost" href="?page={{ page.next_page_number }}&statut={{ statut }}&portee={{ portee }}">Suivant</a>{% endif %}
+  {% if page.has_other_pages %}
+  <nav class="pager" aria-label="Pagination"><span role="status">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+    <div>{% if page.has_previous %}<a class="btn btn--secondary btn--sm" rel="prev" href="?page={{ page.previous_page_number }}&statut={{ statut }}&portee={{ portee }}">Précédent</a>{% endif %}{% if page.has_next %}<a class="btn btn--secondary btn--sm" rel="next" href="?page={{ page.next_page_number }}&statut={{ statut }}&portee={{ portee }}">Suivant</a>{% endif %}</div></nav>
+  {% endif %}
 </div>
-{% endif %}
-
 </div>
 {% endblock %}

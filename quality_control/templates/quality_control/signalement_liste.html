@@ -1,26 +1,16 @@
 {% extends base_template %}
-
 {% block title %}Mes signalements{% endblock %}
-
 {% block content %}
-<div class="max-w-3xl mx-auto space-y-6 pb-20">
-<div>
-    <h1 class="text-2xl font-bold">Mes signalements</h1>
-    <p class="text-sm opacity-70 mt-1">Suivi des problèmes que vous avez signalés au Bureau. Pour en déposer un, ouvrez la fiche de la mission concernée.</p>
-</div>
-
-<div class="space-y-2">
-    {% for l in lignes %}
-    <div class="card bg-base-100 border border-base-300"><div class="card-body py-3 flex-row justify-between gap-3 flex-wrap">
-        <div>
-            <p class="font-bold">{{ l.signalement.contact_request.mission.titre }}</p>
-            <p class="text-sm opacity-70">{{ l.signalement.get_categorie_display }} · déposé le {{ l.signalement.cree_le|date:"d/m/Y" }}</p>
-        </div>
-        <span class="badge badge-outline">{{ l.statut }}</span>
-    </div></div>
-    {% empty %}
-    <p class="text-sm opacity-60">Vous n'avez déposé aucun signalement.</p>
-    {% endfor %}
+<div class="ds" style="background:transparent">
+<div class="page page--read">
+  <div class="page-head"><div><h1>Mes signalements</h1><p class="lead">Suivi des problèmes que vous avez signalés au Bureau. Pour en déposer un, ouvrez la fiche de la mission concernée.</p></div></div>
+  {% if lignes %}
+  <div class="table-wrap"><table class="list"><caption class="sr-only">Mes signalements</caption>
+    <thead><tr><th scope="col">Mission</th><th scope="col">Catégorie</th><th scope="col">Déposé le</th><th scope="col">Suivi</th></tr></thead>
+    <tbody>{% for l in lignes %}<tr><td><span class="person__name">{{ l.signalement.contact_request.mission.titre }}</span></td><td>{{ l.signalement.get_categorie_display }}</td><td>{{ l.signalement.cree_le|date:"d/m/Y" }}</td><td><span class="badge badge--neutral">{{ l.statut }}</span></td></tr>{% endfor %}</tbody></table></div>
+  {% else %}
+  <div class="empty"><span class="empty__icon"><i data-lucide="flag" class="ic"></i></span><h3>Vous n'avez déposé aucun signalement</h3><p>Si un problème sérieux survient pendant une mission, signalez-le depuis la fiche de cette mission : le Bureau l'examinera.</p></div>
+  {% endif %}
 </div>
 </div>
 {% endblock %}
