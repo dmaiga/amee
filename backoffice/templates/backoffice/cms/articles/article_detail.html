@@ -77,7 +77,7 @@
                             <div class="flex items-center gap-2 mt-1">
                                 <div class="avatar placeholder">
                                     <div class="bg-neutral text-neutral-content rounded-full w-8">
-                                        <span>{{ article.publie_par.get_full_name|default:article.publie_par.email|first|upper }}</span>
+                                        <span>{{ article.publie_par.get_full_name|default:"?"|first|upper }}</span>
                                     </div>
                                 </div>
                                 <span class="font-medium">{{ article.publie_par|default:"Système" }}</span>

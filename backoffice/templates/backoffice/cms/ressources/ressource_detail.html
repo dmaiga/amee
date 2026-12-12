@@ -74,7 +74,7 @@
                             <span class="text-xs font-medium">Auteur de la publication</span>
                             <span class="text-sm">
                                 {% if ressource.publie_par %}
-                                    👤 {{ ressource.publie_par.get_full_name|default:ressource.publie_par.email }}
+                                    👤 {{ ressource.publie_par.get_full_name|default:"Équipe AMEE" }}
                                 {% else %}
                                     —
                                 {% endif %}

@@ -75,7 +75,7 @@
                             <p class="flex items-center gap-2 mt-1">
                                 <div class="avatar placeholder">
                                     <div class="bg-neutral text-neutral-content rounded-full w-6">
-                                        <span class="text-[10px]">{{ opportunity.publie_par.get_full_name|default:opportunity.publie_par.email|slice:":1"|upper }}</span>
+                                        <span class="text-[10px]">{{ opportunity.publie_par.get_full_name|default:"?"|slice:":1"|upper }}</span>
                                     </div>
                                 </div>
                                 {{ opportunity.publie_par|default:"Système" }}
