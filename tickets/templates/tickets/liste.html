@@ -12,6 +12,7 @@
   <form class="filters" role="search" aria-label="Filtrer les tickets" method="get">
     <div class="filters__grid">
       <div class="field"><label for="t-st">Statut</label><select id="t-st" name="statut" class="select"><option value="">Tous les statuts</option>{% for code, libelle in statuts %}<option value="{{ code }}"{% if statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
+      {% if bureau %}<div class="field"><label for="t-tour">À qui le tour</label><select id="t-tour" name="tour" class="select"><option value="">Tous</option><option value="vous"{% if tour == "vous" %} selected{% endif %}>À répondre par le Bureau</option><option value="autre"{% if tour == "autre" %} selected{% endif %}>En attente de l'utilisateur</option></select></div>{% endif %}
     </div>
     <div class="filters__actions"><button class="btn btn--primary" type="submit">Afficher les résultats</button><a class="btn btn--ghost" href="{{ request.path }}">Réinitialiser</a></div>
   </form>
@@ -20,7 +21,7 @@
   <div class="table-wrap">
     <table class="list">
       <caption class="sr-only">Tickets</caption>
-      <thead><tr><th scope="col">N°</th><th scope="col">Sujet</th>{% if bureau %}<th scope="col">Utilisateur</th>{% endif %}<th scope="col">Statut</th><th scope="col">Dernière activité</th></tr></thead>
+      <thead><tr><th scope="col">N°</th><th scope="col">Sujet</th>{% if bureau %}<th scope="col">Utilisateur</th>{% endif %}<th scope="col">Statut</th>{% if bureau %}<th scope="col">À qui le tour</th>{% endif %}<th scope="col">Dernière activité</th></tr></thead>
       <tbody>
       {% for t in page %}
         <tr>
@@ -28,13 +29,14 @@
           <td><a class="person__name" href="{% url urls.detail t.pk %}">{{ t.sujet }}</a>{% if t.pk in non_lus %} <span class="badge badge--danger">Nouvelle réponse</span>{% endif %}</td>
           {% if bureau %}<td>{% if t.interne %}<span class="absent">Interne</span>{% else %}{{ t.utilisateur.get_full_name|default:t.utilisateur.email }}{% endif %}</td>{% endif %}
           <td><span class="badge {% if t.statut == 'RESOLU' %}badge--success{% elif t.statut == 'EN_COURS' %}badge--info{% else %}badge--warning{% endif %}">{{ t.get_statut_display }}</span></td>
+          {% if bureau %}<td>{% if t.tour == "vous" %}<span class="badge badge--danger">À répondre</span>{% elif t.tour == "autre" %}<span class="badge badge--neutral">En attente de l'utilisateur</span>{% else %}<span class="absent">—</span>{% endif %}</td>{% endif %}
           <td>{{ t.mis_a_jour_le|timesince }}</td>
         </tr>
       {% endfor %}
       </tbody>
     </table>
   </div>
-  {% elif statut %}
+  {% elif statut or tour %}
   <div class="empty"><span class="empty__icon"><i data-lucide="filter-x" class="ic"></i></span><h3>Aucun ticket ne correspond à ces filtres</h3><p>Retirez un filtre pour voir tous les tickets.</p><div class="empty__actions"><a class="btn btn--secondary" href="{{ request.path }}">Réinitialiser les filtres</a></div></div>
   {% else %}
   <div class="empty"><span class="empty__icon"><i data-lucide="life-buoy" class="ic"></i></span><h3>Aucun ticket</h3><p>{% if bureau %}Aucun ticket pour le moment.{% else %}Vous n'avez écrit à l'assistance sur aucun sujet. Ouvrez un ticket pour une question ou un problème.{% endif %}</p><div class="empty__actions"><a class="btn btn--primary" href="{% url urls.nouveau %}">Nouveau ticket</a></div></div>

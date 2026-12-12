@@ -10,12 +10,17 @@
     <div class="page-head__actions"><span class="badge {% if ticket.statut == 'RESOLU' %}badge--success{% elif ticket.statut == 'EN_COURS' %}badge--info{% else %}badge--warning{% endif %}">{{ ticket.get_statut_display }}</span></div>
   </div>
 
+  {% if tour == "vous" %}<div class="banner banner--warning" role="status"><i data-lucide="reply" class="ic"></i><p><strong>{% if bureau %}C'est à vous de répondre.{% else %}Le Bureau attend votre réponse.{% endif %}</strong></p></div>
+  {% elif tour == "autre" %}<div class="banner banner--info" role="status"><i data-lucide="clock" class="ic"></i><p><strong>{% if bureau %}Vous avez répondu : en attente de {% if ticket.interne %}un collègue{% else %}l'utilisateur{% endif %}.{% else %}Vous avez écrit : en attente de la réponse du Bureau.{% endif %}</strong>{% if bureau %} Si la demande est satisfaite, vous pouvez clore le ticket.{% endif %}</p></div>
+  {% elif tour == "clos" %}<div class="banner banner--success" role="status"><i data-lucide="check-circle" class="ic"></i><p>Ticket résolu.{% if not bureau %} Écrivez ci-dessous pour le rouvrir.{% endif %}</p></div>{% endif %}
+
   {% if bureau %}
   <section class="panel" aria-labelledby="tk-gest"><div class="panel__head"><h2 id="tk-gest">Gestion du ticket</h2></div>
     <div>
       <form method="post" class="vstack">{% csrf_token %}<input type="hidden" name="action" value="statut">
         <div class="field"><label for="tk-statut">Statut</label><select id="tk-statut" name="statut" class="select">{% for code, libelle in statuts %}<option value="{{ code }}"{% if ticket.statut == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select></div>
-        <div><button class="btn btn--secondary btn--sm" type="submit">Appliquer</button></div></form>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--secondary btn--sm" type="submit">Appliquer</button>{% if ticket.statut != "RESOLU" %}<button class="btn btn--primary btn--sm" type="submit" name="statut" value="RESOLU" form="tk-clore">Clore le ticket</button>{% endif %}</div></form>
+      <form id="tk-clore" method="post">{% csrf_token %}<input type="hidden" name="action" value="statut"></form>
     </div>
   </section>
   {% elif ticket.statut != "RESOLU" %}

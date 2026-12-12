@@ -432,3 +432,17 @@ def test_un_ticket_n_est_plus_assigne_et_tout_le_bureau_est_prevenu(client, cons
     assert Notification.objects.filter(user=bureau2, type="TICKET").exists()
     client.force_login(bureau)
     assert "Assigné" not in client.get(reverse("bo_ticket_detail", args=[ticket.pk])).content.decode()
+
+
+def test_la_liste_dit_a_qui_est_le_tour(client, consultant, bureau):
+    ticket = services.ouvrir_par_utilisateur(consultant, "Aide", "QUESTION", "Bonjour")
+    client.force_login(bureau)
+    assert client.get(reverse("bo_tickets_liste")).context["page"].object_list[0].tour == "vous"
+    services.repondre(ticket, bureau, "Voici la réponse", gestion=True)
+    page = client.get(reverse("bo_tickets_liste")).context["page"]
+    assert page.object_list[0].tour == "autre"
+    assert not client.get(reverse("bo_tickets_liste"), {"tour": "vous"}).context["page"].object_list
+    assert len(client.get(reverse("bo_tickets_liste"), {"tour": "autre"}).context["page"].object_list) == 1
+    client.post(reverse("bo_ticket_detail", args=[ticket.pk]), {"action": "statut", "statut": "RESOLU"})
+    ticket.refresh_from_db()
+    assert ticket.statut == "RESOLU"

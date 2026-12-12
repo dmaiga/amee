@@ -238,3 +238,33 @@ def a_traiter_par_la_gestion():
         Q(statut="OUVERT") | Q(interne=False, dernier_auteur_id=F("utilisateur_id"))
     )
     return en_attente
+
+
+# ---------- À qui le tour ----------
+
+def _filtre_a_repondre(user):
+    """Tickets non résolus dont la balle est dans le camp du Bureau : dernier message de l'utilisateur, ou d'un collègue (interne)."""
+    return (Q(interne=False, dernier_auteur_id=F("utilisateur_id")) | Q(interne=True) & ~Q(dernier_auteur_id=user.pk))
+
+
+def avec_tour(tickets, user, gestion):
+    """Annote chaque ticket de `tour` : `clos`, `vous` (c'est à vous de répondre) ou `autre` (vous attendez l'autre partie)."""
+    liste = list(_avec_dernier_message(tickets.model.objects.filter(pk__in=tickets.values("pk"))).values("pk", "statut", "interne", "utilisateur_id", "dernier_auteur_id"))
+    return {t["pk"]: _tour(t, user, gestion) for t in liste}
+
+
+def _tour(t, user, gestion):
+    if t["statut"] == "RESOLU":
+        return "clos"
+    dernier = t["dernier_auteur_id"]
+    if gestion:
+        if t["interne"]:
+            return "autre" if dernier == user.pk else "vous"
+        return "vous" if dernier in (None, t["utilisateur_id"]) else "autre"
+    return "autre" if dernier == user.pk else "vous"
+
+
+def tour_du_ticket(ticket, user, gestion):
+    dernier = ticket.messages.order_by("-cree_le", "-pk").values_list("auteur_id", flat=True).first()
+    return _tour({"statut": ticket.statut, "interne": ticket.interne, "utilisateur_id": ticket.utilisateur_id,
+                  "dernier_auteur_id": dernier}, user, gestion)

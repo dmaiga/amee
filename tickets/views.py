@@ -53,10 +53,20 @@ def liste(request, gestion=False):
     if statut in STATUTS:
         tickets = tickets.filter(statut=statut)
 
+    tour = request.GET.get("tour", "") if gestion else ""
+    if tour in ("vous", "autre"):
+        base = services._avec_dernier_message(tickets.exclude(statut="RESOLU"))
+        a_repondre = services._filtre_a_repondre(request.user)
+        tickets = base.filter(a_repondre) if tour == "vous" else base.exclude(a_repondre)
+
     page = Paginator(tickets, 30).get_page(request.GET.get("page"))
+    if gestion:
+        tours = services.avec_tour(tickets, request.user, gestion)
+        for t in page:
+            t.tour = tours.get(t.pk)
     non_lus = set() if gestion else services.ids_non_lus(tickets)
     return render(request, "tickets/liste.html", _contexte(
-        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, non_lus=non_lus,
+        request, gestion, page=page, statuts=Ticket.STATUT_CHOICES, statut=statut, non_lus=non_lus, tour=tour,
     ))
 
 
@@ -130,4 +140,5 @@ def detail(request, pk, gestion=False):
         fil=ticket.messages.select_related("auteur"), reponse=reponse,
         membres_bureau=services.membres_bureau() if gestion else [],
         statuts=Ticket.STATUT_CHOICES,
+        tour=services.tour_du_ticket(ticket, request.user, gestion),
     ))
