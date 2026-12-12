@@ -94,12 +94,39 @@ _MENU_MEMBRE = (
 )
 
 
+_MENU_GESTION = (
+    ("bo_dashboard", "tableau"),
+    ("bo_cms", "contenus"), ("bo_article", "contenus"), ("bo_ressource", "contenus"), ("bo_opportunit", "contenus"),
+    ("bo_video", "contenus"), ("bo_corbeille", "corbeille"),
+    ("bo_message", "messages"), ("bo_newsletter", "newsletter"), ("bo_mise_en_avant", "newsletter"),
+    ("bo_membre", "membres"), ("bo_renvoyer_acces_membre", "membres"), ("bo_organisation", "organisations"),
+    ("pourvoyeur", "pourvoyeurs"), ("valider_pourvoyeur", "pourvoyeurs"), ("refuser_pourvoyeur", "pourvoyeurs"),
+    ("suspendre_pourvoyeur", "pourvoyeurs"), ("bo_renvoyer_acces_pourvoyeur", "pourvoyeurs"),
+    ("bo_referentiel", "referentiels"), ("bo_roster", "roster"),
+    ("bo_missions", "missions"), ("bo_mission_detail", "missions"), ("bo_demander_feedback", "missions"),
+    ("bo_demandes_contact", "demandes"), ("bo_ticket", "tickets"),
+    ("bo_incident", "incidents"), ("bo_affecter_incident", "incidents"), ("bo_statuer_incident", "incidents"),
+    ("bo_feedback_detail", "incidents"), ("bo_sanction", "sanctions"),
+    ("mandat_", "mandats"), ("boardmembership_", "mandats"), ("boardrole_", "fonctions"),
+    ("bo_enrolement", "paiements"), ("bo_paiement", "paiements"), ("bo_enregistrer_paiement", "paiements"),
+    ("bo_activation", "paiements"), ("bo_transaction", "transactions"), ("bo_tresorerie", "transactions"),
+    ("bo_depense", "transactions"),
+    ("bo_parametres", "parametres"), ("bo_faq", "parametres"), ("bo_courrier", "courrier"),
+    ("bo_groupe_gestion", "groupe"),
+)
+
+
 def menu_membre(request):
-    """Entrée du menu de l'espace membre-consultant à surligner, d'après le nom de l'URL."""
+    """Entrée du menu à surligner (espace membre-consultant ou gestion), d'après le nom de l'URL."""
     user = request.user
     if not user.is_authenticated or user.role == "POURVOYEUR":
         return {}
     nom = getattr(getattr(request, "resolver_match", None), "url_name", "") or ""
+    if request.path.startswith("/backoffice/"):
+        for prefixe, entree in _MENU_GESTION:
+            if nom.startswith(prefixe):
+                return {"menu_actif": entree}
+        return {"menu_actif": ""}
     for prefixe, entree in _MENU_MEMBRE:
         if nom.startswith(prefixe):
             return {"menu_actif": entree}

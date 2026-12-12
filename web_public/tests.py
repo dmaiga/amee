@@ -1219,7 +1219,7 @@ def test_la_liste_montre_les_nouveaux_avec_pastille_et_le_menu_compte_les_non_ou
     assert "shadow-md" in page and "bg-warning/10" in page      # carte ombrée ; ligne « Nouveau » teintée
     assert page.count('badge badge-warning">Nouveau') == 1
     menu = client.get(reverse("bo_dashboard")).content.decode()
-    assert "Messages reçus" in menu and 'badge-warning badge-sm ml-auto nav-badge">1<' in menu
+    assert "Messages reçus" in menu and 'class="count" aria-label="1 à traiter">1<' in menu
 
 
 @pytest.mark.django_db
@@ -1309,7 +1309,7 @@ def test_signaler_un_spam_bloque_l_expediteur_et_range_ses_messages_dans_l_ongle
     assert "Vrai" in page and "Pub2" not in page
     page_spams = client.get(reverse("bo_messages_recus"), {"statut": "SPAM"}).content.decode()
     assert "Pub2" in page_spams and "bg-error/10" in page_spams    # les spams ont leur couleur
-    assert 'badge-warning badge-sm ml-auto nav-badge">1<' in client.get(reverse("bo_dashboard")).content.decode()
+    assert 'class="count" aria-label="1 à traiter">1<' in client.get(reverse("bo_dashboard")).content.decode()
     # son prochain message est ignoré en silence : même réponse, rien d'enregistré ni d'envoyé
     client.logout()
     avant = MessageContact.objects.count()
