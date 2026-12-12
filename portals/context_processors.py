@@ -53,6 +53,32 @@ def portal_state(request):
     }
 
 
+_MENU_POURVOYEUR = (
+    ("pourvoyeur-dashboard", "tableau"),
+    ("pourvoyeur_mission", "appels"), ("mission_", "appels"), ("application_", "appels"), ("detail_postulation", "appels"),
+    ("pourvoyeur_expert", "consultants"), ("pourvoyeur_demander_contact", "consultants"),
+    ("pourvoyeur_mises_en_relation", "consultants"),
+    ("pourvoyeur_invitations", "invitations"), ("relancer_consultant", "invitations"),
+    ("pourvoyeur_missions_confirmees", "missions"), ("pourvoyeur_collaborations", "missions"),
+    ("pourvoyeur_feedback", "retours"),
+    ("messagerie_", "messagerie"), ("signalement_", "signalements"), ("ticket_", "assistance"),
+    ("article_", "actualites"), ("resource", "ressources"), ("pourvoyeur_profile", "parametres"),
+)
+
+
+def _menu_pourvoyeur_actif(request):
+    """Entrée du menu du pourvoyeur à surligner, d'après le nom de l'URL."""
+    nom = getattr(getattr(request, "resolver_match", None), "url_name", "") or ""
+    if nom == "pourvoyeur_missions_confirmees":
+        return "missions"
+    if nom == "pourvoyeur_mises_en_relation":
+        return "consultants"
+    for prefixe, entree in _MENU_POURVOYEUR:
+        if nom.startswith(prefixe):
+            return entree
+    return ""
+
+
 def pourvoyeur_notifications(request):
 
     if not request.user.is_authenticated:
@@ -82,7 +108,14 @@ def pourvoyeur_notifications(request):
         feedback__isnull=True
     ).count()
 
+    # candidatures qui attendent une décision (pastille du menu « Appels à mission »)
+    candidatures_a_examiner = MissionApplication.objects.filter(
+        mission__pourvoyeur=request.user, mission__statut="ACTIVE", statut="EN_ATTENTE"
+    ).count()
+
     return {
+        "menu_actif": _menu_pourvoyeur_actif(request),
+        "notif_candidatures": candidatures_a_examiner,
         "compte_pourvoyeur_restreint": compte_restreint(request.user),
         "raison_compte_restreint": MESSAGE_COMPTE_RESTREINT,
         "notif_invitations": reponses_invitations,

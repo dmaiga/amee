@@ -32,7 +32,7 @@ def test_le_suivi_separe_invitation_mission_candidature_et_mise_en_relation(clie
     assert "candidature" in tableau and "Missions" in tableau and "Retours d’expérience" in tableau
     assert "À traiter maintenant" in tableau and "Appels à mission récents" in tableau
     assert "Étude eau" in tableau and reverse("pourvoyeur_mission_detail", args=[appel.pk]) in tableau
-    menu = tableau[tableau.index('class="menu pourvoyeur-sidebar'):]
+    menu = tableau[tableau.index('id="app-sidebar"'):]
     assert menu.index("Besoin") < menu.index("Suivi") < menu.index("Échanges") < menu.index("Aide")
     assert "Missions et invitations" not in menu
     assert "demande de contact" not in tableau.lower() and "collaboration" not in tableau.lower()

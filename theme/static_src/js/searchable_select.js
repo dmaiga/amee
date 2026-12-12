@@ -1,121 +1,54 @@
-/* Recherche locale dans un select d'entités. Le select natif reste utilisable sans JavaScript. */
-(function () {
-  "use strict";
-
-  function sansAccents(texte) {
-    return texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("fr");
-  }
-
-  function initialiser(select) {
-    if (select.multiple || select.dataset.searchableReady) return;
-    select.dataset.searchableReady = "1";
-    var label = select.id ? document.querySelector('label[for="' + CSS.escape(select.id) + '"]') : null;
-    var nom = label ? label.textContent.trim() : "une option";
-    var racine = document.createElement("div");
-    racine.className = "amee-searchable-select";
-    select.parentNode.insertBefore(racine, select);
-    racine.appendChild(select);
-
-    var bouton = document.createElement("button");
-    bouton.type = "button";
-    bouton.className = "amee-searchable-declencheur";
-    bouton.setAttribute("aria-haspopup", "listbox");
-    bouton.setAttribute("aria-expanded", "false");
-    bouton.setAttribute("aria-label", "Choisir " + nom);
-    racine.appendChild(bouton);
-
-    var panneau = document.createElement("div");
-    panneau.className = "amee-searchable-panneau";
-    panneau.hidden = true;
-    racine.appendChild(panneau);
-
-    var recherche = document.createElement("input");
-    recherche.type = "search";
-    recherche.className = "amee-searchable-recherche";
-    recherche.placeholder = "Rechercher…";
-    recherche.setAttribute("aria-label", "Rechercher dans " + nom);
-    panneau.appendChild(recherche);
-
-    var liste = document.createElement("div");
-    liste.className = "amee-searchable-options";
-    liste.setAttribute("role", "listbox");
-    liste.setAttribute("aria-label", nom);
-    panneau.appendChild(liste);
-
-    function afficherChoix() {
-      var choisi = select.options[select.selectedIndex];
-      bouton.textContent = choisi ? choisi.textContent.trim() : "Choisir dans la liste…";
-    }
-    function fermer() {
-      panneau.hidden = true;
-      bouton.setAttribute("aria-expanded", "false");
-      recherche.value = "";
-    }
-    function choisir(option) {
-      select.value = option.value;
-      select.dispatchEvent(new Event("change", { bubbles: true }));
-      afficherChoix();
-      fermer();
-      bouton.focus();
-    }
-    function filtrer() {
-      var terme = sansAccents(recherche.value.trim());
-      liste.replaceChildren();
-      Array.from(select.options).forEach(function (option) {
-        if (option.disabled || (terme && !sansAccents(option.textContent).includes(terme))) return;
-        var ligne = document.createElement("button");
-        ligne.type = "button";
-        ligne.className = "amee-searchable-option";
-        ligne.setAttribute("role", "option");
-        ligne.setAttribute("aria-selected", option.selected ? "true" : "false");
-        ligne.textContent = option.textContent.trim();
-        ligne.addEventListener("click", function () { choisir(option); });
-        ligne.addEventListener("keydown", function (event) {
-          if (event.key === "Escape") { fermer(); bouton.focus(); }
-          if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-            event.preventDefault();
-            var lignes = Array.from(liste.querySelectorAll("button"));
-            var index = lignes.indexOf(ligne) + (event.key === "ArrowDown" ? 1 : -1);
-            (lignes[index] || recherche).focus();
-          }
-        });
-        liste.appendChild(ligne);
+/* Liste déroulante recherchable (motif combobox). Le <select> natif reste la source des valeurs. */
+(function(){
+  var n = 0;
+  function norm(s){ return s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase(); }
+  function enhance(sel){
+    if(sel.__ready) return; sel.__ready = true; n++;
+    var id = (sel.id || 'ss') + '-' + n;
+    var wrap = document.createElement('div'); wrap.className = 'combo';
+    var input = document.createElement('input');
+    input.type = 'text'; input.id = id; input.className = 'input combo__input'; input.autocomplete = 'off';
+    input.setAttribute('role','combobox'); input.setAttribute('aria-expanded','false');
+    input.setAttribute('aria-autocomplete','list'); input.setAttribute('aria-controls', id+'-list');
+    var list = document.createElement('ul'); list.id = id+'-list'; list.className = 'combo__list'; list.setAttribute('role','listbox'); list.hidden = true;
+    var lab = sel.id && document.querySelector('label[for="'+sel.id+'"]'); if(lab) lab.htmlFor = id;
+    var opts = [].map.call(sel.options, function(o, i){ return {i:i, v:o.value, t:o.text}; });
+    var shown = [], active = -1;
+    function current(){ var o = sel.options[sel.selectedIndex]; return o ? o.text : ''; }
+    function render(q){
+      var f = norm(q||''); shown = opts.filter(function(o){ return !f || norm(o.t).indexOf(f) > -1; });
+      list.innerHTML = '';
+      if(!shown.length){ var m = document.createElement('li'); m.className = 'combo__msg'; m.setAttribute('role','presentation'); m.textContent = 'Aucun résultat pour « '+q+' »'; list.appendChild(m); active = -1; input.removeAttribute('aria-activedescendant'); return; }
+      shown.forEach(function(o, k){
+        var li = document.createElement('li'); li.id = id+'-o'+k; li.className = 'combo__opt'; li.setAttribute('role','option');
+        li.setAttribute('aria-selected', o.i === sel.selectedIndex ? 'true' : 'false'); li.textContent = o.t;
+        li.addEventListener('mousedown', function(e){ e.preventDefault(); pick(k); });
+        list.appendChild(li);
       });
-      if (!liste.children.length) {
-        var vide = document.createElement("p");
-        vide.className = "amee-searchable-vide";
-        vide.textContent = "Aucun résultat";
-        liste.appendChild(vide);
-      }
+      setActive(Math.max(0, shown.findIndex(function(o){ return o.i === sel.selectedIndex; })));
     }
-    bouton.addEventListener("click", function () {
-      if (!panneau.hidden) { fermer(); return; }
-      document.dispatchEvent(new CustomEvent("amee:searchable:ouvrir", { detail: racine }));
-      filtrer();
-      panneau.hidden = false;
-      bouton.setAttribute("aria-expanded", "true");
-      recherche.focus();
+    function setActive(k){
+      active = k; [].forEach.call(list.children, function(li, j){ li.classList.toggle('is-active', j === k); });
+      if(k > -1){ input.setAttribute('aria-activedescendant', id+'-o'+k); var el = list.children[k]; if(el && el.scrollIntoView) el.scrollIntoView({block:'nearest'}); }
+    }
+    function open(){ list.hidden = false; input.setAttribute('aria-expanded','true'); render(''); input.select(); }
+    function close(){ list.hidden = true; input.setAttribute('aria-expanded','false'); input.removeAttribute('aria-activedescendant'); input.value = current(); }
+    function pick(k){ var o = shown[k]; if(!o) return; sel.selectedIndex = o.i; sel.dispatchEvent(new Event('change',{bubbles:true})); close(); }
+    input.addEventListener('focus', open); input.addEventListener('click', function(){ if(list.hidden) open(); });
+    input.addEventListener('input', function(){ list.hidden = false; input.setAttribute('aria-expanded','true'); render(input.value); });
+    input.addEventListener('keydown', function(e){
+      if(e.key === 'ArrowDown'){ e.preventDefault(); if(list.hidden) open(); else setActive(Math.min(shown.length-1, active+1)); }
+      else if(e.key === 'ArrowUp'){ e.preventDefault(); setActive(Math.max(0, active-1)); }
+      else if(e.key === 'Enter'){ if(!list.hidden && active > -1){ e.preventDefault(); pick(active); } }
+      else if(e.key === 'Escape'){ if(!list.hidden){ e.preventDefault(); close(); } }
+      else if(e.key === 'Tab'){ close(); }
     });
-    document.addEventListener("amee:searchable:ouvrir", function (event) {
-      if (event.detail !== racine) fermer();
-    });
-    recherche.addEventListener("input", filtrer);
-    recherche.addEventListener("keydown", function (event) {
-      if (event.key === "Escape") { fermer(); bouton.focus(); }
-      if (event.key === "ArrowDown") { event.preventDefault(); (liste.querySelector("button") || recherche).focus(); }
-      if (event.key === "Enter") { event.preventDefault(); var premier = liste.querySelector("button"); if (premier) premier.click(); }
-    });
-    document.addEventListener("pointerdown", function (event) {
-      if (!racine.contains(event.target)) fermer();
-    });
-    select.addEventListener("change", afficherChoix);
-    if (label) label.addEventListener("click", function (event) { event.preventDefault(); bouton.focus(); });
-    afficherChoix();
+    input.addEventListener('blur', close);
+    input.value = current();
+    sel.hidden = true; sel.setAttribute('aria-hidden','true'); sel.tabIndex = -1;
+    if(sel.disabled) input.disabled = true;
+    var parent = sel.parentNode; parent.insertBefore(wrap, sel); wrap.appendChild(input); wrap.appendChild(list); wrap.appendChild(sel);
   }
-
-  function demarrer() {
-    document.querySelectorAll("select.js-searchable").forEach(initialiser);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer);
-  else demarrer();
+  window.ameeSearchable = function(root){ (root||document).querySelectorAll('select.js-searchable').forEach(enhance); };
+  document.addEventListener('DOMContentLoaded', function(){ window.ameeSearchable(document); });
 })();
