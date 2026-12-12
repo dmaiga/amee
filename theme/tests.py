@@ -199,12 +199,12 @@ def test_la_liste_des_articles_utilise_des_cartes_a_cadre_fixe(client, membre_de
 
 
 def test_toute_page_des_espaces_est_posee_dans_le_conteneur_de_page():
-    """Lot 17 : plus de page dont le texte repose directement sur le fond."""
+    """Lot 17 : plus de page dont le texte repose directement sur le fond (conteneur `amee-page`, ou `page` du nouveau système)."""
     manquants = []
     for dossier in ("portals/templates/membres", "portals/templates/pourvoyeurs", "portals/templates/candidat",
                     "backoffice/templates/backoffice"):
         for chemin in (RACINE / dossier).rglob("*.html"):
             texte = chemin.read_text(encoding="utf-8")
-            if "{% block content %}" in texte and "{% extends" in texte and "amee-page" not in texte:
+            if "{% block content %}" in texte and "{% extends" in texte and "amee-page" not in texte and 'class="page' not in texte:
                 manquants.append(str(chemin.relative_to(RACINE)))
     assert not manquants, f"pages sans conteneur amee-page : {manquants}"
