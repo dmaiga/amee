@@ -274,8 +274,33 @@ def member_profile(request):
                 and membership.date_expiration <= timezone.now().date() + timedelta(days=30)
                 and membership.date_expiration >= timezone.now().date()
             ),
+            "completude": completude_profil(request.user, consultant_profile),
         }
     )
+
+
+def completude_profil(user, profil):
+    """Éléments qui rendent un profil consultant convaincant : (renseignés, total, manquants avec lien pour compléter).
+
+    Seulement pour un consultant ayant un dossier ; `None` sinon."""
+    if profil is None:
+        return None
+    from django.urls import reverse
+    dossier = reverse("roster_profile")
+    elements = [
+        ("Photo", bool(user.photo), reverse("edit_profile")),
+        ("Titre professionnel", bool(profil.titre_professionnel), dossier),
+        ("Résumé de votre parcours", bool(profil.resume_public), dossier),
+        ("Secteurs d'intervention", bool(profil.secteurs_pour_pourvoyeurs), dossier),
+        ("Zones d'intervention", bool(profil.zones_pour_pourvoyeurs), dossier),
+        ("Langues", bool(profil.langues), dossier),
+        ("Années d'expérience", profil.annees_experience_ees is not None, dossier),
+        ("Profil LinkedIn", bool(profil.lien_linkedin), dossier),
+        ("CV partageable", bool(profil.cv_public), dossier),
+    ]
+    renseignes = sum(1 for _, ok, _ in elements if ok)
+    return {"renseignes": renseignes, "total": len(elements), "pourcentage": round(100 * renseignes / len(elements)),
+            "manquants": [{"libelle": nom, "lien": lien} for nom, ok, lien in elements if not ok]}
 
 @login_required
 @portal_access_required("espace")

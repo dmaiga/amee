@@ -1,318 +1,117 @@
 {% extends "base_espace.html" %}
+{% block title %}Mon profil{% endblock %}
 {% block content %}
+<div class="page">
+  <div class="page-head">
+    <div><h1>Mon profil</h1><p class="lead">Vos informations, ce que les autres voient de vous, et votre adhésion.</p></div>
+    <div class="page-head__actions"><a class="btn btn--primary" href="{% url 'edit_profile' %}">Modifier mon profil</a></div>
+  </div>
 
-<div class="amee-page">
-
-<!-- ================= HEADER ================= -->
-<div class="flex flex-col md:flex-row items-center gap-6 pb-8 border-b border-base-300">
-
-    <div class="avatar">
-        <div class="w-24 rounded-xl bg-base-200 ring-1 ring-base-300 shadow-sm">
-            {% if request.user.photo %}
-                <img src="{{ request.user.photo.url }}" />
-            {% else %}
-                <div class="flex items-center justify-center h-full text-2xl font-black">
-                    {{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}
-                </div>
-            {% endif %}
-        </div>
+  <section class="fiche">
+    {% if request.user.photo %}<img class="avatar avatar--xl" style="object-fit:cover" src="{{ request.user.photo.url }}" alt="">{% else %}<span class="avatar avatar--xl" aria-hidden="true">{{ request.user.first_name|slice:":1" }}{{ request.user.last_name|slice:":1" }}</span>{% endif %}
+    <div class="fiche__body">
+      <h1 style="font-size:24px">{{ request.user.get_full_name }}</h1>
+      <p class="lead">{% if consultant_profile.titre_professionnel %}{{ consultant_profile.titre_professionnel }}{% else %}{{ request.user.get_role_display }}{% endif %}</p>
+      <div class="meta"><span>{{ request.user.get_role_display }}{% if request.user.id_membre_association %} · N° {{ request.user.id_membre_association }}{% endif %}</span></div>
     </div>
+  </section>
 
-    <div class="flex-1 text-center md:text-left">
-        <h1 class="text-3xl font-black tracking-tight">
-            {{ request.user.get_full_name }}
-        </h1>
+  <div class="grid-2">
+    <section class="panel" aria-labelledby="p-visi">
+      <div class="panel__head"><h2 id="p-visi">Visibilité</h2></div>
+      {% if request.user.profil_prive %}
+        <p style="margin:0 0 8px"><span class="badge badge--warning">Profil privé</span></p>
+        <p style="margin:0 0 12px">Vous n'apparaissez plus dans les recherches ni dans l'annuaire. Seules les personnes de votre registre (contacts et conversations déjà ouvertes) peuvent vous écrire, et les pourvoyeurs ne peuvent ni vous voir ni vous inviter.</p>
+        <form method="post" action="{% url 'profil_visibilite' %}">{% csrf_token %}<input type="hidden" name="visible" value="1"><button class="btn btn--primary btn--sm" type="submit">Rendre mon profil visible</button></form>
+      {% else %}
+        <p style="margin:0 0 8px"><span class="badge badge--success">Profil visible</span></p>
+        <p style="margin:0 0 12px">Votre nom, votre prénom, votre photo et votre titre sont visibles des autres membres et, pour un consultant, des pourvoyeurs connectés.</p>
+        <form method="post" action="{% url 'profil_visibilite' %}">{% csrf_token %}<input type="hidden" name="visible" value="0"><button class="btn btn--secondary btn--sm" type="submit" onclick="return confirm('Passer en profil privé ? Vous disparaîtrez des recherches et de l\'annuaire.')">Passer en profil privé</button></form>
+      {% endif %}
+      {% if consultant_profile.statut == "VALIDE" %}<p style="margin:12px 0 0"><a href="{% url 'roster_dashboard' %}">Gérer ma disponibilité</a></p>{% endif %}
+    </section>
 
-        <p class="text-sm opacity-60 uppercase tracking-wider mt-1">
-            {{ request.user.get_role_display }}{% if request.user.id_membre_association %} • N° {{ request.user.id_membre_association }}{% endif %}
-        </p>
-
-        <a href="{% url 'edit_profile' %}" class="btn btn-sm btn-outline mt-4">
-            Modifier mon profil
-        </a>
-    </div>
-
-</div>
-
-
-<!-- ================= INFOS + ADHESION ================= -->
-<div class="grid md:grid-cols-2 gap-6">
-
-<!-- COORDONNEES -->
-<div class="card bg-base-100 border border-base-300 shadow-sm">
-<div class="card-body space-y-4">
-
-<h3 class="text-xs uppercase font-black opacity-50">
-Coordonnées
-</h3>
-
-<div class="space-y-3 text-sm">
-    <div>
-        <span class="opacity-50 text-xs uppercase">Email</span>
-        <p class="font-semibold">{{ request.user.email }}</p>
-    </div>
-
-    <div>
-        <span class="opacity-50 text-xs uppercase">Téléphone</span>
-        <p class="font-semibold">{{ request.user.phone|default:"—" }}</p>
-    </div>
-    <div>
-        <span class="opacity-50 text-xs uppercase">Téléphone secondaire</span>
-        <p class="font-semibold">{{ request.user.secondary_phone|default:"—" }}</p>
-    </div>
-
-    <div>
-        <span class="opacity-50 text-xs uppercase">Localisation</span>
-        <p class="font-semibold">
-            {% if request.user.nationalite or request.user.pays_residence %}{{ request.user.nationalite }}{% if request.user.nationalite and request.user.pays_residence %} · {% endif %}{{ request.user.pays_residence }}{% else %}<span class="opacity-60 font-normal">Non renseignée</span> <a class="link link-primary text-sm font-normal" href="{% url 'edit_profile' %}">Compléter</a>{% endif %}
-        </p>
-    </div>
-</div>
-
-</div>
-</div>
-
-<!-- ADHESION -->
-<div class="card bg-base-100 border border-base-300 shadow-sm">
-<div class="card-body space-y-3">
-
-<div class="flex items-center justify-between gap-3">
-<span class="text-xs uppercase font-black opacity-50">Adhésion AMEE</span>
-{% if membership and membership.est_membre_actif %}<span class="badge badge-success">Active</span>{% else %}<span class="badge badge-warning">À régulariser</span>{% endif %}
-</div>
-
-{% if request.user.membership %}
-
-    {% if membership.est_membre_actif %}
-
-        <div class="text-xl font-black text-primary">Membre actif</div>
-
-        {% if request.user.membership.jours_restants %}
-        <p class="text-sm opacity-70">
-
-        {% if request.user.membership.jours_restants > 30 %}
-        Valide encore {{ request.user.membership.jours_restants }} jours
-
-        {% elif request.user.membership.jours_restants > 7 %}
-        Expire bientôt ({{ request.user.membership.jours_restants }} jours)
-
-        {% else %}
-        <span class="text-warning font-semibold">
-        Expiration imminente ({{ request.user.membership.jours_restants }} jours)
-        </span>
-
-        {% endif %}
-        </p>
-        {% endif %}
-        {% if membership.date_expiration %}<p class="text-xs opacity-60">Valide jusqu’au {{ membership.date_expiration|date:"d/m/Y" }}</p>{% endif %}
-
-    {% else %}
-
-        <div class="text-2xl font-black text-error">
-        Adhésion expirée
-        </div>
-
-        <p class="text-sm opacity-70">
-        Veuillez contacter l’AMEE pour connaître les modalités de renouvellement.
-        </p>
-
+    {% if completude %}
+    <section class="panel" aria-labelledby="p-compl">
+      <div class="panel__head"><h2 id="p-compl">Complétude du profil</h2></div>
+      <div role="progressbar" aria-label="Profil complété" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ completude.pourcentage }}" style="height:8px;background:var(--bg-inset);border-radius:999px;margin:0 0 12px"><div style="width:{{ completude.pourcentage }}%;height:8px;background:var(--brand);border-radius:999px"></div></div>
+      <p style="margin:0 0 8px"><strong>{{ completude.renseignes }} élément{{ completude.renseignes|pluralize }} sur {{ completude.total }}</strong> renseigné{{ completude.renseignes|pluralize }}.</p>
+      {% if completude.manquants %}
+      <ul class="plain">{% for m in completude.manquants %}<li class="doc-line"><span>{{ m.libelle }} <span class="absent">Non renseigné</span></span><a href="{{ m.lien }}">Compléter</a></li>{% endfor %}</ul>
+      {% else %}<p class="absent" style="margin:0">Votre profil est complet.</p>{% endif %}
+    </section>
     {% endif %}
+  </div>
 
-{% else %}
+  <div class="layout-2" style="margin-top:16px">
+    <div>
+      <section class="panel" aria-labelledby="p-coord">
+        <div class="panel__head"><h2 id="p-coord">Coordonnées</h2></div>
+        <div class="vis"><span class="vis__tag"><i data-lucide="lock" class="ic"></i>Partagées seulement après une mise en relation que vous acceptez</span></div>
+        <dl class="kv">
+          <dt>E-mail</dt><dd>{{ request.user.email }}</dd>
+          <dt>Téléphone</dt><dd>{% if request.user.phone %}{{ request.user.phone }}{% else %}<span class="absent">Non renseigné</span> <a href="{% url 'edit_profile' %}">Compléter</a>{% endif %}</dd>
+          <dt>Téléphone secondaire</dt><dd>{% if request.user.secondary_phone %}{{ request.user.secondary_phone }}{% else %}<span class="absent">Non renseigné</span>{% endif %}</dd>
+          <dt>Localisation</dt><dd>{% if request.user.nationalite or request.user.pays_residence %}{{ request.user.nationalite }}{% if request.user.nationalite and request.user.pays_residence %} · {% endif %}{{ request.user.pays_residence }}{% else %}<span class="absent">Non renseignée</span> <a href="{% url 'edit_profile' %}">Compléter</a>{% endif %}</dd>
+        </dl>
+      </section>
 
-<div class="text-2xl font-black text-error">
-Aucune adhésion enregistrée
-</div>
+      <section class="panel" aria-labelledby="p-dossier">
+        <div class="panel__head"><h2 id="p-dossier">Dossier d'adhésion</h2></div>
+        <div class="vis"><span class="vis__tag"><i data-lucide="lock" class="ic"></i>Réservé à vous et à la gestion</span></div>
+        {% if membership %}
+        <dl class="kv">
+          <dt>Éligibilité</dt><dd>{{ membership.get_eligibilite_option_display }}</dd>
+          <dt>Diplôme</dt><dd>{% if membership.diplome_niveau or membership.diplome_intitule %}{{ membership.get_diplome_niveau_display|default:"" }}{% if membership.diplome_niveau and membership.diplome_intitule %} — {% endif %}{{ membership.diplome_intitule }}{% else %}<span class="absent">Non renseigné</span>{% endif %}</dd>
+          {% if membership.cv_document %}<dt>CV soumis</dt><dd><a href="{{ membership.cv_document.url }}">Voir</a></dd>{% endif %}
+          {% if membership.diplome_document %}<dt>Justificatif du diplôme</dt><dd><a href="{{ membership.diplome_document.url }}">Voir</a></dd>{% endif %}
+        </dl>
+        {% else %}<p class="absent" style="margin:0">Aucun dossier d'adhésion enregistré.</p>{% endif %}
+      </section>
 
-<p class="text-sm opacity-70">
-Contactez l’administration.
-</p>
-
-{% endif %}
-
-<div class="border-t border-base-200 pt-3 mt-1">
-    <p class="text-xs font-bold uppercase opacity-50 mb-2">Paiements récents</p>
-    {% for paiement in paiements|slice:":3" %}
-    <div class="flex justify-between gap-3 text-sm py-1"><span>{{ paiement.get_categorie_display }} · {{ paiement.date_transaction|date:"d/m/Y" }}</span><strong>{{ paiement.montant }} FCFA</strong></div>
-    {% empty %}<p class="text-sm opacity-60">Aucun paiement pour le moment.</p>{% endfor %}
-    <a href="#historique-paiements" class="link link-primary text-sm mt-2 inline-block">Voir l’historique des paiements</a>
-</div>
-
-</div>
-</div>
-</div>
-<div id="historique-paiements" class="card bg-base-100 border border-base-300 shadow-sm scroll-mt-24">
-    <div class="card-body space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <div><h3 class="text-sm uppercase font-black">Historique des paiements</h3><p class="text-xs opacity-60">Paiements d’adhésion et cotisations enregistrés.</p></div>
-            {% if expiration_proche %}<span class="badge badge-warning">Renouvellement à prévoir</span>{% endif %}
+      <section class="panel" aria-labelledby="p-roster">
+        <div class="panel__head"><h2 id="p-roster">Statut consultant AMEE</h2>
+          {% if consultant_profile %}{% if consultant_profile.statut == "VALIDE" %}<span class="badge badge--success">Consultant certifié</span>{% elif consultant_profile.statut == "SOUMIS" %}<span class="badge badge--warning">Évaluation en cours</span>{% elif consultant_profile.statut == "REFUSE" %}<span class="badge badge--danger">Corrections requises</span>{% else %}<span class="badge badge--neutral">Dossier en préparation</span>{% endif %}{% endif %}
         </div>
-        {% if paiements %}
-        <div class="overflow-x-auto"><table class="table table-sm"><thead><tr><th>Date</th><th>Nature</th><th class="text-right">Montant</th></tr></thead><tbody>
-            {% for paiement in paiements %}<tr><td>{{ paiement.date_transaction|date:"d/m/Y" }}</td><td>{{ paiement.get_categorie_display }}</td><td class="text-right font-semibold">{{ paiement.montant }} FCFA</td></tr>{% endfor %}
-        </tbody></table></div>
-        {% else %}<p class="text-sm opacity-60">Vos paiements d’adhésion et de cotisation apparaîtront ici dès qu’ils seront enregistrés par la Trésorerie.</p>{% endif %}
+        {% if not consultant_profile %}
+          <p style="margin:0 0 12px"><strong>Rejoindre le roster AMEE.</strong> Déposez votre candidature pour devenir consultant expert.</p>
+          <a href="{% url 'roster_profile' %}" class="btn btn--primary btn--sm">Postuler</a>
+        {% elif consultant_profile.statut == "BROUILLON" %}
+          <p style="margin:0 0 12px">Finalisez votre dossier pour le soumettre.</p><a href="{% url 'roster_profile' %}" class="btn btn--primary btn--sm">Continuer mon dossier</a>
+        {% elif consultant_profile.statut == "SOUMIS" %}
+          <p style="margin:0">Votre candidature est en cours d'évaluation par l'AMEE.</p>
+        {% elif consultant_profile.statut == "VALIDE" %}
+          <p style="margin:0 0 12px">Votre profil est actif dans le roster AMEE.</p><a href="{% url 'roster_profile' %}" class="btn btn--secondary btn--sm">Modifier mon profil consultant</a>
+        {% elif consultant_profile.statut == "REFUSE" %}
+          <p style="margin:0 0 8px">Votre dossier nécessite des modifications.</p>
+          {% if consultant_profile.motif_refus %}<div class="banner banner--warning"><i data-lucide="info" class="ic"></i><p><strong>Motif :</strong> {{ consultant_profile.motif_refus }}</p></div>{% endif %}
+          <a href="{% url 'roster_profile' %}" class="btn btn--primary btn--sm">Continuer mon dossier</a> <a href="{% url 'roster_reexamen' %}" class="btn btn--secondary btn--sm">Demander un réexamen</a>
+        {% endif %}
+      </section>
     </div>
+
+    <div>
+      <section class="panel" aria-labelledby="p-adh">
+        <div class="panel__head"><h2 id="p-adh">Adhésion et paiements</h2>{% if membership and membership.est_membre_actif %}<span class="badge badge--success">Active</span>{% else %}<span class="badge badge--warning">À régulariser</span>{% endif %}</div>
+        {% if membership %}
+          {% if membership.est_membre_actif %}
+            <p style="margin:0 0 4px"><strong>Membre actif</strong></p>
+            {% if membership.jours_restants %}<p style="margin:0 0 4px">{% if membership.jours_restants > 30 %}Valide encore {{ membership.jours_restants }} jours.{% elif membership.jours_restants > 7 %}Expire bientôt ({{ membership.jours_restants }} jours).{% else %}<strong>Expiration imminente ({{ membership.jours_restants }} jours).</strong>{% endif %}</p>{% endif %}
+            {% if membership.date_expiration %}<p class="help" style="margin:0 0 8px;color:var(--ink-muted)">Valide jusqu'au {{ membership.date_expiration|date:"d/m/Y" }}.</p>{% endif %}
+            {% if expiration_proche %}<span class="badge badge--warning">Renouvellement à prévoir</span>{% endif %}
+          {% else %}
+            <p style="margin:0 0 4px"><strong>Adhésion expirée</strong></p><p style="margin:0">Veuillez contacter l'AMEE pour connaître les modalités de renouvellement.</p>
+          {% endif %}
+        {% else %}
+          <p style="margin:0 0 4px"><strong>Aucune adhésion enregistrée</strong></p><p style="margin:0">Contactez l'administration.</p>
+        {% endif %}
+        <h3 style="margin:16px 0 8px;font-size:16px">Historique des paiements</h3>
+        {% if paiements %}
+        <ul class="plain">{% for paiement in paiements %}<li class="doc-line"><span>{{ paiement.get_categorie_display }}<span class="cell-sub">{{ paiement.date_transaction|date:"d/m/Y" }}</span></span><strong>{{ paiement.montant }} FCFA</strong></li>{% endfor %}</ul>
+        {% else %}<p class="absent" style="margin:0">Aucun paiement pour le moment. Vos paiements d'adhésion et de cotisation apparaîtront ici dès qu'ils seront enregistrés par la Trésorerie.</p>{% endif %}
+        <p style="margin:12px 0 0"><a href="{% url 'membership_detail' %}">Voir mon adhésion</a></p>
+      </section>
+    </div>
+  </div>
 </div>
-<!-- ================= DOSSIER ADHESION ================= -->
-<div class="card bg-base-100 border border-base-300 shadow-sm">
-<div class="card-body space-y-4">
-
-<h3 class="text-xs uppercase font-black">
-Dossier d’adhésion
-</h3>
-
-{% if membership %}
-
-<div class="space-y-3 text-sm">
-
-<div>
-<span class=" text-xs uppercase">Éligibilité</span>
-<p class="font-semibold">
-{{ membership.get_eligibilite_option_display }}
-</p>
-</div>
-
-<div>
-<span class="text-xs uppercase">Diplôme</span>
-<p class="font-semibold">
-{% if membership.diplome_niveau or membership.diplome_intitule %}{{ membership.get_diplome_niveau_display|default:"" }}{% if membership.diplome_niveau and membership.diplome_intitule %} — {% endif %}{{ membership.diplome_intitule }}{% else %}<span class="opacity-60 font-normal">Non renseigné</span>{% endif %}
-</p>
-</div>
-
-{% if membership.cv_document %}
-<div class="flex justify-between items-center">
-<span class="text-xs uppercase">CV soumis</span>
-
-<a href="{{ membership.cv_document.url }}"
-class="btn btn-xs btn-outline">
-Voir
-</a>
-</div>
-{% endif %}
-
-{% if membership.diplome_document %}
-<div class="flex justify-between items-center">
-<span class="text-xs uppercase">Diplôme</span>
-
-<a href="{{ membership.diplome_document.url }}"
-class="btn btn-xs btn-outline">
-Voir
-</a>
-</div>
-{% endif %}
-
-</div>
-
-{% else %}
-
-<p class="text-sm opacity-60">
-Aucun dossier d’adhésion enregistré.
-</p>
-
-{% endif %}
-
-</div>
-</div>
-<!-- ================= ROSTER ================= -->
-<div class="space-y-4">
-
-<h3 class="text-xs uppercase font-black opacity-50">
-Statut Consultant AMEE
-</h3>
-
-{% if not consultant_profile %}
-
-<div class="card bg-base-100 border border-dashed border-primary shadow-sm">
-<div class="card-body flex md:flex-row flex-col justify-between items-center gap-4">
-
-<div>
-<h4 class="font-bold">Rejoindre le roster AMEE</h4>
-<p class="text-xs opacity-70">
-Déposez votre candidature pour devenir consultant expert.
-</p>
-</div>
-
-<a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">
-Postuler
-</a>
-
-</div>
-</div>
-
-{% else %}
-
-<div class="card bg-base-100 border border-base-300 shadow-sm">
-<div class="card-body flex flex-col md:flex-row justify-between gap-6">
-
-<div>
-
-<span class="text-xs uppercase opacity-40 font-black">
-État du dossier
-</span>
-
-{% if consultant_profile.statut == "BROUILLON" %}
-<h3 class="text-xl font-black text-warning">Dossier en préparation</h3>
-<p class="text-xs opacity-60">Finalisez votre dossier pour soumission.</p>
-
-{% elif consultant_profile.statut == "SOUMIS" %}
-<h3 class="text-xl font-black text-primary">Évaluation en cours</h3>
-<p class="text-xs opacity-60">
-Votre candidature est en cours d’évaluation par l’AMEE.
-</p>
-
-{% elif consultant_profile.statut == "VALIDE" %}
-<h3 class="text-xl font-black text-success">Consultant certifié</h3>
-<p class="text-xs opacity-60">
-Votre profil est actif dans le roster AMEE.
-</p>
-
-{% elif consultant_profile.statut == "REFUSE" %}
-<h3 class="text-xl font-black text-error">Corrections requises</h3>
-<p class="text-xs opacity-60">
-Votre dossier nécessite des modifications.
-</p>
-
-{% if consultant_profile.motif_refus %}
-<div class="mt-3 p-3 bg-error/10 text-error text-xs rounded-lg">
-<strong>Motif :</strong> {{ consultant_profile.motif_refus }}
-</div>
-{% endif %}
-{% endif %}
-
-</div>
-
-
-<!-- ACTIONS -->
-<div class="flex flex-col gap-2">
-
-{% if consultant_profile.statut == "VALIDE" %}
-<a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">
-Modifier mon profil consultant
-</a>
-{% endif %}
-
-{% if consultant_profile.statut == "BROUILLON" or consultant_profile.statut == "REFUSE" %}
-<a href="{% url 'roster_profile' %}" class="btn btn-primary btn-sm">
-Continuer mon dossier
-</a>
-{% endif %}
-
-{% if consultant_profile.statut == "REFUSE" %}
-<a href="{% url 'roster_reexamen' %}" class="btn btn-outline btn-sm">
-Demander réexamen
-</a>
-{% endif %}
-
-</div>
-
-</div>
-</div>
-
-{% endif %}
-
-</div>
-
-</div>
-
 {% endblock %}
