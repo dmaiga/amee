@@ -12,4 +12,3 @@ Règles métier de référence et notes de conception (documents livrés au 2026
 | [contenus-publication.md](contenus-publication.md) | Quatre familles, états et audiences | Règles toujours valables |
 | [candidature-consultant.md](candidature-consultant.md) | Parcours en 4 étapes « devenir consultant », référentiels | Règles toujours valables |
 | [cadrage-modeles-identite.md](cadrage-modeles-identite.md) | Inventaire de `User`, `Membership`, `ConsultantProfile` et répartition cible | Cadrage (validé) |
-| [navigation-pourvoyeur.md](navigation-pourvoyeur.md), [navigation-membre-consultant.md](navigation-membre-consultant.md), [charte-pages-formulaires.md](charte-pages-formulaires.md) | Menus et pages d'avant la refonte de l'interface | **Historique** : le menu et le rendu ont été refaits (voir `portals/context_processors.py` et la [charte des espaces connectés](../charte-ui/charte-espaces-connectes.md)) |
