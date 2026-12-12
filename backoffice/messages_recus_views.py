@@ -44,6 +44,7 @@ def messages_recus(request):
     return render(request, "backoffice/messages_recus/liste.html", {
         "page": page, "statut": statut, "objet": objet, "recherche": recherche,
         "statuts": MessageContact.STATUT_CHOICES, "objets": OBJETS_CONTACT,
+        "statuts_comptes": [(valeur, libelle, comptes[valeur]) for valeur, libelle in MessageContact.STATUT_CHOICES],
         "comptes": comptes, "total": total, "requete": requete.urlencode(),
         "bloques": ExpediteurBloque.objects.count() if statut == MessageContact.SPAM else 0,
     })

@@ -1216,8 +1216,8 @@ def test_la_liste_montre_les_nouveaux_avec_pastille_et_le_menu_compte_les_non_ou
     _message(nom="Diallo", prenom="Moussa", email="m@exemple.ml", statut="LU")
     page = client.get(reverse("bo_messages_recus")).content.decode()
     assert "Awa Traoré" in page and "Moussa Diallo" in page and "76 00 00 00" not in page    # tél. dans la fiche
-    assert "shadow-md" in page and "bg-warning/10" in page      # carte ombrée ; ligne « Nouveau » teintée
-    assert page.count('badge badge-warning">Nouveau') == 1
+    assert 'class="is-selected"' in page      # la ligne « Nouveau » est mise en évidence
+    assert page.count('badge badge--warning">Nouveau') == 1
     menu = client.get(reverse("bo_dashboard")).content.decode()
     assert "Messages reçus" in menu and 'class="count" aria-label="1 à traiter">1<' in menu
 
@@ -1308,7 +1308,7 @@ def test_signaler_un_spam_bloque_l_expediteur_et_range_ses_messages_dans_l_ongle
     page = client.get(reverse("bo_messages_recus")).content.decode()
     assert "Vrai" in page and "Pub2" not in page
     page_spams = client.get(reverse("bo_messages_recus"), {"statut": "SPAM"}).content.decode()
-    assert "Pub2" in page_spams and "bg-error/10" in page_spams    # les spams ont leur couleur
+    assert "Pub2" in page_spams and 'badge badge--danger">Spam' in page_spams    # les spams sont étiquetés
     assert 'class="count" aria-label="1 à traiter">1<' in client.get(reverse("bo_dashboard")).content.decode()
     # son prochain message est ignoré en silence : même réponse, rien d'enregistré ni d'envoyé
     client.logout()
