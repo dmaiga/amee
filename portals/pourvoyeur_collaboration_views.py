@@ -139,6 +139,11 @@ def request_contact_pourvoyeur(request):
         messages.error(request, "Cet appel à mission est clôturé.")
         return redirect("pourvoyeur_mission_detail", pk=mission.pk)
 
+    # Un consultant en profil privé ne reçoit pas d'invitation, sauf s'il a lui-même postulé à cet appel.
+    if profil.user.profil_prive and not mission.applications.filter(consultant=profil.user).exists():
+        messages.error(request, "Ce consultant n'est pas joignable pour une invitation.")
+        return redirect("pourvoyeur_mission_detail", pk=mission.pk)
+
     try:
         ContactRequest.objects.create(
             pourvoyeur=request.user,

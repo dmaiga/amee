@@ -2,6 +2,8 @@
 
 from collections import defaultdict
 
+from audit.services import enregistrer_evenement
+
 from django.contrib import messages
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
@@ -459,6 +461,11 @@ def roster_detail(request, profil_id):
         .prefetch_related("historique"),
         pk=profil_id
     )
+    if profil.user.profil_prive:
+        enregistrer_evenement(
+            domaine="ROSTER", action="consultation_profil_prive", objet=profil, acteur=request.user,
+            instantane={"personne": profil.user.email, "id_consultant": profil.id_consultant or ""},
+        )
 
     type_profil = ContentType.objects.get_for_model(ConsultantProfile)
     types_declarations = (

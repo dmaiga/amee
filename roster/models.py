@@ -479,8 +479,6 @@ class ConsultantProfile(models.Model):
 
     # Visibilité facultative pour les pourvoyeurs connectés : nom, prénom et photo.
     # Non cochée par défaut, modifiable à tout moment sans revalidation.
-    publication_publique = models.BooleanField(default=False)
-    publication_acceptee_le = models.DateTimeField(null=True, blank=True)
 
     # Traçabilité des modifications depuis la validation; aucun rappel ou réexamen automatique.
     profil_modifie_le = models.DateTimeField(null=True, blank=True)
@@ -548,6 +546,11 @@ class ConsultantProfile(models.Model):
             return False
 
         return True
+
+    @classmethod
+    def visibles(cls):
+        """Profils du roster visibles des pourvoyeurs et du réseau : publiés et non passés en profil privé."""
+        return cls.publies().exclude(user__profil_prive=True)
 
     @classmethod
     def publies(cls):
@@ -745,17 +748,6 @@ class ConsultantProfile(models.Model):
             and self.profil_modifie_le and self.date_validation
             and self.profil_modifie_le > self.date_validation
         )
-
-    def definir_publication(self, publie, enregistrer=True):
-        """Choix du consultant : identité visible ou non des pourvoyeurs connectés."""
-        publie = bool(publie)
-        if publie and not self.publication_publique:
-            self.publication_acceptee_le = timezone.now()
-        elif not publie:
-            self.publication_acceptee_le = None
-        self.publication_publique = publie
-        if enregistrer:
-            self.save(update_fields=["publication_publique", "publication_acceptee_le"])
 
     def definir_recommandation(self, recommande):
         """Marque ou retire « Recommandé par l'AMEE » (décision du Bureau)."""

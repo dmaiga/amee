@@ -41,7 +41,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
         )
 
         queryset = (
-            ConsultantProfile.publies()
+            ConsultantProfile.visibles()
             .select_related("user")
             .prefetch_related("secteurs_structures__secteur", "zones_structurees__zone")
             .annotate(
@@ -111,9 +111,7 @@ class ExpertListView(PortalAccessMixin,LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["secteurs_catalogue"] = SecteurActivite.objects.filter(est_actif=True).order_by("ordre", "libelle")
-        context["consultants_choix"] = (ConsultantProfile.publies().select_related("user")
-            .annotate(acces_contact=acces_contact_annotation(self.request.user))
-            .filter(Q(publication_publique=True) | Q(acces_contact=True))
+        context["consultants_choix"] = (ConsultantProfile.visibles().select_related("user")
             .exclude(user_id__in=utilisateurs_bloques_ids(self.request.user))
             .order_by("user__last_name", "user__first_name"))
         secteur_code = self.request.GET.get("secteur", "").strip()
@@ -157,6 +155,7 @@ class PourvoyeurExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVie
                 deja_collabore=Exists(collaborations),
                 acces_contact=acces_contact_annotation(pourvoyeur),
             )
+            .filter(Q(user__profil_prive=False) | Q(acces_contact=True))  # un profil privé reste ouvert à son registre
             .exclude(user_id__in=utilisateurs_bloques_ids(pourvoyeur))
         )
 
@@ -189,7 +188,7 @@ class PourvoyeurExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVie
 def demander_mise_en_contact(request, consultant_id):
     """Le pourvoyeur d'emploi demande à entrer en contact avec un consultant du roster."""
 
-    profil = get_object_or_404(ConsultantProfile.publies(), pk=consultant_id)
+    profil = get_object_or_404(ConsultantProfile.visibles(), pk=consultant_id)
 
     if request.method != "POST":
         return redirect("pourvoyeur_expert_detail", consultant_id=profil.pk)

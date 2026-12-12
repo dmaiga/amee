@@ -142,6 +142,7 @@ def register_view(request):
                         first_name=data["first_name"], last_name=data["last_name"],
                         phone=data["phone"], pays_residence=data["pays_residence"],
                         donnees_acceptees=data["accepte_donnees"],
+                        reseau_accepte=data["accepte_reseau"],
                     )
 
                     envoye = inscription.envoyer_confirmation(user)

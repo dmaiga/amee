@@ -136,8 +136,6 @@
       </div>
       {% endif %}
 
-      {{ form.publier_profil.as_field_group }}
-
       <div class="amee-champ-aide mb-2">
         Lisez le <a href="{% url 'reglement_roster' %}" target="_blank" rel="noopener" class="link">règlement du roster</a> avant de confirmer.{% if not reglement_approuve %} Ce texte est en cours de validation : l'envoi de la candidature n'est pas encore possible.{% endif %}
       </div>
@@ -201,7 +199,6 @@
     {"label": "E-mail professionnel", "name": "email_professionnel"},
     {"label": "Téléphone professionnel", "name": "telephone_professionnel"},
     {"label": "Lien LinkedIn", "name": "lien_linkedin"},
-    {"label": "Nom et photo visibles des pourvoyeurs", "name": "publier_profil", "type": "check"},
     {"label": "Règlement accepté", "name": "accepte_reglement", "type": "check"}
   ]}
 ]

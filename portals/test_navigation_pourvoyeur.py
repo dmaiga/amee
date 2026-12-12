@@ -84,12 +84,13 @@ def test_annuaire_selectionne_un_consultant_visible_sans_exposer_les_profils_ano
     profils = []
     for prenom, visible in (("Awa", True), ("Binta", False)):
         consultant = User.objects.create_user(email=f"{prenom.lower()}-filtres@test.ml", password="x",
-                                              role="CONSULTANT", first_name=prenom, last_name="Traore")
+                                              role="CONSULTANT", first_name=prenom, last_name="Traore",
+                                              profil_prive=not visible)
         Membership.objects.create(user=consultant, statut="VALIDE",
                                   date_expiration=timezone.now().date() + timedelta(days=100))
         profils.append(ConsultantProfile.objects.create(
             user=consultant, statut="VALIDE", titre_professionnel="Hydrologie",
-            publication_publique=visible, date_validation=timezone.now()))
+            date_validation=timezone.now()))
     client.force_login(pourvoyeur)
 
     html = client.get(reverse("pourvoyeur_experts")).content.decode()

@@ -105,7 +105,8 @@ class PourvoyeurMissionCreateView(PortalAccessMixin,LoginRequiredMixin, CreateVi
         if mission.type_publication == "PUBLIQUE":
             consultants = User.objects.filter(
                 role="CONSULTANT",
-                profil_roster__statut="VALIDE"
+                profil_roster__statut="VALIDE",
+                profil_prive=False,  # un profil privé ne reçoit pas de mission
             )
             for consultant in consultants:
                 Notification.objects.create(

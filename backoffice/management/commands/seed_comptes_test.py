@@ -93,8 +93,6 @@ class Command(BaseCommand):
             "date_validation": now,
             "valide_par": admin,
             "statut_professionnel": "OUVERT",
-            "publication_publique": True,
-            "publication_acceptee_le": now,
         }
         # Le compte Bureau fictif cumule les espaces pour vérifier le parcours
         # membre-consultant ↔ backoffice. Le seed reste strictement local.

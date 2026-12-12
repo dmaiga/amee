@@ -25,7 +25,7 @@ def _consultant(email, prenom="Aminata", nom="KONATE", publier=False, titre="Sp�
     Membership.objects.create(user=user, statut="VALIDE", date_expiration=timezone.now().date() + timedelta(days=100))
     profil = ConsultantProfile.objects.create(
         user=user, statut="VALIDE", titre_professionnel=titre, resume_public="Résumé.",
-        domaines_expertise="Eau", publication_publique=publier,
+        domaines_expertise="Eau",
         cv_document=SimpleUploadedFile("e.pdf", PDF, "application/pdf"), date_validation=timezone.now(),
     )
     return user, profil
@@ -139,15 +139,16 @@ def test_le_bureau_ne_peut_pas_etre_bloque(a):
 
 # ---------- Écrans ----------
 
-def test_reseau_masque_l_identite_non_publiee_et_exclut_soi_et_les_bloques(client, a, b):
+def test_reseau_nomme_les_profils_visibles_et_exclut_prives_soi_et_bloques(client, a, b):
     c, _ = _consultant("c@test.ml", "Cheick", "SIDIBE", publier=True, titre="Ingénieur public")
     d, _ = _consultant("d@test.ml", "Djeneba", "COULIBALY", titre="Bloquée")
     services.bloquer(a[0], d)
+    User.objects.filter(pk=b[0].pk).update(profil_prive=True)
     client.force_login(a[0])
     page = client.get(reverse("reseau_consultants")).content.decode()
-    assert "Cheick SIDIBE" in page                       # identité publiée
-    assert "Boubacar" not in page and "DIALLO" not in page  # identité masquée
-    assert "Hydrogéologue" in page
+    assert "Cheick SIDIBE" in page                       # profil visible : nommé
+    assert "Boubacar" not in page and "DIALLO" not in page  # profil privé : absent
+    assert "Hydrogéologue" not in page
     assert "Spécialiste EIES" not in page and "Bloquée" not in page  # soi-même et bloqués absents de la liste
 
 

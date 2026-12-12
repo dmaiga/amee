@@ -140,7 +140,7 @@ Il est transmis aux pourvoyeurs après votre accord. Vous pouvez le remplacer qu
 
 <form method="post" action="{% url 'roster_disponibilite' %}" class="space-y-3 border-t pt-4">
 {% csrf_token %}
-<h3 class="font-bold">Ma disponibilité et ma visibilité</h3>
+<h3 class="font-bold">Ma disponibilité</h3>
 <label class="form-control">
 <span class="label-text">Situation actuelle</span>
 <select name="statut_professionnel" class="select select-bordered w-full">
@@ -153,15 +153,7 @@ Il est transmis aux pourvoyeurs après votre accord. Vous pouvez le remplacer qu
 <input type="checkbox" name="est_disponible" class="toggle toggle-success"{% if profil.est_disponible %} checked{% endif %}>
 <span class="label-text">Visible dans le roster et disponible pour de nouvelles missions</span>
 </label>
-<div class="border rounded-xl p-4 space-y-2">
-<label class="flex items-center gap-3">
-<input type="checkbox" name="publication_publique" class="toggle toggle-success"{% if profil.publication_publique %} checked{% endif %}>
-<span class="label-text font-bold">Montrer mon nom, mon prénom et ma photo aux pourvoyeurs d'emploi connectés</span>
-</label>
-<p class="text-xs opacity-70">
-Facultatif. Si vous cochez, les pourvoyeurs d'emploi connectés voient votre <strong>nom, votre prénom et votre photo</strong> dans leur liste de consultants. Si vous ne cochez pas, votre identité reste masquée jusqu'à l'acceptation d'une demande de mise en relation. Dans tous les cas, vos coordonnées et votre CV ne sont partagés qu'après cette acceptation. Vous pouvez changer d'avis à tout moment.
-</p>
-</div>
+
 <button class="btn btn-primary btn-sm">Enregistrer</button>
 </form>
 

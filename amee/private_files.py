@@ -100,8 +100,8 @@ def _avatar(user, obj):
     profil = getattr(obj, "profil_roster", None)
     if not _active(user):
         return False
-    if (user.role == "POURVOYEUR" and profil and profil.publication_publique
-            and ConsultantProfile.publies().filter(pk=profil.pk).exists()):
+    if (user.role == "POURVOYEUR" and profil
+            and ConsultantProfile.visibles().filter(pk=profil.pk).exists()):
         return True
     if user.role == "POURVOYEUR" and _a_postule_chez(obj, user):
         return True  # une candidature reçue vaut accord de contact pour cet appel

@@ -28,7 +28,7 @@
     {% for p in profils %}
     <div class="card bg-base-100 border border-base-300">
         <div class="card-body space-y-2">
-            <p class="font-bold">{% if p.identite_visible %}{{ p.user.get_full_name }}{% else %}{{ p.id_consultant|default:"Consultant du roster" }}{% endif %}</p>
+            <p class="font-bold">{{ p.user.get_full_name }}</p>
             <p class="text-sm">{{ p.titre_professionnel|default:"—" }}</p>
             <p class="text-xs opacity-60">{{ p.get_niveau_seniorite_display|default:"" }}</p>
             {% if p.domaines_expertise %}<p class="text-xs opacity-70 line-clamp-2">{{ p.domaines_expertise }}</p>{% endif %}

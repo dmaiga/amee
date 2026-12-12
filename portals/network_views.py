@@ -51,7 +51,7 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
 
     def get_queryset(self):
         queryset = (
-            ConsultantProfile.publies()
+            ConsultantProfile.visibles()
             .exclude(user=self.request.user)
             .exclude(user_id__in=contacts.utilisateurs_bloques_ids(self.request.user))
             .select_related("user")
@@ -63,8 +63,8 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
                 Q(titre_professionnel__icontains=recherche)
                 | Q(domaines_expertise__icontains=recherche)
                 | Q(domaines_autres__icontains=recherche)
-                | Q(publication_publique=True, user__first_name__icontains=recherche)
-                | Q(publication_publique=True, user__last_name__icontains=recherche)
+                | Q(user__first_name__icontains=recherche)
+                | Q(user__last_name__icontains=recherche)
             ).distinct()
         return queryset
 
@@ -86,7 +86,6 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
                 etat[autre] = "ENVOYEE" if demande.demandeur_id == moi.pk else "RECUE"
         for profil in profils:
             profil.relation = etat.get(profil.user_id)
-            profil.identite_visible = profil.publication_publique or profil.relation == "ACCEPTEE"
         context["profils"] = profils
         context["recherche"] = self.request.GET.get("q", "").strip()
         return context
@@ -96,7 +95,7 @@ class ReseauConsultantsView(PortalAccessMixin, LoginRequiredMixin, ListView):
 @portal_access_required("consultant")
 @require_POST
 def reseau_demander(request, profil_id):
-    profil = get_object_or_404(ConsultantProfile.publies(), pk=profil_id)
+    profil = get_object_or_404(ConsultantProfile.visibles(), pk=profil_id)
     try:
         contacts.creer_demande(request.user, profil.user, message=request.POST.get("message", ""))
     except DemandeImpossible as erreur:

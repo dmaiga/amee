@@ -70,6 +70,8 @@
                     <div class="field">
                         <label class="row" for="{{ member_form.accepte_donnees.id_for_label }}">{{ member_form.accepte_donnees }} <span>{{ member_form.accepte_donnees.label }}</span></label>
                         {% for error in member_form.accepte_donnees.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
+                        <label class="row" for="{{ member_form.accepte_reseau.id_for_label }}">{{ member_form.accepte_reseau }} <span>{{ member_form.accepte_reseau.label }}</span></label>
+                        {% for error in member_form.accepte_reseau.errors %}<span class="field__error" role="alert">{{ error }}</span>{% endfor %}
                     </div>
                     <div><button type="submit" class="btn btn--primary btn--lg">Recevoir mon lien de confirmation</button></div>
                 </form>

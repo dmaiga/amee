@@ -290,7 +290,7 @@ def test_inscription_candidat_ne_demande_aucun_document(client, mailoutbox, anti
 
     reponse = client.post("/inscription/?type=member", {
         "user_type": "member", "email": "expert@test.ml", "first_name": "Moussa", "last_name": "Keita",
-        "phone": "+22371000000", "accepte_donnees": "on", **antiabus,
+        "phone": "+22371000000", "accepte_donnees": "on", "accepte_reseau": "on", **antiabus,
     })
     assert reponse.status_code == 302
     user = User.objects.get(email="expert@test.ml")

@@ -184,10 +184,18 @@ class CandidatRegistrationForm(DesignSystemFormMixin, forms.Form):
         error_messages={"required": "Vous devez accepter le traitement de vos données pour continuer."},
     )
 
+    accepte_reseau = forms.BooleanField(
+        label="J'accepte que mon nom, mon prénom, ma photo et mon titre soient visibles des autres membres et, si je deviens "
+              "consultant, des pourvoyeurs d'emploi connectés. Mon email et mon téléphone ne sont jamais montrés sans mon "
+              "accord, et je peux passer en profil privé à tout moment.",
+        error_messages={"required": "Vous devez accepter la règle du réseau pour continuer."},
+    )
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._apply_design_system()
         self.fields["accepte_donnees"].widget.attrs.pop("class", None)
+        self.fields["accepte_reseau"].widget.attrs.pop("class", None)
         self.fields["email"].widget.attrs["autocomplete"] = "email"
         self.fields["first_name"].widget.attrs["autocomplete"] = "given-name"
         self.fields["last_name"].widget.attrs["autocomplete"] = "family-name"

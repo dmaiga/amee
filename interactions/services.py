@@ -83,6 +83,8 @@ def _verifier_demandeur(demandeur, destinataire, mission):
         raise DemandeImpossible(MESSAGE_COMPTE_RESTREINT)
     if destinataire.role != "CONSULTANT":
         raise DemandeImpossible("Cette personne ne peut pas recevoir de demande de mise en relation.")
+    if destinataire.profil_prive:
+        raise DemandeImpossible("Ce consultant n'est pas joignable pour une nouvelle mise en relation.")
 
     if demandeur.role == "POURVOYEUR":
         if mission is not None and mission.pourvoyeur_id != demandeur.pk:

@@ -333,3 +333,16 @@ class ReinitialisationLimitee(auth_views.PasswordResetView):
             return redirect(self.get_success_url())
         return super().form_valid(form)
 
+
+
+@login_required
+@portal_access_required("member")
+def profil_visibilite(request):
+    """Passe le profil en privé ou le rend visible (réversible, sans pénalité)."""
+    if request.method != "POST":
+        return redirect("portal_dashboard")
+    from accounts.visibilite import definir_visibilite
+    visible = request.POST.get("visible") == "1"
+    definir_visibilite(request.user, visible)
+    messages.success(request, "Votre profil est de nouveau visible." if visible else "Votre profil est maintenant privé.")
+    return redirect("portal_dashboard")

@@ -76,25 +76,28 @@ Décisions de livraison (2026-12-11) : l'accès de gestion est la table `account
 
 Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). Dépend de 14 et du cadrage 23. Migration de données.
 
-- [ ] Réglage unique visible / privé, consentement horodaté à l'inscription (texte de la règle du réseau à valider).
-- [ ] Comptes existants : visibles par défaut, sans nouveau consentement.
-- [ ] Profil privé exclu de l'annuaire, du roster, des recherches et des invitations ; un consultant privé ne peut recevoir ni invitation ni mission.
-- [ ] Le pourvoyeur ne voit que des consultants visibles, jamais les membres.
-- [ ] Registre (contacts acceptés + conversations ouvertes) : seul le registre peut écrire à un profil privé.
-- [ ] Message permanent sur le tableau de bord, avec « Rendre mon profil visible ».
-- [ ] Le Bureau voit les profils privés, avec trace de chaque consultation dans l'audit.
-- [ ] Remplace `publication_publique` : migration et nettoyage des usages.
-- [ ] Tests d'opacité sur chaque liste de personnes (à ne pas régresser).
+- [x] Réglage unique visible / privé, consentement horodaté à l'inscription (texte de la règle du réseau à valider).
+- [x] Comptes existants : visibles par défaut, sans nouveau consentement.
+- [x] Profil privé exclu de l'annuaire, du roster, des recherches et des invitations ; un consultant privé ne peut recevoir ni invitation ni mission.
+- [x] Le pourvoyeur ne voit que des consultants visibles, jamais les membres.
+- [x] Registre (contacts acceptés + conversations ouvertes) : seul le registre peut écrire à un profil privé.
+- [x] Message permanent sur le tableau de bord, avec « Rendre mon profil visible ».
+- [x] Le Bureau voit les profils privés, avec trace de chaque consultation dans l'audit.
+- [x] Remplace `publication_publique` : migration et nettoyage des usages.
+- [x] Tests d'opacité sur chaque liste de personnes (à ne pas régresser).
+
+Décisions de livraison (2026-12-12) : `User.profil_prive` (faux pour tous les comptes existants) et `User.consentement_reseau_le` ; table `accounts.Consentement` (type, version, date) recopiée depuis `donnees_acceptees_le`, le règlement du roster et l'ancienne acceptation de publication (migration accounts 0012). `publication_publique` et `publication_acceptee_le` sont supprimés. `donnees_acceptees_le` et les champs du règlement restent en place (encore lus par l'inscription et le roster) : à retirer dans un lot de nettoyage. `ConsultantProfile.visibles()` = profils publiés non privés, utilisé par l'annuaire du pourvoyeur, le réseau des consultants, la demande de mise en relation et l'accès aux photos. Un consultant visible est nommé aux pourvoyeurs (plus de pseudonyme) ; `id_consultant` n'est plus qu'une référence interne. Registre : un pourvoyeur déjà en relation garde la fiche d'un consultant devenu privé (coordonnées partagées) mais ne le voit plus dans l'annuaire ; la messagerie reste ouverte avec les relations existantes. Un profil privé ne reçoit ni nouvelle demande de mise en relation, ni notification d'appel public, ni invitation, sauf s'il a lui-même postulé à l'appel. L'inscription d'un membre exige l'acceptation de la règle du réseau (texte à faire valider par le Bureau). Le message permanent et le bouton « Rendre mon profil visible » sont sur l'accueil membre, avec « Passer en profil privé » quand le profil est visible. Le Bureau voit les profils privés ; chaque ouverture d'une fiche privée laisse une trace d'audit (domaine Roster, action `consultation_profil_prive`). **À valider par le Bureau** : le texte de la case « règle du réseau » à l'inscription (portals/forms.py). **Sur le serveur** : `migrate` ; aucun compte ne change de visibilité.
+
 
 ## Lot 23 — Cadrage des modèles d'identité (étude avant code)
 
 Conception : [identite-visibilite-acces.md](docs/conception/identite-visibilite-acces.md). À faire avant la partie identité du lot 22.
 
 - [x] Inventaire des champs de `User`, `Membership` et `ConsultantProfile` : doublons, lieu de l'identité de base, champs à masquer.
-- [ ] Proposition de répartition cible et de migration, validée par toi avant tout code.
+- [x] Proposition de répartition cible et de migration, validée par toi avant tout code.
 - [x] Résultat noté sous le lot ; éventuellement de nouveaux lots issus de l'étude.
 
-Résultat (2026-12-12) : étude dans [cadrage-modeles-identite.md](docs/conception/cadrage-modeles-identite.md). Neuf doublons ou ambiguïtés relevés, dont un défaut (cinq gabarits du pourvoyeur lisent `membership.photo`, champ inexistant) et un écart important : `publication_publique` veut dire « montrer mon nom » alors que le lot 22 le remplace par « privé = absent de l'annuaire ». Répartition proposée : visibilité et consentement réseau sur `User`, adhésion en instantané, profil consultant, table `Consentement`, pas de fusion des diplômes ni des CV. **Case « proposition validée » à cocher après les cinq points à trancher (section 5 du document).**
+Résultat (2026-12-12) : étude dans [cadrage-modeles-identite.md](docs/conception/cadrage-modeles-identite.md). Neuf doublons ou ambiguïtés relevés, dont un défaut (cinq gabarits du pourvoyeur lisent `membership.photo`, champ inexistant) et un écart important : `publication_publique` veut dire « montrer mon nom » alors que le lot 22 le remplace par « privé = absent de l'annuaire ». Répartition proposée : visibilité et consentement réseau sur `User`, adhésion en instantané, profil consultant, table `Consentement`, pas de fusion des diplômes ni des CV. Proposition validée le 2026-12-12 (les cinq points tranchés : oui). Les correctifs sans risque ont été faits : photos des candidats, nom au lieu de `username`.
 
 ## Lot 24 — Reversement documentaire
 

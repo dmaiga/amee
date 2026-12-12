@@ -233,11 +233,6 @@ class ConsultantApplicationForm(ModelForm):
         help_text=f"Choisissez jusqu'à {referentiel.MAX_MOTS_CLES} domaines dans la liste. S'il en manque un, choisissez « Autre ».",
     )
 
-    publier_profil = forms.BooleanField(
-        required=False,
-        label="Montrer mon nom, mon prénom et ma photo aux pourvoyeurs d'emploi connectés",
-    )
-
     accepte_reglement = forms.BooleanField(
         required=True,
         label="J'ai lu et j'accepte le règlement du roster AMEE.",
@@ -304,8 +299,6 @@ class ConsultantApplicationForm(ModelForm):
         self._preremplir_depuis_l_adhesion()
         # Une nouvelle soumission exige un choix explicite ; aucune case précochée.
         self.fields["accepte_reglement"].initial = False
-        if self.instance.pk:
-            self.fields["publier_profil"].initial = self.instance.publication_publique
 
         self.fields["resume_public"].widget.attrs["placeholder"] = \
             "Décrivez brièvement votre parcours et vos points forts en quelques lignes..."
@@ -573,9 +566,6 @@ class ConsultantApplicationForm(ModelForm):
             profil.reglement_accepte_le = timezone.now()
             profil.reglement_version_acceptee = reglement.VERSION
 
-        # Choix de publication: facultatif, sans effet sur la validation.
-        profil.definir_publication(self.cleaned_data.get("publier_profil", False), enregistrer=False)
-
         if modification_apres_validation:
             profil.profil_modifie_le = timezone.now()
             profil.profil_modifie_par = user
@@ -636,22 +626,13 @@ class ConsultantDisponibiliteForm(ModelForm):
 
     class Meta:
         model = ConsultantProfile
-        fields = ["statut_professionnel", "est_disponible", "publication_publique"]
+        fields = ["statut_professionnel", "est_disponible"]
         labels = {
             "statut_professionnel": "Situation actuelle",
             "est_disponible": "Visible dans le roster et disponible pour de nouvelles missions",
-            "publication_publique": "Montrer mon nom, mon prénom et ma photo aux pourvoyeurs d'emploi connectés",
         }
-
-    def save(self, commit=True):
-        profil = super().save(commit=False)
-        profil.definir_publication(self.cleaned_data["publication_publique"], enregistrer=False)
-        if commit:
-            profil.save()
-        return profil
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["statut_professionnel"].widget.attrs["class"] = "select select-bordered w-full"
         self.fields["est_disponible"].widget.attrs["class"] = "toggle toggle-success"
-        self.fields["publication_publique"].widget.attrs["class"] = "toggle toggle-success"

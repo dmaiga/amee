@@ -126,10 +126,10 @@ def test_mission_confirmee_accorde_l_acces(consultant, pourvoyeur):
 def test_parcours_pourvoyeur_et_consultant(client, profil, consultant, pourvoyeur, mailoutbox):
     detail = reverse("pourvoyeur_expert_detail", args=[profil.pk])
 
-    # Avant: ni nom, ni coordonnées, ni lien vers le CV.
+    # Avant: le nom est visible (profil visible), mais ni coordonnées ni lien vers le CV.
     client.force_login(pourvoyeur)
     html = client.get(detail).content.decode()
-    assert "Aminata" not in html and consultant.email not in html and "linkedin.com/in/aminata" not in html
+    assert "Aminata" in html and consultant.email not in html and "linkedin.com/in/aminata" not in html
     assert "Demander une mise en relation" in html
 
     # Demande.
@@ -234,44 +234,40 @@ def test_un_pourvoyeur_ne_peut_pas_demander_pour_un_profil_non_publie(client, pr
     assert client.post(reverse("pourvoyeur_demander_contact", args=[profil.pk])).status_code == 404
 
 
-# ---------- Publication facultative ----------
+# ---------- Visibilité : profil privé (lot 22) ----------
 
-def test_identite_reserve_aux_pourvoyeurs_connectes_si_publication(client, profil, consultant, pourvoyeur):
+def test_un_profil_visible_est_nomme_aux_pourvoyeurs_et_un_profil_prive_disparait(client, profil, consultant, pourvoyeur):
+    from accounts.visibilite import definir_visibilite
+
     assert client.get(consultant.photo.url).status_code == 302
-
-    profil.definir_publication(True)
-    assert profil.publication_acceptee_le
-    assert client.get(consultant.photo.url).status_code == 302  # jamais public
     client.force_login(pourvoyeur)
     html = client.get(reverse("pourvoyeur_experts")).content.decode()
     consultant.refresh_from_db()
     assert "Aminata KONATE" in html and consultant.photo_miniature.url in html
     assert consultant.email not in html and "linkedin.com/in/aminata" not in html
     assert client.get(consultant.photo.url).status_code == 200
-    assert client.get(consultant.photo_miniature.url).status_code == 200
 
-    profil.definir_publication(False)
-    assert profil.publication_acceptee_le is None
+    definir_visibilite(consultant, False)
     assert "Aminata" not in client.get(reverse("pourvoyeur_experts")).content.decode()
+    assert client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).status_code == 404
+    assert client.get(consultant.photo.url).status_code == 403
 
 
-def test_la_publication_se_choisit_sans_revalidation(client, profil, consultant):
+def test_la_visibilite_se_choisit_depuis_l_accueil_sans_revalidation(client, profil, consultant):
     client.force_login(consultant)
-    client.post(reverse("roster_disponibilite"), {
-        "statut_professionnel": "OUVERT", "est_disponible": "on", "publication_publique": "on"})
-    profil.refresh_from_db()
-    assert profil.statut == "VALIDE" and profil.publication_publique
+    page = client.get(reverse("portal_dashboard")).content.decode()
+    assert "Passer en profil privé" in page
+    client.post(reverse("profil_visibilite"), {"visible": "0"})
+    consultant.refresh_from_db(); profil.refresh_from_db()
+    assert consultant.profil_prive and profil.statut == "VALIDE"
+    assert "Votre profil est privé" in client.get(reverse("portal_dashboard")).content.decode()
+    client.post(reverse("profil_visibilite"), {"visible": "1"})
+    consultant.refresh_from_db()
+    assert not consultant.profil_prive
 
-    client.post(reverse("roster_disponibilite"), {"statut_professionnel": "OUVERT", "est_disponible": "on"})
-    profil.refresh_from_db()
-    assert not profil.publication_publique
 
-
-def test_nom_visible_du_pourvoyeur_si_publication(client, profil, pourvoyeur):
+def test_nom_visible_du_pourvoyeur_sans_coordonnees(client, profil, pourvoyeur):
     client.force_login(pourvoyeur)
-    detail = reverse("pourvoyeur_expert_detail", args=[profil.pk])
-    assert "Aminata" not in client.get(detail).content.decode()
-    profil.definir_publication(True)
-    html = client.get(detail).content.decode()
+    html = client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).content.decode()
     assert "Aminata" in html
-    assert "consultant@test.ml" not in html  # le nom est public, pas les coordonnées
+    assert "consultant@test.ml" not in html  # le nom est visible, pas les coordonnées

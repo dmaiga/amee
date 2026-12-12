@@ -306,6 +306,7 @@ def test_la_photo_du_candidat_est_visible_du_pourvoyeur_qui_a_recu_sa_candidatur
     a.photo = SimpleUploadedFile("p.jpg", _jpeg(), "image/jpeg")
     a.save()
     autre_rh = _pourvoyeur("autre@entreprise.ml")
+    User.objects.filter(pk=a.pk).update(profil_prive=True)  # privé : seule la candidature ouvre la photo
     _candidature(a, rh)
     client.force_login(autre_rh)
     assert client.get(a.photo.url).status_code == 403

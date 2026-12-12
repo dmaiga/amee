@@ -31,7 +31,7 @@ def lien_confirmation(user):
     return absolute_url(reverse("confirmer_inscription", args=[jeton_confirmation(user)]))
 
 
-def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", pays_residence="", donnees_acceptees=False):
+def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", pays_residence="", donnees_acceptees=False, reseau_accepte=False):
     """Compte créé sans mot de passe utilisable, inactif jusqu'à la confirmation de l'email."""
     from accounts.models import User
 
@@ -41,7 +41,17 @@ def creer_compte_inactif(*, email, role, first_name="", last_name="", phone="", 
         donnees_acceptees_le=timezone.now() if donnees_acceptees else None,
     )
     set_unknown_password(user)
+    if reseau_accepte:
+        user.consentement_reseau_le = timezone.now()
     user.save()
+    if donnees_acceptees or reseau_accepte:
+        from accounts.models import Consentement
+        from accounts.visibilite import VERSION_REGLE_RESEAU
+        if donnees_acceptees:
+            Consentement.objects.create(user=user, type=Consentement.DONNEES, accepte_le=user.donnees_acceptees_le)
+        if reseau_accepte:
+            Consentement.objects.create(user=user, type=Consentement.RESEAU, version=VERSION_REGLE_RESEAU,
+                                        accepte_le=user.consentement_reseau_le)
     return user
 
 

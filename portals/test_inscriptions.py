@@ -25,7 +25,7 @@ POURVOYEUR = {
 }
 CANDIDAT = {
     "user_type": "member", "first_name": "Moussa", "last_name": "Keita", "email": "moussa@yahoo.fr",
-    "phone": "+22371000000", "accepte_donnees": "on",
+    "phone": "+22371000000", "accepte_donnees": "on", "accepte_reseau": "on",
 }
 
 

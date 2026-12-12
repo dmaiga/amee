@@ -95,13 +95,13 @@
             <div class="flex gap-4 items-start mb-4">
 <div class="avatar">
 
-{% if expert.user.photo and expert.acces_contact or expert.user.photo and expert.publication_publique %}
+{% if expert.user.photo %}
     <img src="{% if expert.user.photo_miniature %}{{ expert.user.photo_miniature.url }}{% else %}{{ expert.user.photo.url }}{% endif %}"
          class="w-16 h-16 rounded-xl object-cover border-2 border-base-300">
 {% else %}
     <div class="bg-base-200 text-base-content rounded-xl w-16 h-16 border-2 border-base-300 flex items-center justify-center">
         <span class="text-xl font-bold">
-            {% if expert.acces_contact or expert.publication_publique %}{{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}{% else %}?{% endif %}
+            {{ expert.user.first_name|slice:":1" }}{{ expert.user.last_name|slice:":1" }}
         </span>
     </div>
 {% endif %}
@@ -109,7 +109,7 @@
 </div>
                 <div class="flex-1">
                     <h2 class="font-bold text-lg">
-                        {% if expert.acces_contact or expert.publication_publique %}{{ expert.user.get_full_name }}{% else %}Expert certifié AMEE{% endif %}
+                        {{ expert.user.get_full_name }}
                     </h2>
 
                     <!-- ✅ CORRIGÉ -->

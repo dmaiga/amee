@@ -143,6 +143,9 @@ class User(AbstractUser):
     # accepte le traitement de ses données (case horodatée) dès le formulaire public.
     email_confirme_le = models.DateTimeField(null=True, blank=True)
     donnees_acceptees_le = models.DateTimeField(null=True, blank=True)
+    # Visibilité dans le réseau (lot 22) : la règle est « visible par défaut », la personne peut passer en privé.
+    profil_prive = models.BooleanField(default=False)
+    consentement_reseau_le = models.DateTimeField(null=True, blank=True)
 
     # LOGIN PAR EMAIL
     USERNAME_FIELD = "email"
@@ -294,3 +297,28 @@ class AccesGestion(models.Model):
     @property
     def description(self):
         return self.DESCRIPTIONS.get(self.role, "")
+
+
+class Consentement(models.Model):
+    """Consentement horodaté et versionné d'une personne (historique conservé)."""
+
+    DONNEES = "DONNEES"
+    RESEAU = "RESEAU"
+    REGLEMENT_ROSTER = "REGLEMENT_ROSTER"
+    TYPES = (
+        (DONNEES, "Traitement des données"),
+        (RESEAU, "Règle du réseau (identité visible des membres)"),
+        (REGLEMENT_ROSTER, "Règlement du roster"),
+    )
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="consentements")
+    type = models.CharField(max_length=20, choices=TYPES)
+    version = models.CharField(max_length=40, blank=True)
+    accepte_le = models.DateTimeField(default=timezone.now)
+
+    class Meta:
+        ordering = ["-accepte_le", "-pk"]
+        indexes = [models.Index(fields=["user", "type"], name="consent_user_type_idx")]
+
+    def __str__(self):
+        return f"{self.user} : {self.get_type_display()} ({self.accepte_le:%d/%m/%Y})"

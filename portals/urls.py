@@ -19,7 +19,7 @@ from portals.pourvoyeur_collaboration_views import (
 )
 from portals.member_dashboard_views import (
     ConsultantMissionDetailView, ConsultantMissionListView, edit_profile,
-    membership_detail, member_profile, notification_redirect, portal_dashboard,
+    membership_detail, member_profile, notification_redirect, portal_dashboard, profil_visibilite,
 )
 from portals.member_content_views import (
     article_detail, article_list, opportunity_detail, opportunities_list,
@@ -86,6 +86,7 @@ urlpatterns = [
     # ==========================================
     
     path("espace/", portal_dashboard, name="portal_dashboard"),
+    path("espace/visibilite/", profil_visibilite, name="profil_visibilite"),
     
     
     path("espace/profile/", member_profile, name="member_profile"),
