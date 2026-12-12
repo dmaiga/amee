@@ -5,6 +5,7 @@
 <div class="page page--form">
   <a class="back" href="{% if organisation %}{% url 'bo_organisation_detail' organisation.id %}{% else %}{% url 'bo_organisations_list' %}{% endif %}"><i data-lucide="arrow-left" class="ic"></i>Retour</a>
   <div class="page-head"><div><h1>{% if organisation %}Modifier {{ organisation.nom }}{% else %}Nouveau bureau membre{% endif %}</h1></div></div>
+  {% if organisation %}
   {% resume_erreurs form "Le bureau n'a pas pu être enregistré" %}
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
@@ -27,17 +28,49 @@
     {% if organisation %}
     <section class="panel" aria-labelledby="of-a"><div class="panel__head"><h2 id="of-a">Affiliation</h2></div>
       <div class="form-grid">{% champ form.date_affiliation facultatif=True %}</div></section>
-    {% else %}
-    {% resume_erreurs paiement_form "Le paiement d'affiliation n'est pas valide" %}
-    <section class="panel" aria-labelledby="of-p"><div class="panel__head"><h2 id="of-p">Paiement d'affiliation</h2></div>
+    {% endif %}
+    <div class="form-actions"><a href="{% if organisation %}{% url 'bo_organisation_detail' organisation.id %}{% else %}{% url 'bo_organisations_list' %}{% endif %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+  </form>
+  {% else %}
+  <ol class="stepper" data-assistant-etapes aria-label="Étapes">
+    <li><span class="stepper__n">1</span>Le bureau</li><li><span class="stepper__n">2</span>Représentant</li><li><span class="stepper__n">3</span>Paiement</li><li><span class="stepper__n">4</span>Vérification</li>
+  </ol>
+  {% resume_erreurs form "Le bureau n'a pas pu être enregistré" %}
+  {% resume_erreurs paiement_form "Le paiement d'affiliation n'est pas valide" %}
+  <form method="post" enctype="multipart/form-data" data-assistant novalidate>
+    {% csrf_token %}
+    <section class="panel" data-etape data-titre="Le bureau"><div class="panel__head"><h2>Le bureau</h2></div>
+      <div class="form-grid">
+        <div class="span-2">{% champ form.nom %}</div>
+        {% champ form.sigle facultatif=True %}
+        {% champ form.logo facultatif=True %}
+        {% champ form.email_contact %}
+        {% champ form.telephone facultatif=True %}
+        {% champ form.siege facultatif=True %}
+        {% champ form.site_web facultatif=True %}
+      </div></section>
+    <section class="panel" data-etape data-titre="Représentant" hidden><div class="panel__head"><h2>Représentant du bureau</h2></div>
+      <div class="form-grid">
+        {% champ form.representant_nom facultatif=True %}
+        {% champ form.representant_fonction facultatif=True %}
+        <div class="span-2">{% champ form.representant_email facultatif=True %}</div>
+      </div></section>
+    <section class="panel" data-etape data-titre="Paiement d'affiliation" hidden><div class="panel__head"><h2>Paiement d'affiliation</h2></div>
       <div class="form-grid">
         <div class="span-2">{% champ paiement_form.operation %}</div>
         {% champ paiement_form.montant_adhesion %}
         {% champ paiement_form.montant_cotisation facultatif=True aide="Requis pour « Adhésion + Cotisation »." %}
         <div class="span-2">{% champ paiement_form.description facultatif=True %}</div>
       </div></section>
-    {% endif %}
-    <div class="form-actions"><a href="{% if organisation %}{% url 'bo_organisation_detail' organisation.id %}{% else %}{% url 'bo_organisations_list' %}{% endif %}" class="btn btn--ghost">Annuler</a><button class="btn btn--primary" type="submit">Enregistrer</button></div>
+    <section class="panel" data-etape data-recap data-titre="Vérification" hidden><div class="panel__head"><h2>Vérification</h2></div>
+      <p class="help" style="margin-bottom:12px">Relisez avant d'enregistrer. « Modifier » ramène à l'étape concernée.</p>
+      <div class="vstack" data-recap-cible></div></section>
+    <div class="form-actions">
+      <button type="button" class="btn btn--ghost" data-assistant-prec hidden><i data-lucide="arrow-left" class="ic"></i>Précédent</button>
+      <button type="button" class="btn btn--primary" data-assistant-suiv>Suivant<i data-lucide="arrow-right" class="ic"></i></button>
+      <button type="submit" class="btn btn--primary" data-assistant-envoi hidden>Enregistrer le bureau</button>
+    </div>
   </form>
+  {% endif %}
 </div>
 {% endblock %}

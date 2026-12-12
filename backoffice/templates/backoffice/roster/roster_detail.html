@@ -69,7 +69,7 @@
   <div class="layout-2">
   <div>
     <section class="panel" aria-labelledby="r-elig"><div class="panel__head"><h2 id="r-elig">Éligibilité au Roster</h2>
-      {% if choix_decision and profil.statut != "REFUSE" %}<button type="button" class="btn btn--secondary btn--sm" data-dialog-open="dlg-eligibilite">Décider</button>{% endif %}</div>
+      {% if choix_decision and profil.statut == "SOUMIS" %}<button type="button" class="btn btn--secondary btn--sm" data-dialog-open="dlg-eligibilite">Décider</button>{% endif %}</div>
       <dl class="kv">
         <dt>Diplôme principal</dt><dd>{{ profil.get_diplome_principal_niveau_display|default:"—" }}{% if profil.diplome_principal_intitule %}, {{ profil.diplome_principal_intitule }}{% endif %}{% if profil.annee_diplome_principal %} ({{ profil.annee_diplome_principal }}){% endif %}<span class="cell-sub">{% if profil.diplome_principal_environnement %}En environnement, social ou connexe{% else %}Hors environnement{% endif %}</span></dd>
         <dt>Autre diplôme pertinent</dt><dd>{{ profil.autre_diplome_pertinent|default:"—" }}{% if profil.annee_autre_diplome %} ({{ profil.annee_autre_diplome }}){% endif %}</dd>

@@ -24,8 +24,9 @@ from memberships.models import Membership
 from messagerie.models import Conversation, Message
 from missions.models import Mission, MissionApplication
 from portals.models import Notification, PourvoyeurProfile
-from quality_control.models import Feedback
+from quality_control.models import Feedback, IncidentReview, Signalement
 from roster.models import (
+    CatalogProposal,
     ConsultantExpertise, ConsultantLangue, ConsultantProfile, ConsultantSecteur, ConsultantZoneGeographique,
     Expertise, Langue, SecteurActivite, ZoneGeographique, generer_id_consultant,
 )
@@ -126,6 +127,8 @@ class Command(BaseCommand):
             self._contenus(admin)
             self._tickets(membres + consultants[:3], admin)
             self._paiements(admin, membres)
+            self._qualite(admin)
+            self._propositions(consultants)
         self.stdout.write(self.style.SUCCESS(
             f"Démo prête : {len(consultants)} consultants (dont {len(PRIVES)} privés), {len(membres)} membres, "
             f"{len(pourvoyeurs) + 1} pourvoyeurs. Connexion : admin@example.test, bureau@example.test, "
@@ -354,3 +357,73 @@ class Command(BaseCommand):
                     "description": f"[Démo] {libelle}"}, envoyer_email=False)
         except Exception as erreur:  # les paiements ne doivent pas empêcher le reste de la démonstration
             self.stdout.write(self.style.WARNING(f"Paiements de démonstration ignorés : {erreur}"))
+
+    # ----- qualité : signalements, incidents, sanctions -----
+    def _qualite(self, admin):
+        """Un incident à chaque étape du parcours : ouvert, enquête, analyse, clos sans suite, avec sanction 1, 2 et 3."""
+        from quality_control.signalements import creer_signalement
+
+        if Signalement.objects.exists():
+            return
+        contacts = list(ContactRequest.objects.filter(
+            statut__in=["MISSION_CONFIRME", "MISSION_TERMINEE"], pourvoyeur__isnull=False, consultant__isnull=False,
+        ).select_related("pourvoyeur", "consultant", "mission")[:12])
+        faits = (
+            ("COMPORTEMENT", "Le consultant a tenu des propos déplacés lors de la réunion de cadrage avec l'équipe."),
+            ("TRAVAIL", "Les livrables remis ne correspondent pas au cahier des charges, malgré deux relances."),
+            ("ENGAGEMENT", "Le paiement convenu n'a pas été versé dans le délai prévu au contrat."),
+            ("CONFORMITE", "Des données du client ont été partagées sans autorisation avec un tiers."),
+            ("AUTRE", "Désaccord persistant sur le périmètre de la mission, sans issue après médiation."),
+            ("TRAVAIL", "Rapport rendu avec trois semaines de retard et sans explication."),
+        )
+        etapes = ("OUVERT", "OUVERT", "ENQUETE", "ANALYSE", "SANS_SUITE", "S1", "S2", "S3")
+        for contact, (categorie, texte), etape in zip(contacts, faits * 2, etapes):
+            auteur = contact.pourvoyeur if len(texte) % 2 else contact.consultant
+            try:
+                signalement = creer_signalement(auteur, contact, categorie, texte)
+            except Exception:
+                continue
+            incident = signalement.incident
+            if etape in ("ENQUETE", "ANALYSE", "SANS_SUITE", "S1", "S2", "S3"):
+                incident.enqueteur = admin
+                incident.statut = "ENQUETE"
+                incident.save(update_fields=["enqueteur", "statut"])
+                incident.journaliser(admin, "AFFECTATION", admin.email)
+            if etape == "ANALYSE":
+                incident.statut = "ANALYSE"
+                incident.rapport_enquete = "Entretiens menés avec les deux parties ; pièces demandées."
+                incident.save(update_fields=["statut", "rapport_enquete"])
+            elif etape == "SANS_SUITE":
+                incident.statut = "CLOTURE"
+                incident.decision = "SANS_SUITE"
+                incident.rapport_enquete = "Les faits ne sont pas établis."
+                incident.date_cloture = timezone.now()
+                incident.save(update_fields=["statut", "decision", "rapport_enquete", "date_cloture"])
+                incident.journaliser(admin, "CLOTURE_SANS_SUITE", "Faits non établis")
+            elif etape in ("S1", "S2", "S3"):
+                incident.rapport_enquete = "Faits confirmés par les pièces et les entretiens."
+                incident.decision = "SANCTION"
+                incident.save(update_fields=["rapport_enquete", "decision"])
+                try:
+                    incident.creer_sanction(
+                        int(etape[1]), "Sanction décidée par le Bureau (démonstration).",
+                        duree_mois=2 if etape == "S2" else None, acteur=admin)
+                except Exception:
+                    pass
+
+    # ----- référentiels : propositions « Autre » des consultants -----
+    def _propositions(self, consultants):
+        if CatalogProposal.objects.exists() or not consultants:
+            return
+        lignes = (
+            ("EXPERTISE", "Évaluation des risques de catastrophes", "Analyse des aléas naturels pour les projets d'infrastructure."),
+            ("EXPERTISE", "Économie circulaire", "Réemploi et valorisation des déchets dans les chaînes de production."),
+            ("SECTEUR", "Pêche et aquaculture", "Exploitation des ressources halieutiques."),
+            ("LANGUE", "Soninké", ""),
+            ("GEOGRAPHIE", "Delta intérieur du Niger", "Zone humide du centre du pays."),
+        )
+        for k, (type_terme, libelle, definition) in enumerate(lignes):
+            CatalogProposal.objects.create(
+                type_terme=type_terme, libelle_propose=libelle, definition_proposee=definition,
+                justification="Aucune entrée existante ne décrit mon domaine d'intervention.",
+                propose_par=consultants[k % len(consultants)])

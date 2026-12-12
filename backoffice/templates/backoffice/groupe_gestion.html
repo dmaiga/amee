@@ -19,25 +19,24 @@
       <div class="form-actions"><button class="btn btn--primary" type="submit">Ajouter au groupe</button></div>
     </form></section>
 
-  <h2 class="section-title">Personnes du groupe</h2>
+  <h2 class="section-title">Personnes habilitées</h2>
   <form method="post" action="{% url 'bo_groupe_gestion_lot' %}" id="lot-form" class="filters" aria-label="Action sur les personnes cochées">{% csrf_token %}
     <div class="filters__grid">
       <div class="field"><label for="lot-action">Pour les personnes cochées</label>
-        <select id="lot-action" name="action" class="select" required><option value="">Choisir une action</option><option value="retirer">Retirer l'accès</option><option value="retablir">Rétablir l'accès</option><option value="role">Changer le rôle</option></select></div>
+        <select id="lot-action" name="action" class="select" required><option value="">Choisir une action</option><option value="retirer">Retirer l'accès</option><option value="role">Changer le rôle</option></select></div>
       <div class="field"><label for="lot-role">Nouveau rôle (si changement)</label>
         <select id="lot-role" name="role" class="select"><option value="">—</option>{% for code, libelle, description in roles %}<option value="{{ code }}">{{ libelle }}</option>{% endfor %}</select></div>
     </div>
     <div class="filters__actions"><button class="btn btn--primary" type="submit" onclick="return confirm('Appliquer cette action aux personnes cochées ?')">Appliquer</button></div>
   </form>
   <div class="table-wrap"><table class="list"><caption class="sr-only">Personnes du groupe de gestion</caption>
-    <thead><tr><th scope="col"><input type="checkbox" aria-label="Tout cocher" onclick="document.querySelectorAll('input[name=acces]').forEach(c=>{if(!c.disabled)c.checked=this.checked})"></th><th scope="col">Personne</th><th scope="col">Rôle</th><th scope="col">Situation</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+    <thead><tr><th scope="col"><input type="checkbox" aria-label="Tout cocher" onclick="document.querySelectorAll('input[name=acces]').forEach(c=>{if(!c.disabled)c.checked=this.checked})"></th><th scope="col">Personne</th><th scope="col">Rôle</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody>
     {% for a in acces %}
     <tr>
       <td><input type="checkbox" name="acces" value="{{ a.pk }}" form="lot-form" aria-label="Choisir {{ a.user.get_full_name|default:a.user.email }}"{% if a.user_id == request.user.pk %} disabled{% endif %}></td>
       <td><span class="person__name">{{ a.user.get_full_name|default:a.user.email }}</span><span class="cell-sub">{{ a.user.email }}</span></td>
       <td style="white-space:normal">{{ a.get_role_display }}<span class="cell-sub">{{ a.description }}</span></td>
-      <td>{% if a.actif %}<span class="badge badge--success">Actif</span>{% else %}<span class="badge badge--neutral">Accès retiré</span>{% endif %}</td>
       <td class="col-actions">
         {% if a.user_id == request.user.pk %}<span class="cell-sub">Votre accès</span>
         {% else %}
@@ -45,15 +44,21 @@
           <label class="sr-only" for="role-{{ a.pk }}">Rôle de {{ a.user.get_full_name|default:a.user.email }}</label>
           <select id="role-{{ a.pk }}" name="role" class="select" style="width:auto;min-height:36px">{% for code, libelle, description in roles %}<option value="{{ code }}"{% if a.role == code %} selected{% endif %}>{{ libelle }}</option>{% endfor %}</select>
           <button name="action" value="role" class="btn btn--secondary btn--sm">Changer le rôle</button>
-          {% if a.actif %}<button name="action" value="retirer" class="btn btn--ghost btn--sm is-danger" onclick="return confirm('Retirer l\'accès à la gestion ?')">Retirer l'accès</button>
-          {% else %}<button name="action" value="retablir" class="btn btn--ghost btn--sm">Rétablir</button>{% endif %}
+          <button name="action" value="retirer" class="btn btn--ghost btn--sm is-danger" onclick="return confirm('Retirer l\'accès à la gestion ?')">Retirer l'accès</button>
         </form>
         {% endif %}
       </td>
     </tr>
     {% empty %}
-    <tr><td colspan="5" class="absent" style="padding:24px;text-align:center">Aucune personne dans le groupe.</td></tr>
+    <tr><td colspan="4" class="absent" style="padding:24px;text-align:center">Aucune personne dans le groupe.</td></tr>
     {% endfor %}
     </tbody></table></div>
+  {% if retires %}
+  <details class="panel"><summary style="cursor:pointer;font-weight:500">Accès retirés ({{ retires|length }})</summary>
+    <ul class="plain" style="margin-top:12px">{% for a in retires %}
+      <li style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><strong>{{ a.user.get_full_name|default:a.user.email }}</strong><span class="cell-sub">{{ a.user.email }} · {{ a.get_role_display }}</span></span>
+        <form method="post" action="{% url 'bo_groupe_gestion_modifier' a.pk %}">{% csrf_token %}<button name="action" value="retablir" class="btn btn--secondary btn--sm">Rétablir</button></form></li>{% endfor %}
+    </ul></details>
+  {% endif %}
 </div>
 {% endblock %}
