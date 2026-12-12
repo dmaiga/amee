@@ -40,9 +40,13 @@ if [ "$PULL" = 1 ]; then git pull --ff-only; fi
 APRES="$(git rev-parse --short HEAD 2>/dev/null || echo inconnu)"
 echo "Version: $AVANT -> $APRES"
 
-if [ "$AVANT" != "$APRES" ] && [ "$AVANT" != "inconnu" ] && ! git diff --quiet "$AVANT" "$APRES" -- requirements.txt; then
-    alerte "requirements.txt a changé : installer les dépendances à la main avant de continuer (pip install -r requirements.txt), puis relancer avec --sans-pull."
-    confirmer "Les dépendances sont-elles à jour ? Continuer le déploiement ?"
+if [ "$AVANT" != "$APRES" ] && [ "$AVANT" != "inconnu" ]; then
+    # Seules les lignes de dépendances comptent : un commentaire modifié n'est pas un changement.
+    CHANGEMENTS="$(git diff -U0 "$AVANT" "$APRES" -- requirements.txt | grep -E '^[+-]' | grep -vE '^(\+\+\+|---)' | grep -vE '^[+-][[:space:]]*(#|$)' || true)"
+    if [ -n "$CHANGEMENTS" ]; then
+        alerte "requirements.txt a changé : installer les dépendances à la main avant de continuer (pip install -r requirements.txt), puis relancer avec --sans-pull."
+        confirmer "Les dépendances sont-elles à jour ? Continuer le déploiement ?"
+    fi
 fi
 
 etape "4. Migrations"

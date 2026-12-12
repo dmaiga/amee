@@ -22,10 +22,17 @@ lire_env() {
 }
 
 trouver_python() {
+    # Ordre : PYTHON explicite, environnement virtuel actif, .venv/venv du projet, environnement cPanel
+    # (~/virtualenv/<chemin du projet>/<version>/bin/python), puis python3 du système.
     if [ -n "${PYTHON:-}" ]; then return; fi
+    if [ -n "${VIRTUAL_ENV:-}" ] && [ -x "$VIRTUAL_ENV/bin/python" ]; then PYTHON="$VIRTUAL_ENV/bin/python"; return; fi
     for candidat in .venv/bin/python venv/bin/python; do
         if [ -x "$candidat" ]; then PYTHON="$candidat"; return; fi
     done
+    local projet cpanel
+    projet="$(pwd)"
+    cpanel="$(ls -d "$HOME"/virtualenv/"${projet#"$HOME"/}"/*/bin/python 2>/dev/null | sort -V | tail -n1 || true)"
+    if [ -n "$cpanel" ] && [ -x "$cpanel" ]; then PYTHON="$cpanel"; return; fi
     PYTHON="$(command -v python3 || true)"
     [ -n "$PYTHON" ] || echec "Python introuvable (définir PYTHON=/chemin/vers/python)."
 }
