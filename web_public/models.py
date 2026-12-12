@@ -107,6 +107,12 @@ class ParametresAssociation(models.Model):
         help_text="Nombre maximal de demandes en attente de réponse qu'un pourvoyeur ou un consultant peut avoir en même temps.",
     )
 
+    delai_nouvelle_demande_jours = models.PositiveIntegerField(
+        "Délai avant de redemander une mise en relation (jours)", default=30, validators=[MinValueValidator(1)],
+        help_text="Après un refus, ou un accès retiré par le consultant, le demandeur doit attendre ce nombre de jours "
+                  "avant de lui faire une nouvelle demande.",
+    )
+
     modifie_le = models.DateTimeField(auto_now=True)
 
     class Meta:

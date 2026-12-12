@@ -16,7 +16,7 @@ from courrier.models import TypeCourrier
 from interactions import services as contacts
 from interactions.models import ContactRequest
 from interactions.services import (
-    DemandeImpossible, acces_contact_annotation, derniere_demande, utilisateurs_bloques_ids,
+    DemandeImpossible, acces_contact_annotation, derniere_demande, reprise_possible_le, utilisateurs_bloques_ids,
 )
 from portals.mixins import PortalAccessMixin
 from portals.models import Notification
@@ -225,6 +225,7 @@ class PourvoyeurExpertDetailView(PortalAccessMixin,LoginRequiredMixin, DetailVie
         )
 
         context["demande_contact"] = derniere_demande(self.request.user, expert_user)
+        context["reprise_le"] = reprise_possible_le(self.request.user, expert_user)
 
         context["historique"] = historique_collaboration(self.request.user, expert_user)
         context["nb_collaborations"] = len(context["historique"])

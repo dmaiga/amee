@@ -389,7 +389,7 @@ FAMILLES_PARAMETRES = [
          ["conservation_messages_mois", "conservation_tickets_mois", "conservation_incidents_sans_suite_mois",
           "conservation_incidents_sanction_mois", "conservation_notifications_mois", "conservation_contacts_mois",
           "conservation_courrier_jours", "conservation_courrier_echec_jours"]),
-        ("Réseau de contacts", "", ["max_demandes_contact_en_attente"]),
+        ("Réseau de contacts", "", ["max_demandes_contact_en_attente", "delai_nouvelle_demande_jours"]),
     ]),
 ]
 

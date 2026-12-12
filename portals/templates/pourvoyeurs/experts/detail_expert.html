@@ -28,6 +28,8 @@
         {% bouton_ecrire expert.user classe="btn btn--secondary" %}
       {% elif demande_contact and demande_contact.statut == "EN_ATTENTE" %}
         <span class="act-block"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-raison">Demande envoyée</button><span class="reason" id="dm-raison">Envoyée le {{ demande_contact.cree_le|date:"d/m/Y" }}. Le consultant décidera de l'accepter ou non.</span></span>
+      {% elif reprise_le %}
+        <span class="act-block"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-reprise">Demander une mise en relation</button><span class="reason" id="dm-reprise">Une précédente demande n'a pas abouti. Vous pourrez en refaire une à partir du {{ reprise_le|date:"d/m/Y" }}.</span></span>
       {% elif compte_pourvoyeur_restreint %}
         <span class="act-block"><button type="button" class="btn btn--secondary" disabled aria-describedby="dm-restreint">Demander une mise en relation</button><span class="reason" id="dm-restreint">{{ raison_compte_restreint }}</span></span>
       {% else %}
@@ -109,15 +111,12 @@
   </form>
 </dialog>
 
-{% if not expert.acces_contact %}{% if not demande_contact or demande_contact.statut != "EN_ATTENTE" %}
+{% if not expert.acces_contact and not reprise_le %}{% if not demande_contact or demande_contact.statut != "EN_ATTENTE" %}
 <dialog class="dialog" id="dlg-demande" aria-labelledby="dlg-demande-t">
   <form method="post" action="{% url 'pourvoyeur_demander_contact' expert.pk %}">
     {% csrf_token %}
     <div class="dialog__head"><h2 id="dlg-demande-t">Demander une mise en relation</h2><button type="button" class="icon-btn" data-dialog-close aria-label="Fermer"><i data-lucide="x"></i></button></div>
     <div class="dialog__body">
-      {% if demande_contact and demande_contact.statut == "REFUSEE" or demande_contact and demande_contact.statut == "RETIREE" %}
-      <div class="banner banner--warning"><i data-lucide="info" class="ic"></i><p>Une précédente demande n'a pas abouti. Vous pouvez en refaire une après un délai de 30 jours.</p></div>
-      {% endif %}
       <p>{{ expert.user.first_name }} décidera d'accepter ou non. Si elle ou il accepte, ses coordonnées et son CV deviennent visibles pour vous, et vous pouvez vous écrire.</p>
       {% if missions_pourvoyeur %}<div class="field"><label for="dm-mission">Appel à mission (facultatif)</label>
         <select id="dm-mission" name="mission" class="select js-searchable"><option value="">Sans appel à mission particulier</option>{% for m in missions_pourvoyeur %}<option value="{{ m.pk }}">{{ m.titre }}</option>{% endfor %}</select></div>{% endif %}

@@ -83,7 +83,7 @@ def test_nouvelle_demande_bloquee_apres_refus_puis_possible(consultant, pourvoye
         services.creer_demande(pourvoyeur, consultant)
 
     DemandeContact.objects.filter(pk=demande.pk).update(
-        repondu_le=timezone.now() - timedelta(days=services.DELAI_NOUVELLE_DEMANDE_JOURS + 1))
+        repondu_le=timezone.now() - timedelta(days=services.delai_nouvelle_demande_jours() + 1))
     assert services.creer_demande(pourvoyeur, consultant).statut == "EN_ATTENTE"
 
 
@@ -271,3 +271,18 @@ def test_nom_visible_du_pourvoyeur_sans_coordonnees(client, profil, pourvoyeur):
     html = client.get(reverse("pourvoyeur_expert_detail", args=[profil.pk])).content.decode()
     assert "Aminata" in html
     assert "consultant@test.ml" not in html  # le nom est visible, pas les coordonnées
+
+
+def test_date_de_reprise_et_delai_reglable(consultant, pourvoyeur):
+    from web_public.models import ParametresAssociation
+
+    demande = services.creer_demande(pourvoyeur, consultant)
+    services.repondre(demande, accepte=False)
+    reprise = services.reprise_possible_le(pourvoyeur, consultant)
+    assert reprise and (reprise - timezone.now()).days in (29, 30)
+    with pytest.raises(services.DemandeImpossible, match=f"{timezone.localtime(reprise):%d/%m/%Y}"):
+        services.creer_demande(pourvoyeur, consultant)
+    ParametresAssociation.objects.update_or_create(pk=1, defaults={"delai_nouvelle_demande_jours": 1})
+    DemandeContact.objects.filter(pk=demande.pk).update(repondu_le=timezone.now() - timedelta(days=2))
+    assert services.reprise_possible_le(pourvoyeur, consultant) is None
+    assert services.creer_demande(pourvoyeur, consultant).statut == "EN_ATTENTE"

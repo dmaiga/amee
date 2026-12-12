@@ -583,7 +583,7 @@ def test_modifier_les_parametres_change_le_site(client):
         "adresse": "Nouveau siège\nBamako", "telephone": "70 00 00 00", "telephone_href": "+22370000000",
         "email": "nouveau@amee-ml.com", "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12",
         "frais_adhesion": "7500", "cotisation_annuelle": "12000", "cotisation_bureau_etude": "150000",
-        "max_demandes_contact_en_attente": "25",
+        "max_demandes_contact_en_attente": "25", "delai_nouvelle_demande_jours": "14",
         "conservation_messages_mois": "24", "conservation_tickets_mois": "24",
         "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
         "conservation_notifications_mois": "12", "conservation_contacts_mois": "24",
@@ -593,6 +593,7 @@ def test_modifier_les_parametres_change_le_site(client):
     reponse = client.post(reverse("bo_parametres"), donnees)
     assert reponse.status_code == 302
     assert ParametresAssociation.charger().max_demandes_contact_en_attente == 25
+    assert ParametresAssociation.charger().delai_nouvelle_demande_jours == 14
     client.logout()
 
     contact = client.get(reverse("contact")).content.decode()
@@ -1129,7 +1130,7 @@ def test_parametres_normalisent_le_numero_whatsapp(client):
     params = ParametresAssociation.charger()
     donnees = {c: getattr(params, c) for c in ("adresse", "telephone", "telephone_href", "email", "linkedin", "recepisse",
                "date_creation", "frais_adhesion", "cotisation_annuelle", "cotisation_bureau_etude",
-               "max_demandes_contact_en_attente", "conservation_messages_mois", "conservation_tickets_mois",
+               "max_demandes_contact_en_attente", "delai_nouvelle_demande_jours", "conservation_messages_mois", "conservation_tickets_mois",
                "conservation_incidents_sans_suite_mois", "conservation_incidents_sanction_mois",
                "conservation_notifications_mois", "conservation_contacts_mois", "conservation_courrier_jours", "conservation_courrier_echec_jours",
                "courrier_taille_lot", "courrier_plafond_heure")}

@@ -12,7 +12,21 @@ from django.db import transaction
 from interactions.models import Blocage, DemandeContact
 from quality_control.restrictions import MESSAGE_COMPTE_RESTREINT, compte_restreint
 
-DELAI_NOUVELLE_DEMANDE_JOURS = 30
+def delai_nouvelle_demande_jours():
+    """Délai modifiable depuis le back-office (paramètres de l'association)."""
+    from web_public.models import ParametresAssociation
+    return ParametresAssociation.charger().delai_nouvelle_demande_jours
+
+
+def reprise_possible_le(demandeur, destinataire):
+    """Date à partir de laquelle une nouvelle demande est permise après un refus ou un retrait, sinon `None`."""
+    dernier = (DemandeContact.objects.filter(demandeur=demandeur, destinataire=destinataire,
+                                             statut__in=["REFUSEE", "RETIREE"], repondu_le__isnull=False)
+               .order_by("-repondu_le").first())
+    if dernier is None:
+        return None
+    reprise = dernier.repondu_le + timedelta(days=delai_nouvelle_demande_jours())
+    return reprise if timezone.now() < reprise else None
 
 
 def plafond_demandes_en_attente():
@@ -124,13 +138,11 @@ def creer_demande(demandeur, destinataire, message="", mission=None):
                 "Cette personne vous a déjà envoyé une demande, ou vous êtes déjà en relation. Répondez-y depuis « Mises en relation »."
             )
 
-    derniere_refus = existante.filter(statut__in=["REFUSEE", "RETIREE"]).order_by("-repondu_le").first()
-    if derniere_refus and derniere_refus.repondu_le:
-        reprise = derniere_refus.repondu_le + timedelta(days=DELAI_NOUVELLE_DEMANDE_JOURS)
-        if timezone.now() < reprise:
-            raise DemandeImpossible(
-                f"Le consultant a décliné une précédente demande. Vous pourrez en refaire une à partir du {reprise:%d/%m/%Y}."
-            )
+    reprise = reprise_possible_le(demandeur, destinataire)
+    if reprise:
+        raise DemandeImpossible(
+            f"Une précédente demande n'a pas abouti. Vous pourrez en refaire une à partir du {timezone.localtime(reprise):%d/%m/%Y}."
+        )
 
     en_attente = DemandeContact.objects.filter(demandeur=demandeur, statut="EN_ATTENTE").count()
     plafond = plafond_demandes_en_attente()

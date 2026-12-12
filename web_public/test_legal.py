@@ -80,7 +80,7 @@ def test_la_reference_apdp_se_regle_au_back_office(client):
     donnees = {
         "adresse": "Siège", "telephone": "70 00 00 00", "telephone_href": "+22370000000", "email": "a@amee-ml.com",
         "linkedin": "", "recepisse": "N° 1", "date_creation": "2016-10-12", "frais_adhesion": "5000",
-        "cotisation_annuelle": "10000", "cotisation_bureau_etude": "100000", "max_demandes_contact_en_attente": "20",
+        "cotisation_annuelle": "10000", "cotisation_bureau_etude": "100000", "max_demandes_contact_en_attente": "20", "delai_nouvelle_demande_jours": "30",
         "apdp_recepisse": "N° 99/APDP",
         "conservation_messages_mois": "24", "conservation_tickets_mois": "24",
         "conservation_incidents_sans_suite_mois": "12", "conservation_incidents_sanction_mois": "36",
