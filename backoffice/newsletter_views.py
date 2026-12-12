@@ -132,7 +132,7 @@ def mise_en_avant_action(request, pk):
             envoyes, echecs, restants = newsletter.demander_envoi(edition)
             texte = f"Envoi lancé : {envoyes} e-mail(s) parti(s)"
             if echecs:
-                texte += f", {echecs} échec(s) (repris au prochain passage)"
+                texte += f", {echecs} échec(s) (nouvel essai automatique)"
             if restants:
                 texte += f". Les {restants} autres partent progressivement, sans rien à faire de votre côté."
             messages.success(request, texte)

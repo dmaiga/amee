@@ -39,7 +39,7 @@ def courrier_action(request, pk):
         mail.statut, mail.tentatives = EmailEnFile.Statut.EN_ATTENTE, 0
         mail.prochain_essai_le = timezone.now()
         mail.save(update_fields=["statut", "tentatives", "prochain_essai_le"])
-        messages.success(request, "E-mail remis en file : il partira au prochain passage.")
+        messages.success(request, "E-mail remis en attente : il partira dans la minute.")
     elif action == "abandonner":
         mail.delete()
         messages.success(request, "E-mail abandonné et retiré du journal.")

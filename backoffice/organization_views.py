@@ -373,19 +373,19 @@ FAMILLES_PARAMETRES = [
          ["linkedin", "facebook", "youtube", "instagram", "x_twitter", "whatsapp"]),
         ("Protection des données", "", ["apdp_recepisse"]),
     ]),
-    ("E-mails", "Copie des messages de contact, envoi par lots et plafond horaire.", [
+    ("E-mails", "Copie des messages de contact et rythme d'envoi.", [
         ("Copie des messages de contact",
          "Chaque message du formulaire de contact part à l'adresse de contact ; ces personnes en reçoivent une copie cachée.",
          ["contact_copie_active", "contact_copie_emails"]),
         ("Envoi des e-mails",
-         "La commande planifiée envoie les e-mails en attente par lots, sans dépasser le plafond horaire.",
+         "Les e-mails partent progressivement, par petits groupes, sans dépasser le nombre par heure fixé par l'hébergeur.",
          ["courrier_taille_lot", "courrier_plafond_heure"]),
     ]),
     ("Tarifs et durées", "Tarifs affichés, durées de conservation et limites.", [
         ("Tarifs (FCFA)", "Affichés sur le site (page Devenir membre, FAQ). La trésorerie saisit les montants réellement encaissés.",
          ["frais_adhesion", "cotisation_annuelle", "cotisation_bureau_etude"]),
         ("Durées de conservation (mois / jours)",
-         "Au-delà, la commande planifiée purger_donnees_anciennes supprime les données. Affichées dans la politique de confidentialité.",
+         "Au-delà de ces durées, les données sont supprimées automatiquement. Ces durées sont affichées dans la politique de confidentialité.",
          ["conservation_messages_mois", "conservation_tickets_mois", "conservation_incidents_sans_suite_mois",
           "conservation_incidents_sanction_mois", "conservation_notifications_mois", "conservation_contacts_mois",
           "conservation_courrier_jours", "conservation_courrier_echec_jours"]),

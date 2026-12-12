@@ -94,8 +94,8 @@ class ParametresAssociation(models.Model):
 
     # --- Envoi des e-mails (file d'attente) ---
     courrier_taille_lot = models.PositiveIntegerField(
-        "E-mails par passage", default=50, validators=[MinValueValidator(1)],
-        help_text="Nombre maximal d'e-mails envoyés à chaque passage de la commande planifiée (chaque minute).")
+        "E-mails envoyés à chaque vague", default=50, validators=[MinValueValidator(1)],
+        help_text="Nombre maximal d'e-mails qui partent à chaque minute.")
     courrier_plafond_heure = models.PositiveIntegerField(
         "Plafond d'e-mails par heure", default=150, validators=[MinValueValidator(1)],
         help_text="Limite de l'hébergeur pour la file d'attente. Gardez une marge : la lettre d'information "

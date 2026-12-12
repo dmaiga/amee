@@ -31,11 +31,8 @@ Contrôles et reprises notés à la fin des lots archivés, à faire quand l'occ
 
 ## À faire avant de remettre l'outil à l'équipe de prise en charge
 
-- [ ] **Retirer le vocabulaire technique des textes que le Bureau lit** (noms de commandes, « tâche planifiée », « cron », chemins de documents). Le Bureau n'a pas à connaître ces mots ; la technique reste dans `docs/`. Textes à reprendre (fait pour la page Newsletter, dont un test garde l'absence de jargon) :
-  - Paramètres du site : aide de « Envoi des e-mails » (« commande planifiée… ») et de « Durées de conservation » (`purger_donnees_anciennes`) dans `backoffice/organization_views.py` ; aide du champ « E-mails par passage » dans `web_public/models.py` ;
-  - page « File d'envoi des e-mails » (`backoffice/templates/backoffice/courrier/file.html`) : nom de commande `envoyer_courrier_en_file` ;
-  - tout nouveau texte écrit pour le Bureau : dire ce que la personne voit et fait, pas comment la machine s'y prend.
-- [ ] Relire les libellés « Campagne », « édition », « lot », « passage » dans les pages et e-mails visibles du Bureau : préférer « envoi », « mise en avant », « nouveautés ».
+- [x] **Retirer le vocabulaire technique des textes que le Bureau lit** (fait le 2026-12-12) : paramètres du site (envoi des e-mails, durées de conservation), file d'e-mails, messages de la newsletter ; un test garde l'absence de ces mots sur les pages « File d'e-mails » et « Paramètres du site ». Tout nouveau texte pour le Bureau dit ce que la personne voit et fait, pas comment la machine s'y prend.
+- [x] Libellés « Campagne », « édition », « lot », « passage » relus dans les pages et messages du Bureau : « passage » et « lot » retirés des textes visibles (restent seulement dans le code et les commentaires).
 
 ## Mise en conformité de la documentation (adoption du squelette, 2026-12-10)
 

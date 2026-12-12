@@ -196,3 +196,11 @@ def test_retirer_la_gestion_laisse_l_espace_membre(client):
     reponse = client.get(reverse("login"))
     assert reponse.status_code == 302 and reponse.url == reverse("portal_dashboard")
     assert client.get(reverse("portal_dashboard")).status_code == 200
+
+
+def test_les_pages_du_bureau_sans_vocabulaire_technique(client, admin):
+    client.force_login(admin)
+    for nom in ("bo_courrier", "bo_parametres"):
+        page = client.get(reverse(nom)).content.decode().lower()
+        for mot in ("commande planifiée", "tâche planifiée", "cron", "purger_donnees", "envoyer_courrier", "au prochain passage"):
+            assert mot not in page, (nom, mot)

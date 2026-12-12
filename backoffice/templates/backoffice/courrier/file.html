@@ -4,7 +4,7 @@
 <div class="amee-page">
 <div class="amee-page-header">
 <h1>File d'e-mails</h1>
-<p class="text-sm opacity-70">Les e-mails différés partent au passage de la commande <code>envoyer_courrier_en_file</code> (chaque minute), par lots et sans dépasser le plafond horaire réglé dans les <a class="link" href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p>
+<p class="text-sm opacity-70">Les e-mails en attente partent progressivement, chaque minute, sans dépasser le nombre par heure réglé dans les <a class="link" href="{% url 'bo_parametres' %}">paramètres du site</a>. Le contenu d'un e-mail est supprimé dès son envoi.</p>
 </div>
 
 <div class="stats shadow border">
