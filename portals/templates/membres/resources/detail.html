@@ -7,6 +7,7 @@
   <div class="page-head"><div>
     <div class="card-item__meta" style="margin-bottom:8px"><span class="badge badge--neutral">{{ ressource.get_categorie_display }}</span><span>Publiée le {{ ressource.cree_le|date:"d/m/Y" }}</span></div>
     <h1>{{ ressource.titre }}</h1>
+    <a class="btn btn--primary" href="#r-fichier" style="margin-top:12px"><i data-lucide="arrow-down" class="ic"></i>{% if ressource.documents.all %}Télécharger les documents ({{ ressource.documents.all|length|add:1 }}){% else %}Télécharger le document{% endif %}</a>
   </div></div>
 
   <section class="panel" aria-labelledby="r-desc">
@@ -15,11 +16,17 @@
   </section>
 
   <section class="panel" aria-labelledby="r-fichier">
-    <div class="panel__head"><h2 id="r-fichier">Le fichier</h2></div>
+    <div class="panel__head"><h2 id="r-fichier">{% if ressource.documents.all %}Les documents{% else %}Le fichier{% endif %}</h2></div>
     <div class="doc-line">
-      <span>{% if ressource.extension %}Document {{ ressource.extension }}{% else %}Document{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %}</span>
+      <span>{{ ressource.titre }} · {% if ressource.extension %}{{ ressource.extension }}{% else %}Document{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %}</span>
       <a class="btn btn--primary" href="{% url 'resource_download' ressource.id %}"><i data-lucide="download" class="ic"></i>Télécharger</a>
     </div>
+    {% for doc in ressource.documents.all %}
+    <div class="doc-line">
+      <span>{{ doc.libelle }} · {{ doc.extension }}</span>
+      <a class="btn btn--primary" href="{{ doc.fichier.url }}" download><i data-lucide="download" class="ic"></i>Télécharger</a>
+    </div>
+    {% endfor %}
   </section>
 </div>
 </div>

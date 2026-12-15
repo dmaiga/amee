@@ -16,7 +16,7 @@ from django.utils.html import strip_tags
 from accounts.models import User
 from cms import video_traitement
 from cms.forms import VideoForm
-from backoffice.forms import ArticleDocumentFormSet, ArticleForm, OpportunityForm, ResourceForm
+from backoffice.forms import ArticleDocumentFormSet, ArticleForm, OpportunityForm, ResourceDocumentFormSet, ResourceForm
 from backoffice.cms_contenus import contenus
 from cms.models import Article, Gallery, Opportunity, Resource, Video
 from portals.models import Notification
@@ -131,14 +131,17 @@ def ressource_form(request, ressource_id=None):
             request.FILES,
             instance=ressource
         )
+        documents = ResourceDocumentFormSet(request.POST, request.FILES, instance=ressource, prefix="documents")
 
-        if form.is_valid():
+        if form.is_valid() and documents.is_valid():
             ressource = form.save(commit=False)
 
             if not ressource.publie_par:
                 ressource.publie_par = request.user
 
             ressource.save()
+            documents.instance = ressource
+            documents.save()
 
             # 🔔 NOTIFICATION MEMBRES / CONSULTANTS
             users = User.objects.filter(
@@ -157,12 +160,14 @@ def ressource_form(request, ressource_id=None):
 
     else:
         form = ResourceForm(instance=ressource)
+        documents = ResourceDocumentFormSet(instance=ressource, prefix="documents")
 
     return render(
         request,
         "backoffice/cms/ressources/ressource_form.html",
         {
             "form": form,
+            "documents": documents,
             "ressource": ressource,
         }
     )

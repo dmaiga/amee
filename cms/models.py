@@ -354,6 +354,28 @@ class Resource(SoftDeleteModel):
         super().save(*args, **kwargs)
 
 
+class ResourceDocument(models.Model):
+    """Document joint à une ressource (annexe, programme d'une salle…). Même accès que la ressource."""
+    ressource = models.ForeignKey(Resource, on_delete=models.CASCADE, related_name="documents")
+    titre = models.CharField(max_length=255, blank=True, help_text="Laisser vide pour afficher « Document »")
+    fichier = SecureFileField(upload_to="cms/resources/documents/", profile=uploads.OFFICE, private=True)
+    cree_le = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["cree_le", "pk"]
+
+    def __str__(self):
+        return self.libelle
+
+    @property
+    def libelle(self):
+        return self.titre or "Document"
+
+    @property
+    def extension(self):
+        return self.fichier.name.rsplit(".", 1)[-1].upper() if "." in self.fichier.name else ""
+
+
 class Mandat(models.Model):
     nom = models.CharField(max_length=100)
     date_debut = models.DateField()

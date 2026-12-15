@@ -1,6 +1,6 @@
 from amee.uploads import DOCUMENT, UploadValidator
 from django import forms
-from cms.models import Article,ArticleDocument,Resource,Opportunity
+from cms.models import Article,ArticleDocument,Resource,ResourceDocument,Opportunity
 from organizations.models import Organization
 from tresorerie.forms import PaymentMetadataMixin
 from django.utils import timezone
@@ -91,6 +91,27 @@ ArticleDocumentFormSet = forms.inlineformset_factory(
 )
 
 
+class ResourceDocumentForm(forms.ModelForm):
+    class Meta:
+        model = ResourceDocument
+        fields = ["titre", "fichier"]
+        widgets = {
+            "titre": forms.TextInput(attrs={"class": "input input-bordered w-full", "placeholder": "Nom du document"}),
+            "fichier": forms.ClearableFileInput(attrs={"class": "file-input file-input-bordered w-full"}),
+        }
+
+    def clean_fichier(self):
+        fichier = self.cleaned_data.get("fichier")
+        if fichier and fichier.size > 10 * 1024 * 1024:
+            raise forms.ValidationError("Le fichier ne doit pas dépasser 10 Mo.")
+        return fichier
+
+
+ResourceDocumentFormSet = forms.inlineformset_factory(
+    Resource, ResourceDocument, form=ResourceDocumentForm, extra=0, can_delete=True,
+)
+
+
 class ResourceForm(forms.ModelForm):
 
     class Meta:
@@ -145,7 +166,6 @@ class ResourceForm(forms.ModelForm):
         }
 
     date_publication = champ_date_heure(aide="Vide : publiée tout de suite. Date à venir : publication programmée.")
-
     # ✅ EN DEHORS DE META
     def clean_fichier(self):
         fichier = self.cleaned_data.get("fichier")

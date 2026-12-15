@@ -22,6 +22,11 @@
                 <span class="body-sm muted">{{ ressource.cree_le|date:"j F Y" }}</span>
             </div>
             <h1 class="display-lg article-title">{{ ressource.titre }}</h1>
+            <p>
+                <a href="#documents-ressource" class="btn btn--primary">
+                    <span aria-hidden="true">↓</span> {% if ressource.documents.all %}Télécharger les documents ({{ ressource.documents.all|length|add:1 }}){% else %}Télécharger le document{% endif %}
+                </a>
+            </p>
         </header>
 
         <div class="article-layout">
@@ -31,20 +36,35 @@
                 {% else %}
                 <p class="muted">Aucune description pour cette ressource.</p>
                 {% endif %}
+
+                <section class="card" aria-labelledby="documents-ressource">
+                    <h2 class="h3" id="documents-ressource">{% if ressource.documents.all %}Documents à télécharger{% else %}Document à télécharger{% endif %}</h2>
+                    <ul class="stack">
+                        <li>
+                            <a href="{% url 'pub_ressource_telecharger' ressource.pk %}">{{ ressource.titre }}</a>
+                            <small>({% if ressource.extension %}{{ ressource.extension }}{% else %}Document{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %})</small>
+                        </li>
+                        {% for doc in ressource.documents.all %}
+                        <li><a href="{{ doc.fichier.url }}" download>{{ doc.libelle }}</a> <small>({{ doc.extension }})</small></li>
+                        {% endfor %}
+                    </ul>
+                    {% if ressource.telechargements %}<p class="body-sm muted">{{ ressource.telechargements }} téléchargement{{ ressource.telechargements|pluralize }}</p>{% endif %}
+                </section>
             </div>
 
-            <aside class="article-aside" aria-label="Téléchargement">
-                <div class="card card--featured">
-                    <h2 class="h3">Document à télécharger</h2>
-                    <p class="body-sm muted">
-                        {% if ressource.extension %}Format {{ ressource.extension }}{% endif %}{% if ressource.taille %} · {{ ressource.taille|filesizeformat }}{% endif %}
-                        {% if ressource.telechargements %}<br>{{ ressource.telechargements }} téléchargement{{ ressource.telechargements|pluralize }}{% endif %}
-                    </p>
-                    <a href="{% url 'pub_ressource_telecharger' ressource.pk %}" class="btn btn--primary btn--full">Télécharger</a>
-                </div>
+            <aside class="article-aside" aria-label="Partage et navigation">
                 <div class="article-aside__group">
-                    <a href="{% url 'publications' %}?type=RESSOURCE#actualites" class="btn btn--secondary btn--full">Toutes les ressources</a>
+                    <h2 class="h3">Partager</h2>
+                    <div class="row" style="gap: var(--space-2);">
+                        <button type="button" class="btn btn--secondary btn--sm" id="copy-link" data-url="{{ page_url }}">Copier le lien</button>
+                        <a class="btn btn--secondary btn--sm" target="_blank" rel="noopener" href="https://wa.me/?text={{ ressource.titre|urlencode }}%20{{ page_url|urlencode }}">WhatsApp</a>
+                        <a class="btn btn--secondary btn--sm" target="_blank" rel="noopener" href="https://www.linkedin.com/sharing/share-offsite/?url={{ page_url|urlencode }}">LinkedIn</a>
+                        <a class="btn btn--secondary btn--sm" href="mailto:?subject={{ ressource.titre|urlencode }}&body={{ page_url|urlencode }}">Email</a>
+                    </div>
+                    <p class="body-sm muted" id="copy-status" role="status" aria-live="polite"></p>
                 </div>
+
+                <a href="{% url 'publications' %}?type=RESSOURCE#actualites" class="btn btn--secondary btn--full">Toutes les ressources</a>
             </aside>
         </div>
     </div>
@@ -62,4 +82,25 @@
     </div>
 </section>
 {% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    (function () {
+        var btn = document.getElementById('copy-link');
+        if (!btn) return;
+        btn.addEventListener('click', function () {
+            var status = document.getElementById('copy-status');
+            function done(msg) { status.textContent = msg; setTimeout(function () { status.textContent = ''; }, 2500); }
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(btn.dataset.url).then(function () { done('Lien copié.'); }, function () { done('Copie impossible.'); });
+            } else {
+                var t = document.createElement('textarea');
+                t.value = btn.dataset.url; document.body.appendChild(t); t.select();
+                try { document.execCommand('copy'); done('Lien copié.'); } catch (e) { done('Copie impossible.'); }
+                document.body.removeChild(t);
+            }
+        });
+    })();
+</script>
 {% endblock %}

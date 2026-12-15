@@ -123,6 +123,10 @@ def _members_only(user, obj):
     return (not obj.reserve_aux_membres) or _is_member(user)
 
 
+def _document_de_ressource(user, obj):
+    return _members_only(user, obj.ressource)
+
+
 def _tresorerie_only(user, obj):
     return has_area_access(user, "tresorerie")
 
@@ -141,6 +145,7 @@ REGISTRY = {
     # Préfixe le plus spécifique en premier: _rule_for() renvoie le premier préfixe qui correspond.
     "avatars/members/miniatures/": ("accounts.User", "photo_miniature", _avatar),
     "avatars/members/": ("accounts.User", "photo", _avatar),
+    "cms/resources/documents/": ("cms.ResourceDocument", "fichier", _document_de_ressource),
     "cms/resources/": ("cms.Resource", "fichier", _members_only),
     "cms/opportunites/": ("cms.Opportunity", "fichier_joint", _members_only),
     # Justificatifs de trésorerie hérités de la production: aucun modèle ne les référence.

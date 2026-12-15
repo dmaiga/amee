@@ -260,6 +260,7 @@ def ressource_detail(request, pk):
     return render(request, 'web_public/publications/ressource_detail.html', {
         'ressource': ressource,
         'autres_ressources': autres,
+        'page_url': request.build_absolute_uri(),
     })
 
 

@@ -3,3 +3,7 @@
 # Outils de qualité, développement seulement (jamais en production, voir docs/deploy.md).
 ruff>=0.17.6
 vulture>=2.16
+
+# scripts/docx_vers_pdf.py : conversion des documents Word en PDF.
+python-docx>=1.1
+reportlab>=4.2
